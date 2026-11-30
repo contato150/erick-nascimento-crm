@@ -1,0 +1,214 @@
+import 'server-only';
+
+import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// WhatsApp de cada conta do CRM.
+// Cada conta guarda o próprio número (whatsapp_conexoes). O token fica cifrado
+// com a chave WHATSAPP_TOKEN_KEY, que só existe no servidor.
+// O dono do CRM, enquanto não tiver uma conexão salva, continua usando as
+// variáveis WHATSAPP_ACCESS_TOKEN e WHATSAPP_PHONE_NUMBER_ID.
+
+export const GRAPH_VERSION = process.env.WHATSAPP_GRAPH_VERSION?.trim() || 'v21.0';
+
+export type OrigemConexao = 'manual' | 'cadastro_incorporado' | 'ambiente';
+export type StatusConexao = 'ativo' | 'desconectado' | 'erro';
+
+export interface ConexaoWhatsApp {
+  userId: string;
+  phoneNumberId: string;
+  wabaId: string | null;
+  numeroExibicao: string | null;
+  nomeExibicao: string | null;
+  origem: OrigemConexao;
+  status: StatusConexao;
+  ultimoErro: string | null;
+  conectadoEm: string | null;
+  /** Token pronto para usar. Nunca vai para o navegador. */
+  token: string | null;
+}
+
+interface LinhaConexao {
+  user_id: string;
+  phone_number_id: string;
+  waba_id: string | null;
+  numero_exibicao: string | null;
+  nome_exibicao: string | null;
+  token_cifrado: string | null;
+  origem: 'manual' | 'cadastro_incorporado';
+  status: StatusConexao;
+  ultimo_erro: string | null;
+  conectado_em: string | null;
+}
+
+function chaveCriptografia(): Buffer | null {
+  const bruta = process.env.WHATSAPP_TOKEN_KEY?.trim();
+  if (!bruta) return null;
+  const chave = /^[0-9a-f]{64}$/i.test(bruta) ? Buffer.from(bruta, 'hex') : Buffer.from(bruta, 'base64');
+  return chave.length === 32 ? chave : null;
+}
+
+export function criptografiaDisponivel() {
+  return chaveCriptografia() !== null;
+}
+
+export function cifrarToken(token: string) {
+  const chave = chaveCriptografia();
+  if (!chave) throw new Error('A chave WHATSAPP_TOKEN_KEY não está configurada no servidor.');
+  const iv = randomBytes(12);
+  const cifra = createCipheriv('aes-256-gcm', chave, iv);
+  const conteudo = Buffer.concat([cifra.update(token, 'utf8'), cifra.final()]);
+  const etiqueta = cifra.getAuthTag();
+  return ['v1', iv.toString('base64'), etiqueta.toString('base64'), conteudo.toString('base64')].join(':');
+}
+
+export function decifrarToken(valor: string): string | null {
+  const chave = chaveCriptografia();
+  const partes = valor.split(':');
+  if (!chave || partes.length !== 4 || partes[0] !== 'v1') return null;
+  try {
+    const decifra = createDecipheriv('aes-256-gcm', chave, Buffer.from(partes[1], 'base64'));
+    decifra.setAuthTag(Buffer.from(partes[2], 'base64'));
+    return Buffer.concat([decifra.update(Buffer.from(partes[3], 'base64')), decifra.final()]).toString('utf8');
+  } catch {
+    return null;
+  }
+}
+
+export function gerarTokenWebhook() {
+  return randomBytes(32).toString('hex');
+}
+
+function tabelaAusente(erro: { code?: string; message?: string } | null) {
+  if (!erro) return false;
+  return erro.code === '42P01' || erro.code === 'PGRST205' || /does not exist|could not find the table/i.test(erro.message || '');
+}
+
+/**
+ * true: é administrador. false: não é.
+ * null: a migração ainda não rodou (o CRM ainda é de uma pessoa só).
+ */
+export async function ehAdministrador(admin: SupabaseClient, userId: string): Promise<boolean | null> {
+  const { data, error } = await admin
+    .from('crm_administradores')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) return tabelaAusente(error) ? null : false;
+  return Boolean(data);
+}
+
+function conexaoDoAmbiente() {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  return token && phoneNumberId ? { token, phoneNumberId } : null;
+}
+
+/** Número das variáveis de ambiente (o do dono do CRM). */
+export function phoneNumberIdDoAmbiente() {
+  return process.env.WHATSAPP_PHONE_NUMBER_ID?.trim() || '';
+}
+
+function deLinha(linha: LinhaConexao): ConexaoWhatsApp {
+  const token = linha.status === 'ativo' && linha.token_cifrado ? decifrarToken(linha.token_cifrado) : null;
+  return {
+    userId: linha.user_id,
+    phoneNumberId: linha.phone_number_id,
+    wabaId: linha.waba_id,
+    numeroExibicao: linha.numero_exibicao,
+    nomeExibicao: linha.nome_exibicao,
+    origem: linha.origem,
+    status: linha.status,
+    ultimoErro: linha.ultimo_erro,
+    conectadoEm: linha.conectado_em,
+    token,
+  };
+}
+
+/** WhatsApp da conta. null quando a conta ainda não conectou um número. */
+export async function conexaoDoUsuario(admin: SupabaseClient, userId: string): Promise<ConexaoWhatsApp | null> {
+  const { data, error } = await admin
+    .from('whatsapp_conexoes')
+    .select('user_id, phone_number_id, waba_id, numero_exibicao, nome_exibicao, token_cifrado, origem, status, ultimo_erro, conectado_em')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!error && data) return deLinha(data as LinhaConexao);
+  if (error && !tabelaAusente(error)) {
+    console.error('Falha ao consultar o WhatsApp da conta.', error.message);
+    return null;
+  }
+
+  const ambiente = conexaoDoAmbiente();
+  if (!ambiente) return null;
+  const administrador = await ehAdministrador(admin, userId);
+  if (administrador === false) return null;
+  return {
+    userId,
+    phoneNumberId: ambiente.phoneNumberId,
+    wabaId: null,
+    numeroExibicao: null,
+    nomeExibicao: null,
+    origem: 'ambiente',
+    status: 'ativo',
+    ultimoErro: null,
+    conectadoEm: null,
+    token: ambiente.token,
+  };
+}
+
+/** Conta dona de um número (pelo phone_number_id que a Meta manda no webhook). */
+export async function contaDoNumero(
+  admin: SupabaseClient,
+  phoneNumberId: string,
+): Promise<{ userId: string; status: StatusConexao } | null> {
+  const { data, error } = await admin
+    .from('whatsapp_conexoes')
+    .select('user_id, status')
+    .eq('phone_number_id', phoneNumberId)
+    .maybeSingle();
+  if (error || !data) return null;
+  return { userId: data.user_id as string, status: data.status as StatusConexao };
+}
+
+export async function marcarErroConexao(admin: SupabaseClient, userId: string, mensagem: string) {
+  await admin
+    .from('whatsapp_conexoes')
+    .update({ status: 'erro', ultimo_erro: mensagem.slice(0, 500), updated_at: new Date().toISOString() })
+    .eq('user_id', userId);
+}
+
+/** Confere na Meta se o número e o token funcionam. */
+export async function consultarNumeroNaMeta(phoneNumberId: string, token: string) {
+  const resposta = await fetch(
+    `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(phoneNumberId)}?fields=display_phone_number,verified_name`,
+    { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' },
+  );
+  const dados = (await resposta.json().catch(() => ({}))) as {
+    display_phone_number?: string;
+    verified_name?: string;
+    error?: { code?: number; message?: string };
+  };
+  if (!resposta.ok) {
+    return {
+      ok: false as const,
+      erro: dados.error?.code === 190
+        ? 'O token foi recusado pela Meta (expirado ou inválido).'
+        : dados.error?.message || 'A Meta não encontrou esse número com esse token.',
+    };
+  }
+  return { ok: true as const, numero: dados.display_phone_number || null, nome: dados.verified_name || null };
+}
+
+/** Liga o app do CRM à conta do WhatsApp Business, para os avisos chegarem no webhook. */
+export async function inscreverAppNaWaba(wabaId: string, token: string) {
+  try {
+    const resposta = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(wabaId)}/subscribed_apps`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    return resposta.ok;
+  } catch {
+    return false;
+  }
+}

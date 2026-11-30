@@ -58,6 +58,8 @@ import AnaliseVendasView from '@/components/AnaliseVendasView';
 import IntegracoesView from '@/components/IntegracoesView';
 import FunilOrcamentos from '@/components/orcamentos/FunilOrcamentos';
 import AvisoWhatsApp from '@/components/orcamentos/AvisoWhatsApp';
+import PrimeiroAcesso from '@/components/PrimeiroAcesso';
+import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
@@ -92,6 +94,7 @@ function isAbaValida(value: string | null): value is Aba {
 
 interface Config extends ConfiguracoesFinanceiras, ConfiguracoesProdutora {
   nome_estudio?: string;
+  nome_responsavel?: string | null;
   meta_mensal?: number;
   whatsapp_conectado?: boolean;
   whatsapp_criar_cards_auto?: boolean;
@@ -128,6 +131,7 @@ export default function CRMPage() {
     assistente_api_token: null,
   });
   const [templatesContrato, setTemplatesContrato] = useState<ContratoTemplate[]>([]);
+  const [primeiroAcessoPendente, setPrimeiroAcessoPendente] = useState(false);
   const [visaoFinanceiro, setVisaoFinanceiro] = useState<'lancamentos' | 'analise'>('lancamentos');
   const [contratos, setContratos] = useState<ContratoCRM[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
@@ -293,6 +297,7 @@ export default function CRMPage() {
       });
     }
     setTemplatesContrato(dados.templatesContrato);
+    setPrimeiroAcessoPendente(dados.primeiroAcessoPendente);
     setContratos(dados.contratos as ContratoCRM[]);
     setAgendamentos((atuais) => {
       const agendamentosAtuais = new Map(atuais.map((item) => [item.id, item]));
@@ -310,6 +315,11 @@ export default function CRMPage() {
   }, [router, supabase]);
 
   useEffect(() => {
+    // Link de convite ou de senha nova que caiu na página inicial: segue para criar a senha.
+    if (/access_token=|error_description=/.test(window.location.hash)) {
+      window.location.replace(`/definir-senha${window.location.hash}`);
+      return;
+    }
     const initialLoad = window.setTimeout(() => {
       void (async () => {
         await recarregar();
@@ -1101,7 +1111,10 @@ export default function CRMPage() {
     );
   }
 
+  const conta = dadosDaConta(config);
+
   return (
+    <ContaContext.Provider value={conta}>
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-obsidian text-zinc-100 lg:flex-row">
       <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-sidebar p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:overscroll-contain">
         <div>
@@ -1110,7 +1123,7 @@ export default function CRMPage() {
               <Camera className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-sm font-bold text-white">Erick Nascimento</h1>
+              <h1 className="truncate text-sm font-bold text-white">{conta.nomeEstudio}</h1>
               <p className="text-xs text-zinc-400">CRM Fotografia & Vídeo</p>
             </div>
           </div>
@@ -1151,7 +1164,7 @@ export default function CRMPage() {
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"><Camera className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">Erick Nascimento</p>
+              <p className="truncate text-sm font-bold text-white">{conta.nomeEstudio}</p>
               <p className="text-[11px] capitalize text-zinc-400">{aba === 'inicio' ? 'Painel CRM' : aba}</p>
             </div>
           </div>
@@ -1276,6 +1289,19 @@ export default function CRMPage() {
           />
         )}
         <AvisoWhatsApp onNotificar={notificar} onAbrirWhatsApp={() => selecionarAba('orcamentos')} />
+        {primeiroAcessoPendente && (
+          <PrimeiroAcesso
+            nomeEstudio={conta.nomeEstudio}
+            nomeResponsavel={config.nome_responsavel || ''}
+            cidade={config.cidade_foro || ''}
+            metaMensal={Number(config.meta_mensal || 0)}
+            onConcluir={() => {
+              setPrimeiroAcessoPendente(false);
+              notificar('Tudo pronto! Seu CRM já está com o seu nome.');
+              void recarregar();
+            }}
+          />
+        )}
         {aba === 'orcamentos' && (
           <FunilOrcamentos
             onNotificar={notificar}
@@ -1344,5 +1370,6 @@ export default function CRMPage() {
         </div>
       </nav>
     </div>
+    </ContaContext.Provider>
   );
 }

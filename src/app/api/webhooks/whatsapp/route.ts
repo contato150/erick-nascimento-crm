@@ -8,6 +8,7 @@ import {
   readIntegrationPayload,
   WebhookPayloadError,
 } from '@/lib/integration-webhook-payload';
+import { contaDoNumero, phoneNumberIdDoAmbiente } from '@/lib/whatsapp-conexao';
 
 type WhatsAppConfig = {
   user_id: string;
@@ -25,6 +26,8 @@ type IncomingMessage = {
   pacote_interesse: string;
   data_evento: string | null;
   payload: Record<string, string>;
+  /** Número do CRM que recebeu a mensagem (só no formato da Meta). */
+  phone_number_id?: string;
 };
 
 const headersNoCache = { 'Cache-Control': 'no-store' };
@@ -86,6 +89,10 @@ async function findConfig(token: string): Promise<
   }
 }
 
+function ehEventoMeta(payload: unknown) {
+  return isRecord(payload) && payload.object === 'whatsapp_business_account' && Array.isArray(payload.entry);
+}
+
 function metaMessages(payload: unknown): IncomingMessage[] {
   if (!isRecord(payload)) return [];
   const messages: IncomingMessage[] = [];
@@ -94,6 +101,8 @@ function metaMessages(payload: unknown): IncomingMessage[] {
     for (const changeValue of asArray(entryValue.changes)) {
       if (!isRecord(changeValue) || !isRecord(changeValue.value)) continue;
       const value = changeValue.value;
+      const metadata = isRecord(value.metadata) ? value.metadata : {};
+      const phoneNumberId = text(metadata.phone_number_id);
       const contacts = new Map<string, string>();
       for (const contactValue of asArray(value.contacts)) {
         if (!isRecord(contactValue)) continue;
@@ -123,6 +132,7 @@ function metaMessages(payload: unknown): IncomingMessage[] {
           pacote_interesse: '',
           data_evento: null,
           payload: { provider: 'whatsapp-cloud', message_type: messageType },
+          phone_number_id: phoneNumberId || undefined,
         });
       }
     }
@@ -189,12 +199,50 @@ export async function GET(request: NextRequest) {
   );
 }
 
+type Destino = { userId: string; token: string };
+
+// Descobre de qual conta é o número que recebeu a mensagem.
+// Número cadastrado em whatsapp_conexoes vai para a conta dona dele.
+// Número das variáveis de ambiente (ou mensagem sem número) vai para a conta do token da URL.
+async function destinoDaMensagem(
+  supabase: ReturnType<typeof createAdminClient>,
+  message: IncomingMessage,
+  padrao: Destino | null,
+  cache: Map<string, Destino | null>,
+): Promise<Destino | null> {
+  const phoneNumberId = message.phone_number_id;
+  if (!phoneNumberId) return padrao;
+  if (cache.has(phoneNumberId)) return cache.get(phoneNumberId) ?? null;
+
+  let destino: Destino | null = null;
+  const conta = await contaDoNumero(supabase, phoneNumberId);
+  if (conta) {
+    if (conta.status !== 'desconectado') {
+      const { data } = await supabase
+        .from('configuracoes_usuario')
+        .select('whatsapp_webhook_token, whatsapp_conectado')
+        .eq('user_id', conta.userId)
+        .maybeSingle();
+      const token = typeof data?.whatsapp_webhook_token === 'string' ? data.whatsapp_webhook_token : '';
+      if (data?.whatsapp_conectado && /^[a-f0-9]{64}$/i.test(token)) destino = { userId: conta.userId, token };
+    }
+  } else {
+    const numeroDoAmbiente = phoneNumberIdDoAmbiente();
+    if (!numeroDoAmbiente || numeroDoAmbiente === phoneNumberId) destino = padrao;
+  }
+  cache.set(phoneNumberId, destino);
+  return destino;
+}
+
 export async function POST(request: NextRequest) {
   const token = getWebhookToken(request);
-  const result = await findConfig(token);
-  if (result.error) return result.error;
-  const config = result.config;
-  if (!config.whatsapp_conectado) return errorJson('Webhook do WhatsApp está desconectado.', 403);
+  // Com token na URL: conta padrão (como sempre foi). Sem token: só eventos assinados pela Meta.
+  let config: WhatsAppConfig | null = null;
+  if (token) {
+    const result = await findConfig(token);
+    if (result.error) return result.error;
+    config = result.config;
+  }
 
   try {
     const declaredLength = Number(request.headers.get('content-length') || '0');
@@ -202,29 +250,49 @@ export async function POST(request: NextRequest) {
     const rawBody = Buffer.from(await request.clone().arrayBuffer());
     if (rawBody.length > MAX_WEBHOOK_BYTES) return errorJson('O corpo do webhook excedeu o tamanho permitido.', 413);
     const { payload, fields } = await readIntegrationPayload(request, MAX_WEBHOOK_BYTES);
+    const eventoMeta = ehEventoMeta(payload);
     const messages = metaMessages(payload);
     const appSecret = process.env.WHATSAPP_APP_SECRET?.trim();
     const signatureHeader = request.headers.get('x-hub-signature-256')?.trim() || '';
-    if (appSecret && (signatureHeader || messages.length)) {
+    if (appSecret && (signatureHeader || eventoMeta || messages.length)) {
       if (!signatureHeader || !assinaturaMetaValida(rawBody, signatureHeader, appSecret)) {
         return errorJson('Assinatura do webhook inválida.', 401);
       }
-    } else if (messages.length && !appSecret) {
+    } else if ((eventoMeta || messages.length) && !appSecret) {
       console.warn('WHATSAPP_APP_SECRET não configurado: assinatura da Meta não foi verificada.');
     }
-    const incoming = messages.length ? messages : genericMessages(fields);
+
+    if (!config && !(eventoMeta && appSecret)) return errorJson('Webhook do WhatsApp não encontrado.', 404);
+    if (config && !config.whatsapp_conectado && !eventoMeta) return errorJson('Webhook do WhatsApp está desconectado.', 403);
+
+    // Avisos de entrega/leitura (sem mensagem nova): só confirma o recebimento para a Meta.
+    if (eventoMeta && !messages.length) {
+      return NextResponse.json({ ok: true, recebidas: 0, ignorado: 'sem mensagens novas' }, { headers: headersNoCache });
+    }
+
+    const incoming = messages.length ? messages : config ? genericMessages(fields) : [];
     if (!incoming.length) {
       return errorJson('Não foi possível identificar telefone e mensagem no webhook recebido.', 400);
     }
     if (incoming.length > 25) return errorJson('O lote excedeu o limite de 25 mensagens.', 413);
 
     const supabase = createAdminClient();
+    const padrao: Destino | null = config?.whatsapp_conectado ? { userId: config.user_id, token } : null;
+    const cache = new Map<string, Destino | null>();
     const results: Array<{ duplicate: boolean; leadId: string | null }> = [];
+    let semDestino = 0;
     for (const message of incoming) {
+      const destino = await destinoDaMensagem(supabase, message, padrao, cache);
+      if (!destino) {
+        semDestino += 1;
+        continue;
+      }
+      const { phone_number_id: _numero, ...mensagem } = message;
+      void _numero;
       const { data, error } = await supabase.rpc('capturar_mensagem_whatsapp', {
-        p_user_id: config.user_id,
-        p_token: token,
-        p_mensagem: message,
+        p_user_id: destino.userId,
+        p_token: destino.token,
+        p_mensagem: mensagem,
       });
       if (error) {
         console.error('Falha ao registrar mensagem recebida do WhatsApp.', error.message);
@@ -239,11 +307,13 @@ export async function POST(request: NextRequest) {
         leadId: typeof data.leadId === 'string' ? data.leadId : null,
       });
     }
+    if (semDestino) console.warn(`${semDestino} mensagem(ns) do WhatsApp sem conta conectada para o número.`);
     return NextResponse.json({
       ok: true,
       recebidas: incoming.length,
       processadas: results.filter((item) => !item.duplicate).length,
       duplicadas: results.filter((item) => item.duplicate).length,
+      sem_conta: semDestino,
       leads: [...new Set(results.map((item) => item.leadId).filter((id): id is string => Boolean(id)))],
     }, { headers: headersNoCache });
   } catch (error) {

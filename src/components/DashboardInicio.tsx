@@ -41,6 +41,7 @@ import type {
   TrabalhoEdicaoCRM,
 } from '@/lib/crm-service';
 import { useModalBehavior } from '@/components/useModalBehavior';
+import { useConta } from '@/components/ContaContext';
 import {
   chaveDataLocal,
   dataLocalHoje,
@@ -458,6 +459,7 @@ export default function DashboardInicio({
   const periodoVariacao = periodo === 'ano_atual' ? 'vs ano anterior' : 'vs mês anterior';
   const deltaConversaoLabel = `${deltaConversao > 0 ? '+' : ''}${deltaConversao.toFixed(1).replace('.', ',')} p.p. ${periodoVariacao}`;
   const saudacao = horaGreeting(horaLocal);
+  const conta = useConta();
   const regimes = {
     mei: 'MEI',
     simples: `Simples Nacional · ${configuracoes.aliquota_imposto}%`,
@@ -569,10 +571,10 @@ export default function DashboardInicio({
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-300/90">Painel executivo</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
-            Erick Nascimento <span className="font-light text-zinc-500">— CRM</span>
+            {conta.nomeEstudio} <span className="font-light text-zinc-500">— CRM</span>
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            {saudacao}, Erick · <span className="capitalize">{dataPorExtenso(hoje)}</span>
+            {saudacao}{conta.nomeResponsavel ? `, ${conta.nomeResponsavel}` : ''} · <span className="capitalize">{dataPorExtenso(hoje)}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

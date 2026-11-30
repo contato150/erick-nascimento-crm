@@ -315,6 +315,10 @@ export async function carregarDadosCRM() {
         ? 'equipamentos'
         : 'caixa_livre',
     },
+    // Conta nova (sem configurações ou sem o cadastro inicial feito) passa pelo primeiro acesso.
+    primeiroAcessoPendente: config.data
+      ? 'onboarding_concluido_em' in config.data && !config.data.onboarding_concluido_em
+      : !config.error,
     clientes: clientes.data || [],
     contratos: contratos.data || [],
     agendamentos: agendamentos.data || [],

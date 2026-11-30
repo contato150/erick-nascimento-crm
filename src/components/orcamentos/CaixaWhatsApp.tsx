@@ -26,6 +26,7 @@ import {
   type OrcamentoFunil,
 } from '@/lib/funil-orcamentos';
 import { formatarMoeda } from '@/lib/crm-format';
+import { useConta } from '@/components/ContaContext';
 
 type Props = {
   orcamentos: OrcamentoFunil[];
@@ -56,6 +57,7 @@ function rotuloEtapa(id: EtapaFunilId) {
 }
 
 export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onRecarregarOrcamentos, onNaoLidas, pedidoConversa }: Props) {
+  const conta = useConta();
   const [mensagens, setMensagens] = useState<MensagemWhatsApp[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -320,7 +322,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
             <footer className="space-y-2 border-t border-white/[0.06] p-3">
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {RESPOSTAS_PRONTAS.map((r) => (
-                  <button key={r.titulo} type="button" onClick={() => setTexto(preencherResposta(r.texto, nomeExibido))}
+                  <button key={r.titulo} type="button" onClick={() => setTexto(preencherResposta(r.texto, nomeExibido, conta.nomeResponsavel))}
                     className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:border-emerald-400/40 hover:text-emerald-200">
                     <Zap className="h-3 w-3" /> {r.titulo}
                   </button>

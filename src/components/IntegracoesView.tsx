@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { useModalBehavior } from '@/components/useModalBehavior';
+import NumeroWhatsApp from '@/components/integracoes/NumeroWhatsApp';
+import ContasClientes from '@/components/integracoes/ContasClientes';
 import type {
   ConfiguracoesIntegracoesInput,
   NovoWebhookFormularioInput,
@@ -474,6 +476,8 @@ export default function IntegracoesView({
         {configuracoes.whatsapp_instancia_nome && <p className="mt-3 text-xs text-zinc-400">Instância: <span className="font-semibold text-zinc-300">{configuracoes.whatsapp_instancia_nome}</span></p>}
       </section>
 
+      <NumeroWhatsApp />
+
       <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
@@ -627,6 +631,8 @@ export default function IntegracoesView({
           )}
         </ModalShell>
       )}
+
+      <ContasClientes />
     </div>
   );
 }

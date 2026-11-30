@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Camera, Lock } from 'lucide-react';
@@ -11,6 +11,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const supabase = createClient();
+
+  // Link de convite ou de senha nova que caiu aqui: segue para criar a senha.
+  useEffect(() => {
+    if (/access_token=|error_description=/.test(window.location.hash)) {
+      window.location.replace(`/definir-senha${window.location.hash}`);
+    }
+  }, []);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -37,7 +44,7 @@ export default function LoginPage() {
           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
             <Camera className="w-6 h-6" />
           </div>
-          <h1 className="text-xl font-bold text-white">Erick Nascimento</h1>
+          <h1 className="text-xl font-bold text-white">Entrar no CRM</h1>
           <p className="text-xs text-zinc-400 mt-1">CRM Fotografia & Filmagem</p>
         </div>
         <form onSubmit={handleLogin} className="space-y-4">
@@ -52,7 +59,7 @@ export default function LoginPage() {
               spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="contato@ericknascimento.com.br"
+              placeholder="seuemail@exemplo.com"
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? 'login-error' : undefined}
               className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white focus:border-emerald-500 sm:text-sm"

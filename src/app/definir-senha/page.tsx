@@ -1,0 +1,120 @@
+'use client';
+
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { Camera, KeyRound, Loader2 } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+
+// Página do link de acesso: o cliente convidado (ou quem pediu senha nova)
+// chega aqui com a sessão no endereço e cria a própria senha.
+
+type Fase = 'carregando' | 'pronto' | 'invalido';
+
+const INPUT = 'min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white focus:border-emerald-500 sm:text-sm';
+
+export default function DefinirSenhaPage() {
+  const router = useRouter();
+  const [supabase] = useState(() => createClient());
+  const [fase, setFase] = useState<Fase>('carregando');
+  const [convite, setConvite] = useState(true);
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [confirmar, setConfirmar] = useState('');
+  const [erro, setErro] = useState('');
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+    void (async () => {
+      const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const accessToken = params.get('access_token');
+      const refreshToken = params.get('refresh_token');
+      const tipo = params.get('type');
+      const erroLink = params.get('error_description');
+      if (accessToken && refreshToken) {
+        await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!ativo) return;
+      if (!user) {
+        setErro(erroLink
+          ? 'Esse link já foi usado ou expirou. Peça um link novo para quem te convidou.'
+          : 'Abra esta página pelo link que você recebeu.');
+        setFase('invalido');
+        return;
+      }
+      setEmail(user.email || '');
+      setConvite(tipo !== 'recovery');
+      setFase('pronto');
+    })();
+    return () => { ativo = false; };
+  }, [supabase]);
+
+  async function salvar(evento: FormEvent) {
+    evento.preventDefault();
+    setErro('');
+    if (senha.length < 8) { setErro('A senha precisa ter pelo menos 8 caracteres.'); return; }
+    if (senha !== confirmar) { setErro('As duas senhas não estão iguais.'); return; }
+    setSalvando(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: senha });
+      if (error) {
+        setErro(/different|same/i.test(error.message)
+          ? 'Escolha uma senha diferente da anterior.'
+          : 'Não foi possível salvar a senha. Tente de novo.');
+        return;
+      }
+      router.replace('/');
+    } catch {
+      setErro('Não foi possível conectar agora. Verifique sua internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-obsidian p-4">
+      <div className="w-full max-w-sm rounded-2xl border border-white/[0.08] bg-card p-8 shadow-2xl">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+            <Camera className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-bold text-white">{convite ? 'Bem-vindo ao CRM' : 'Criar nova senha'}</h1>
+          <p className="mt-1 text-xs text-zinc-400">
+            {fase === 'pronto' ? `Crie a senha da conta ${email}` : 'Fotografia & Filmagem'}
+          </p>
+        </div>
+
+        {fase === 'carregando' && (
+          <p className="flex items-center justify-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o link…</p>
+        )}
+
+        {fase === 'invalido' && (
+          <div className="space-y-4">
+            <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>
+            <a href="/login" className="flex min-h-12 w-full items-center justify-center rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-200 hover:bg-white/[0.05]">Ir para o login</a>
+          </div>
+        )}
+
+        {fase === 'pronto' && (
+          <form onSubmit={salvar} className="space-y-4">
+            <div>
+              <label htmlFor="nova-senha" className="mb-1.5 block text-xs font-medium text-zinc-300">Nova senha</label>
+              <input id="nova-senha" type="password" required minLength={8} autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 8 caracteres" className={INPUT} />
+            </div>
+            <div>
+              <label htmlFor="confirmar-senha" className="mb-1.5 block text-xs font-medium text-zinc-300">Repita a senha</label>
+              <input id="confirmar-senha" type="password" required minLength={8} autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} className={INPUT} />
+            </div>
+            {erro && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
+            <button type="submit" disabled={salvando} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50">
+              {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+              {salvando ? 'Salvando…' : 'Salvar senha e entrar'}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

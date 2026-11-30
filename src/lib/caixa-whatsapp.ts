@@ -131,7 +131,7 @@ export async function enviarMensagemWhatsApp(input: { telefone: string; mensagem
 export const RESPOSTAS_PRONTAS = [
   {
     titulo: 'Primeira resposta',
-    texto: 'Oi, {nome}! Tudo bem? Aqui é o Erick. Obrigado pelo contato! Me conta: qual a data, o local e o tipo de trabalho que você está pensando?',
+    texto: 'Oi, {nome}! Tudo bem? Aqui é {meu_nome}. Obrigado pelo contato! Me conta: qual a data, o local e o tipo de trabalho que você está pensando?',
   },
   {
     titulo: 'Pedir detalhes',
@@ -147,7 +147,11 @@ export const RESPOSTAS_PRONTAS = [
   },
 ] as const;
 
-export function preencherResposta(texto: string, nome: string) {
+export function preencherResposta(texto: string, nome: string, meuNome = '') {
   const primeiro = (nome || '').trim().split(/\s+/)[0] || '';
-  return texto.replace(/\{nome\}/g, primeiro).replace(/\s+([!?,.])/g, '$1').replace(/Oi, !/, 'Oi!');
+  const assinatura = meuNome.trim();
+  const comAssinatura = assinatura
+    ? texto.replace(/\{meu_nome\}/g, assinatura)
+    : texto.replace(/\s*Aqui é \{meu_nome\}\./g, '').replace(/\{meu_nome\}/g, '');
+  return comAssinatura.replace(/\{nome\}/g, primeiro).replace(/\s+([!?,.])/g, '$1').replace(/Oi, ?!/, 'Oi!');
 }

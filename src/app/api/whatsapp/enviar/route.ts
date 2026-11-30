@@ -1,19 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { conexaoDoUsuario, GRAPH_VERSION, marcarErroConexao } from '@/lib/whatsapp-conexao';
 
 // Envia uma mensagem de texto pela API oficial do WhatsApp (Cloud API da Meta)
-// e guarda a mensagem enviada em conversas_whatsapp.
-// Precisa das variáveis de ambiente WHATSAPP_ACCESS_TOKEN e WHATSAPP_PHONE_NUMBER_ID.
+// usando o WhatsApp da conta logada, e guarda a mensagem em conversas_whatsapp.
 
 const headersNoCache = { 'Cache-Control': 'no-store' };
-const GRAPH_VERSION = process.env.WHATSAPP_GRAPH_VERSION?.trim() || 'v21.0';
-
-function configuracao() {
-  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
-  return token && phoneNumberId ? { token, phoneNumberId } : null;
-}
 
 function json(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, { status, headers: headersNoCache });
@@ -28,7 +21,8 @@ async function usuarioLogado() {
 export async function GET() {
   const user = await usuarioLogado();
   if (!user) return json({ ok: false, error: 'Sessão expirada.' }, 401);
-  return json({ ok: true, configurado: Boolean(configuracao()) });
+  const conexao = await conexaoDoUsuario(createAdminClient(), user.id);
+  return json({ ok: true, configurado: Boolean(conexao?.token), numero: conexao?.numeroExibicao || null });
 }
 
 function mensagemDeErroMeta(codigo: number | undefined, mensagem: string) {
@@ -43,7 +37,9 @@ export async function POST(request: NextRequest) {
   const user = await usuarioLogado();
   if (!user) return json({ ok: false, error: 'Sessão expirada. Entre novamente.' }, 401);
 
-  const config = configuracao();
+  const admin = createAdminClient();
+  const conexao = await conexaoDoUsuario(admin, user.id);
+  const config = conexao?.token ? { token: conexao.token, phoneNumberId: conexao.phoneNumberId } : null;
   if (!config) {
     return json({
       ok: false,
@@ -67,8 +63,6 @@ export async function POST(request: NextRequest) {
   if (telefone.length < 10 || telefone.length > 15) return json({ ok: false, error: 'Telefone inválido.' }, 400);
   if (!mensagem) return json({ ok: false, error: 'Escreva a mensagem.' }, 400);
   if (mensagem.length > 4096) return json({ ok: false, error: 'A mensagem passou de 4096 caracteres.' }, 400);
-
-  const admin = createAdminClient();
 
   // O orçamento precisa ser do usuário logado.
   if (leadId) {
@@ -103,6 +97,10 @@ export async function POST(request: NextRequest) {
       providerId = dados.messages?.[0]?.id || null;
     } else {
       erro = mensagemDeErroMeta(dados.error?.code, dados.error?.message || '');
+      // Token recusado: a conexão salva fica marcada para a pessoa reconectar.
+      if (dados.error?.code === 190 && conexao && conexao.origem !== 'ambiente') {
+        await marcarErroConexao(admin, user.id, erro);
+      }
     }
   } catch (falha) {
     console.error('Falha de rede ao enviar mensagem do WhatsApp.', falha);
