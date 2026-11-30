@@ -17,6 +17,7 @@ import {
   Check,
   ChevronDown,
   Clock3,
+  Copy,
   ExternalLink,
   LoaderCircle,
   MapPin,
@@ -151,6 +152,12 @@ interface FormNovoEvento {
   diaInteiro?: boolean;
   dataFim?: string;
   corGoogle?: string;
+  /** Título quando a edição abriu (para achar os eventos iguais). */
+  tituloOriginal?: string;
+  /** Aplica cor/prioridade em todos os eventos com o mesmo nome. */
+  aplicarEmTodos?: boolean;
+  /** Dias extras para criar uma cópia do evento. */
+  copiarPara: string[];
 }
 
 const CATEGORIAS = [
@@ -177,6 +184,17 @@ function dataAtualDoNavegador() {
 
 function dataInicialServidor() {
   return '';
+}
+
+function somarDiasChave(chave: string, dias: number) {
+  const data = parseLocalDate(chave);
+  if (!data) return chave;
+  data.setDate(data.getDate() + dias);
+  return dataLocalKey(data);
+}
+
+function plural(n: number, um: string, varios: string) {
+  return `${n} ${n === 1 ? um : varios}`;
 }
 
 function dataLocalKey(date: Date) {
@@ -216,6 +234,7 @@ function novoFormulario(data?: string, horaInicio?: string): FormNovoEvento {
     observacoesTecnicas: '',
     equipe: [],
     prioridade: 'media',
+    copiarPara: [],
   };
 }
 
@@ -391,6 +410,7 @@ export function AgendaCalendar({
   const [remarcacoes, setRemarcacoes] = useState<Record<string, { data_inicio: string; data_fim: string }>>({});
   // Ajustes otimistas de eventos só do Google, enquanto o Google confirma.
   const [ajustesGoogle, setAjustesGoogle] = useState<Record<string, Partial<EventoGoogle>>>({});
+  const [diaParaCopiar, setDiaParaCopiar] = useState('');
   const botaoNovoRef = useRef<HTMLButtonElement>(null);
   const botaoNovoVisivel = useInView(botaoNovoRef, { initial: true });
 
@@ -627,7 +647,11 @@ export function AgendaCalendar({
       ...(evento.end ? { end: evento.end } : {}),
       colorId: typeof evento.colorId === 'string' ? evento.colorId : undefined,
     };
-    return atualizado;
+    return {
+      atualizado: result.evento ? atualizado : null,
+      serieId: typeof result.serieId === 'string' ? result.serieId as string : null,
+      criados: Array.isArray(result.criados) ? result.criados as EventoGoogle[] : [],
+    };
   }, []);
 
   /** Move um evento (CRM ou Google) com atualização otimista. Devolve true quando deu certo. */
@@ -681,9 +705,9 @@ export function AgendaCalendar({
     }
     setAjustesGoogle((atuais) => ({ ...atuais, [chave]: { ...atuais[chave], ...otimista } }));
     try {
-      const atualizado = await enviarEdicaoGoogle(googleId, calendarId, campos);
+      const { atualizado } = await enviarEdicaoGoogle(googleId, calendarId, campos);
       const base = (eventosGoogle || []).find((evento) => evento.id === googleId && (evento.calendarId || 'primary') === calendarId);
-      if (base) onEventoGoogleAtualizado({ ...base, ...atualizado });
+      if (base && atualizado) onEventoGoogleAtualizado({ ...base, ...atualizado });
       return true;
     } catch (error) {
       setToast({ mensagem: error instanceof Error ? error.message : 'Não foi possível mudar o evento.', erro: true });
@@ -747,6 +771,9 @@ export function AgendaCalendar({
         diaInteiro: item.allDay,
         dataFim: item.allDay ? item.endRaw : undefined,
         corGoogle: item.corGoogle || '',
+        tituloOriginal: item.titulo,
+        aplicarEmTodos: false,
+        copiarPara: [],
       });
       setItemChecklistNovo('');
       setConflitoConfirmado(false);
@@ -771,12 +798,70 @@ export function AgendaCalendar({
       equipe: item.equipe,
       edicaoId: item.agendamentoId,
       prioridade: item.prioridade === 'alta' || item.prioridade === 'baixa' ? item.prioridade : 'media',
+      tituloOriginal: item.titulo,
+      aplicarEmTodos: false,
+      copiarPara: [],
     });
     setItemChecklistNovo('');
     setConflitoConfirmado(false);
     setEventoDetalhe(null);
     setModalNovo(true);
   }, []);
+
+  // Eventos com o mesmo nome do que está sendo editado (para mudar todos de uma vez).
+  const eventosIguais = useMemo(() => {
+    const nome = (form.tituloOriginal || '').trim().toLocaleLowerCase('pt-BR');
+    if (!nome || (!form.edicaoGoogle && !form.edicaoId)) return [];
+    return itens.filter((item) => {
+      if (item.titulo.trim().toLocaleLowerCase('pt-BR') !== nome) return false;
+      if (form.edicaoGoogle) return !item.agendamentoId && Boolean(item.googleId) && item.id !== form.edicaoGoogle.itemId;
+      return Boolean(item.agendamentoId) && item.origem === 'crm' && item.agendamentoId !== form.edicaoId;
+    });
+  }, [itens, form.tituloOriginal, form.edicaoGoogle, form.edicaoId]);
+
+  /** Roda tarefas com no máximo 4 ao mesmo tempo. */
+  const emLotes = useCallback(async <T,>(lista: T[], tarefa: (item: T) => Promise<void>) => {
+    let falhas = 0;
+    for (let indice = 0; indice < lista.length; indice += 4) {
+      const resultados = await Promise.allSettled(lista.slice(indice, indice + 4).map(tarefa));
+      falhas += resultados.filter((resultado) => resultado.status === 'rejected').length;
+    }
+    return falhas;
+  }, []);
+
+  /** Cria cópias de um agendamento do CRM nos dias escolhidos. */
+  const criarCopiasCRM = useCallback(async (dias: string[]) => {
+    let criadas = 0;
+    const falhas = await emLotes(dias, async (dia) => {
+      const response = await fetch('/api/google/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titulo: form.titulo,
+          data: dia,
+          horaInicio: form.horaInicio,
+          horaFim: form.horaFim,
+          local: form.local,
+          categoria: form.categoria,
+          descricao: form.descricao,
+          observacoesTecnicas: form.observacoesTecnicas,
+          sincronizarGoogle: form.sincronizarGoogle,
+          prioridade: form.prioridade,
+          status: form.status,
+          bufferMinutos: form.bufferMinutos,
+          checklistEquipamentos: form.checklistEquipamentos,
+          equipe: form.equipe,
+          salvarNoCRM: true,
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Maceio',
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Falha ao copiar.');
+      onEventoCriado(result.evento as EventoGoogle | null, result.agendamento as AgendamentoCRM | null);
+      criadas += 1;
+    });
+    return { criadas, falhas };
+  }, [emLotes, form, onEventoCriado]);
 
   const salvarEvento = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -804,14 +889,44 @@ export function AgendaCalendar({
       } else {
         Object.assign(campos, { data: form.data, horaInicio: form.horaInicio, horaFim: form.horaFim });
       }
+      if (form.aplicarEmTodos) campos.aplicarNaSerie = true;
+      if (form.copiarPara.length) campos.copiarPara = form.copiarPara;
       try {
-        const atualizado = await enviarEdicaoGoogle(id, calendarId, campos);
-        const base = (eventosGoogle || []).find((evento) => evento.id === id && (evento.calendarId || 'primary') === calendarId);
-        if (base) onEventoGoogleAtualizado({ ...base, ...atualizado });
+        const { atualizado, serieId, criados } = await enviarEdicaoGoogle(id, calendarId, campos);
+        const listaGoogle = eventosGoogle || [];
+        const base = listaGoogle.find((evento) => evento.id === id && (evento.calendarId || 'primary') === calendarId);
+        if (base && atualizado) onEventoGoogleAtualizado({ ...base, ...atualizado });
+        const novaCor = form.corGoogle || undefined;
+        let alterados = 0;
+        let falhas = 0;
+        if (form.aplicarEmTodos) {
+          // Repetições da mesma série já mudaram no Google; só atualiza a tela.
+          const daSerie = serieId ? listaGoogle.filter((evento) => evento.id !== id && evento.id.startsWith(`${serieId}_`)) : [];
+          daSerie.forEach((evento) => onEventoGoogleAtualizado({ ...evento, colorId: novaCor }));
+          const idsSerie = new Set(daSerie.map((evento) => evento.id));
+          const outros = eventosIguais.filter((item) => item.googleId && !idsSerie.has(item.googleId));
+          falhas = await emLotes(outros, async (item) => {
+            const resposta = await enviarEdicaoGoogle(item.googleId as string, item.calendarId || 'primary', { colorId: form.corGoogle || '' });
+            const original = listaGoogle.find((evento) => evento.id === item.googleId && (evento.calendarId || 'primary') === (item.calendarId || 'primary'));
+            if (original) onEventoGoogleAtualizado({ ...original, ...(resposta.atualizado || {}), colorId: novaCor });
+          });
+          alterados = daSerie.length + outros.length - falhas;
+        }
+        criados.forEach((evento) => onEventoCriado({
+          ...evento,
+          calendarId,
+          calendarNome: base?.calendarNome || 'Google Calendar',
+          ...(base?.calendarCor ? { calendarCor: base.calendarCor } : {}),
+          origem: 'google',
+        }, null));
         navegarPara(form.data);
         setModalNovo(false);
         setForm(novoFormulario());
-        setToast({ mensagem: 'Evento atualizado no Google Agenda.', erro: false });
+        const partes = ['Evento atualizado no Google Agenda.'];
+        if (form.aplicarEmTodos) partes.push(`Cor aplicada em mais ${plural(alterados, 'evento', 'eventos')}${serieId ? ' e nas próximas repetições' : ''}.`);
+        if (criados.length) partes.push(`${plural(criados.length, 'cópia criada', 'cópias criadas')}.`);
+        if (falhas) partes.push(`${falhas} não puderam ser alterados.`);
+        setToast({ mensagem: partes.join(' '), erro: falhas > 0 });
       } catch (error) {
         setToast({ mensagem: error instanceof Error ? error.message : 'Erro ao atualizar o evento.', erro: true });
       } finally {
@@ -836,10 +951,24 @@ export function AgendaCalendar({
           equipe: form.equipe,
         });
         onEventoAtualizado(atualizado);
+        let alterados = 0;
+        let falhas = 0;
+        if (form.aplicarEmTodos && eventosIguais.length) {
+          falhas = await emLotes(eventosIguais, async (item) => {
+            const outro = await enviarEdicao(item.agendamentoId as string, { prioridade: form.prioridade, categoria: form.categoria });
+            onEventoAtualizado(outro);
+          });
+          alterados = eventosIguais.length - falhas;
+        }
+        const copias = form.copiarPara.length ? await criarCopiasCRM(form.copiarPara) : { criadas: 0, falhas: 0 };
         navegarPara(form.data);
         setModalNovo(false);
         setForm(novoFormulario());
-        setToast({ mensagem: 'Agendamento atualizado.', erro: false });
+        const partes = ['Agendamento atualizado.'];
+        if (form.aplicarEmTodos) partes.push(`Prioridade e tipo aplicados em mais ${plural(alterados, 'agendamento', 'agendamentos')}.`);
+        if (copias.criadas) partes.push(`${plural(copias.criadas, 'cópia criada', 'cópias criadas')}.`);
+        if (falhas + copias.falhas) partes.push(`${falhas + copias.falhas} falharam.`);
+        setToast({ mensagem: partes.join(' '), erro: falhas + copias.falhas > 0 });
       } catch (error) {
         setToast({ mensagem: error instanceof Error ? error.message : 'Erro ao atualizar agendamento.', erro: true });
       } finally {
@@ -898,13 +1027,12 @@ export function AgendaCalendar({
       const evento = result.evento as EventoGoogle | null;
       const agendamento = result.agendamento as AgendamentoCRM | null;
       onEventoCriado(evento, agendamento, optimisticId);
+      const copias = form.copiarPara.length ? await criarCopiasCRM(form.copiarPara) : { criadas: 0, falhas: 0 };
       setModalNovo(false);
       setForm(novoFormulario());
       setToast({
-        mensagem: evento
-          ? 'Agendamento salvo e sincronizado com o Google Agenda.'
-          : 'Agendamento salvo no CRM.',
-        erro: false,
+        mensagem: `${evento ? 'Agendamento salvo e sincronizado com o Google Agenda.' : 'Agendamento salvo no CRM.'}${copias.criadas ? ` ${plural(copias.criadas, 'cópia criada', 'cópias criadas')}.` : ''}${copias.falhas ? ` ${copias.falhas} cópias falharam.` : ''}`,
+        erro: copias.falhas > 0,
       });
     } catch (error) {
       onEventoCriado(null, null, optimisticId);
@@ -918,9 +1046,12 @@ export function AgendaCalendar({
   }, [
     conflitoConfirmado,
     conflitos.length,
+    criarCopiasCRM,
+    emLotes,
     enviarEdicao,
     enviarEdicaoGoogle,
     eventosGoogle,
+    eventosIguais,
     form,
     itens,
     navegarPara,
@@ -1404,6 +1535,65 @@ export function AgendaCalendar({
                 </div>
               </section>
               )}
+
+              <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
+                <div>
+                  <h4 className="flex items-center gap-2 text-sm font-bold text-zinc-50"><Copy className="h-4 w-4 text-emerald-300" />Vários de uma vez</h4>
+                  <p className="mt-0.5 text-xs text-zinc-400">Mude todos os eventos iguais ou repita este em outros dias.</p>
+                </div>
+                {(form.edicaoGoogle || form.edicaoId) && eventosIguais.length > 0 && (
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${form.aplicarEmTodos ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-white/[0.08] hover:bg-white/[0.03]'}`}>
+                    <input type="checkbox" checked={Boolean(form.aplicarEmTodos)} onChange={(event) => setForm({ ...form, aplicarEmTodos: event.target.checked })} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+                    <span>
+                      <span className="block font-semibold text-zinc-100">
+                        {form.edicaoGoogle ? 'Aplicar esta cor' : 'Aplicar esta prioridade e tipo'} em todos os “{form.tituloOriginal}”
+                      </span>
+                      <span className="mt-0.5 block text-xs text-zinc-400">
+                        Mais {plural(eventosIguais.length, 'evento com o mesmo nome', 'eventos com o mesmo nome')}{form.edicaoGoogle ? ', incluindo as próximas repetições se ele se repete no Google. Escolha "Automática" para tirar a cor e a prioridade alta de todos.' : '.'} Horário e data mudam só neste.
+                      </span>
+                    </span>
+                  </label>
+                )}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-zinc-100">Repetir em outros dias</p>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="date"
+                      aria-label="Escolher dia para repetir"
+                      value={diaParaCopiar}
+                      onChange={(event) => setDiaParaCopiar(event.target.value)}
+                      className="min-h-10 rounded-xl border border-white/[0.12] px-3 text-base outline-none focus:border-emerald-500 sm:text-sm"
+                    />
+                    <button
+                      type="button"
+                      disabled={!diaParaCopiar || diaParaCopiar === form.data || form.copiarPara.includes(diaParaCopiar) || form.copiarPara.length >= 60}
+                      onClick={() => { setForm({ ...form, copiarPara: [...form.copiarPara, diaParaCopiar].sort() }); setDiaParaCopiar(''); }}
+                      className="min-h-10 rounded-xl bg-white/[0.06] px-3 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 disabled:opacity-40"
+                    >
+                      Adicionar dia
+                    </button>
+                    <button type="button" onClick={() => setForm({ ...form, copiarPara: [...new Set([...form.copiarPara, ...[1, 2, 3, 4].map((semana) => somarDiasChave(form.data, semana * 7))])].sort() })} className="min-h-10 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.05]">
+                      Próximas 4 semanas
+                    </button>
+                    <button type="button" onClick={() => setForm({ ...form, copiarPara: [...new Set([...form.copiarPara, ...[1, 2, 3, 4, 5, 6].map((dia) => somarDiasChave(form.data, dia))])].sort() })} className="min-h-10 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.05]">
+                      Próximos 6 dias
+                    </button>
+                  </div>
+                  {form.copiarPara.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {form.copiarPara.map((dia) => (
+                        <span key={dia} className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 py-1 pl-2.5 pr-1 text-xs font-semibold text-emerald-200">
+                          {dataFormatada(dia)}
+                          <button type="button" aria-label={`Remover ${dataFormatada(dia)}`} onClick={() => setForm({ ...form, copiarPara: form.copiarPara.filter((item) => item !== dia) })} className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-emerald-500/20"><X className="h-3 w-3" /></button>
+                        </span>
+                      ))}
+                      <button type="button" onClick={() => setForm({ ...form, copiarPara: [] })} className="px-1 text-xs text-zinc-500 hover:text-zinc-300">Limpar</button>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-500">Cria uma cópia em cada dia escolhido, no mesmo horário.</p>
+                  )}
+                </div>
+              </section>
 
               <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
                 <div>

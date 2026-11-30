@@ -468,6 +468,10 @@ interface EdicaoAgendamentoBody {
   dataFim?: unknown;
   descricao?: unknown;
   colorId?: unknown;
+  /** Aplica cor/título/local/descrição na série inteira (evento que se repete). */
+  aplicarNaSerie?: unknown;
+  /** Cria cópias do evento nestes dias (AAAA-MM-DD), mesmo horário. */
+  copiarPara?: unknown;
 }
 
 function dataValida(data: unknown): data is string {
@@ -529,30 +533,126 @@ async function atualizarEventoSoGoogle(
     else if (typeof input.colorId === 'string' && /^(?:[1-9]|1[01])$/.test(input.colorId)) corpo.colorId = input.colorId;
     else return errorResponse('validacao', 'Cor inválida.', 400);
   }
-  if (!Object.keys(corpo).length) return errorResponse('validacao', 'Nada para atualizar.', 400);
+  const copiarPara = Array.isArray(input.copiarPara)
+    ? [...new Set(input.copiarPara.filter((dia): dia is string => dataValida(dia)))]
+    : [];
+  if (Array.isArray(input.copiarPara) && copiarPara.length > 60) {
+    return errorResponse('validacao', 'Escolha no máximo 60 dias para repetir.', 400);
+  }
+  if (!Object.keys(corpo).length && !copiarPara.length) return errorResponse('validacao', 'Nada para atualizar.', 400);
+
+  const urlCalendario = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
+  const urlEvento = (id: string) => `${urlCalendario}/${encodeURIComponent(id)}`;
+  const falha = (body: Record<string, unknown>, status: number) => errorResponse(
+    'google_event_update',
+    googleErrorMessage(body, `HTTP ${status}`),
+    status,
+    body
+  );
 
   try {
-    const response = await googleCalendarRequest(
-      supabase,
-      userId,
-      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
-      {
+    let evento: Record<string, unknown> | null = null;
+    if (Object.keys(corpo).length) {
+      const response = await googleCalendarRequest(supabase, userId, urlEvento(eventId), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(corpo),
-      }
-    );
-    if (!response) return errorResponse('google_auth', 'Conta Google não conectada.', 409);
-    const body = await readGoogleResponse(response);
-    if (!response.ok) {
-      return errorResponse(
-        'google_event_update',
-        googleErrorMessage(body, `HTTP ${response.status}`),
-        response.status,
-        body
-      );
+      });
+      if (!response) return errorResponse('google_auth', 'Conta Google não conectada.', 409);
+      const body = await readGoogleResponse(response);
+      if (!response.ok) return falha(body, response.status);
+      evento = body as Record<string, unknown>;
     }
-    return NextResponse.json({ evento: body });
+
+    // Série: muda a cor/título/local/descrição do evento "mãe", que vale para todas as repetições.
+    let serieId: string | null = null;
+    if (input.aplicarNaSerie === true) {
+      // Na série só vai a cor (que também define a prioridade alta = Tomate).
+      const corpoSerie: Record<string, unknown> = 'colorId' in corpo ? { colorId: corpo.colorId } : {};
+      const atual = evento ?? await (async () => {
+        const resposta = await googleCalendarRequest(supabase, userId, urlEvento(eventId), { method: 'GET' });
+        if (!resposta || !resposta.ok) return null;
+        return await readGoogleResponse(resposta) as Record<string, unknown>;
+      })();
+      const recorrente = atual && typeof atual.recurringEventId === 'string' ? atual.recurringEventId : null;
+      if (recorrente && Object.keys(corpoSerie).length) {
+        const resposta = await googleCalendarRequest(supabase, userId, urlEvento(recorrente), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(corpoSerie),
+        });
+        if (!resposta) return errorResponse('google_auth', 'Conta Google não conectada.', 409);
+        const corpoResposta = await readGoogleResponse(resposta);
+        if (!resposta.ok) return falha(corpoResposta, resposta.status);
+        serieId = recorrente;
+      }
+    }
+
+    // Repetir em outros dias: copia o evento mantendo horário e duração.
+    const criados: Array<Record<string, unknown>> = [];
+    if (copiarPara.length) {
+      const base = evento ?? await (async () => {
+        const resposta = await googleCalendarRequest(supabase, userId, urlEvento(eventId), { method: 'GET' });
+        if (!resposta) return null;
+        const corpoResposta = await readGoogleResponse(resposta);
+        return resposta.ok ? corpoResposta as Record<string, unknown> : null;
+      })();
+      if (!base) return errorResponse('google_event_update', 'Não foi possível ler o evento para repetir.', 502);
+      const inicio = (base.start || {}) as { date?: string; dateTime?: string; timeZone?: string };
+      const fim = (base.end || {}) as { date?: string; dateTime?: string; timeZone?: string };
+      const somarDiasTexto = (dia: string, dias: number) => {
+        const [a, m, d] = dia.split('-').map(Number);
+        return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
+      };
+      for (const dia of copiarPara) {
+        let start: Record<string, string>;
+        let end: Record<string, string>;
+        if (inicio.date) {
+          const duracaoDias = fim.date
+            ? Math.max(1, Math.round((Date.parse(`${fim.date}T00:00:00Z`) - Date.parse(`${inicio.date}T00:00:00Z`)) / 86_400_000))
+            : 1;
+          start = { date: dia };
+          end = { date: somarDiasTexto(dia, duracaoDias) };
+        } else if (inicio.dateTime && fim.dateTime) {
+          const horaLocal = (valor: string) => valor.slice(11, 19);
+          const diaLocal = (valor: string) => valor.slice(0, 10);
+          const duracaoMs = Date.parse(fim.dateTime) - Date.parse(inicio.dateTime);
+          const inicioUtcFicticio = Date.parse(`${dia}T${horaLocal(inicio.dateTime)}Z`);
+          const fimFicticio = new Date(inicioUtcFicticio + Math.max(0, duracaoMs)).toISOString();
+          const zona = inicio.timeZone || timeZone;
+          start = { dateTime: `${dia}T${horaLocal(inicio.dateTime)}`, timeZone: zona };
+          end = { dateTime: `${diaLocal(fimFicticio)}T${fimFicticio.slice(11, 19)}`, timeZone: fim.timeZone || zona };
+        } else {
+          continue;
+        }
+        const novo: Record<string, unknown> = {
+          summary: base.summary,
+          location: base.location,
+          description: base.description,
+          start,
+          end,
+          ...(typeof base.colorId === 'string' ? { colorId: base.colorId } : {}),
+        };
+        const resposta = await googleCalendarRequest(supabase, userId, urlCalendario, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(novo),
+        });
+        if (!resposta) return errorResponse('google_auth', 'Conta Google não conectada.', 409);
+        const corpoResposta = await readGoogleResponse(resposta);
+        if (!resposta.ok) {
+          return errorResponse(
+            'google_event_create',
+            `${criados.length} cópia(s) criadas; falhou em ${dia}: ${googleErrorMessage(corpoResposta, `HTTP ${resposta.status}`)}`,
+            resposta.status,
+            corpoResposta
+          );
+        }
+        criados.push(corpoResposta as Record<string, unknown>);
+      }
+    }
+
+    return NextResponse.json({ evento, serieId, criados });
   } catch (error) {
     return errorResponse(
       'google_event_update',
