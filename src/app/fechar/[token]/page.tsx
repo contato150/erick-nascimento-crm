@@ -7,6 +7,17 @@ import { CheckCircle2, FileSignature, LoaderCircle, PenLine } from 'lucide-react
 import { createClient } from '@/lib/supabase/client';
 import { renderizarTextoContrato } from '@/lib/contract-templates';
 import { formatarDataHoraLocal, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
+import {
+  OPCOES_TIPO_DOCUMENTO,
+  avisoCampoDocumento,
+  erroDocumentos,
+  juntarDocumentos,
+  mascararCnpj,
+  mascararCpf,
+  rotuloDocumentos,
+  separarDocumentos,
+  type TipoDocumento,
+} from '@/lib/documento-cliente';
 
 interface DadosCliente {
   nome: string;
@@ -74,13 +85,6 @@ function stringOuVazio(valor: unknown) {
   return typeof valor === 'string' ? valor : '';
 }
 
-function mascararCpf(valor: string) {
-  return somenteDigitos(valor).slice(0, 11)
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d)/, '$1.$2')
-    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-}
-
 function mascararCep(valor: string) {
   return somenteDigitos(valor).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
 }
@@ -119,6 +123,9 @@ function FecharContratoComToken() {
   const [salvando, setSalvando] = useState(false);
   const [salvandoDadosCliente, setSalvandoDadosCliente] = useState(false);
   const [buscandoCep, setBuscandoCep] = useState(false);
+  const [tipoDocumento, setTipoDocumento] = useState<TipoDocumento>('cpf');
+  const [docCpf, setDocCpf] = useState('');
+  const [docCnpj, setDocCnpj] = useState('');
   const [erro, setErro] = useState('');
 
   const carregar = useCallback(async () => {
@@ -144,6 +151,10 @@ function FecharContratoComToken() {
       return;
     }
     setDadosPublicos(resposta);
+    const documentos = separarDocumentos(stringOuVazio(resposta.cliente?.cpf));
+    setTipoDocumento(documentos.tipo);
+    setDocCpf(documentos.cpf);
+    setDocCnpj(documentos.cnpj);
     setCliente({
       nome: stringOuVazio(resposta.cliente?.nome),
       cpf: stringOuVazio(resposta.cliente?.cpf),
@@ -227,6 +238,10 @@ function FecharContratoComToken() {
     return () => window.removeEventListener('resize', ajustarCanvas);
   }, [etapa]);
 
+  const documentosCliente = juntarDocumentos(tipoDocumento, docCpf, docCnpj);
+  const erroDocumento = erroDocumentos(tipoDocumento, docCpf, docCnpj, true);
+  const dadosProntos = Boolean(cliente.nome.trim()) && !erroDocumento && aceiteLgpd;
+
   const textoContrato = useMemo(() => {
     if (!dadosPublicos) return '';
     const { contrato, produtora } = dadosPublicos;
@@ -235,7 +250,7 @@ function FecharContratoComToken() {
     return renderizarTextoContrato(contrato.texto_contrato_gerado || contrato.conteudo_final || '', {
       numero_contrato: contrato.numero_contrato || '',
       nome_cliente: cliente.nome,
-      cpf_cliente: cliente.cpf,
+      cpf_cliente: documentosCliente,
       rg_cliente: cliente.rg,
       email_cliente: cliente.email,
       telefone_cliente: cliente.whatsapp,
@@ -263,20 +278,20 @@ function FecharContratoComToken() {
       cidade_foro: produtora?.cidade_foro || '',
       data_atual: new Date().toLocaleDateString('pt-BR'),
     });
-  }, [cliente, dadosPublicos]);
+  }, [cliente, dadosPublicos, documentosCliente]);
 
   function atualizarCliente<K extends keyof DadosCliente>(campo: K, valor: DadosCliente[K]) {
     setCliente((atual) => ({ ...atual, [campo]: valor }));
   }
 
   async function continuarParaContrato() {
-    if (!cliente.nome.trim() || somenteDigitos(cliente.cpf).length !== 11 || !aceiteLgpd) return;
+    if (!dadosProntos) return;
     setSalvandoDadosCliente(true);
     setErro('');
     try {
       const { data, error } = await supabase.rpc('salvar_dados_cliente_fechamento', {
         p_token: token,
-        p_cliente_dados: { ...cliente, endereco: juntarEndereco(cliente) },
+        p_cliente_dados: { ...cliente, cpf: documentosCliente, endereco: juntarEndereco(cliente) },
       });
       if (error) throw new Error(error.message);
       if (data !== true) throw new Error('Não foi possível salvar seus dados no contrato.');
@@ -340,7 +355,7 @@ function FecharContratoComToken() {
       const { ip } = await ipResponse.json() as { ip: string };
       const { data, error: rpcError } = await supabase.rpc('concluir_fechamento_contrato_v2', {
         p_token: token,
-        p_cliente_dados: { ...cliente, endereco: juntarEndereco(cliente) },
+        p_cliente_dados: { ...cliente, cpf: documentosCliente, endereco: juntarEndereco(cliente) },
         p_texto_final: textoContrato,
         p_assinatura_base64: assinatura,
         p_assinado_ip: ip,
@@ -406,12 +421,12 @@ function FecharContratoComToken() {
               <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Resumo do serviço</p>
               <h2 className="mt-2 text-lg font-bold">{contrato.titulo_projeto}</h2>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                <Summary label="Produtora" value={produtora?.nome_produtora || '—'} />
-                <Summary label="Trabalho" value={contrato.tipo_trabalho || '—'} />
-                <Summary label="Data" value={contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '—'} />
-                <Summary label="Local" value={contrato.local_evento || 'A combinar'} />
-                <Summary label="Valor total" value={formatarMoeda(contrato.valor_total)} />
-                <Summary label="Sinal" value={formatarMoeda(contrato.valor_sinal)} />
+                <Summary escuro label="Produtora" value={produtora?.nome_produtora || '—'} />
+                <Summary escuro label="Trabalho" value={contrato.tipo_trabalho || '—'} />
+                <Summary escuro label="Data" value={contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '—'} />
+                <Summary escuro label="Local" value={contrato.local_evento || 'A combinar'} />
+                <Summary escuro label="Valor total" value={formatarMoeda(contrato.valor_total)} />
+                <Summary escuro label="Sinal" value={formatarMoeda(contrato.valor_sinal)} />
               </div>
             </div>
             <div>
@@ -419,15 +434,47 @@ function FecharContratoComToken() {
               <p className="mt-1 text-sm text-slate-500">Essas informações serão usadas para preencher e formalizar seu contrato.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nome completo *" className="sm:col-span-2">
-                <input autoComplete="name" required value={cliente.nome} onChange={(event) => atualizarCliente('nome', event.target.value)} className={inputClass} placeholder="Seu nome completo" />
+              <div className="sm:col-span-2">
+                <span className="text-sm font-medium text-slate-700">O contrato será em nome de</span>
+                <div role="radiogroup" aria-label="O contrato será em nome de" className="mt-1.5 grid grid-cols-3 gap-2">
+                  {OPCOES_TIPO_DOCUMENTO.map((opcao) => {
+                    const ativo = tipoDocumento === opcao.id;
+                    return (
+                      <button
+                        key={opcao.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={ativo}
+                        onClick={() => setTipoDocumento(opcao.id)}
+                        className={`min-h-12 rounded-xl border px-2 py-2 text-center text-sm transition ${ativo ? 'border-[#15803D] bg-emerald-50 font-bold text-[#15803D]' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
+                      >
+                        <span className="block">{opcao.rotulo}</span>
+                        <span className="block text-xs font-normal text-slate-500">{opcao.dica}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <Field label={tipoDocumento === 'cnpj' ? 'Nome da empresa (razão social) *' : 'Nome completo *'} className="sm:col-span-2">
+                <input autoComplete={tipoDocumento === 'cnpj' ? 'organization' : 'name'} required value={cliente.nome} onChange={(event) => atualizarCliente('nome', event.target.value)} className={inputClass} placeholder={tipoDocumento === 'cnpj' ? 'Nome da empresa' : 'Seu nome completo'} />
               </Field>
-              <Field label="CPF *">
-                <input required inputMode="numeric" autoComplete="off" value={cliente.cpf} onChange={(event) => atualizarCliente('cpf', mascararCpf(event.target.value))} className={inputClass} placeholder="000.000.000-00" />
-              </Field>
-              <Field label="RG">
-                <input value={cliente.rg} onChange={(event) => atualizarCliente('rg', event.target.value)} className={inputClass} />
-              </Field>
+              {tipoDocumento !== 'cnpj' && (
+                <Field label="CPF *">
+                  <input required inputMode="numeric" autoComplete="off" value={docCpf} onChange={(event) => setDocCpf(mascararCpf(event.target.value))} className={inputClass} placeholder="000.000.000-00" aria-invalid={Boolean(avisoCampoDocumento('cpf', docCpf))} />
+                  {avisoCampoDocumento('cpf', docCpf) && <span className="text-xs font-medium text-rose-600">{avisoCampoDocumento('cpf', docCpf)}</span>}
+                </Field>
+              )}
+              {tipoDocumento !== 'cpf' && (
+                <Field label={tipoDocumento === 'ambos' ? 'CNPJ da empresa *' : 'CNPJ *'}>
+                  <input required inputMode="numeric" autoComplete="off" value={docCnpj} onChange={(event) => setDocCnpj(mascararCnpj(event.target.value))} className={inputClass} placeholder="00.000.000/0000-00" aria-invalid={Boolean(avisoCampoDocumento('cnpj', docCnpj))} />
+                  {avisoCampoDocumento('cnpj', docCnpj) && <span className="text-xs font-medium text-rose-600">{avisoCampoDocumento('cnpj', docCnpj)}</span>}
+                </Field>
+              )}
+              {tipoDocumento !== 'cnpj' && (
+                <Field label="RG">
+                  <input value={cliente.rg} onChange={(event) => atualizarCliente('rg', event.target.value)} className={inputClass} />
+                </Field>
+              )}
               <Field label="E-mail">
                 <input type="email" autoComplete="email" value={cliente.email} onChange={(event) => atualizarCliente('email', event.target.value)} className={inputClass} placeholder="voce@email.com" />
               </Field>
@@ -465,7 +512,10 @@ function FecharContratoComToken() {
               <span>Estou ciente de que meus dados pessoais serão tratados para elaborar, formalizar e executar este contrato, conforme a legislação de proteção de dados (LGPD).</span>
             </label>
             {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
-            <button type="button" disabled={!cliente.nome.trim() || somenteDigitos(cliente.cpf).length !== 11 || !aceiteLgpd || salvandoDadosCliente} onClick={() => void continuarParaContrato()} className="min-h-12 w-full rounded-xl bg-[#15803D] px-4 text-sm font-bold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:opacity-50">
+            {!dadosProntos && cliente.nome.trim() && erroDocumento && (somenteDigitos(docCpf).length > 0 || somenteDigitos(docCnpj).length > 0) && (
+              <p className="text-sm text-slate-500">{erroDocumento}</p>
+            )}
+            <button type="button" disabled={!dadosProntos || salvandoDadosCliente} onClick={() => void continuarParaContrato()} className="min-h-12 w-full rounded-xl bg-[#15803D] px-4 text-sm font-bold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:opacity-50">
               {salvandoDadosCliente ? 'Salvando seus dados...' : 'Continuar para o Contrato →'}
             </button>
           </section>
@@ -528,7 +578,7 @@ function FecharContratoComToken() {
               <h3 className="text-sm font-semibold">Resumo dos dados</h3>
               <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                 <Summary label="Nome" value={cliente.nome || '—'} />
-                <Summary label="CPF" value={cliente.cpf || '—'} />
+                <Summary label={rotuloDocumentos(documentosCliente)} value={documentosCliente || '—'} />
                 <Summary label="E-mail" value={cliente.email || '—'} />
                 <Summary label="WhatsApp" value={cliente.whatsapp || '—'} />
               </div>
@@ -560,8 +610,8 @@ function CenteredState({ children }: { children: React.ReactNode }) {
   return <main role="status" aria-live="polite" className="public-paper flex min-h-dvh items-center justify-center gap-3 bg-[#FAF8F5] px-6 text-zinc-600">{children}</main>;
 }
 
-function Summary({ label, value }: { label: string; value: string }) {
-  return <p className="min-w-0"><span className="text-slate-400">{label}: </span><span className="font-medium text-slate-800">{value}</span></p>;
+function Summary({ label, value, escuro = false }: { label: string; value: string; escuro?: boolean }) {
+  return <p className="min-w-0"><span className={escuro ? 'text-slate-400' : 'text-slate-500'}>{label}: </span><span className={`font-medium ${escuro ? 'text-white' : 'text-slate-800'}`}>{value}</span></p>;
 }
 
 function Field({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {

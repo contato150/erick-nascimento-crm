@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
+import { travarRolagem } from '@/components/ui/travarRolagem';
 
 export function useModalBehavior(isOpen: boolean, onClose: () => void) {
   useEffect(() => {
     if (!isOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const liberarRolagem = travarRolagem();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
@@ -15,7 +15,7 @@ export function useModalBehavior(isOpen: boolean, onClose: () => void) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      liberarRolagem();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);

@@ -1,3 +1,5 @@
+import { descreverDocumentos } from '@/lib/documento-cliente';
+
 export interface ContratoTemplate {
   id: string;
   nome: string;
@@ -10,6 +12,8 @@ export interface DadosContratoTemplate extends Record<string, string | number | 
   numero_contrato?: string;
   nome_cliente?: string;
   cpf_cliente?: string;
+  /** "CPF 000...", "CNPJ 00..." ou os dois. Calculado a partir de cpf_cliente quando não for informado. */
+  documento_cliente?: string;
   rg_cliente?: string;
   email_cliente?: string;
   telefone_cliente?: string;
@@ -39,7 +43,8 @@ export interface DadosContratoTemplate extends Record<string, string | number | 
 export const VARIAVEIS_CONTRATO = [
   { chave: 'numero_contrato', titulo: 'Número do contrato' },
   { chave: 'nome_cliente', titulo: 'Nome do cliente' },
-  { chave: 'cpf_cliente', titulo: 'CPF do cliente' },
+  { chave: 'documento_cliente', titulo: 'CPF/CNPJ do cliente (com o nome do documento)' },
+  { chave: 'cpf_cliente', titulo: 'CPF/CNPJ do cliente (só os números)' },
   { chave: 'rg_cliente', titulo: 'RG do cliente' },
   { chave: 'email_cliente', titulo: 'E-mail do cliente' },
   { chave: 'telefone_cliente', titulo: 'Telefone do cliente' },
@@ -66,7 +71,7 @@ export const VARIAVEIS_CONTRATO = [
   { chave: 'data_atual', titulo: 'Data atual' },
 ] as const;
 
-const clausulasCompartilhadas = `\n\n1. IDENTIFICAÇÃO DAS PARTES\nCONTRATADA: {{nome_produtora}}, inscrita no documento {{documento_produtora}}, com sede em {{endereco_produtora}}.\nCONTRATANTE: {{nome_cliente}}, CPF {{cpf_cliente}}, RG {{rg_cliente}}, e-mail {{email_cliente}}, telefone {{telefone_cliente}}, residente em {{endereco_cliente}}.\n\n2. OBJETO, DATA E LOCAL\nA CONTRATADA prestará os serviços de {{tipo_trabalho}} em {{data_evento}}, no horário de {{horario_evento}}, em {{local_evento}}. A cobertura e os entregáveis correspondem ao escopo acordado entre as partes.\n\n3. VALORES E PAGAMENTO\nPelos serviços, a CONTRATANTE pagará o total de {{valor_total}}, sendo {{valor_sinal}} a título de sinal, com vencimento em {{vencimento_sinal}}. O saldo restante de {{saldo_restante}} será pago em {{quantidade_parcelas}} parcela(s) de {{valor_parcela}}, conforme {{forma_pagamento}}. A data somente será reservada após a confirmação do pagamento do sinal. A ausência de pagamento até o vencimento acordado libera a data para nova contratação.\n\n4. PRAZO DE ENTREGA\nO material final será entregue em até 30 (trinta) dias úteis após a realização do trabalho, salvo prazo diferente formalmente acordado. A CONTRATADA comunicará eventual necessidade de extensão por força maior.\n\n5. CANCELAMENTO E REAGENDAMENTO\nPedidos de reagendamento devem ser comunicados por escrito e ficam sujeitos à disponibilidade da CONTRATADA. Em caso de cancelamento pela CONTRATANTE, valores já pagos poderão ser retidos na medida permitida pela legislação aplicável e conforme despesas e serviços já realizados. Se a CONTRATADA precisar cancelar, oferecerá nova data ou devolverá os valores relativos aos serviços não prestados.\n\n6. DISPOSIÇÕES GERAIS\nAs partes comprometem-se a cooperar para a execução do serviço. Alterações de escopo, data ou entregáveis devem ser registradas por escrito.\n\n7. FORO\nFica eleito o foro da comarca de {{cidade_foro}} para dirimir questões decorrentes deste instrumento, ressalvadas as normas legais de competência aplicáveis.\n\n{{cidade_foro}}, {{data_atual}}.\n\nCONTRATADA: {{nome_produtora}}\nCONTRATANTE: {{nome_cliente}}`;
+const clausulasCompartilhadas = `\n\n1. IDENTIFICAÇÃO DAS PARTES\nCONTRATADA: {{nome_produtora}}, inscrita no documento {{documento_produtora}}, com sede em {{endereco_produtora}}.\nCONTRATANTE: {{nome_cliente}}, {{documento_cliente}}, RG {{rg_cliente}}, e-mail {{email_cliente}}, telefone {{telefone_cliente}}, residente em {{endereco_cliente}}.\n\n2. OBJETO, DATA E LOCAL\nA CONTRATADA prestará os serviços de {{tipo_trabalho}} em {{data_evento}}, no horário de {{horario_evento}}, em {{local_evento}}. A cobertura e os entregáveis correspondem ao escopo acordado entre as partes.\n\n3. VALORES E PAGAMENTO\nPelos serviços, a CONTRATANTE pagará o total de {{valor_total}}, sendo {{valor_sinal}} a título de sinal, com vencimento em {{vencimento_sinal}}. O saldo restante de {{saldo_restante}} será pago em {{quantidade_parcelas}} parcela(s) de {{valor_parcela}}, conforme {{forma_pagamento}}. A data somente será reservada após a confirmação do pagamento do sinal. A ausência de pagamento até o vencimento acordado libera a data para nova contratação.\n\n4. PRAZO DE ENTREGA\nO material final será entregue em até 30 (trinta) dias úteis após a realização do trabalho, salvo prazo diferente formalmente acordado. A CONTRATADA comunicará eventual necessidade de extensão por força maior.\n\n5. CANCELAMENTO E REAGENDAMENTO\nPedidos de reagendamento devem ser comunicados por escrito e ficam sujeitos à disponibilidade da CONTRATADA. Em caso de cancelamento pela CONTRATANTE, valores já pagos poderão ser retidos na medida permitida pela legislação aplicável e conforme despesas e serviços já realizados. Se a CONTRATADA precisar cancelar, oferecerá nova data ou devolverá os valores relativos aos serviços não prestados.\n\n6. DISPOSIÇÕES GERAIS\nAs partes comprometem-se a cooperar para a execução do serviço. Alterações de escopo, data ou entregáveis devem ser registradas por escrito.\n\n7. FORO\nFica eleito o foro da comarca de {{cidade_foro}} para dirimir questões decorrentes deste instrumento, ressalvadas as normas legais de competência aplicáveis.\n\n{{cidade_foro}}, {{data_atual}}.\n\nCONTRATADA: {{nome_produtora}}\nCONTRATANTE: {{nome_cliente}}`;
 
 export const TEMPLATES_CONTRATO_PADRAO: ContratoTemplate[] = [
   {
@@ -93,6 +98,7 @@ export const TEMPLATES_CONTRATO_PADRAO: ContratoTemplate[] = [
 
 const CAMPOS_PREENCHIDOS_NO_LINK = new Set([
   'cpf_cliente',
+  'documento_cliente',
   'rg_cliente',
   'email_cliente',
   'telefone_cliente',
@@ -109,8 +115,19 @@ export function renderizarTextoContrato(
   dados: DadosContratoTemplate,
   modoPreview = false,
 ) {
-  return templateTexto.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (variavel, chave: string) => {
-    const valor = dados[chave];
+  // Modelos antigos escrevem "CPF {{cpf_cliente}}". Com CNPJ isso ficaria errado,
+  // então o trecho vira o documento certo ("CPF ...", "CNPJ ..." ou os dois).
+  let texto = templateTexto.replace(/\bCPF\s*(?:n[º°o]\.?\s*)?:?\s*\{\{\s*cpf_cliente\s*\}\}/gi, '{{documento_cliente}}');
+  // Sem RG (empresa, por exemplo), o trecho ", RG ..." sai do texto final em vez de ficar vazio.
+  if (!modoPreview && !String(dados.rg_cliente ?? '').trim()) {
+    texto = texto.replace(/,?\s*\bRG\s*(?:n[º°o]\.?\s*)?:?\s*\{\{\s*rg_cliente\s*\}\}/gi, '');
+  }
+  const valores: DadosContratoTemplate = {
+    ...dados,
+    documento_cliente: dados.documento_cliente ?? descreverDocumentos(String(dados.cpf_cliente ?? '')),
+  };
+  return texto.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (variavel, chave: string) => {
+    const valor = valores[chave];
     if (valor !== null && valor !== undefined && String(valor).trim()) return String(valor);
     if (modoPreview && CAMPOS_PREENCHIDOS_NO_LINK.has(chave)) {
       return '[A preencher pelo cliente no link]';

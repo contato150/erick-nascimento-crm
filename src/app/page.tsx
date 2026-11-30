@@ -1027,7 +1027,7 @@ export default function CRMPage() {
 
   return (
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-obsidian text-zinc-100 lg:flex-row">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-sidebar p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-sidebar p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:overscroll-contain">
         <div>
           <div className="mb-8 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">

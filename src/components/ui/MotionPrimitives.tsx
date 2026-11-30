@@ -19,6 +19,7 @@ import {
   type Transition,
   type Variants,
 } from 'framer-motion';
+import { travarRolagem } from '@/components/ui/travarRolagem';
 import {
   useEffect,
   useId,
@@ -212,8 +213,7 @@ export function ObsidianModal({
   // ESC + trava de scroll no body
   useEffect(() => {
     if (!open) return;
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const liberarRolagem = travarRolagem();
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.key === 'Escape') {
         evento.stopPropagation();
@@ -222,7 +222,7 @@ export function ObsidianModal({
     };
     window.addEventListener('keydown', aoTeclar);
     return () => {
-      document.body.style.overflow = overflowAnterior;
+      liberarRolagem();
       window.removeEventListener('keydown', aoTeclar);
     };
   }, [open, onClose]);
@@ -340,8 +340,7 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
   useEffect(() => {
     if (!open) return;
     pilhaDeJanelas.push(idJanela);
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const liberarRolagem = travarRolagem();
     const aoTeclar = (evento: KeyboardEvent) => {
       // Só a janela do topo fecha com ESC (ex.: formulário aberto sobre o dia).
       if (evento.key === 'Escape' && pilhaDeJanelas[pilhaDeJanelas.length - 1] === idJanela) {
@@ -353,7 +352,7 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
     return () => {
       const posicao = pilhaDeJanelas.lastIndexOf(idJanela);
       if (posicao >= 0) pilhaDeJanelas.splice(posicao, 1);
-      document.body.style.overflow = overflowAnterior;
+      liberarRolagem();
       window.removeEventListener('keydown', aoTeclar);
     };
   }, [open, onClose, idJanela]);
@@ -476,11 +475,7 @@ export function PulseOnChange({ trigger, children, className }: { trigger: unkno
  */
 export function JanelaNoTopo({ children }: { children: ReactNode }) {
   const montado = useSyncExternalStore(assinarNada, () => true, () => false);
-  useEffect(() => {
-    const anterior = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = anterior; };
-  }, []);
+  useEffect(() => travarRolagem(), []);
   if (!montado) return null;
   return createPortal(children, document.body);
 }
