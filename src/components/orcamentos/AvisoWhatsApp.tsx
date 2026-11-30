@@ -1,0 +1,193 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BellRing, X } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import type { MensagemWhatsApp } from '@/lib/caixa-whatsapp';
+
+// Avisa em qualquer aba do CRM quando chega mensagem nova de cliente no WhatsApp:
+// toca um som, mostra um aviso na tela e, com a aba escondida, uma notificação do sistema.
+
+type Props = {
+  onNotificar: (mensagem: string, erro?: boolean) => void;
+  onAbrirWhatsApp: () => void;
+};
+
+const CHAVE_DISPENSADO = 'crm-aviso-whatsapp-dispensado';
+const semInscricao = () => () => {};
+
+let contextoAudio: AudioContext | null = null;
+
+function obterAudio() {
+  if (typeof window === 'undefined') return null;
+  const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctor) return null;
+  contextoAudio ??= new Ctor();
+  return contextoAudio;
+}
+
+/** Dois toques curtos, parecido com o aviso do WhatsApp. */
+function tocarSom() {
+  const ctx = obterAudio();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') void ctx.resume();
+  const inicio = ctx.currentTime + 0.02;
+  [880, 1320].forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const ganho = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const t = inicio + i * 0.16;
+    ganho.gain.setValueAtTime(0.0001, t);
+    ganho.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    ganho.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    osc.connect(ganho).connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.25);
+  });
+}
+
+function permissaoAtual(): NotificationPermission | 'indisponivel' {
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'indisponivel';
+  return Notification.permission;
+}
+
+function lerDispensado() {
+  try {
+    return window.localStorage.getItem(CHAVE_DISPENSADO) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export default function AvisoWhatsApp({ onNotificar, onAbrirWhatsApp }: Props) {
+  const [permissao, setPermissao] = useState<NotificationPermission | 'indisponivel'>(() => permissaoAtual());
+  const [dispensado, setDispensado] = useState(() => (typeof window === 'undefined' ? true : lerDispensado()));
+  // Só mostra o convite depois da hidratação (o servidor não conhece a permissão do navegador)
+  const montado = useSyncExternalStore(semInscricao, () => true, () => false);
+  const naoVistasRef = useRef(0);
+  const tituloOriginalRef = useRef<string | null>(null);
+  const callbacksRef = useRef({ onNotificar, onAbrirWhatsApp });
+
+  useEffect(() => {
+    callbacksRef.current = { onNotificar, onAbrirWhatsApp };
+  }, [onNotificar, onAbrirWhatsApp]);
+
+  const avisar = useCallback((m: MensagemWhatsApp) => {
+    const quem = m.cliente_nome?.trim() || m.cliente_telefone || 'Cliente';
+    const texto = (m.mensagem || '').trim();
+    const trecho = texto.length > 90 ? `${texto.slice(0, 90)}…` : texto;
+
+    tocarSom();
+    callbacksRef.current.onNotificar(`💬 ${quem}: ${trecho || 'nova mensagem no WhatsApp'}`);
+
+    if (document.hidden) {
+      naoVistasRef.current += 1;
+      tituloOriginalRef.current ??= document.title;
+      document.title = `(${naoVistasRef.current}) Nova mensagem · ${tituloOriginalRef.current}`;
+    }
+
+    if (permissaoAtual() === 'granted' && document.hidden) {
+      try {
+        const n = new Notification(`WhatsApp · ${quem}`, {
+          body: trecho || 'Nova mensagem',
+          icon: '/favicon.ico',
+          tag: `whatsapp-${m.cliente_telefone}`,
+        });
+        n.onclick = () => {
+          window.focus();
+          callbacksRef.current.onAbrirWhatsApp();
+          n.close();
+        };
+      } catch {
+        // Alguns navegadores (iPhone) não deixam criar notificação por aqui.
+      }
+    }
+  }, []);
+
+  // Escuta as mensagens novas do usuário logado
+  useEffect(() => {
+    let ativo = true;
+    const supabase = createClient();
+    let canal: ReturnType<typeof supabase.channel> | null = null;
+
+    void supabase.auth.getUser().then(({ data }) => {
+      const id = data.user?.id;
+      if (!ativo || !id) return;
+      canal = supabase
+        .channel('aviso-whatsapp')
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'conversas_whatsapp', filter: `user_id=eq.${id}` },
+          (payload) => {
+            const nova = payload.new as MensagemWhatsApp;
+            if (nova.direcao === 'saida') return;
+            avisar(nova);
+          },
+        )
+        .subscribe();
+    });
+
+    return () => {
+      ativo = false;
+      if (canal) void supabase.removeChannel(canal);
+    };
+  }, [avisar]);
+
+  // Volta o título da aba ao normal quando o Erick olha a tela
+  useEffect(() => {
+    const aoVoltar = () => {
+      if (document.hidden || tituloOriginalRef.current === null) return;
+      document.title = tituloOriginalRef.current;
+      tituloOriginalRef.current = null;
+      naoVistasRef.current = 0;
+    };
+    document.addEventListener('visibilitychange', aoVoltar);
+    return () => document.removeEventListener('visibilitychange', aoVoltar);
+  }, []);
+
+  const ativar = async () => {
+    // O clique libera o som no navegador
+    const ctx = obterAudio();
+    if (ctx?.state === 'suspended') await ctx.resume().catch(() => undefined);
+    tocarSom();
+    if (permissaoAtual() === 'default') {
+      const resultado = await Notification.requestPermission().catch(() => 'denied' as NotificationPermission);
+      setPermissao(resultado);
+      if (resultado === 'granted') onNotificar('Avisos do WhatsApp ligados. Você vai ouvir um som e ver um aviso quando chegar mensagem.');
+      else onNotificar('O navegador bloqueou as notificações. O som e o aviso na tela continuam funcionando.', true);
+    }
+    dispensar();
+  };
+
+  const dispensar = () => {
+    setDispensado(true);
+    try {
+      window.localStorage.setItem(CHAVE_DISPENSADO, '1');
+    } catch {
+      // sem armazenamento: só some até recarregar
+    }
+  };
+
+  if (!montado || dispensado || permissao !== 'default') return null;
+
+  return (
+    <div role="dialog" aria-label="Ativar avisos do WhatsApp"
+      className="fixed bottom-24 right-4 z-40 flex max-w-xs items-start gap-3 rounded-2xl border border-emerald-400/30 bg-card p-4 shadow-2xl lg:bottom-6">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
+        <BellRing className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold text-white">Avisar quando chegar WhatsApp?</p>
+        <p className="mt-0.5 text-xs text-zinc-400">Toca um som e mostra uma notificação mesmo com o CRM em outra aba.</p>
+        <button type="button" onClick={() => void ativar()}
+          className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400">
+          Ativar avisos
+        </button>
+      </div>
+      <button type="button" onClick={dispensar} aria-label="Agora não" className="rounded-lg p-1 text-zinc-500 hover:text-zinc-200">
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}

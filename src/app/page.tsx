@@ -57,6 +57,7 @@ import FinanceiroView from '@/components/FinanceiroView';
 import AnaliseVendasView from '@/components/AnaliseVendasView';
 import IntegracoesView from '@/components/IntegracoesView';
 import FunilOrcamentos from '@/components/orcamentos/FunilOrcamentos';
+import AvisoWhatsApp from '@/components/orcamentos/AvisoWhatsApp';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
 import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator } from 'lucide-react';
@@ -1192,6 +1193,7 @@ export default function CRMPage() {
             onDadosAtualizados={recarregar}
           />
         )}
+        <AvisoWhatsApp onNotificar={notificar} onAbrirWhatsApp={() => selecionarAba('orcamentos')} />
         {aba === 'orcamentos' && (
           <FunilOrcamentos onNotificar={notificar} onAbrirNovoContrato={abrirNovoContrato} onDadosAlterados={recarregar} />
         )}
