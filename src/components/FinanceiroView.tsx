@@ -9,7 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
-  PlayCircle,
   Pencil,
   Plus,
   RotateCcw,
@@ -25,8 +24,6 @@ import { AreaComparisonChart, Sparkline } from '@/components/ui/ObsidianCharts';
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import AnaliseFinanceiraView from '@/components/AnaliseFinanceiraView';
-import GuiaCaixaAudiovisual from '@/components/GuiaCaixaAudiovisual';
-import PlanejamentoProdutora from '@/components/PlanejamentoProdutora';
 import { useModalBehavior } from '@/components/useModalBehavior';
 import type {
   ConfiguracoesFinanceiras,
@@ -46,7 +43,7 @@ type FiltroLancamento = 'todos' | 'sinais' | 'receitas' | 'despesas' | 'pendente
 const subscribeNoop = () => () => {};
 const getServerToday = () => '';
 const classesInput = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none transition placeholder:text-zinc-400 focus:border-emerald-500 sm:text-sm';
-type VisaoFinanceiro = 'lancamentos' | 'analise' | 'planejamento' | 'guia';
+type VisaoFinanceiro = 'lancamentos' | 'analise';
 
 interface FinanceiroViewProps {
   lancamentos: LancamentoFinanceiroCRM[];
@@ -56,6 +53,8 @@ interface FinanceiroViewProps {
   visao: VisaoFinanceiro;
   salvando: boolean;
   onVisaoChange: (visao: VisaoFinanceiro) => void;
+  /** Leva para a aba Precificação & Caixa (metas, custos e impostos). */
+  onIrParaPrecificacao?: () => void;
   onAtualizarConfiguracoes: (dados: Partial<ConfiguracoesFinanceiras>) => Promise<boolean>;
   onAtualizarMeta: (valor: number) => Promise<boolean>;
   onDarBaixa: (item: LancamentoFinanceiroCRM) => void;
@@ -100,12 +99,10 @@ export default function FinanceiroView({
   lancamentos,
   contratos,
   configuracoes,
-  metaMensal,
   visao,
   salvando,
   onVisaoChange,
-  onAtualizarConfiguracoes,
-  onAtualizarMeta,
+  onIrParaPrecificacao,
   onDarBaixa,
   onEstornarBaixa,
   onEditarLancamento,
@@ -113,15 +110,6 @@ export default function FinanceiroView({
   onCriarDespesa,
 }: FinanceiroViewProps) {
   const hoje = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
-  const totalCustosFixos = configuracoes.custos_fixos_mensais.reduce(
-    (total, custo) => total + Math.max(0, Number(custo.valor) || 0),
-    0,
-  );
-  const baseFixos = metaMensal * (configuracoes.margem_seguranca_fixos === 70 ? 0.7 : 1);
-  const pctFixosAutomatico = baseFixos > 0
-    ? Number((totalCustosFixos / baseFixos * 100).toFixed(1))
-    : 0;
-  const pctFixosAtivo = configuracoes.pct_fixos_manual ?? pctFixosAutomatico;
   const [periodoEscolhido, setPeriodoEscolhido] = useState('');
   const [filtro, setFiltro] = useState<FiltroLancamento>('todos');
   const [busca, setBusca] = useState('');
@@ -307,11 +295,7 @@ export default function FinanceiroView({
             <p className="mt-2 text-sm text-zinc-300">
               {visao === 'lancamentos'
                 ? 'Acompanhe recebimentos, despesas e vencimentos com clareza.'
-                : visao === 'analise'
-                  ? 'Entenda seus resultados, custos e evolução financeira em tempo real.'
-                  : visao === 'planejamento'
-                    ? 'Planeje suas metas, reservas e provisões da produtora.'
-                    : 'Aprenda como separar cada recebimento e cuidar do caixa da produtora.'}
+                : 'Entenda seus resultados, custos e evolução financeira em tempo real.'}
             </p>
           </div>
           {visao === 'lancamentos' && (
@@ -376,26 +360,6 @@ export default function FinanceiroView({
         >
           {visao === 'lancamentos' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
           <span className="relative">Lançamentos</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={visao === 'planejamento'}
-          onClick={() => onVisaoChange('planejamento')}
-          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'planejamento' ? 'text-zinc-950' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'}`}
-        >
-          {visao === 'planejamento' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
-          <span className="relative">Metas &amp; Caixa</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={visao === 'guia'}
-          onClick={() => onVisaoChange('guia')}
-          className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'guia' ? 'text-zinc-950' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'}`}
-        >
-          {visao === 'guia' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
-          <PlayCircle className="relative h-4 w-4" /> <span className="relative">Guia &amp; Vídeo</span>
         </button>
       </div>
 
@@ -544,36 +508,14 @@ export default function FinanceiroView({
         )}
       </section>
       </>
-      ) : visao === 'planejamento' ? (
-        <PlanejamentoProdutora
-          financeiro={lancamentos}
-          contratos={contratos}
-          configuracoes={configuracoes}
-          metaMensal={metaMensal}
-          onAtualizarConfiguracoes={onAtualizarConfiguracoes}
-          onAtualizarMeta={onAtualizarMeta}
-          onIrParaGuia={() => onVisaoChange('guia')}
-        />
       ) : visao === 'analise' ? (
         <AnaliseFinanceiraView
           lancamentos={lancamentos}
           contratos={contratos}
           configuracoes={configuracoes}
-          onIrParaConfigurarImpostos={() => onVisaoChange('planejamento')}
+          onIrParaConfigurarImpostos={() => onIrParaPrecificacao?.()}
         />
-      ) : (
-        <GuiaCaixaAudiovisual
-          pctEquipamentos={configuracoes.pct_equipamentos}
-          pctCaixaLivre={configuracoes.pct_caixa_livre}
-          pctProLabore={configuracoes.pct_pro_labore}
-          aliquotaImposto={configuracoes.aliquota_imposto}
-          regimeTributario={configuracoes.regime_tributario}
-          custosFixosMensais={configuracoes.custos_fixos_mensais}
-          pctFixosAtivo={pctFixosAtivo}
-          destinoTransbordoFixos={configuracoes.destino_transbordo_fixos}
-          onIrParaSimulador={() => onVisaoChange('planejamento')}
-        />
-      )}
+      ) : null}
       </div>
 
       {editando && (

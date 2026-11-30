@@ -446,6 +446,42 @@ export async function POST(request: NextRequest) {
   }
 }
 
+interface EdicaoAgendamentoBody {
+  agendamentoId?: unknown;
+  status?: unknown;
+  titulo?: unknown;
+  data?: unknown;
+  horaInicio?: unknown;
+  horaFim?: unknown;
+  local?: unknown;
+  categoria?: unknown;
+  observacoesTecnicas?: unknown;
+  prioridade?: unknown;
+  bufferMinutos?: unknown;
+  checklistEquipamentos?: unknown;
+  equipe?: unknown;
+  timeZone?: unknown;
+}
+
+function dataHoraValida(data: string, hora: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !/^\d{2}:\d{2}$/.test(hora)) return false;
+  const [year, month, day] = data.split('-').map(Number);
+  const [hour, minute] = hora.split(':').map(Number);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  return calendarDate.getUTCFullYear() === year &&
+    calendarDate.getUTCMonth() === month - 1 &&
+    calendarDate.getUTCDate() === day &&
+    hour <= 23 &&
+    minute <= 59;
+}
+
+/**
+ * Atualiza um agendamento do CRM. Aceita só o status (fluxo antigo) ou uma
+ * edição completa/parcial: data e horário (reagendar/arrastar), título,
+ * local, categoria, prioridade, buffer, checklist e equipe. Quando o
+ * agendamento está ligado ao Google Calendar, o evento de lá é atualizado
+ * primeiro; se o Google recusar, nada muda no CRM.
+ */
 export async function PATCH(request: NextRequest) {
   const supabase = await createClient();
   const {
@@ -456,47 +492,119 @@ export async function PATCH(request: NextRequest) {
     return errorResponse('supabase_auth', authError?.message || 'Usuário não autenticado.', 401);
   }
 
-  let input: { agendamentoId?: unknown; status?: unknown };
+  let input: EdicaoAgendamentoBody;
   try {
-    input = await request.json();
+    input = (await request.json()) as EdicaoAgendamentoBody;
   } catch {
     return errorResponse('validacao', 'Corpo JSON inválido.', 400);
   }
-  if (!isNonEmptyString(input.agendamentoId) || !isStatus(input.status)) {
-    return errorResponse('validacao', 'Informe o agendamento e um status válido.', 400);
+  if (!isNonEmptyString(input.agendamentoId)) {
+    return errorResponse('validacao', 'Informe o agendamento.', 400);
+  }
+  if (input.status !== undefined && !isStatus(input.status)) {
+    return errorResponse('validacao', 'Status inválido.', 400);
+  }
+
+  const editaHorario = input.data !== undefined || input.horaInicio !== undefined || input.horaFim !== undefined;
+  const editaDetalhes = [
+    input.titulo, input.local, input.categoria, input.observacoesTecnicas, input.prioridade,
+    input.bufferMinutos, input.checklistEquipamentos, input.equipe,
+  ].some((valor) => valor !== undefined);
+  if (input.status === undefined && !editaHorario && !editaDetalhes) {
+    return errorResponse('validacao', 'Nada para atualizar.', 400);
+  }
+
+  const timeZone = typeof input.timeZone === 'string' ? input.timeZone : 'America/Maceio';
+  if (!validTimeZone(timeZone)) return errorResponse('validacao', 'Fuso horário inválido.', 400);
+
+  if (editaHorario) {
+    if (!isNonEmptyString(input.data) || !isNonEmptyString(input.horaInicio) || !isNonEmptyString(input.horaFim)) {
+      return errorResponse('validacao', 'Para mudar o horário, informe data, início e fim.', 400);
+    }
+    if (!dataHoraValida(input.data, input.horaInicio) || !dataHoraValida(input.data, input.horaFim)) {
+      return errorResponse('validacao', 'Data ou horário inválido.', 400);
+    }
+    if (input.horaFim <= input.horaInicio) {
+      return errorResponse('validacao', 'O horário de término deve ser posterior ao início.', 400);
+    }
+  }
+  if (input.titulo !== undefined && !isNonEmptyString(input.titulo)) {
+    return errorResponse('validacao', 'O título não pode ficar vazio.', 400);
+  }
+  if (input.prioridade !== undefined && !isPrioridade(input.prioridade)) {
+    return errorResponse('validacao', 'Prioridade inválida.', 400);
+  }
+  if (input.bufferMinutos !== undefined && ![0, 30, 60, 120].includes(Number(input.bufferMinutos))) {
+    return errorResponse('validacao', 'Buffer inválido.', 400);
+  }
+  const checklistNovo = input.checklistEquipamentos === undefined ? undefined : readChecklist(input.checklistEquipamentos);
+  const equipeNova = input.equipe === undefined ? undefined : readTeam(input.equipe);
+  if (checklistNovo === null || equipeNova === null) {
+    return errorResponse('validacao', 'Checklist ou equipe inválidos.', 400);
   }
 
   const { data: agendamento, error: readError } = await supabase
     .from('agendamentos')
-    .select('id, user_id, google_event_id, status, prioridade, tipo_trabalho, equipe')
+    .select('id, user_id, google_event_id, status, prioridade, tipo_trabalho, equipe, titulo, localizacao, observacoes_tecnicas')
     .eq('id', input.agendamentoId.trim())
     .eq('user_id', user.id)
     .maybeSingle();
   if (readError) return errorResponse('supabase_read', readError.message, 500);
   if (!agendamento) return errorResponse('supabase_read', 'Agendamento não encontrado.', 404);
 
-  const team = readTeam(agendamento.equipe);
-  if (team === null) return errorResponse('supabase_read', 'A equipe salva no agendamento é inválida.', 500);
+  const equipeAtual = readTeam(agendamento.equipe);
+  if (equipeAtual === null) return errorResponse('supabase_read', 'A equipe salva no agendamento é inválida.', 500);
+
+  const status: StatusAgendamento = isStatus(input.status)
+    ? input.status
+    : isStatus(agendamento.status) ? agendamento.status : 'confirmado';
+  const prioridade: Prioridade = isPrioridade(input.prioridade)
+    ? input.prioridade
+    : isPrioridade(agendamento.prioridade) ? agendamento.prioridade : 'media';
+  const categoria = isNonEmptyString(input.categoria) ? input.categoria.trim() : (agendamento.tipo_trabalho || 'Outro');
+  const titulo = isNonEmptyString(input.titulo) ? input.titulo.trim() : String(agendamento.titulo || '');
+  const local = input.local === undefined
+    ? String(agendamento.localizacao || '')
+    : (isNonEmptyString(input.local) ? input.local.trim() : '');
+  const observacoes = input.observacoesTecnicas === undefined
+    ? String(agendamento.observacoes_tecnicas || '')
+    : (isNonEmptyString(input.observacoesTecnicas) ? input.observacoesTecnicas.trim() : '');
+  const equipe = equipeNova ?? equipeAtual;
+
   if (agendamento.google_event_id) {
+    const corpoGoogle: Record<string, unknown> = {
+      colorId: colorIdFor(prioridade),
+      extendedProperties: {
+        private: {
+          crmAgendamentoId: agendamento.id,
+          crmCategoria: categoria,
+          crmPrioridade: prioridade,
+          crmStatus: status,
+        },
+      },
+    };
+    if (editaDetalhes) {
+      corpoGoogle.summary = titulo;
+      corpoGoogle.location = local;
+      corpoGoogle.description = observacoes ? `Observações técnicas:\n${observacoes}` : '';
+      const attendees = equipe
+        .filter((member): member is MembroEquipe & { email: string } => Boolean(member.email))
+        .map((member) => ({ email: member.email, displayName: `${member.nome} · ${member.funcao}` }));
+      if (equipeNova !== undefined) corpoGoogle.attendees = attendees;
+    }
+    if (editaHorario) {
+      corpoGoogle.start = { dateTime: `${input.data}T${input.horaInicio}:00`, timeZone };
+      corpoGoogle.end = { dateTime: `${input.data}T${input.horaFim}:00`, timeZone };
+    }
     try {
       const response = await googleCalendarRequest(
         supabase,
         user.id,
-        googleEventUrl(agendamento.google_event_id, team),
+        googleEventUrl(agendamento.google_event_id, equipe),
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            colorId: colorIdFor(isPrioridade(agendamento.prioridade) ? agendamento.prioridade : 'media'),
-            extendedProperties: {
-              private: {
-                crmAgendamentoId: agendamento.id,
-                crmCategoria: agendamento.tipo_trabalho || 'Outro',
-                crmPrioridade: agendamento.prioridade || 'media',
-                crmStatus: input.status,
-              },
-            },
-          }),
+          body: JSON.stringify(corpoGoogle),
         }
       );
       if (!response) return errorResponse('google_auth', 'Conta Google não conectada.', 409);
@@ -518,9 +626,23 @@ export async function PATCH(request: NextRequest) {
     }
   }
 
+  const alteracoes: Record<string, unknown> = { status };
+  if (editaHorario) {
+    alteracoes.data_inicio = localDateTimeToIso(input.data as string, input.horaInicio as string, timeZone);
+    alteracoes.data_fim = localDateTimeToIso(input.data as string, input.horaFim as string, timeZone);
+  }
+  if (input.titulo !== undefined) alteracoes.titulo = titulo;
+  if (input.local !== undefined) alteracoes.localizacao = local || null;
+  if (input.categoria !== undefined) alteracoes.tipo_trabalho = categoria;
+  if (input.observacoesTecnicas !== undefined) alteracoes.observacoes_tecnicas = observacoes || null;
+  if (input.prioridade !== undefined) alteracoes.prioridade = prioridade;
+  if (input.bufferMinutos !== undefined) alteracoes.buffer_minutos = Number(input.bufferMinutos);
+  if (checklistNovo !== undefined) alteracoes.checklist_equipamentos = checklistNovo;
+  if (equipeNova !== undefined) alteracoes.equipe = equipeNova;
+
   const { data: updated, error: updateError } = await supabase
     .from('agendamentos')
-    .update({ status: input.status })
+    .update(alteracoes)
     .eq('id', agendamento.id)
     .eq('user_id', user.id)
     .select('*')

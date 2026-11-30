@@ -4,10 +4,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
 } from 'react';
+import { AnimatePresence, motion, useInView } from 'framer-motion';
 import {
   AlertTriangle,
   Briefcase,
@@ -19,6 +21,7 @@ import {
   LoaderCircle,
   MapPin,
   MessageCircle,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -27,7 +30,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { createPortal } from 'react-dom';
+import { EASE_OUT_EXPO, ObsidianSheet, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 import { parseLocalDate } from '@/lib/crm-format';
 import AgendaWorkspace, {
   buildAgendaWorkspaceItems,
@@ -64,6 +67,7 @@ export interface AgendamentoCRM {
   observacoes_tecnicas?: string;
   buffer_minutos?: number;
   google_event_id?: string;
+  created_at?: string;
   clientes?: { nome?: string; whatsapp?: string } | null;
 }
 
@@ -134,6 +138,8 @@ interface FormNovoEvento {
   checklistEquipamentos: string[];
   observacoesTecnicas: string;
   equipe: MembroEquipe[];
+  /** Quando preenchido, o formulário edita este agendamento em vez de criar. */
+  edicaoId?: string;
 }
 
 const CATEGORIAS = [
@@ -179,13 +185,16 @@ function horaUltimaSincronizacao(value: string) {
   return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 }
 
-function novoFormulario(data?: string): FormNovoEvento {
+function novoFormulario(data?: string, horaInicio?: string): FormNovoEvento {
   const hoje = new Date();
+  const inicio = horaInicio && /^\d{2}:\d{2}$/.test(horaInicio) ? horaInicio : '09:00';
+  const [h, m] = inicio.split(':').map(Number);
+  const fim = `${String(Math.min(23, h + 1)).padStart(2, '0')}:${String(h + 1 > 23 ? 59 : m).padStart(2, '0')}`;
   return {
     titulo: '',
     data: data || dataLocalKey(hoje),
-    horaInicio: '09:00',
-    horaFim: '10:00',
+    horaInicio: inicio,
+    horaFim: fim,
     categoria: 'Casamento',
     local: '',
     descricao: '',
@@ -365,11 +374,14 @@ export function AgendaCalendar({
   const [excluindo, setExcluindo] = useState(false);
   const [atualizandoStatus, setAtualizandoStatus] = useState(false);
   const [sincronizacaoConcluida, setSincronizacaoConcluida] = useState(false);
-  const [toast, setToast] = useState<{ mensagem: string; erro: boolean } | null>(null);
+  const [toast, setToast] = useState<{ mensagem: string; erro: boolean; acao?: { rotulo: string; executar: () => void } } | null>(null);
+  const [remarcacoes, setRemarcacoes] = useState<Record<string, { data_inicio: string; data_fim: string }>>({});
+  const botaoNovoRef = useRef<HTMLButtonElement>(null);
+  const botaoNovoVisivel = useInView(botaoNovoRef, { initial: true });
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 4000);
+    const timer = window.setTimeout(() => setToast(null), toast?.acao ? 7000 : 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -379,33 +391,14 @@ export function AgendaCalendar({
     return () => window.clearTimeout(timer);
   }, [sincronizacaoConcluida]);
 
-  useEffect(() => {
-    if (!modalNovo && !eventoDetalhe && !diaModal) return;
-    function fecharComEscape(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
-      if (modalNovo) setModalNovo(false);
-      else if (eventoDetalhe) setEventoDetalhe(null);
-      else {
-        setDiaModal(null);
-        setEventoExpandido(null);
-      }
-    }
-    window.addEventListener('keydown', fecharComEscape);
-    return () => window.removeEventListener('keydown', fecharComEscape);
-  }, [diaModal, modalNovo, eventoDetalhe]);
-
-  useEffect(() => {
-    if (!modalNovo && !eventoDetalhe && !diaModal) return;
-    const overflowAnterior = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = overflowAnterior;
-    };
-  }, [diaModal, eventoDetalhe, modalNovo]);
-
   const itens = useMemo(
-    () => buildAgendaWorkspaceItems(agendamentos || [], eventosGoogle || [], statusOptimista, eventosOcultosOptimistas),
-    [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista],
+    () => buildAgendaWorkspaceItems(
+      (agendamentos || []).map((agendamento) => (remarcacoes[agendamento.id] ? { ...agendamento, ...remarcacoes[agendamento.id] } : agendamento)),
+      eventosGoogle || [],
+      statusOptimista,
+      eventosOcultosOptimistas,
+    ),
+    [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista, remarcacoes],
   );
 
   const itensFiltrados = useMemo(() => {
@@ -467,12 +460,13 @@ export function AgendaCalendar({
     const inicioProtegido = inicio - margemNova;
     const fimProtegido = fim + margemNova;
     return itens.filter((item) => {
+      if (form.edicaoId && item.agendamentoId === form.edicaoId) return false;
       const interval = intervaloItem(item);
       const margemExistente = Math.max(0, item.bufferMinutos) * 60_000;
       return interval.inicio - margemExistente < fimProtegido &&
         interval.fim + margemExistente > inicioProtegido;
     });
-  }, [itens, form.data, form.horaInicio, form.horaFim, form.bufferMinutos]);
+  }, [itens, form.data, form.horaInicio, form.horaFim, form.bufferMinutos, form.edicaoId]);
   const faixaProtegida = useMemo(
     () => calcularFaixaProtegida(form.horaInicio, form.horaFim, form.bufferMinutos),
     [form.horaInicio, form.horaFim, form.bufferMinutos]
@@ -515,8 +509,14 @@ export function AgendaCalendar({
     setEventoExpandido(null);
   }, []);
 
-  const abrirNovoEvento = useCallback((data?: string) => {
-    setForm(novoFormulario(data || diaModal || diaSelecionado || undefined));
+  const navegarPara = useCallback((chave: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(chave)) return;
+    setDiaSelecionado(chave);
+    setMesManual({ ano: Number(chave.slice(0, 4)), mes: Number(chave.slice(5, 7)) - 1 });
+  }, []);
+
+  const abrirNovoEvento = useCallback((data?: string, horaInicio?: string) => {
+    setForm(novoFormulario(data || diaModal || diaSelecionado || undefined, horaInicio));
     setItemChecklistNovo('');
     setConflitoConfirmado(false);
     setModalNovo(true);
@@ -569,10 +569,122 @@ export function AgendaCalendar({
     }
   }, [onSincronizar]);
 
+  const enviarEdicao = useCallback(async (agendamentoId: string, campos: Record<string, unknown>) => {
+    const response = await fetch('/api/google/events', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        agendamentoId,
+        ...campos,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Maceio',
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Não foi possível atualizar o agendamento.');
+    return result.agendamento as AgendamentoCRM;
+  }, []);
+
+  /** Move um agendamento com atualização otimista. Devolve true quando deu certo. */
+  const aplicarReagendamento = useCallback(async (agendamentoId: string, data: string, horaInicio: string, horaFim: string) => {
+    setRemarcacoes((atuais) => ({
+      ...atuais,
+      [agendamentoId]: {
+        data_inicio: new Date(`${data}T${horaInicio}:00`).toISOString(),
+        data_fim: new Date(`${data}T${horaFim}:00`).toISOString(),
+      },
+    }));
+    setDiaSelecionado(data);
+    try {
+      const atualizado = await enviarEdicao(agendamentoId, { data, horaInicio, horaFim });
+      onEventoAtualizado(atualizado);
+      return true;
+    } catch (error) {
+      setToast({ mensagem: error instanceof Error ? error.message : 'Não foi possível reagendar.', erro: true });
+      return false;
+    } finally {
+      setRemarcacoes((atuais) => {
+        const copia = { ...atuais };
+        delete copia[agendamentoId];
+        return copia;
+      });
+    }
+  }, [enviarEdicao, onEventoAtualizado]);
+
+  const reagendar = useCallback(async (item: ItemAgenda, data: string, horaInicio: string, horaFim: string) => {
+    const agendamentoId = item.agendamentoId;
+    if (!agendamentoId) return;
+    const anterior = { data: item.dataChave, horaInicio: item.horarioInicio, horaFim: item.horarioFim };
+    const ok = await aplicarReagendamento(agendamentoId, data, horaInicio, horaFim);
+    if (!ok) return;
+    setToast({
+      mensagem: `${item.titulo} movido para ${dataFormatada(data)} às ${horaInicio}.`,
+      erro: false,
+      acao: {
+        rotulo: 'Desfazer',
+        executar: () => {
+          void aplicarReagendamento(agendamentoId, anterior.data, anterior.horaInicio, anterior.horaFim).then((desfeito) => {
+            if (desfeito) setToast({ mensagem: 'Reagendamento desfeito.', erro: false });
+          });
+        },
+      },
+    });
+  }, [aplicarReagendamento]);
+
+  const abrirEdicao = useCallback((item: ItemAgenda) => {
+    if (!item.agendamentoId) return;
+    setForm({
+      titulo: item.titulo,
+      data: item.dataChave,
+      horaInicio: item.horarioInicio || '09:00',
+      horaFim: item.horarioFim || '10:00',
+      categoria: item.categoria || 'Outro',
+      local: item.local,
+      descricao: item.descricao,
+      sincronizarGoogle: Boolean(item.googleId),
+      status: (item.status as StatusAgendamento) || 'confirmado',
+      bufferMinutos: item.bufferMinutos,
+      checklistEquipamentos: item.checklist,
+      observacoesTecnicas: item.observacoesTecnicas,
+      equipe: item.equipe,
+      edicaoId: item.agendamentoId,
+    });
+    setItemChecklistNovo('');
+    setConflitoConfirmado(false);
+    setEventoDetalhe(null);
+    setModalNovo(true);
+  }, []);
+
   const salvarEvento = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (conflitos.length && !conflitoConfirmado) return;
     setSalvando(true);
+    if (form.edicaoId) {
+      try {
+        const atualizado = await enviarEdicao(form.edicaoId, {
+          titulo: form.titulo,
+          data: form.data,
+          horaInicio: form.horaInicio,
+          horaFim: form.horaFim,
+          local: form.local,
+          categoria: form.categoria,
+          observacoesTecnicas: form.observacoesTecnicas,
+          status: form.status,
+          bufferMinutos: form.bufferMinutos,
+          checklistEquipamentos: form.checklistEquipamentos,
+          equipe: form.equipe,
+        });
+        onEventoAtualizado(atualizado);
+        navegarPara(form.data);
+        setModalNovo(false);
+        setForm(novoFormulario());
+        setToast({ mensagem: 'Agendamento atualizado.', erro: false });
+      } catch (error) {
+        setToast({ mensagem: error instanceof Error ? error.message : 'Erro ao atualizar agendamento.', erro: true });
+      } finally {
+        setSalvando(false);
+      }
+      return;
+    }
     const optimisticId = `temp-${Date.now()}`;
     const optimisticAppointment: AgendamentoCRM = {
       id: optimisticId,
@@ -644,7 +756,10 @@ export function AgendaCalendar({
   }, [
     conflitoConfirmado,
     conflitos.length,
+    enviarEdicao,
     form,
+    navegarPara,
+    onEventoAtualizado,
     onEventoCriado,
     setMesManual,
   ]);
@@ -731,128 +846,182 @@ export function AgendaCalendar({
     setItemChecklistNovo('');
   }, [form, itemChecklistNovo]);
 
-  const filterPill = (active: boolean) =>
-    `min-h-11 shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-      active
-        ? 'border-emerald-500/30 bg-emerald-400/20 text-emerald-100'
-        : 'border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10'
-    }`;
+  const preReservasPendentes = useMemo(() => {
+    if (!hoje) return [];
+    const referencia = (parseLocalDate(hoje)?.getTime() ?? 0) + 12 * 60 * 60_000;
+    const limite = referencia - 3 * 24 * 60 * 60_000;
+    return itens
+      .filter((item) => item.origem === 'crm' && item.status === 'pre_reserva' && item.dataChave >= hoje)
+      .map((item) => {
+        const criado = item.criadoEm ? new Date(item.criadoEm).getTime() : Number.NaN;
+        const diasAteEvento = Math.round(((parseLocalDate(item.dataChave)?.getTime() ?? 0) - (parseLocalDate(hoje)?.getTime() ?? 0)) / 86_400_000);
+        const diasParado = Number.isFinite(criado) ? Math.floor((referencia - criado) / 86_400_000) : null;
+        return { item, diasAteEvento, diasParado, parado: Number.isFinite(criado) && criado < limite };
+      })
+      .filter((registro) => registro.parado || registro.diasAteEvento <= 15)
+      .sort((a, b) => a.diasAteEvento - b.diasAteEvento);
+  }, [itens, hoje]);
+  const [alertaPreReservaAberto, setAlertaPreReservaAberto] = useState(true);
+
+  const googleConectado = statusConexaoGoogle === 'conectado' && conectadoGoogle;
 
   return (
     <section className="obs-card relative mx-auto w-full max-w-7xl overflow-visible rounded-3xl border text-zinc-50 max-lg:overflow-x-hidden">
-      <header className="obs-hero space-y-3 rounded-t-3xl border-0 border-b p-4 text-white sm:p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-center gap-2">
-            <Calendar className="h-5 w-5 shrink-0 text-emerald-400" />
+      <header className="obs-hero space-y-3 rounded-t-3xl border-0 border-b p-3.5 text-white sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-300"><Calendar className="h-4 w-4" /></span>
             <div className="min-w-0">
-              <h2 className="text-xl font-bold tracking-tight">Agenda</h2>
-              <p className="text-xs text-zinc-300">Trabalhos, compromissos pessoais e disponibilidade em um só lugar.</p>
+              <h2 className="text-lg font-bold tracking-tight sm:text-xl">Agenda</h2>
+              <p className="hidden text-xs text-zinc-400 sm:block">Trabalhos, compromissos pessoais e disponibilidade em um só lugar.</p>
             </div>
           </div>
-          {statusConexaoGoogle === 'conectado' && conectadoGoogle ? (
-            <button type="button" onClick={() => void sincronizarAgora()} title={mensagemConexaoGoogle || 'Sincronizar agora'} className="min-h-11 max-w-full truncate rounded-full border border-emerald-400/40 bg-emerald-400/15 px-3 py-2 text-left text-[11px] font-semibold text-emerald-100 transition hover:bg-emerald-400/25">
-              <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Google conectado · {totalEventosGoogle} eventos · Sincronizado às {horaUltimaSincronizacao(ultimaSincronizacao)}
+          {googleConectado ? (
+            <button type="button" onClick={() => void sincronizarAgora()} title={mensagemConexaoGoogle || 'Sincronizar agora'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20">
+              <span className="relative flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>
+              <span className="truncate"><span className="sm:hidden">Google</span><span className="hidden sm:inline">Google · {totalEventosGoogle} eventos · {horaUltimaSincronizacao(ultimaSincronizacao)}</span></span>
             </button>
           ) : (
-            <a href="/api/google/auth" title={mensagemConexaoGoogle || 'Reconectar Google Calendar'} className="inline-flex min-h-11 max-w-full items-center truncate rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-[11px] font-semibold text-amber-100 transition hover:bg-amber-400/20">
-              <span className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full ${statusConexaoGoogle === 'erro_api' || statusConexaoGoogle === 'token_expirado' ? 'bg-rose-400' : 'bg-amber-300'}`} />
-              {statusConexaoGoogle === 'token_expirado'
-                ? 'Google token expirado — Clique para reconectar'
-                : statusConexaoGoogle === 'erro_api'
-                  ? 'Erro na sincronização — Clique para reconectar'
-                  : 'Google desconectado — Clique para reconectar'}
+            <a href="/api/google/auth" title={mensagemConexaoGoogle || 'Reconectar Google Calendar'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 text-[11px] font-semibold text-gold-text transition hover:bg-[#D4AF37]/20">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${statusConexaoGoogle === 'erro_api' || statusConexaoGoogle === 'token_expirado' ? 'bg-rose-400' : 'bg-[#D4AF37]'}`} />
+              <span className="truncate">
+                <span className="sm:hidden">Reconectar Google</span>
+                <span className="hidden sm:inline">{statusConexaoGoogle === 'token_expirado' ? 'Google expirou · clique para reconectar' : statusConexaoGoogle === 'erro_api' ? 'Erro no Google · clique para reconectar' : 'Google desconectado · clique para reconectar'}</span>
+              </span>
             </a>
           )}
         </div>
-        <div className="grid gap-2.5 xl:grid-cols-[minmax(14rem,1fr)_auto] xl:items-center">
-          <label className="relative block min-w-0">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-300" />
+
+        <div className="flex items-center gap-2">
+          <label className="relative block min-w-0 flex-1">
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
             <input
               type="search"
               value={busca}
               onChange={(event) => setBusca(event.target.value)}
-              placeholder="Buscar por nome, cliente, tipo ou local..."
+              placeholder="Buscar cliente, tipo ou local..."
               aria-label="Buscar agendamentos"
-              className="min-h-11 w-full rounded-xl border border-white/20 bg-white/10 py-2.5 pl-10 pr-4 text-base text-white placeholder:text-zinc-300 focus:border-emerald-400 focus:outline-none sm:text-sm"
+              className="min-h-11 w-full rounded-xl border border-white/[0.1] bg-black/30 py-2.5 pl-10 pr-3 text-base text-white placeholder:text-zinc-500 focus:border-emerald-400/70 focus:outline-none sm:text-sm"
             />
           </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void sincronizarAgora()}
-              disabled={sincronizando}
-              className={`flex min-h-11 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-all duration-200 disabled:opacity-50 ${
-                sincronizacaoConcluida
-                  ? 'border-emerald-400/50 bg-emerald-400/20 text-emerald-100'
-                  : 'border-white/25 bg-white/15 hover:bg-white/25'
-              }`}
-            >
-              {sincronizando ? <RefreshCw className="h-4 w-4 animate-spin" /> : sincronizacaoConcluida ? <Check className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
-              {sincronizando ? 'Sincronizando...' : sincronizacaoConcluida ? 'Sincronizado' : 'Sincronizar'}
-            </button>
-            <a
-              href="/api/google/auth"
-              title="Conectar ou reconectar Google Agenda"
-              aria-label="Conectar ou reconectar Google Agenda"
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/25 bg-white/15 transition hover:bg-white/25"
-            >
-              <Settings className="h-4 w-4" />
-            </a>
-            <button
-              type="button"
-              onClick={() => abrirNovoEvento()}
-              className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-white transition hover:bg-emerald-400"
-            >
-              <Plus className="h-4 w-4" />
-              Novo
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => void sincronizarAgora()}
+            disabled={sincronizando}
+            aria-label="Sincronizar"
+            className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50 ${
+              sincronizacaoConcluida ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-100' : 'border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08]'
+            }`}
+          >
+            {sincronizando ? <RefreshCw className="h-4 w-4 animate-spin" /> : sincronizacaoConcluida ? <Check className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
+            <span className="hidden md:inline">{sincronizando ? 'Sincronizando...' : sincronizacaoConcluida ? 'Sincronizado' : 'Sincronizar'}</span>
+          </button>
+          <a href="/api/google/auth" title="Conectar ou reconectar Google Agenda" aria-label="Conectar ou reconectar Google Agenda" className="hidden h-11 w-11 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] transition hover:bg-white/[0.08] sm:flex">
+            <Settings className="h-4 w-4" />
+          </a>
+          <button
+            ref={botaoNovoRef}
+            type="button"
+            onClick={() => abrirNovoEvento()}
+            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.8)] transition hover:bg-emerald-400 active:scale-95"
+          >
+            <Plus className="h-4 w-4" />
+            Novo
+          </button>
         </div>
 
-        <div className="scrollbar-subtle flex min-w-0 items-center gap-2 overflow-x-auto pb-1">
-          <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider text-zinc-300">Origem</span>
-          {([
-            ['todos', 'Todos'],
-            ['trabalho', 'Só Trabalho'],
-            ['pessoal', 'Só Pessoal'],
-          ] as const).map(([value, label]) => (
-            <button key={value} type="button" className={filterPill(filtroOrigem === value)} onClick={() => setFiltroOrigem(value)}>
-              {label}
-            </button>
-          ))}
+        <div className="flex min-w-0 items-center gap-3">
+          <div role="tablist" aria-label="Filtrar por origem" className="relative flex rounded-xl border border-white/[0.08] bg-black/30 p-1">
+            {([
+              ['todos', 'Todos'],
+              ['trabalho', 'Trabalho'],
+              ['pessoal', 'Pessoal'],
+            ] as const).map(([value, label]) => (
+              <button key={value} type="button" role="tab" aria-selected={filtroOrigem === value} onClick={() => setFiltroOrigem(value)} className={`relative min-h-8 rounded-lg px-3 text-xs font-semibold transition-colors ${filtroOrigem === value ? 'text-emerald-100' : 'text-zinc-400 hover:text-zinc-100'}`}>
+                {filtroOrigem === value && <SlidingTabIndicator layoutId="agenda-filtro-origem" className="rounded-lg border border-emerald-500/30 bg-emerald-500/15" />}
+                <span className="relative">{label}</span>
+              </button>
+            ))}
+          </div>
+          {busca && <span className="truncate text-xs text-zinc-400">{itensFiltrados.length} resultado(s)</span>}
         </div>
+
+        <AnimatePresence initial={false}>
+          {preReservasPendentes.length > 0 && alertaPreReservaAberto && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+              className="overflow-hidden"
+            >
+              <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.07] p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="flex items-center gap-2 text-xs font-semibold text-gold-text">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    {preReservasPendentes.length === 1 ? '1 pré-reserva esperando confirmação' : `${preReservasPendentes.length} pré-reservas esperando confirmação`}
+                  </p>
+                  <button type="button" onClick={() => setAlertaPreReservaAberto(false)} aria-label="Esconder aviso" className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06]"><X className="h-3.5 w-3.5" /></button>
+                </div>
+                <ul className="mt-2 flex gap-2 overflow-x-auto pb-1 scrollbar-subtle">
+                  {preReservasPendentes.slice(0, 6).map(({ item, diasAteEvento, diasParado }) => (
+                    <li key={item.id} className="shrink-0">
+                      <button type="button" onClick={() => abrirDetalhe(item)} className="flex min-w-48 flex-col rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-left transition hover:border-[#D4AF37]/40">
+                        <span className="truncate text-xs font-semibold text-zinc-100">{item.titulo}</span>
+                        <span className="text-[11px] text-zinc-400">
+                          {diasAteEvento <= 0 ? 'É hoje' : diasAteEvento === 1 ? 'Amanhã' : `Em ${diasAteEvento} dias`}
+                          {diasParado !== null && diasParado >= 3 ? ` · parada há ${diasParado} dias` : ''}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
-      <AgendaWorkspace
-        items={itensFiltrados}
-        allItems={itens}
-        selectedDate={dataPainel}
-        visibleMonth={mesAtual ? `${mesAtual.ano}-${String(mesAtual.mes + 1).padStart(2, '0')}` : hoje.slice(0, 7)}
-        today={hoje}
-        loading={carregandoDados}
-        onSelectDate={abrirDia}
-        onMoveMonth={mudarMes}
-        onToday={irParaHoje}
-        onCreate={abrirNovoEvento}
-        onEventClick={abrirDetalhe}
-      />
+      <div className="p-0 sm:p-0">
+        <AgendaWorkspace
+          items={itensFiltrados}
+          allItems={itens}
+          selectedDate={dataPainel}
+          visibleMonth={mesAtual ? `${mesAtual.ano}-${String(mesAtual.mes + 1).padStart(2, '0')}` : hoje.slice(0, 7)}
+          today={hoje}
+          loading={carregandoDados}
+          onSelectDate={abrirDia}
+          onNavigateDate={navegarPara}
+          onMoveMonth={mudarMes}
+          onToday={irParaHoje}
+          onCreate={abrirNovoEvento}
+          onEventClick={abrirDetalhe}
+          onReschedule={(item, data, horaInicio, horaFim) => void reagendar(item, data, horaInicio, horaFim)}
+        />
+      </div>
 
-      {!modalNovo && !eventoDetalhe && !diaModal && (
-        <button
-          type="button"
-          onClick={() => abrirNovoEvento(dataPainel || undefined)}
-          aria-label="Criar novo agendamento"
-          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-950/25 transition hover:scale-105 hover:bg-emerald-500 active:scale-95 lg:hidden"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
-      )}
+      <AnimatePresence>
+        {!modalNovo && !eventoDetalhe && !diaModal && !botaoNovoVisivel && (
+          <motion.button
+            key="agenda-fab"
+            type="button"
+            onClick={() => abrirNovoEvento(dataPainel || undefined)}
+            aria-label="Criar novo agendamento"
+            initial={{ opacity: 0, scale: 0.6, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.6, y: 12 }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow-[0_14px_40px_-10px_rgba(16,185,129,0.9)] lg:hidden"
+          >
+            <Plus className="h-6 w-6" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
-      {diaModal && typeof document !== 'undefined' && createPortal(
-        <div className="agenda-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md lg:items-center lg:p-5" onClick={fecharDia}>
-          <section role="dialog" aria-modal="true" aria-labelledby="agenda-day-title" onClick={(event) => event.stopPropagation()} className="agenda-modal-card flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl obs-card text-zinc-50 shadow-2xl sm:max-w-lg sm:rounded-2xl">
-            <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-zinc-600 sm:hidden" aria-hidden="true" />
+      <ObsidianSheet open={Boolean(diaModal)} onClose={fecharDia} zClassName="z-50" className="max-w-2xl sm:max-w-lg" labelledBy="agenda-day-title">
+        {diaModal && (
+          <>
             <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-gradient-to-r from-emerald-500/[0.10] via-[#121216] to-[#D4AF37]/[0.06] px-5 pb-4 pt-5 sm:px-6">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">Agenda do dia</p>
@@ -880,7 +1049,7 @@ export function AgendaCalendar({
               {eventosDoDia.length === 0 ? (
                 carregandoDados ? (
                   <div role="status" aria-label="Carregando eventos do dia" className="space-y-3">
-                    {[0, 1, 2].map((skeleton) => <div key={skeleton} className="h-20 animate-pulse rounded-xl bg-white/[0.06]" />)}
+                    {[0, 1, 2].map((skeleton) => <div key={skeleton} className="crm-skeleton-block h-20 rounded-xl" />)}
                   </div>
                 ) : (
                   <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.12] bg-elevated px-5 text-center">
@@ -919,7 +1088,16 @@ export function AgendaCalendar({
                             </span>
                             <ChevronDown className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
                           </button>
-                          {expanded && (
+                          <AnimatePresence initial={false}>
+                            {expanded && (
+                              <motion.div
+                                key="detalhe"
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+                                className="overflow-hidden"
+                              >
                             <div className="space-y-3 border-t border-white/[0.06] bg-elevated/80 px-4 py-3 sm:ml-[6.2rem] sm:px-4">
                               {item.descricao && <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{item.descricao}</p>}
                               {item.observacoesTecnicas && <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-400"><strong>Call sheet:</strong> {item.observacoesTecnicas}</p>}
@@ -931,7 +1109,9 @@ export function AgendaCalendar({
                                 </button>
                               </div>
                             </div>
-                          )}
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </article>
                       </li>
                     );
@@ -940,21 +1120,20 @@ export function AgendaCalendar({
               )}
             </div>
             <footer className="sticky bottom-0 border-t border-white/[0.08] bg-card/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
-              <button type="button" onClick={() => abrirNovoEvento(dataDoModal)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-500 active:translate-y-0">
+              <button type="button" onClick={() => abrirNovoEvento(dataDoModal)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.8)] transition hover:bg-emerald-400 active:scale-[0.98]">
                 <Plus className="h-4 w-4" /> Novo evento neste dia
               </button>
             </footer>
-          </section>
-        </div>,
-        document.body
-      )}
+          </>
+        )}
+      </ObsidianSheet>
 
-      {modalNovo && typeof document !== 'undefined' && createPortal(
-        <div className="agenda-modal-backdrop fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onClick={() => setModalNovo(false)}>
-          <form onSubmit={salvarEvento} onClick={(event) => event.stopPropagation()} className="agenda-modal-card relative z-10 flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-white/[0.08] obs-card text-zinc-50 shadow-2xl sm:rounded-2xl">
+      <ObsidianSheet open={modalNovo} onClose={() => setModalNovo(false)} as="form" onSubmit={salvarEvento} className="max-w-2xl">
+        {modalNovo && (
+          <>
             <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.08] obs-card px-4 py-4 sm:px-6">
               <div>
-                <h3 className="text-lg font-bold">Novo Agendamento</h3>
+                <h3 className="text-lg font-bold">{form.edicaoId ? 'Editar agendamento' : 'Novo agendamento'}</h3>
                 <p className="text-xs text-zinc-400">Organize horário, classificação e produção.</p>
               </div>
               <button type="button" onClick={(event) => { event.stopPropagation(); setModalNovo(false); }} aria-label="Fechar" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06]">
@@ -1118,10 +1297,11 @@ export function AgendaCalendar({
                   <span>Observações técnicas / Call sheet</span>
                   <textarea rows={3} value={form.observacoesTecnicas} onChange={(event) => setForm({ ...form, observacoesTecnicas: event.target.value })} placeholder="Briefing, referências, cronograma, observações de produção..." className="w-full resize-y rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                 </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm text-zinc-300">
+                {!form.edicaoId && <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm text-zinc-300">
                   <input type="checkbox" checked={form.sincronizarGoogle} onChange={(event) => setForm({ ...form, sincronizarGoogle: event.target.checked })} className="h-4 w-4 accent-emerald-600" />
                   <span>Sincronizar com Google Agenda</span>
-                </label>
+                </label>}
+                {form.edicaoId && form.sincronizarGoogle && <p className="text-xs text-zinc-400">As alterações também serão enviadas ao Google Agenda.</p>}
               </section>
             </div>
 
@@ -1130,17 +1310,16 @@ export function AgendaCalendar({
                 Cancelar
               </button>
               <button type="submit" disabled={salvando || (conflitos.length > 0 && !conflitoConfirmado)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60">
-                {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{salvando ? 'Salvando...' : 'Salvar Agendamento'}
+                {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{salvando ? 'Salvando...' : form.edicaoId ? 'Salvar alterações' : 'Salvar agendamento'}
               </button>
             </footer>
-          </form>
-        </div>,
-        document.body
-      )}
+          </>
+        )}
+      </ObsidianSheet>
 
-      {eventoDetalhe && typeof document !== 'undefined' && createPortal(
-        <div className="agenda-modal-backdrop fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onClick={() => setEventoDetalhe(null)}>
-          <div onClick={(event) => event.stopPropagation()} className="agenda-modal-card relative z-10 my-0 max-h-[90dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-t-3xl border border-white/[0.08] obs-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-zinc-50 shadow-2xl sm:my-8 sm:rounded-2xl sm:p-6">
+      <ObsidianSheet open={Boolean(eventoDetalhe)} onClose={() => setEventoDetalhe(null)} as="div" className="max-w-lg">
+        {eventoDetalhe && (
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-xs font-bold uppercase tracking-widest text-emerald-300">{eventoDetalhe.origem === 'google' ? 'Pessoal / Google' : eventoDetalhe.categoria}</p><h3 className="mt-1 text-xl font-extrabold">{eventoDetalhe.titulo}</h3></div>
               <button type="button" onClick={(event) => { event.stopPropagation(); setEventoDetalhe(null); }} aria-label="Fechar detalhes" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06]"><X className="h-5 w-5" /></button>
@@ -1163,6 +1342,11 @@ export function AgendaCalendar({
             {eventoDetalhe.equipe.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-zinc-400">Equipe</h4><ul className="space-y-1 text-xs text-zinc-300">{eventoDetalhe.equipe.map((member, index) => <li key={`${member.nome}-${index}`} className="flex items-center gap-1.5"><Users className="h-3 w-3 text-zinc-400" />{member.nome} · {member.funcao}{member.email ? ` · ${member.email}` : ''}</li>)}</ul></div>}
             <div className="flex flex-wrap justify-between gap-2 border-t border-white/[0.08] pt-4">
               <div className="flex flex-wrap gap-2">
+                {eventoDetalhe.agendamentoId && (
+                  <button type="button" onClick={() => abrirEdicao(eventoDetalhe)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20">
+                    <Pencil className="h-4 w-4" />Editar / reagendar
+                  </button>
+                )}
                 {eventoDetalhe.link && <a href={eventoDetalhe.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-white/[0.05]"><ExternalLink className="h-4 w-4" />Google Calendar</a>}
                 {eventoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-white/[0.05]"><MapPin className="h-4 w-4" />Google Maps</a>}
                 <a href={`https://wa.me/${eventoDetalhe.clienteWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Lembrete: ${eventoDetalhe.titulo} — ${dataFormatada(eventoDetalhe.dataChave)}, ${eventoDetalhe.horario}${eventoDetalhe.local ? `, ${eventoDetalhe.local}` : ''}.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-300 hover:bg-emerald-500/15"><MessageCircle className="h-4 w-4" />WhatsApp</a>
@@ -1172,11 +1356,29 @@ export function AgendaCalendar({
               </button>
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        )}
+      </ObsidianSheet>
 
-      {toast && <div role="status" className={`fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[70] max-w-[calc(100vw-2rem)] rounded-xl border px-4 py-3 text-sm font-medium shadow-lg lg:bottom-5 lg:right-5 ${toast.erro ? 'border-rose-500/25 bg-rose-500/10 text-rose-300' : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'}`}>{toast.mensagem}</div>}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast.mensagem}
+            role="status"
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.98 }}
+            transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+            className={`fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[70] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl shadow-black/50 backdrop-blur-xl lg:bottom-5 lg:right-5 ${toast.erro ? 'border-rose-500/30 bg-[#1a0f12]/95 text-rose-200' : 'border-emerald-500/30 bg-[#0d1714]/95 text-emerald-200'}`}
+          >
+            <span>{toast.mensagem}</span>
+            {toast.acao && (
+              <button type="button" onClick={() => { const acao = toast.acao; setToast(null); acao?.executar(); }} className="shrink-0 rounded-lg border border-white/15 px-2.5 py-1 text-xs font-bold text-zinc-50 transition hover:bg-white/10">
+                {toast.acao.rotulo}
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

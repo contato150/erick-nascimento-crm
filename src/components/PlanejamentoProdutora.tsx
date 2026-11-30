@@ -1,12 +1,16 @@
 'use client';
 
-import { type FormEvent, useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { type FormEvent, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   BookOpen,
   Calculator,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
+  CircleCheck,
+  Circle,
   Pencil,
   PieChart,
   Plus,
@@ -48,6 +52,10 @@ interface PlanejamentoProdutoraProps {
   onAtualizarMeta: (valor: number) => Promise<boolean>;
   onAbrirPlanejamento?: () => void;
   onIrParaGuia?: () => void;
+  /** Quais blocos mostrar: meta e custos, divisão do caixa, ou tudo. */
+  secao?: 'meta' | 'divisao' | 'tudo';
+  /** Valor vindo da calculadora de precificação para simular a divisão. */
+  simulacaoExterna?: { valor: number; nonce: number } | null;
 }
 
 interface DistribuicaoPote {
@@ -79,6 +87,12 @@ interface ValoresPotes {
   caixaLivre: number;
   proLabore: number;
   imposto: number;
+}
+
+function somarMeses(chave: string, delta: number) {
+  const [ano, mes] = chave.split('-').map(Number);
+  const data = new Date(ano, mes - 1 + delta, 1, 12);
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
 }
 
 function valorNumerico(valor: string | number | null | undefined) {
@@ -136,8 +150,14 @@ export default function PlanejamentoProdutora({
   onAtualizarMeta,
   onAbrirPlanejamento,
   onIrParaGuia,
+  secao = 'tudo',
+  simulacaoExterna = null,
 }: PlanejamentoProdutoraProps) {
   const hoje = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
+  const mostrarMeta = secao !== 'divisao';
+  const mostrarDivisao = secao !== 'meta';
+  const [periodoEscolhido, setPeriodoEscolhido] = useState<string | null>(null);
+  const [separados, setSeparados] = useState<Record<string, boolean>>({});
   const [valorReferencia, setValorReferencia] = useState('3000');
   const [simulacaoAtiva, setSimulacaoAtiva] = useState(false);
   const [valorSimulacao, setValorSimulacao] = useState('400');
@@ -178,8 +198,15 @@ export default function PlanejamentoProdutora({
   const [salvandoConfiguracao, setSalvandoConfiguracao] = useState(false);
   const [salvandoAliquota, setSalvandoAliquota] = useState(false);
   const [salvandoCustoFixo, setSalvandoCustoFixo] = useState(false);
+  const [nonceSimulacao, setNonceSimulacao] = useState<number | null>(null);
+  if (simulacaoExterna && simulacaoExterna.nonce !== nonceSimulacao) {
+    setNonceSimulacao(simulacaoExterna.nonce);
+    setValorSimulacao(String(Math.round(simulacaoExterna.valor * 100) / 100));
+    setSimulacaoAtiva(true);
+  }
   const completo = variant === 'completo';
   const periodo = periodoReferencia || hoje.slice(0, 7);
+  const periodoDivisao = periodoEscolhido || periodo;
   const anoAtual = hoje.slice(0, 4);
   const aliquotaRascunho = rascunhoAliquota.trim() ? Number(rascunhoAliquota) : Number.NaN;
   const aliquotaAtual = Number.isFinite(aliquotaRascunho)
@@ -203,12 +230,53 @@ export default function PlanejamentoProdutora({
     () => financeiro.filter((item) => item.tipo === 'receita' && item.status === 'pago'),
     [financeiro],
   );
-  const recebidoMes = useMemo(
+  const recebidosPorMes = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const item of receitasPagas) {
+      const chave = chaveMesLocal(item.data_pagamento || item.data_vencimento);
+      if (!chave) continue;
+      mapa.set(chave, (mapa.get(chave) || 0) + valorNumerico(item.valor));
+    }
+    return mapa;
+  }, [receitasPagas]);
+  const entradasDoMes = useMemo(
     () => receitasPagas
-      .filter((item) => chaveMesLocal(item.data_pagamento || item.data_vencimento) === periodo)
-      .reduce((total, item) => total + valorNumerico(item.valor), 0),
-    [periodo, receitasPagas],
+      .filter((item) => chaveMesLocal(item.data_pagamento || item.data_vencimento) === periodoDivisao)
+      .sort((a, b) => String(b.data_pagamento || b.data_vencimento).localeCompare(String(a.data_pagamento || a.data_vencimento))),
+    [periodoDivisao, receitasPagas],
   );
+  const recebidoMes = recebidosPorMes.get(periodoDivisao) || 0;
+  const ultimosMeses = useMemo(() => {
+    if (!periodo) return [];
+    const [ano, mes] = periodo.split('-').map(Number);
+    return Array.from({ length: 12 }, (_, indice) => {
+      const data = new Date(ano, mes - 1 - (11 - indice), 1, 12);
+      const chave = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
+      return { chave, total: recebidosPorMes.get(chave) || 0, rotulo: data.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') };
+    });
+  }, [periodo, recebidosPorMes]);
+  const maiorMes = Math.max(1, ...ultimosMeses.map((mes) => mes.total));
+
+  // "Já separei" de cada pote, por mês (fica salvo neste navegador).
+  const chaveSeparados = `crm_caixa_separado_${periodoDivisao}`;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const salvo = window.localStorage.getItem(chaveSeparados);
+        setSeparados(salvo ? JSON.parse(salvo) as Record<string, boolean> : {});
+      } catch {
+        setSeparados({});
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [chaveSeparados]);
+  const alternarSeparado = (nome: string) => {
+    setSeparados((atual) => {
+      const novo = { ...atual, [nome]: !atual[nome] };
+      try { window.localStorage.setItem(chaveSeparados, JSON.stringify(novo)); } catch { /* sem armazenamento */ }
+      return novo;
+    });
+  };
   const recebidoAno = useMemo(
     () => receitasPagas
       .filter((item) => chaveDataLocal(item.data_pagamento || item.data_vencimento).slice(0, 4) === anoAtual)
@@ -265,7 +333,7 @@ export default function PlanejamentoProdutora({
       barra: 'bg-[#D4AF37]',
     },
     {
-      nome: 'Caixa Livre da Produtora',
+      nome: 'Reserva da Produtora',
       descricao: 'Reserva para meses fracos, marketing e freelas',
       valor: distribuicaoMensalLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoMensal : 0),
       percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoMensal : 0)) / recebidoMes * 100 : 0,
@@ -362,7 +430,7 @@ export default function PlanejamentoProdutora({
       barra: 'bg-[#D4AF37]',
     },
     {
-      nome: 'Caixa Livre da Produtora',
+      nome: 'Reserva da Produtora',
       descricao: 'Reserva para meses fracos, marketing e freelas',
       valor: distribuicaoJobLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoJob : 0),
       percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoJob : 0)) / valorLiquidoJob * 100 : 0,
@@ -644,6 +712,7 @@ export default function PlanejamentoProdutora({
 
   return (
     <div className={completo ? 'space-y-5' : 'space-y-4'}>
+      {mostrarMeta && (
       <section className={`obs-hero overflow-hidden rounded-2xl ${completo ? 'p-5 sm:p-6' : 'p-4 sm:p-5'}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
@@ -713,7 +782,7 @@ export default function PlanejamentoProdutora({
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/[0.08] pt-4">
               {[
                 ['Equipamentos', distribuicao.find((item) => item.nome.startsWith('Equipamentos'))?.valor || 0],
-                ['Caixa livre', distribuicao.find((item) => item.nome.startsWith('Caixa Livre'))?.valor || 0],
+                ['Caixa livre', distribuicao.find((item) => item.nome.startsWith('Reserva'))?.valor || 0],
                 ['Impostos', impostoDistribuicao],
               ].map(([label, valor]) => (
                 <div key={String(label)} className="min-w-0 rounded-xl bg-obsidian/70 p-3">
@@ -732,9 +801,11 @@ export default function PlanejamentoProdutora({
           </>
         )}
       </section>
+      )}
 
       {completo && (
         <>
+          {mostrarMeta && (
           <section className="rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -807,7 +878,7 @@ export default function PlanejamentoProdutora({
                   onChange={(event) => void salvarDestinoTransbordo(event.target.value as DestinoTransbordoFixos)}
                   className={`${campoInput} mt-2`}
                 >
-                  <option value="caixa_livre">Caixa Livre</option>
+                  <option value="caixa_livre">Reserva da Produtora</option>
                   <option value="equipamentos">Equipamentos & Manutenção</option>
                 </select>
               </label>
@@ -894,7 +965,7 @@ export default function PlanejamentoProdutora({
                 )}
                 {configuracoes.pct_fixos_manual !== null && configuracoes.pct_fixos_manual > pctFixosAutomatico && (
                   <p className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-200">
-                    Modo acelerado: quita MEI + Softwares mais rápido e antecipa o transbordo para {transbordoVaiParaCaixa ? 'Caixa Livre' : 'Equipamentos & Manutenção'}.
+                    Modo acelerado: quita MEI + Softwares mais rápido e antecipa o transbordo para {transbordoVaiParaCaixa ? 'Reserva da Produtora' : 'Equipamentos & Manutenção'}.
                   </p>
                 )}
                 {configuracoes.pct_fixos_manual !== null && configuracoes.pct_fixos_manual < pctFixosAutomatico && (
@@ -926,7 +997,7 @@ export default function PlanejamentoProdutora({
                 />
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
-                Contribuição acumulada estimada neste mês: {formatarMoeda(acumuladoFixos)}. Após quitar os custos, o excedente vai para {transbordoVaiParaCaixa ? 'Caixa Livre' : 'Equipamentos & Manutenção'}.
+                Contribuição acumulada estimada neste mês: {formatarMoeda(acumuladoFixos)}. Após quitar os custos, o excedente vai para {transbordoVaiParaCaixa ? 'Reserva da Produtora' : 'Equipamentos & Manutenção'}.
               </p>
             </div>
 
@@ -947,17 +1018,19 @@ export default function PlanejamentoProdutora({
               </div>
             )}
           </section>
+          )}
 
+          {mostrarDivisao && (
           <section className="rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-200">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
                   <PieChart className="h-5 w-5" />
                 </span>
                 <div>
-                  <h2 className="font-semibold text-white">Potes da Produtora</h2>
+                  <h2 className="font-semibold text-white">Divisão do caixa</h2>
                   <p className="mt-1 max-w-xl text-xs leading-relaxed text-zinc-400">
-                    Primeiro reserve os custos fixos; depois, impostos e demais potes são distribuídos sobre o saldo líquido.
+                    Cada real que entra é dividido automaticamente: primeiro os custos fixos, depois impostos, equipamentos, reserva e o seu pró-labore.
                   </p>
                 </div>
               </div>
@@ -987,7 +1060,7 @@ export default function PlanejamentoProdutora({
                 onClick={() => setSimulacaoAtiva(false)}
                 className={`min-h-10 rounded-xl px-3 text-xs font-semibold transition ${!simulacaoAtiva ? 'bg-emerald-500 text-zinc-950' : 'border border-white/[0.12] text-zinc-300 hover:bg-elevated'}`}
               >
-                Recebido no mês
+                Recebido por mês
               </button>
               <button
                 type="button"
@@ -1216,9 +1289,41 @@ export default function PlanejamentoProdutora({
                 )}
               </div>
             ) : (
-              <div className="mt-5 flex items-center justify-between rounded-xl border border-white/[0.08] bg-obsidian/70 px-4 py-3">
-                <span className="text-xs text-zinc-400">Faturamento recebido no mês</span>
-                <strong className="text-sm text-white">{formatarMoeda(valorBaseDistribuicao)}</strong>
+              <div className="mt-5 rounded-2xl border border-white/[0.08] bg-obsidian/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-1">
+                    <button type="button" aria-label="Mês anterior" onClick={() => setPeriodoEscolhido(somarMeses(periodoDivisao, -1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-300 transition hover:bg-white/[0.06]"><ChevronLeft className="h-4 w-4" /></button>
+                    <div className="min-w-0 px-1">
+                      <p className="text-[11px] uppercase tracking-wider text-zinc-500">Recebido em</p>
+                      <p className="text-sm font-semibold text-zinc-50 first-letter:uppercase">{formatarMesLocal(periodoDivisao)}</p>
+                    </div>
+                    <button type="button" aria-label="Próximo mês" disabled={periodoDivisao >= periodo} onClick={() => setPeriodoEscolhido(somarMeses(periodoDivisao, 1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-300 transition hover:bg-white/[0.06] disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
+                  </div>
+                  <strong className="text-xl font-bold tabular-nums text-white">{formatarMoeda(valorBaseDistribuicao)}</strong>
+                </div>
+                <div className="mt-4 flex h-20 items-end gap-1.5" role="group" aria-label="Escolha o mês">
+                  {ultimosMeses.map((mes, indice) => {
+                    const ativo = mes.chave === periodoDivisao;
+                    return (
+                      <button
+                        key={mes.chave}
+                        type="button"
+                        onClick={() => setPeriodoEscolhido(mes.chave)}
+                        aria-pressed={ativo}
+                        title={`${formatarMesLocal(mes.chave)}: ${formatarMoeda(mes.total)}`}
+                        className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                      >
+                        <motion.span
+                          className={`w-full rounded-md ${ativo ? 'bg-emerald-400 shadow-[0_0_14px_-2px_rgba(16,185,129,0.8)]' : mes.total > 0 ? 'bg-emerald-500/30 group-hover:bg-emerald-500/50' : 'bg-white/[0.06]'}`}
+                          initial={{ height: 0 }}
+                          animate={{ height: `${Math.max(6, (mes.total / maiorMes) * 100)}%` }}
+                          transition={{ duration: 0.5, delay: indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
+                        />
+                        <span className={`text-[9px] capitalize ${ativo ? 'font-bold text-emerald-300' : 'text-zinc-500'}`}>{mes.rotulo}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
             {simulacaoAtiva && configuracoes.regime_tributario === 'mei' && (
@@ -1250,16 +1355,62 @@ export default function PlanejamentoProdutora({
                       </div>
                       <span className="w-12 text-right text-[10px] text-zinc-400">{pote.percentual.toFixed(1)}%</span>
                     </div>
+                    {!simulacaoAtiva && pote.valor > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => alternarSeparado(pote.nome)}
+                        aria-pressed={Boolean(separados[pote.nome])}
+                        className={`mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-[11px] font-semibold transition ${separados[pote.nome] ? 'bg-emerald-500/15 text-emerald-300' : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-200'}`}
+                      >
+                        {separados[pote.nome] ? <CircleCheck className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
+                        {separados[pote.nome] ? 'Já separei na conta' : 'Marcar como separado'}
+                      </button>
+                    )}
                   </article>
                 ))}
               </div>
             ) : (
               <div className="mt-4 rounded-xl border border-dashed border-white/[0.12] p-5 text-center text-sm text-zinc-400">
-                Quando houver recebimentos pagos, a distribuição do mês aparecerá aqui.
+                {simulacaoAtiva ? 'Digite o valor do trabalho para ver a divisão.' : `Nenhum recebimento pago em ${formatarMesLocal(periodoDivisao)}. Escolha outro mês no gráfico acima.`}
+              </div>
+            )}
+
+            {!simulacaoAtiva && entradasDoMes.length > 0 && (
+              <div className="mt-5 rounded-2xl border border-white/[0.08] bg-obsidian/50 p-4">
+                <h3 className="text-sm font-semibold text-white">Entradas de {formatarMesLocal(periodoDivisao)}</h3>
+                <p className="mt-0.5 text-[11px] text-zinc-400">Quanto de cada entrada vai para cada pote.</p>
+                <ul className="mt-3 divide-y divide-white/[0.06]">
+                  {entradasDoMes.map((entrada) => {
+                    const fracao = recebidoMes > 0 ? valorNumerico(entrada.valor) / recebidoMes : 0;
+                    return (
+                      <li key={entrada.id} className="py-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-zinc-100">{entrada.descricao || 'Recebimento'}</p>
+                            <p className="text-[11px] text-zinc-500">{chaveDataLocal(entrada.data_pagamento || entrada.data_vencimento).split('-').reverse().join('/')}</p>
+                          </div>
+                          <strong className="shrink-0 text-sm tabular-nums text-white">{formatarMoeda(valorNumerico(entrada.valor))}</strong>
+                        </div>
+                        <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.04]">
+                          {distribuicao.filter((pote) => pote.valor > 0).map((pote) => (
+                            <span key={pote.nome} className={pote.barra} style={{ width: `${pote.percentual}%` }} title={`${pote.nome}: ${formatarMoeda(pote.valor * fracao)}`} />
+                          ))}
+                        </div>
+                        <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-zinc-400">
+                          {distribuicao.filter((pote) => pote.valor > 0).map((pote) => (
+                            <span key={pote.nome}><span className={pote.cor}>●</span> {pote.nome.split(' (')[0].replace('Seu ', '')}: {formatarMoeda(pote.valor * fracao)}</span>
+                          ))}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             )}
           </section>
+          )}
 
+          {mostrarMeta && (
           <section className="rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-300">
@@ -1358,6 +1509,7 @@ export default function PlanejamentoProdutora({
               Estimativa gerencial para provisão de caixa. Confirme o enquadramento final com seu contador.
             </p>
           </section>
+          )}
         </>
       )}
 
@@ -1421,7 +1573,7 @@ export default function PlanejamentoProdutora({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">Potes da Produtora</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">Divisão do caixa</p>
                 <h2 id="distribuicao-modal-titulo" className="mt-1 font-bold text-white">Configurar distribuição</h2>
               </div>
               <button type="button" onClick={fecharModalDistribuicao} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button>
@@ -1429,7 +1581,7 @@ export default function PlanejamentoProdutora({
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
               {([
                 ['pct_equipamentos', 'Equipamentos & Manutenção'],
-                ['pct_caixa_livre', 'Caixa Livre da Produtora'],
+                ['pct_caixa_livre', 'Reserva da Produtora'],
                 ['pct_pro_labore', 'Seu Pró-Labore'],
               ] as const).map(([campo, label]) => (
                 <label key={campo} className="block text-xs font-semibold text-zinc-300">

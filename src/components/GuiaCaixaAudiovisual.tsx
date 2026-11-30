@@ -134,7 +134,7 @@ export default function GuiaCaixaAudiovisual({
       titulo: 'Custos Fixos (MEI + Softwares)',
       percentual: `${percentualFixos.toFixed(1)}% aplicado`,
       valor: valorFixos,
-      descricao: `Custos cadastrados somam ${formatarMoeda(totalCustosFixos)}/mês. Após quitar 100%, o excedente transborda para ${destinoTransbordoFixos === 'caixa_livre' ? 'Caixa Livre' : 'Equipamentos & Manutenção'}.`,
+      descricao: `Custos cadastrados somam ${formatarMoeda(totalCustosFixos)}/mês. Após quitar 100%, o excedente transborda para ${destinoTransbordoFixos === 'caixa_livre' ? 'Reserva da Produtora' : 'Equipamentos & Manutenção'}.`,
       cor: 'text-amber-300',
       fundo: 'bg-amber-500/10',
       icone: CircleDollarSign,
@@ -248,7 +248,7 @@ export default function GuiaCaixaAudiovisual({
             Modelo híbrido: {formatarMoeda(totalCustosFixos)} em custos fixos mensais representam {percentualFixos.toFixed(1)}% de cada trabalho.
           </p>
           <p className="mt-1 text-xs leading-relaxed text-zinc-300">
-            A contribuição quita MEI + softwares ao longo do mês. Quando o ponto de equilíbrio chega a 100%, a parcela de custos fixos dos próximos trabalhos é redirecionada para {destinoTransbordoFixos === 'caixa_livre' ? 'Caixa Livre' : 'Equipamentos & Manutenção'}.
+            A contribuição quita MEI + softwares ao longo do mês. Quando o ponto de equilíbrio chega a 100%, a parcela de custos fixos dos próximos trabalhos é redirecionada para {destinoTransbordoFixos === 'caixa_livre' ? 'Reserva da Produtora' : 'Equipamentos & Manutenção'}.
           </p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

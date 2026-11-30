@@ -10,9 +10,11 @@ import {
   AnimatePresence,
   MotionConfig,
   motion,
+  useDragControls,
   useReducedMotion,
   useSpring,
   useTransform,
+  type HTMLMotionProps,
   type PanInfo,
   type Transition,
   type Variants,
@@ -225,6 +227,7 @@ export function ObsidianModal({
     };
   }, [open, onClose]);
 
+  const arraste = useDragControls();
   const aoSoltar = (_evento: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.y > 100 || info.velocity.y > 700) onClose();
   };
@@ -255,12 +258,14 @@ export function ObsidianModal({
             exit={mobile ? { y: '100%' } : { opacity: 0, scale: 0.96 }}
             transition={mobile ? { type: 'spring', stiffness: 380, damping: 36 } : { duration: 0.2, ease: EASE_OUT_EXPO }}
             drag={mobile ? 'y' : false}
+            dragControls={arraste}
+            dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={aoSoltar}
           >
             {mobile && (
-              <div className="flex shrink-0 justify-center pt-3 pb-1" aria-hidden="true">
+              <div className="flex shrink-0 touch-none justify-center pt-3 pb-1" aria-hidden="true" onPointerDown={(evento) => arraste.start(evento)}>
                 <span className="h-1.5 w-10 rounded-full bg-white/20" />
               </div>
             )}
@@ -297,6 +302,109 @@ export function ObsidianModal({
               </footer>
             )}
           </motion.section>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+/**
+ * Casca animada para janelas que já têm o próprio conteúdo (formulários,
+ * cabeçalhos). Mantém o último conteúdo durante a saída, entra como bottom
+ * sheet no celular (fecha arrastando a alça) e com zoom suave no desktop.
+ * Renderize o conteúdo condicionalmente dentro dele: quando `open` vira
+ * false, o AnimatePresence segura a última versão até a animação acabar.
+ */
+type ObsidianSheetProps = {
+  open: boolean;
+  onClose: () => void;
+  children: ReactNode;
+  className?: string;
+  /** z-index do fundo. Padrão: z-[60] */
+  zClassName?: string;
+  /** Alinhamento no desktop: centro (padrão) */
+  as?: 'section' | 'form' | 'div';
+  onSubmit?: HTMLMotionProps<'form'>['onSubmit'];
+  labelledBy?: string;
+};
+
+const pilhaDeJanelas: string[] = [];
+
+export function ObsidianSheet({ open, onClose, children, className, zClassName = 'z-[60]', as = 'section', onSubmit, labelledBy }: ObsidianSheetProps) {
+  const mobile = useEhMobile();
+  const montado = useSyncExternalStore(assinarNada, () => true, () => false);
+  const arraste = useDragControls();
+  const idJanela = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    pilhaDeJanelas.push(idJanela);
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const aoTeclar = (evento: KeyboardEvent) => {
+      // Só a janela do topo fecha com ESC (ex.: formulário aberto sobre o dia).
+      if (evento.key === 'Escape' && pilhaDeJanelas[pilhaDeJanelas.length - 1] === idJanela) {
+        evento.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => {
+      const posicao = pilhaDeJanelas.lastIndexOf(idJanela);
+      if (posicao >= 0) pilhaDeJanelas.splice(posicao, 1);
+      document.body.style.overflow = overflowAnterior;
+      window.removeEventListener('keydown', aoTeclar);
+    };
+  }, [open, onClose, idJanela]);
+
+  if (!montado) return null;
+
+  const propsCartao = {
+    role: as === 'form' ? undefined : 'dialog',
+    'aria-modal': as === 'form' ? undefined : true,
+    'aria-labelledby': labelledBy,
+    className: `relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.08] obs-card text-zinc-50 shadow-2xl shadow-black/60 sm:rounded-2xl ${className ?? ''}`,
+    initial: mobile ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 12 },
+    animate: mobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 },
+    exit: mobile ? { y: '100%' } : { opacity: 0, scale: 0.97, y: 8 },
+    transition: mobile ? { type: 'spring' as const, stiffness: 380, damping: 36 } : { duration: 0.22, ease: EASE_OUT_EXPO },
+    drag: mobile ? ('y' as const) : false,
+    dragControls: arraste,
+    dragListener: false,
+    dragConstraints: { top: 0, bottom: 0 },
+    dragElastic: { top: 0, bottom: 0.6 },
+    onDragEnd: (_evento: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+      if (info.offset.y > 100 || info.velocity.y > 700) onClose();
+    },
+    onClick: (evento: React.MouseEvent) => evento.stopPropagation(),
+  };
+  const alca = mobile ? (
+    <div className="flex shrink-0 touch-none cursor-grab justify-center pb-1 pt-3" aria-hidden="true" onPointerDown={(evento) => arraste.start(evento)}>
+      <span className="h-1.5 w-10 rounded-full bg-white/20" />
+    </div>
+  ) : null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="obsidian-sheet"
+          data-obsidian-sheet=""
+          className={`obsidian fixed inset-0 ${zClassName} flex items-end justify-center bg-black/75 backdrop-blur-md sm:items-center sm:p-4`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          onClick={onClose}
+        >
+          {as === 'form' ? (
+            <motion.form {...propsCartao} onSubmit={onSubmit}>{alca}{children}</motion.form>
+          ) : as === 'div' ? (
+            <motion.div {...propsCartao}>{alca}{children}</motion.div>
+          ) : (
+            <motion.section {...propsCartao}>{alca}{children}</motion.section>
+          )}
         </motion.div>
       )}
     </AnimatePresence>,

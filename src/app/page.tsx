@@ -59,16 +59,19 @@ import IntegracoesView from '@/components/IntegracoesView';
 import FunilOrcamentos from '@/components/orcamentos/FunilOrcamentos';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox } from 'lucide-react';
+import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator } from 'lucide-react';
+import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'contratos', 'vendas', 'integracoes'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'vendas', 'integracoes'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: Array<{
   id: Aba;
   label: string;
+  /** Rótulo curto para a barra inferior do celular. */
+  curto?: string;
   icon: typeof LayoutDashboard;
 }> = [
   { id: 'inicio', label: 'Início', icon: LayoutDashboard },
@@ -77,6 +80,7 @@ const ITENS_NAVEGACAO: Array<{
   { id: 'contratos', label: 'Contratos', icon: FileText },
   { id: 'vendas', label: 'Vendas', icon: BarChart3 },
   { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
+  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator },
   { id: 'integracoes', label: 'Integrações', icon: Plug },
 ];
 
@@ -122,7 +126,7 @@ export default function CRMPage() {
     assistente_api_token: null,
   });
   const [templatesContrato, setTemplatesContrato] = useState<ContratoTemplate[]>([]);
-  const [visaoFinanceiro, setVisaoFinanceiro] = useState<'lancamentos' | 'analise' | 'planejamento' | 'guia'>('lancamentos');
+  const [visaoFinanceiro, setVisaoFinanceiro] = useState<'lancamentos' | 'analise'>('lancamentos');
   const [contratos, setContratos] = useState<ContratoCRM[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
   const [financeiro, setFinanceiro] = useState<LancamentoFinanceiroCRM[]>([]);
@@ -1101,8 +1105,7 @@ export default function CRMPage() {
             metaMensal={Number(config.meta_mensal || 10000)}
             onNovoContrato={abrirNovoContrato}
             onNavegarAba={(destino) => {
-              if (destino === 'financeiro') setVisaoFinanceiro('planejamento');
-              selecionarAba(destino);
+              selecionarAba(destino === 'financeiro' ? 'precificacao' : destino);
             }}
             carregandoAgenda={!agendaCarregada}
             onSolicitarNovoAgendamento={solicitarNovoAgendamento}
@@ -1142,6 +1145,7 @@ export default function CRMPage() {
             visao={visaoFinanceiro}
             salvando={salvando}
             onVisaoChange={setVisaoFinanceiro}
+            onIrParaPrecificacao={() => selecionarAba('precificacao')}
             onAtualizarConfiguracoes={handleAtualizarConfiguracoes}
             onAtualizarMeta={handleAtualizarMeta}
             onDarBaixa={handleDarBaixa}
@@ -1149,6 +1153,16 @@ export default function CRMPage() {
             onEditarLancamento={handleEditarLancamento}
             onExcluirLancamento={handleExcluirLancamento}
             onCriarDespesa={handleCriarDespesa}
+          />
+        )}
+        {aba === 'precificacao' && (
+          <PrecificacaoCaixaView
+            lancamentos={financeiro}
+            contratos={contratos}
+            configuracoes={config}
+            metaMensal={Number(config.meta_mensal || 10000)}
+            onAtualizarConfiguracoes={handleAtualizarConfiguracoes}
+            onAtualizarMeta={handleAtualizarMeta}
           />
         )}
         {aba === 'contratos' && (
@@ -1221,7 +1235,7 @@ export default function CRMPage() {
               >
                 {ativo && <SlidingTabIndicator layoutId="mobile-tab-active" className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.12]" />}
                 <Icon className="relative h-4 w-4" />
-                <span className="relative">{item.label}</span>
+                <span className="relative">{item.curto || item.label}</span>
               </button>
             );
           })}
