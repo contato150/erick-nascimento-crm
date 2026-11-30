@@ -1876,7 +1876,7 @@ function OrigemDonut({
             <title>{`${item.origem}: ${item.total} leads/contratos · conversão ${item.total ? (item.fechados / item.total * 100).toFixed(1) : '0'}% · ${moeda(item.receita)}`}</title>
           </circle>
         ))}
-        <circle cx="90" cy="90" r="42" fill="#121216" pointerEvents="none" />
+        <circle cx="90" cy="90" r="42" style={{ fill: 'var(--obs-card)' }} pointerEvents="none" />
         <text x="90" y="82" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="700">{selecionada?.origem || 'TOTAL'}</text>
         <text x="90" y="104" textAnchor="middle" fill="#FAFAFA" fontSize="20" fontWeight="800">{selecionada?.total ?? total}</text>
         {selecionada && <text x="90" y="118" textAnchor="middle" fill="#71717A" fontSize="8">{moeda(selecionada.receita)}</text>}

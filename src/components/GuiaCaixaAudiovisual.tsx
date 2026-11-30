@@ -190,7 +190,7 @@ export default function GuiaCaixaAudiovisual({
             />
           </div>
         ) : (
-          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-white/[0.12] bg-gradient-to-br from-[#09090B] via-[#121216] to-emerald-950 p-6 text-center shadow-inner">
+          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-white/[0.12] bg-gradient-to-br from-[#09090B] via-[#1a1a20] to-emerald-950 p-6 text-center shadow-inner">
             <div className="absolute inset-0 opacity-30" aria-hidden="true">
               <div className="absolute -left-10 top-0 h-40 w-40 rounded-full bg-emerald-500/20 blur-3xl" />
               <div className="absolute -right-10 bottom-0 h-40 w-40 rounded-full bg-[#D4AF37]/20 blur-3xl" />

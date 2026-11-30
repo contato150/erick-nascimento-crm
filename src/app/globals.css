@@ -3,15 +3,15 @@
 :root {
   color-scheme: dark;
   /* Obsidian Studio */
-  --background: #09090b;
+  --background: #111115;
   --foreground: #fafafa;
-  --obs-app: #09090b;
-  --obs-sidebar: #0c0c0f;
-  --obs-card: #121216;
-  --obs-elevated: #18181d;
-  --obs-field: #0c0c0f;
-  --obs-border: rgb(255 255 255 / 0.08);
-  --obs-border-strong: rgb(255 255 255 / 0.12);
+  --obs-app: #111115;
+  --obs-sidebar: #141419;
+  --obs-card: #1a1a20;
+  --obs-elevated: #23232a;
+  --obs-field: #15151a;
+  --obs-border: rgb(255 255 255 / 0.1);
+  --obs-border-strong: rgb(255 255 255 / 0.15);
   --obs-border-field: rgb(255 255 255 / 0.1);
   --obs-emerald: #10b981;
   --obs-emerald-hover: #059669;
@@ -23,9 +23,9 @@
   --obs-amber: #f59e0b;
   --obs-coral: #f43f5e;
   --obs-text: #fafafa;
-  --obs-text-2: #a1a1aa;
-  --obs-text-3: #71717a;
-  --obs-highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --obs-text-2: #c4c4cc;
+  --obs-text-3: #9a9aa5;
+  --obs-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
   --duration-micro: 160ms;
@@ -48,18 +48,35 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Textos secundários mais legíveis no painel escuro (a página pública clara mantém os tons padrão) */
+.obsidian {
+  --color-zinc-300: #dcdce2;
+  --color-zinc-400: #b8b8c2;
+  --color-zinc-500: #9494a0;
+  --color-zinc-600: #6e6e7a;
+}
+
+.obsidian .public-paper {
+  --color-zinc-300: oklch(87.1% 0.006 286.286);
+  --color-zinc-400: oklch(70.5% 0.015 286.067);
+  --color-zinc-500: oklch(55.2% 0.016 285.938);
+  --color-zinc-600: oklch(44.2% 0.017 285.786);
+}
+
 /* Superfícies Obsidian Studio */
 @utility obs-card {
-  background-color: var(--obs-card);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.01) 40%, transparent),
+    rgb(26 26 32 / 0.9);
   border-color: var(--obs-border);
-  box-shadow: var(--obs-highlight);
+  box-shadow: var(--obs-highlight), 0 18px 40px -28px rgb(0 0 0 / 0.7);
 }
 
 @utility obs-hero {
   background:
     radial-gradient(120% 140% at 0% 0%, rgb(16 185 129 / 0.13), transparent 45%),
     radial-gradient(90% 120% at 100% 100%, rgb(212 175 55 / 0.08), transparent 55%),
-    linear-gradient(180deg, #141418, #0f0f12);
+    linear-gradient(180deg, #1c1c22, #16161b);
   border: 1px solid var(--obs-border);
   box-shadow: var(--obs-highlight), 0 30px 60px -40px rgb(0 0 0 / 0.8);
 }
@@ -84,7 +101,12 @@
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(900px 600px at 12% -10%, rgb(16 185 129 / 0.10), transparent 60%),
+    radial-gradient(800px 600px at 100% 0%, rgb(212 175 55 / 0.06), transparent 55%),
+    radial-gradient(1000px 700px at 50% 110%, rgb(99 102 241 / 0.05), transparent 60%),
+    var(--background);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-geist-sans), sans-serif;
   font-variant-numeric: tabular-nums;

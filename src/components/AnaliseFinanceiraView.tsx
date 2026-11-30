@@ -578,7 +578,7 @@ export default function AnaliseFinanceiraView({
                       cx={ponto.x}
                       cy={ponto.y}
                       r={atual ? 5 : 3}
-                      fill="#121216"
+                      style={{ fill: 'var(--obs-card)' }}
                       stroke={cor}
                       strokeWidth={atual ? 3 : 2}
                       tabIndex={0}
@@ -678,7 +678,7 @@ export default function AnaliseFinanceiraView({
                   </circle>
                 );
               })}
-              <circle cx="90" cy="90" r="43" fill="#121216" pointerEvents="none" />
+              <circle cx="90" cy="90" r="43" style={{ fill: 'var(--obs-card)' }} pointerEvents="none" />
               <text x="90" y="84" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="600">TOTAL</text>
               <text x="90" y="101" textAnchor="middle" fill="#FAFAFA" fontSize="12" fontWeight="700">
                 {formatarMoeda(totalDespesasCategorias)}

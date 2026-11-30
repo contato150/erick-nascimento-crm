@@ -1073,7 +1073,7 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
               <title>{`${slice.label}: ${slice.count} ${unit} · ${moeda(slice.amount)}`}</title>
             </motion.circle>
           ))}
-          <circle cx="90" cy="90" r="42" fill="#121216" pointerEvents="none" />
+          <circle cx="90" cy="90" r="42" style={{ fill: 'var(--obs-card)' }} pointerEvents="none" />
           <text x="90" y="81" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="700">
             {selecionado ? selecionado.label.toLocaleUpperCase('pt-BR').slice(0, 16) : 'TOTAL'}
           </text>
