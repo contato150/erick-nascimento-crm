@@ -117,8 +117,8 @@ export default function GuiaCaixaAudiovisual({
       percentual: `${equipamentos}% do saldo · ${(EXEMPLO_FATURAMENTO > 0 ? valoresPotes[0] / EXEMPLO_FATURAMENTO * 100 : 0).toFixed(1)}% do bruto`,
       valor: valoresPotes[0],
       descricao: 'Limpeza de sensor, troca de obturador, baterias, cartões SD/SSDs, seguro e fundo para trocar câmera ou lente sem se endividar.',
-      cor: 'text-cyan-300',
-      fundo: 'bg-cyan-500/10',
+      cor: 'text-gold-text',
+      fundo: 'bg-[#D4AF37]/10',
       icone: Camera,
     },
     {
@@ -126,8 +126,8 @@ export default function GuiaCaixaAudiovisual({
       percentual: `${caixaLivre}% do saldo · ${(EXEMPLO_FATURAMENTO > 0 ? valoresPotes[1] / EXEMPLO_FATURAMENTO * 100 : 0).toFixed(1)}% do bruto`,
       valor: valoresPotes[1],
       descricao: 'Colchão para meses mais fracos, capital de giro, marketing e contratação de freelas.',
-      cor: 'text-violet-300',
-      fundo: 'bg-violet-500/10',
+      cor: 'text-zinc-200',
+      fundo: 'bg-white/[0.06]',
       icone: ShieldCheck,
     },
     {
@@ -135,8 +135,8 @@ export default function GuiaCaixaAudiovisual({
       percentual: `${percentualFixos.toFixed(1)}% aplicado`,
       valor: valorFixos,
       descricao: `Custos cadastrados somam ${formatarMoeda(totalCustosFixos)}/mês. Após quitar 100%, o excedente transborda para ${destinoTransbordoFixos === 'caixa_livre' ? 'Caixa Livre' : 'Equipamentos & Manutenção'}.`,
-      cor: 'text-sky-300',
-      fundo: 'bg-sky-500/10',
+      cor: 'text-amber-300',
+      fundo: 'bg-amber-500/10',
       icone: CircleDollarSign,
     },
     {
@@ -156,7 +156,7 @@ export default function GuiaCaixaAudiovisual({
 
   return (
     <div className="space-y-6">
-      <section className="overflow-hidden rounded-3xl border border-white/[0.12] bg-gradient-to-br from-[#121216] via-[#121216] to-emerald-950/50 p-5 sm:p-7">
+      <section className="obs-hero overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
             <BookOpen className="h-5 w-5" />
@@ -193,7 +193,7 @@ export default function GuiaCaixaAudiovisual({
           <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-white/[0.12] bg-gradient-to-br from-[#09090B] via-[#121216] to-emerald-950 p-6 text-center shadow-inner">
             <div className="absolute inset-0 opacity-30" aria-hidden="true">
               <div className="absolute -left-10 top-0 h-40 w-40 rounded-full bg-emerald-500/20 blur-3xl" />
-              <div className="absolute -right-10 bottom-0 h-40 w-40 rounded-full bg-cyan-500/20 blur-3xl" />
+              <div className="absolute -right-10 bottom-0 h-40 w-40 rounded-full bg-[#D4AF37]/20 blur-3xl" />
             </div>
             <div className="relative max-w-lg">
               <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/10 text-emerald-300 shadow-lg">
@@ -281,11 +281,11 @@ export default function GuiaCaixaAudiovisual({
 
       <section className="rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-300">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#D4AF37]/10 text-gold-text">
             <CircleDollarSign className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-300">Logística profissional</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-text">Logística profissional</p>
             <h2 className="mt-1 text-lg font-bold text-white">Custo real e taxa de deslocamento são coisas diferentes</h2>
           </div>
         </div>

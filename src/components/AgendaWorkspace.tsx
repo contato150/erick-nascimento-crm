@@ -363,7 +363,7 @@ export default function AgendaWorkspace({
   const workspace = (
     <div className={`grid min-w-0 grid-cols-1 gap-4 ${compact ? 'xl:grid-cols-12' : 'lg:grid-cols-12 lg:gap-6'}`}>
       <section className={`min-w-0 overflow-hidden rounded-2xl border border-white/[0.08] obs-card ${compact ? 'xl:col-span-8' : 'lg:col-span-8'}`}>
-        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-emerald-500/10 via-white/5 to-sky-500/10 px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-emerald-500/[0.08] via-transparent to-[#D4AF37]/[0.06] px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
             <button type="button" onClick={() => onMoveMonth(-1)} aria-label="Mês anterior" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card/90 text-zinc-300 shadow-sm transition hover:bg-elevated">
               <ChevronLeft className="h-4 w-4" />
@@ -453,9 +453,9 @@ export default function AgendaWorkspace({
 
       <aside className={`min-w-0 self-start ${compact ? 'xl:col-span-4' : 'lg:col-span-4'}`}>
         <div className="flex max-h-[calc(100vh-160px)] flex-col overflow-hidden rounded-2xl border border-white/[0.08] obs-card ">
-          <header className="border-b border-white/[0.06] bg-gradient-to-br from-emerald-500/10 via-[#121216] to-sky-500/10 p-4 sm:p-5">
+          <header className="border-b border-white/[0.06] bg-gradient-to-br from-emerald-500/[0.10] via-[#121216] to-[#D4AF37]/[0.06] p-4 sm:p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">Painel da agenda</p>
-            <h3 className="mt-1 text-base font-extrabold capitalize text-zinc-50 sm:text-lg">{dataPorExtenso(effectiveSelectedDate)}</h3>
+            <h3 className="mt-1 text-base font-bold text-zinc-50 first-letter:uppercase sm:text-lg">{dataPorExtenso(effectiveSelectedDate)}</h3>
             <p className="mt-1 text-xs font-medium text-zinc-400 sm:text-sm">
               {loading ? 'Carregando compromissos...' : `${allEventsSelectedDate.filter((item) => item.origem === 'crm').length} trabalhos · ${allEventsSelectedDate.filter((item) => item.origem === 'google').length} pessoais`}
             </p>

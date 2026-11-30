@@ -24,8 +24,8 @@ const subscribeNoop = () => () => {};
 const getServerToday = () => '';
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const CORES_CATEGORIAS = [
-  '#10b981', '#38bdf8', '#f97316', '#a78bfa', '#f43f5e',
-  '#eab308', '#14b8a6', '#6366f1', '#ec4899', '#84cc16',
+  '#10B981', '#D4AF37', '#F43F5E', '#F59E0B', '#34D399',
+  '#E5C158', '#2DD4BF', '#A1A1AA', '#FB7185', '#84CC16',
 ];
 
 function dataDoMes(ano: number, mes: number, dia = 1) {
@@ -201,25 +201,25 @@ function IndicadorTendencia({
 }) {
   const negativo = variacaoTexto.startsWith('-');
   return (
-    <article className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.09] p-4 shadow-lg shadow-black/40 backdrop-blur-xl sm:p-5">
+    <article className="min-w-0 rounded-2xl border border-white/[0.08] bg-black/25 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-white/85">{titulo}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-zinc-400">{titulo}</p>
           <p className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">{formatarMoeda(valor)}</p>
         </div>
-        <span className="rounded-xl bg-white/10 p-2.5 text-white"><Icone className="h-5 w-5" /></span>
+        <span className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-2.5 text-zinc-200"><Icone className="h-5 w-5" /></span>
       </div>
       <div className="mt-3 flex items-center gap-2">
         <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${negativo ? 'bg-rose-400/15 text-rose-100' : 'bg-emerald-300/15 text-emerald-100'}`}>
           {variacaoTexto}
         </span>
-        <span className="text-[10px] text-white/85">contra o período anterior</span>
+        <span className="text-[10px] text-zinc-400">contra o período anterior</span>
       </div>
       <div className="mt-3 h-12">
         <Sparkline valores={dados} cor={cor} id={id} />
       </div>
-      <p className="mt-1 text-[11px] leading-relaxed text-white/85">{legenda}</p>
-      {vazio && <p className="mt-2 text-[11px] text-white/85">Sem lançamentos confirmados neste período.</p>}
+      <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">{legenda}</p>
+      {vazio && <p className="mt-2 text-[11px] text-zinc-400">Sem lançamentos confirmados neste período.</p>}
     </article>
   );
 }
@@ -413,14 +413,14 @@ export default function AnaliseFinanceiraView({
   const categoriaSelecionada = calculos.categorias.find((categoria) => categoria.nome === categoriaAberta);
 
   return (
-    <div className="contract-print-target min-w-0 space-y-5 rounded-3xl bg-obsidian p-3 text-zinc-50 sm:space-y-6 sm:p-5 print:space-y-4 print:rounded-none print:p-0">
-      <section className="rounded-3xl bg-gradient-to-b from-[#121216] via-[#121216] to-[#09090B] p-4 pb-7 sm:p-6 sm:pb-8">
+    <div className="contract-print-target min-w-0 space-y-5 text-zinc-50 sm:space-y-6 print:space-y-4 print:rounded-none print:p-0">
+      <section className="obs-hero rounded-3xl p-4 pb-7 sm:p-6 sm:pb-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-200">
               <BarChart3 className="h-4 w-4" /> Gestão baseada em dados
             </p>
-            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">ANÁLISE FINANCEIRA</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Análise financeira</h2>
             <p className="mt-2 text-sm text-zinc-200">Visão geral completa das suas finanças</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row print:hidden">
@@ -452,7 +452,7 @@ export default function AnaliseFinanceiraView({
             valor={calculos.recebido}
             variacaoTexto={variacao(calculos.recebido, calculos.recebidoAnterior)}
             legenda="o que entrou na conta no período"
-            cor="#34d399"
+            cor="#10B981"
             dados={recebidoSpark}
             id="spark-recebido"
             icone={TrendingUp}
@@ -463,7 +463,7 @@ export default function AnaliseFinanceiraView({
             valor={calculos.gasto}
             variacaoTexto={variacao(calculos.gasto, calculos.gastoAnterior)}
             legenda="o que saiu da conta no período"
-            cor="#fb923c"
+            cor="#F43F5E"
             dados={gastoSpark}
             id="spark-gasto"
             icone={TrendingDown}
@@ -474,7 +474,7 @@ export default function AnaliseFinanceiraView({
             valor={saldoPeriodo}
             variacaoTexto={variacao(saldoPeriodo, calculos.recebidoAnterior - calculos.gastoAnterior)}
             legenda={`contra o período anterior · margem de ${calculos.margem.toFixed(1).replace('.', ',')}%`}
-            cor="#67e8f9"
+            cor="#D4AF37"
             dados={sobraSpark}
             id="spark-sobra"
             icone={CircleDollarSign}
@@ -513,9 +513,9 @@ export default function AnaliseFinanceiraView({
             </p>
           </div>
           <div className="grid grid-cols-3 gap-x-3 gap-y-2 text-xs sm:flex sm:flex-wrap sm:justify-end sm:gap-4">
-            <ResumoLegenda cor="#059669" titulo="Recebido" valor={calculos.faturamentoAno} />
-            <ResumoLegenda cor="#ea580c" titulo="Gasto" valor={calculos.gastoAno} />
-            <ResumoLegenda cor="#0e7490" titulo="Sobrou" valor={calculos.faturamentoAno - calculos.gastoAno} />
+            <ResumoLegenda cor="#10B981" titulo="Recebido" valor={calculos.faturamentoAno} />
+            <ResumoLegenda cor="#F43F5E" titulo="Gasto" valor={calculos.gastoAno} />
+            <ResumoLegenda cor="#D4AF37" titulo="Sobrou" valor={calculos.faturamentoAno - calculos.gastoAno} />
           </div>
         </div>
         {!calculos.faturamentoAno && !calculos.gastoAno && (
@@ -615,8 +615,8 @@ export default function AnaliseFinanceiraView({
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-xl bg-elevated px-3 py-2 text-xs" aria-live="polite">
             <span className="font-bold text-zinc-300">{MESES[mesGraficoAtivo]} · acumulado</span>
             <span className="text-emerald-300">Recebido {formatarMoeda(calculos.recebidosAcumulados[mesGraficoAtivo])}</span>
-            <span className="text-orange-300">Gasto {formatarMoeda(calculos.gastosAcumulados[mesGraficoAtivo])}</span>
-            <span className="text-cyan-300">Sobrou {formatarMoeda(calculos.sobrasAcumuladas[mesGraficoAtivo])}</span>
+            <span className="text-rose-300">Gasto {formatarMoeda(calculos.gastosAcumulados[mesGraficoAtivo])}</span>
+            <span className="text-gold-text">Sobrou {formatarMoeda(calculos.sobrasAcumuladas[mesGraficoAtivo])}</span>
           </div>
         )}
       </section>
@@ -787,7 +787,7 @@ export default function AnaliseFinanceiraView({
               <span className="min-w-0">
                 <span className="block text-base font-bold">Balanço contábil (DRE)</span>
                 <span className="mt-1 block text-xs text-zinc-300">Esse período · da receita bruta ao que sobrou de verdade</span>
-                <span className="mt-3 block text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-100/75">LUCRO LÍQUIDO</span>
+                <span className="mt-3 block text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-400">LUCRO LÍQUIDO</span>
                 <span className="mt-0.5 block text-2xl font-bold">{formatarMoeda(calculos.lucroLiquido)}</span>
                 <span className={`mt-1 block text-xs font-semibold ${calculos.margemLiquida >= 0 ? 'text-emerald-200' : 'text-rose-200'}`}>
                   margem de {calculos.margemLiquida.toFixed(1).replace('.', ',')}%

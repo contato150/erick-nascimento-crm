@@ -3,8 +3,10 @@
 import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
-  PenLine, Pencil, Plus, Search, Settings2, Trash2, X,
+  CheckCircle2, Clock3, PenLine, Pencil, Plus, Search, Settings2, Trash2, Wallet, X,
 } from 'lucide-react';
+import { AnimatedCurrency, AnimatedNumber, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
+import { AnimatedBar } from '@/components/ui/ObsidianCharts';
 import Image from 'next/image';
 import type { AgendamentoCRM } from '@/components/AgendaCalendar';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
@@ -118,9 +120,9 @@ function aguardandoAssinatura(status: string) {
 
 function tipoCor(tipo: string) {
   const normalizado = tipo.toLowerCase();
-  if (normalizado.includes('casamento')) return 'bg-rose-500/10 text-rose-300 border-rose-500/20';
-  if (normalizado.includes('ensaio')) return 'bg-violet-500/10 text-violet-300 border-violet-500/20';
-  if (normalizado.includes('evento')) return 'bg-sky-500/10 text-sky-300 border-sky-500/20';
+  if (normalizado.includes('casamento')) return 'bg-[#D4AF37]/10 text-gold-text border-[#D4AF37]/25';
+  if (normalizado.includes('ensaio')) return 'bg-white/[0.05] text-zinc-200 border-white/[0.12]';
+  if (normalizado.includes('evento')) return 'bg-amber-500/10 text-amber-300 border-amber-500/20';
   return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20';
 }
 
@@ -500,7 +502,7 @@ export default function ContratosView({
 
   return (
     <div className="space-y-6">
-      <section className="overflow-hidden rounded-3xl border border-white/[0.12] bg-gradient-to-br from-[#121216] via-[#18181D] to-emerald-950 p-5 shadow-xl sm:p-7">
+      <section className="obs-hero overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300"><FileSignature className="h-4 w-4" /> Gestão de contratos</p>
@@ -516,12 +518,12 @@ export default function ContratosView({
             </button>
           </div>
         </div>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Kpi label="Total de Contratos" value={String(contagens.todos)} />
-          <Kpi label="Aguardando Cliente" value={String(contagens.aguardando_assinatura)} />
-          <Kpi label="Assinados" value={String(contagens.assinado)} />
-          <Kpi label="Volume Contratado (R$)" value={formatarMoeda(volume)} />
-        </div>
+        <StaggerGrid className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Kpi label="Total de contratos" valor={contagens.todos} cor="#A1A1AA" icon={FileSignature} />
+          <Kpi label="Aguardando cliente" valor={contagens.aguardando_assinatura} cor="#D4AF37" icon={Clock3} progresso={contagens.todos ? contagens.aguardando_assinatura / contagens.todos * 100 : 0} />
+          <Kpi label="Assinados" valor={contagens.assinado} cor="#10B981" icon={CheckCircle2} progresso={contagens.todos ? contagens.assinado / contagens.todos * 100 : 0} />
+          <Kpi label="Volume contratado" valor={volume} moeda cor="#E5C158" icon={Wallet} />
+        </StaggerGrid>
       </section>
 
       <section className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -546,7 +548,8 @@ export default function ContratosView({
           const assinado = contrato.status === 'assinado';
           const editavel = aguardandoAssinatura(contrato.status);
           return (
-            <article key={contrato.id} className="rounded-2xl border border-white/[0.08] bg-card p-4 shadow-sm transition hover:border-white/15 sm:p-5">
+            <article key={contrato.id} className="obs-card group relative overflow-hidden rounded-2xl border p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-white/15 sm:p-5">
+              <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-[3px] ${assinado ? 'bg-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.8)]' : contrato.status === 'cancelado' ? 'bg-rose-500' : 'bg-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.8)]'}`} />
               <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -794,8 +797,20 @@ export default function ContratosView({
   );
 }
 
-function Kpi({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 shadow-inner backdrop-blur-md"><p className="text-xs font-medium text-zinc-300">{label}</p><p className="mt-2 truncate text-xl font-bold text-white">{value}</p></div>;
+function Kpi({ label, valor, moeda, cor, icon: Icon, progresso }: { label: string; valor: number; moeda?: boolean; cor: string; icon: typeof Wallet; progresso?: number }) {
+  return (
+    <StaggerCard className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-black/25 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" style={{ backgroundColor: `${cor}26` }} aria-hidden="true" />
+      <div className="relative flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-zinc-400">{label}</p>
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03]" style={{ color: cor }}><Icon className="h-3.5 w-3.5" /></span>
+      </div>
+      <p className="relative mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+        {moeda ? <AnimatedCurrency value={valor} /> : <AnimatedNumber value={valor} />}
+      </p>
+      {progresso !== undefined && <div className="relative mt-3"><AnimatedBar percent={progresso} color={cor} /></div>}
+    </StaggerCard>
+  );
 }
 
 function FormSection({ number, title, description, children }: { number: string; title: string; description: string; children: ReactNode }) {

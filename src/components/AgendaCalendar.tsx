@@ -739,13 +739,13 @@ export function AgendaCalendar({
     }`;
 
   return (
-    <section className="relative mx-auto w-full max-w-7xl overflow-visible rounded-3xl border border-white/[0.08] bg-elevated text-zinc-50 shadow-xl max-lg:overflow-x-hidden">
-      <header className="space-y-3 rounded-t-3xl bg-gradient-to-br from-[#09090B] via-[#121216] to-cyan-950 p-4 text-white sm:p-5">
+    <section className="obs-card relative mx-auto w-full max-w-7xl overflow-visible rounded-3xl border text-zinc-50 max-lg:overflow-x-hidden">
+      <header className="obs-hero space-y-3 rounded-t-3xl border-0 border-b p-4 text-white sm:p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-2">
             <Calendar className="h-5 w-5 shrink-0 text-emerald-400" />
             <div className="min-w-0">
-              <h2 className="text-base font-bold tracking-widest">AGENDA</h2>
+              <h2 className="text-xl font-bold tracking-tight">Agenda</h2>
               <p className="text-xs text-zinc-300">Trabalhos, compromissos pessoais e disponibilidade em um só lugar.</p>
             </div>
           </div>
@@ -853,10 +853,10 @@ export function AgendaCalendar({
         <div className="agenda-modal-backdrop fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md lg:items-center lg:p-5" onClick={fecharDia}>
           <section role="dialog" aria-modal="true" aria-labelledby="agenda-day-title" onClick={(event) => event.stopPropagation()} className="agenda-modal-card flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl obs-card text-zinc-50 shadow-2xl sm:max-w-lg sm:rounded-2xl">
             <div className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-zinc-600 sm:hidden" aria-hidden="true" />
-            <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-gradient-to-r from-emerald-500/10 via-[#121216] to-sky-500/10 px-5 pb-4 pt-5 sm:px-6">
+            <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-gradient-to-r from-emerald-500/[0.10] via-[#121216] to-[#D4AF37]/[0.06] px-5 pb-4 pt-5 sm:px-6">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">Agenda do dia</p>
-                <h3 id="agenda-day-title" className="mt-1 text-lg font-extrabold capitalize leading-tight sm:text-xl">{dataPorExtenso(dataDoModal)}</h3>
+                <h3 id="agenda-day-title" className="mt-1 text-lg font-bold leading-tight first-letter:uppercase sm:text-xl">{dataPorExtenso(dataDoModal)}</h3>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="inline-flex rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                     {eventosDoDia.length} {eventosDoDia.length === 1 ? 'evento' : 'eventos'}

@@ -55,6 +55,15 @@
   box-shadow: var(--obs-highlight);
 }
 
+@utility obs-hero {
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(16 185 129 / 0.13), transparent 45%),
+    radial-gradient(90% 120% at 100% 100%, rgb(212 175 55 / 0.08), transparent 55%),
+    linear-gradient(180deg, #141418, #0f0f12);
+  border: 1px solid var(--obs-border);
+  box-shadow: var(--obs-highlight), 0 30px 60px -40px rgb(0 0 0 / 0.8);
+}
+
 @utility obs-elevated {
   background-color: var(--obs-elevated);
   border-color: var(--obs-border-strong);

@@ -261,8 +261,8 @@ export default function PlanejamentoProdutora({
       valor: distribuicaoMensalLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoMensal : 0),
       percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoMensal : 0)) / recebidoMes * 100 : 0,
       transbordo: !transbordoVaiParaCaixa ? transbordoMensal : 0,
-      cor: 'text-cyan-300',
-      barra: 'bg-cyan-400',
+      cor: 'text-gold-text',
+      barra: 'bg-[#D4AF37]',
     },
     {
       nome: 'Caixa Livre da Produtora',
@@ -270,8 +270,8 @@ export default function PlanejamentoProdutora({
       valor: distribuicaoMensalLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoMensal : 0),
       percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoMensal : 0)) / recebidoMes * 100 : 0,
       transbordo: transbordoVaiParaCaixa ? transbordoMensal : 0,
-      cor: 'text-violet-300',
-      barra: 'bg-violet-400',
+      cor: 'text-zinc-200',
+      barra: 'bg-zinc-300',
     },
     {
       nome: 'Impostos (Simples %)',
@@ -358,8 +358,8 @@ export default function PlanejamentoProdutora({
       valor: distribuicaoJobLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoJob : 0),
       percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoJob : 0)) / valorLiquidoJob * 100 : 0,
       transbordo: !transbordoVaiParaCaixa ? transbordoJob : 0,
-      cor: 'text-cyan-300',
-      barra: 'bg-cyan-400',
+      cor: 'text-gold-text',
+      barra: 'bg-[#D4AF37]',
     },
     {
       nome: 'Caixa Livre da Produtora',
@@ -367,8 +367,8 @@ export default function PlanejamentoProdutora({
       valor: distribuicaoJobLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoJob : 0),
       percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoJob : 0)) / valorLiquidoJob * 100 : 0,
       transbordo: transbordoVaiParaCaixa ? transbordoJob : 0,
-      cor: 'text-violet-300',
-      barra: 'bg-violet-400',
+      cor: 'text-zinc-200',
+      barra: 'bg-zinc-300',
     },
     {
       nome: 'Impostos (Simples %)',
@@ -644,7 +644,7 @@ export default function PlanejamentoProdutora({
 
   return (
     <div className={completo ? 'space-y-5' : 'space-y-4'}>
-      <section className={`overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#121216] via-[#121216] to-emerald-950/40 ${completo ? 'p-5 sm:p-6' : 'p-4 sm:p-5'}`}>
+      <section className={`obs-hero overflow-hidden rounded-2xl ${completo ? 'p-5 sm:p-6' : 'p-4 sm:p-5'}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
@@ -671,7 +671,7 @@ export default function PlanejamentoProdutora({
         </div>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-elevated">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-[width] duration-700"
+            className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-[#D4AF37] shadow-[0_0_14px_-3px_rgba(16,185,129,0.6)] transition-[width] duration-700"
             style={{ width: `${progressoMeta}%` }}
           />
         </div>
@@ -921,7 +921,7 @@ export default function PlanejamentoProdutora({
               </div>
               <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-elevated">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-[width] duration-700"
+                  className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] to-emerald-400 shadow-[0_0_14px_-3px_rgba(212,175,55,0.6)] transition-[width] duration-700"
                   style={{ width: `${totalCustosFixos > 0 ? Math.min(100, acumuladoFixos / totalCustosFixos * 100) : 100}%` }}
                 />
               </div>
@@ -951,7 +951,7 @@ export default function PlanejamentoProdutora({
           <section className="rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-200">
                   <PieChart className="h-5 w-5" />
                 </span>
                 <div>
@@ -1085,7 +1085,7 @@ export default function PlanejamentoProdutora({
                         Dentro do raio local (até {valorNumerico(configuracoes.raio_isento_km)} km): sem taxa extra no orçamento. Separe <strong className="text-white">{formatarMoeda(custoRealVeiculo)}</strong> internamente para o veículo.
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 p-4">
+                      <div className="rounded-xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/10 to-[#D4AF37]/10 p-4">
                         <p className="text-xs font-semibold uppercase tracking-wide text-emerald-200">Sugestão para o Orçamento (Logística / Taxa de Deslocamento)</p>
                         <p className="mt-1 text-2xl font-bold text-white">{formatarMoeda(taxaDeslocamentoCalculada)}</p>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

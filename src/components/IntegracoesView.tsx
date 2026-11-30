@@ -23,6 +23,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { useModalBehavior } from '@/components/useModalBehavior';
 import type {
   ConfiguracoesIntegracoesInput,
@@ -302,12 +303,32 @@ export default function IntegracoesView({
 
   return (
     <div className="min-w-0 space-y-5 overflow-x-clip text-zinc-50 sm:space-y-6">
-      <section className="rounded-3xl bg-gradient-to-br from-[#09090B] via-[#0f1412] to-[#0c1a15] p-5 sm:p-7">
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-sky-200">
+      <section className="obs-hero rounded-3xl p-5 sm:p-7">
+        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
           <Plug className="h-4 w-4" /> Conectividade da produtora
         </p>
-        <h1 className="text-2xl font-extrabold tracking-wide text-white sm:text-3xl">INTEGRAÇÕES</h1>
-        <p className="mt-2 text-sm text-zinc-200">Conecte o sistema às suas ferramentas externas</p>
+        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Integrações</h1>
+        <p className="mt-2 text-sm text-zinc-300">Conecte o sistema às suas ferramentas externas</p>
+        <StaggerGrid className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {([
+            { nome: 'Formulários', detalhe: `${webhooksFormularios.filter((item) => item.ativo !== false).length} ativo(s)`, ok: webhooksFormularios.some((item) => item.ativo !== false), icon: Globe },
+            { nome: 'WhatsApp', detalhe: whatsappConectado ? 'Recebendo mensagens' : 'Desconectado', ok: whatsappConectado, icon: MessageCircle },
+            { nome: 'Google Agenda', detalhe: googleConnected ? 'Sincronizado' : statusGoogle === 'token_expirado' ? 'Token expirado' : 'Desconectado', ok: googleConnected, icon: CalendarDays },
+            { nome: 'Assistente IA', detalhe: assistantToken ? 'Token ativo' : 'Sem token', ok: Boolean(assistantToken), icon: Bot },
+          ]).map(({ nome, detalhe, ok, icon: Icone }) => (
+            <StaggerCard key={nome} className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-black/25 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+              <div className="flex items-center justify-between gap-2">
+                <span className={`flex h-8 w-8 items-center justify-center rounded-xl border ${ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : 'border-white/[0.08] bg-white/[0.03] text-zinc-400'}`}><Icone className="h-4 w-4" /></span>
+                <span className="relative flex h-2.5 w-2.5">
+                  {ok && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
+                  <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${ok ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]' : 'bg-zinc-600'}`} />
+                </span>
+              </div>
+              <p className="mt-3 text-sm font-semibold text-zinc-100">{nome}</p>
+              <p className={`text-[11px] ${ok ? 'text-emerald-300' : 'text-zinc-400'}`}>{detalhe}</p>
+            </StaggerCard>
+          ))}
+        </StaggerGrid>
       </section>
 
       {feedback && (
@@ -320,7 +341,7 @@ export default function IntegracoesView({
       <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="rounded-xl bg-sky-500/10 p-2.5 text-sky-300"><Globe className="h-5 w-5" /></span>
+            <span className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-2.5 text-emerald-300"><Globe className="h-5 w-5" /></span>
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-zinc-50">Formulários do site (webhook)</h2>
               <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">
@@ -350,7 +371,7 @@ export default function IntegracoesView({
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-bold text-zinc-50">{webhook.nome}</span>
-                        <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">modo captura</span>
+                        <span className="rounded-full bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] font-bold text-gold-text">modo captura</span>
                         {!webhook.ativo && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-zinc-400">Pausado</span>}
                       </span>
                       <span className="mt-1 block text-xs text-zinc-400">Origem: {webhook.origem} · <span className="tabular-nums">{webhook.total_envios || 0}</span> envio(s)</span>
@@ -494,7 +515,7 @@ export default function IntegracoesView({
 
       <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="rounded-xl bg-violet-500/10 p-2.5 text-violet-300"><Bot className="h-5 w-5" /></span>
+          <span className="rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 p-2.5 text-gold-text"><Bot className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
             <h2 className="text-lg font-bold text-zinc-50">ChatGPT e Claude na sua conta</h2>
             <p className="mt-1 text-xs leading-relaxed text-zinc-400">
@@ -502,14 +523,14 @@ export default function IntegracoesView({
             </p>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-500/20 bg-violet-500/10 p-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4AF37]/20 bg-[#D4AF37]/[0.06] p-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-violet-200">Endpoint REST seguro</p>
-            <code className="mt-1 block break-all text-xs text-violet-200">{assistantUrl || '/api/assistente'}</code>
+            <p className="text-xs font-bold text-gold-text">Endpoint REST seguro</p>
+            <code className="mt-1 block break-all text-xs text-zinc-300">{assistantUrl || '/api/assistente'}</code>
           </div>
           <div className="flex flex-wrap gap-2">
             <BotaoCopiar onClick={() => void copiar(assistantUrl || '/api/assistente', 'Endpoint do assistente')}>Copiar endpoint</BotaoCopiar>
-            <button type="button" onClick={() => setModal('rotacionar-token')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-500/25 obs-card px-3 text-xs font-semibold text-violet-200 hover:bg-violet-500/10">
+            <button type="button" onClick={() => setModal('rotacionar-token')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[#D4AF37]/25 obs-card px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
               <RotateCcw className="h-4 w-4" /> {assistantToken ? 'Rotacionar token' : 'Gerar token'}
             </button>
           </div>

@@ -671,17 +671,17 @@ export default function AnaliseVendasView({
 
   return (
     <div className="space-y-5 text-zinc-50 sm:space-y-6">
-      <section className="rounded-3xl bg-gradient-to-b from-[#111a17] via-[#121216] to-[#09090B] p-4 pb-7 sm:p-6 sm:pb-8">
+      <section className="obs-hero rounded-3xl p-4 pb-7 sm:p-6 sm:pb-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
               <BarChart3 className="h-4 w-4" /> Inteligência comercial
             </p>
-            <h1 className="text-2xl font-extrabold tracking-wide text-white sm:text-3xl">ANÁLISE DE VENDAS</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Análise de vendas</h1>
             <p className="mt-2 text-sm text-zinc-200">Funil, origem dos clientes, ticket médio e motivos de perda</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <div role="group" aria-label="Período da análise de vendas" className="inline-flex min-h-11 rounded-xl border border-white/15 bg-white/10 p-1 backdrop-blur-md">
+            <div role="group" aria-label="Período da análise de vendas" className="inline-flex min-h-11 rounded-xl border border-white/[0.08] bg-black/30 p-1">
               {([
                 ['mes_atual', 'Esse mês'],
                 ['mes_anterior', 'Mês anterior'],
@@ -698,7 +698,7 @@ export default function AnaliseVendasView({
                 </button>
               ))}
             </div>
-            <button type="button" onClick={abrirMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/15">
+            <button type="button" onClick={abrirMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 text-sm font-semibold text-white hover:bg-white/[0.08]">
               <Target className="h-4 w-4" /> Metas
             </button>
             <button type="button" onClick={abrirNovaLead} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-bold text-[#102d25] transition hover:bg-emerald-300">
@@ -713,7 +713,7 @@ export default function AnaliseVendasView({
             valor={registros.length}
             meta={metas.orcamentos}
             tendencia={historico.map((item) => item.orcamentos)}
-            cor="#6ee7b7"
+            cor="#10B981"
             icone={MessageCircle}
             detalhe={`${Math.round(progressoLeads)}% da meta mensal`}
           />
@@ -722,7 +722,7 @@ export default function AnaliseVendasView({
             valor={fechados.length}
             meta={metas.contratos}
             tendencia={historico.map((item) => item.fechados)}
-            cor="#93c5fd"
+            cor="#E5C158"
             icone={FileSignature}
             detalhe={`${Math.round(progressoContratos)}% da meta mensal`}
           />
@@ -731,7 +731,7 @@ export default function AnaliseVendasView({
             valor={taxaConversao}
             meta={metas.conversao}
             tendencia={historico.map((item) => item.conversao)}
-            cor="#fcd34d"
+            cor="#D4AF37"
             icone={TrendingUp}
             detalhe={`Meta ${metas.conversao}% · ${registros.length} oportunidades`}
             percentual
@@ -835,7 +835,7 @@ export default function AnaliseVendasView({
                     {item.mes}
                   </text>
                   {item.vendido > 0 && alturaVendido > 18 && (
-                    <text x={x + 14} y={Math.max(37, 192 - alturaVendido - 6)} textAnchor="middle" fill="#A1A1AA" fontSize="7" fontWeight="600">
+                    <text x={x + 14} y={Math.max(37, 192 - Math.max(alturaVendido, alturaRecebido) - 6)} textAnchor="middle" fill="#A1A1AA" fontSize="7" fontWeight="600">
                       {formatarCompacto(item.vendido)}
                     </text>
                   )}
@@ -932,7 +932,7 @@ export default function AnaliseVendasView({
                   <span className="shrink-0 font-semibold text-zinc-300">{item.total} · {item.percentual.toFixed(0)}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-amber-500 transition-[width]" style={{ width: `${item.largura}%` }} />
+                  <div className="h-full rounded-full bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.5)] transition-[width] duration-700" style={{ width: `${item.largura}%` }} />
                 </div>
               </div>
             ))}
@@ -1444,7 +1444,7 @@ function RaioXAtendimento({
             />
           </div>
 
-          <div className="rounded-2xl bg-gradient-to-br from-[#121216] via-[#18181D] to-emerald-950 p-4 text-white sm:p-5">
+          <div className="obs-hero rounded-2xl p-4 text-white sm:p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">Resumo executivo · dados do CRM e registros locais</p>
             <p className="mt-2 text-sm leading-6 text-zinc-100 sm:text-base">{resumo}</p>
           </div>
@@ -1547,7 +1547,7 @@ function RaioXAtendimento({
 
             <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-sky-500/10 p-2 text-sky-300"><Target className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-[#D4AF37]/10 p-2 text-gold-text"><Target className="h-5 w-5" /></span>
                 <div>
                   <h3 className="font-bold text-zinc-50">Próximos passos</h3>
                   <p className="mt-1 text-xs text-zinc-400">Ações práticas baseadas nos dados atuais.</p>
@@ -1691,9 +1691,9 @@ function KpiRaioX({
 }) {
   const tones = {
     emerald: 'bg-emerald-500/10 text-emerald-300',
-    blue: 'bg-sky-500/10 text-sky-300',
+    blue: 'bg-[#D4AF37]/10 text-gold-text',
     amber: 'bg-amber-500/10 text-amber-300',
-    violet: 'bg-violet-500/10 text-violet-300',
+    violet: 'bg-emerald-500/10 text-emerald-200',
   };
   return (
     <article className="min-w-0 rounded-2xl border border-white/[0.08] obs-card p-4">
@@ -1767,7 +1767,7 @@ function ProgressoCard({
   const proporcao = meta > 0 ? Math.min(100, valor / meta * 100) : 0;
 
   return (
-    <article className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.12] p-4 text-white shadow-lg shadow-black/40 backdrop-blur-md">
+    <article className="min-w-0 rounded-2xl border border-white/[0.08] bg-black/25 p-4 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-white/85">{titulo}</p>
@@ -1776,7 +1776,7 @@ function ProgressoCard({
             {meta > 0 && <span className="ml-1 text-xs font-medium text-white/85">/ {valorPercentual ? `${meta}%` : meta}</span>}
           </p>
         </div>
-        <span className="rounded-xl bg-white/10 p-2.5 text-white"><Icone className="h-4 w-4" /></span>
+        <span className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-2.5 text-zinc-200"><Icone className="h-4 w-4" /></span>
       </div>
       <div className="mt-3 h-11">
         <svg viewBox="0 0 240 44" className="h-full w-full" aria-hidden="true">
@@ -1785,7 +1785,7 @@ function ProgressoCard({
         </svg>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
-        <div className="h-full rounded-full transition-[width]" style={{ width: `${proporcao}%`, backgroundColor: cor }} />
+        <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${proporcao}%`, backgroundColor: cor }} />
       </div>
       <p className="mt-2 text-[10px] text-white/85">{detalhe}</p>
     </article>
@@ -1914,7 +1914,7 @@ function RankingCard({ titulo, itens, maior }: { titulo: string; itens: ItemRank
                 <span className="shrink-0 text-right text-zinc-400">{item.quantidade} · {moeda(item.receita)}</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                <div className="h-full rounded-full bg-[#D4AF37] transition-[width]" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />
+                <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#D4AF37] shadow-[0_0_10px_rgba(16,185,129,0.4)] transition-[width] duration-700" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />
               </div>
             </div>
           ))}

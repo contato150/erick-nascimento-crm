@@ -295,7 +295,7 @@ export default function FinanceiroView({
 
   return (
     <div className="space-y-6">
-      <section className="obs-card relative overflow-hidden rounded-3xl border p-5 sm:p-7">
+      <section className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-80 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-48 w-64 rounded-full bg-[#D4AF37]/[0.06] blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -591,7 +591,7 @@ export default function FinanceiroView({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">Lançamento financeiro</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Lançamento financeiro</p>
                 <h2 id="editar-lancamento-titulo" className="mt-1 text-lg font-bold text-white">Editar lançamento</h2>
               </div>
               <button type="button" onClick={fecharEdicao} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button>
@@ -627,7 +627,7 @@ export default function FinanceiroView({
             </div>
             <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-5 py-4 sm:px-6">
               <button type="button" onClick={fecharEdicao} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" disabled={salvando} className="min-h-11 flex-[1.5] rounded-xl bg-sky-500 px-4 text-sm font-bold text-zinc-950 hover:bg-sky-400 disabled:opacity-60">
+              <button type="submit" disabled={salvando} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60">
                 {salvando ? 'Salvando...' : 'Salvar alterações'}
               </button>
             </footer>
