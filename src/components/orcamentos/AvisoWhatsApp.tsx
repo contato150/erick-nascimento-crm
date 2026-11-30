@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { BellRing, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { MensagemWhatsApp } from '@/lib/caixa-whatsapp';
+import { contarFollowUpsVencidos } from '@/lib/funil-orcamentos';
 
 // Avisa em qualquer aba do CRM quando chega mensagem nova de cliente no WhatsApp:
 // toca um som, mostra um aviso na tela e, com a aba escondida, uma notificação do sistema.
@@ -14,6 +15,7 @@ type Props = {
 };
 
 const CHAVE_DISPENSADO = 'crm-aviso-whatsapp-dispensado';
+const CHAVE_LEMBRETE_FOLLOWUP = 'crm-lembrete-followup-dia';
 const semInscricao = () => () => {};
 
 let contextoAudio: AudioContext | null = null;
@@ -133,6 +135,25 @@ export default function AvisoWhatsApp({ onNotificar, onAbrirWhatsApp }: Props) {
       if (canal) void supabase.removeChannel(canal);
     };
   }, [avisar]);
+
+  // Ao abrir o CRM, lembra uma vez por dia dos follow-ups vencidos
+  useEffect(() => {
+    let ativo = true;
+    const hoje = new Date().toLocaleDateString('sv-SE');
+    let jaAvisou = false;
+    try { jaAvisou = window.localStorage.getItem(CHAVE_LEMBRETE_FOLLOWUP) === hoje; } catch { /* sem armazenamento */ }
+    if (jaAvisou) return;
+    const timer = window.setTimeout(() => {
+      void contarFollowUpsVencidos().then((total) => {
+        if (!ativo || total === 0) return;
+        callbacksRef.current.onNotificar(
+          `📌 ${total} ${total === 1 ? 'cliente precisa' : 'clientes precisam'} de follow-up hoje. Veja em Orçamentos.`,
+        );
+        try { window.localStorage.setItem(CHAVE_LEMBRETE_FOLLOWUP, hoje); } catch { /* sem armazenamento */ }
+      });
+    }, 2500);
+    return () => { ativo = false; window.clearTimeout(timer); };
+  }, []);
 
   // Volta o título da aba ao normal quando o Erick olha a tela
   useEffect(() => {

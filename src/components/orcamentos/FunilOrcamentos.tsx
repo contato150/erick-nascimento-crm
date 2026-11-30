@@ -31,7 +31,8 @@ import {
 } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
 import CaixaWhatsApp from '@/components/orcamentos/CaixaWhatsApp';
-import type { PedidoConversa } from '@/lib/caixa-whatsapp';
+import { envioPeloCrmConfigurado, type PedidoConversa } from '@/lib/caixa-whatsapp';
+import FollowUpsHoje from '@/components/orcamentos/FollowUpsHoje';
 import { formatarMoeda, formatarDataLocal } from '@/lib/crm-format';
 import {
   ETAPAS_FUNIL,
@@ -44,6 +45,7 @@ import {
   linkWhatsApp,
   listarOrcamentosFunil,
   mensagemFollowUp,
+  followUpVencido,
   moverOrcamentoFunil,
   type EtapaFunilId,
   type OrcamentoFunil,
@@ -97,6 +99,8 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
   const [pedidoConversa, setPedidoConversa] = useState<PedidoConversa | null>(null);
 
   const [agora, setAgora] = useState(() => Date.now());
+  const [followUpsAberto, setFollowUpsAberto] = useState(false);
+  const [envioPeloCrm, setEnvioPeloCrm] = useState(false);
 
   const buscarDados = useCallback(async () => {
     try {
@@ -123,6 +127,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
       .then((lista) => { if (ativo) setOrcamentos(lista); })
       .catch((erro) => { if (ativo) setErroCarga(erro instanceof Error ? erro.message : 'Erro ao carregar os orçamentos.'); })
       .finally(() => { if (ativo) { setAgora(Date.now()); setCarregando(false); } });
+    void envioPeloCrmConfigurado().then((ok) => { if (ativo) setEnvioPeloCrm(ok); });
     return () => { ativo = false; };
   }, []);
 
@@ -155,10 +160,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
 
   const resumo = useMemo(() => {
     const abertos = orcamentos.filter((item) => !['fechado', 'perdido'].includes(etapaDoStatus(item.status)));
-    const followUpHoje = abertos.filter((item) => {
-      const quando = Date.parse(item.proximo_followup_em || '');
-      return !Number.isNaN(quando) && quando <= agora;
-    }).length;
+    const followUpHoje = abertos.filter((item) => followUpVencido(item, agora)).length;
     return {
       total: orcamentos.length,
       abertos: abertos.length,
@@ -166,6 +168,14 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
       followUpHoje,
     };
   }, [orcamentos, agora]);
+
+  const followUpsVencidos = useMemo(() => orcamentos.filter((item) => followUpVencido(item, agora)), [orcamentos, agora]);
+
+  const atualizarItem = useCallback((salvo: OrcamentoFunil) => {
+    setOrcamentos((lista) => lista.map((o) => (o.id === salvo.id ? { ...o, ...salvo } : o)));
+    setAgora(Date.now());
+    onDadosAlterados?.();
+  }, [onDadosAlterados]);
 
   const origens = useMemo(() => {
     const conjunto = new Set<string>(ORIGENS_FUNIL);
@@ -254,7 +264,9 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <Indicador rotulo="Em aberto" valor={String(resumo.abertos)} />
             <Indicador rotulo="Valor em aberto" valor={formatarMoeda(resumo.valorAberto)} destaque />
-            <Indicador rotulo="Follow-up hoje" valor={String(resumo.followUpHoje)} alerta={resumo.followUpHoje > 0} />
+            <button type="button" onClick={() => setFollowUpsAberto(true)} className="text-left transition hover:brightness-125" aria-label="Ver follow-ups de hoje">
+              <Indicador rotulo="Follow-up hoje" valor={String(resumo.followUpHoje)} alerta={resumo.followUpHoje > 0} />
+            </button>
           </div>
         </div>
 
@@ -291,6 +303,19 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
           {naoLidas > 0 && <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950">{naoLidas}</span>}
         </button>
       </div>
+
+      {followUpsVencidos.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] px-4 py-3">
+          <Send className="h-4 w-4 shrink-0 text-amber-300" />
+          <p className="min-w-0 flex-1 text-sm text-amber-100">
+            <strong>{followUpsVencidos.length} {followUpsVencidos.length === 1 ? 'cliente precisa' : 'clientes precisam'} de follow-up hoje.</strong>{' '}
+            A mensagem já está pronta.
+          </p>
+          <button type="button" onClick={() => setFollowUpsAberto(true)} className="inline-flex min-h-9 items-center rounded-xl bg-amber-400 px-3 text-xs font-bold text-zinc-950 hover:bg-amber-300">
+            Fazer agora
+          </button>
+        </div>
+      )}
 
       {erroCarga && (
         <div role="alert" className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-100">
@@ -383,6 +408,18 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
           />
         )}
       </ObsidianModal>
+
+      {/* Follow-ups de hoje */}
+      <FollowUpsHoje
+        aberto={followUpsAberto}
+        onFechar={() => setFollowUpsAberto(false)}
+        itens={followUpsVencidos}
+        agora={agora}
+        envioPeloCrm={envioPeloCrm}
+        onAtualizado={atualizarItem}
+        onEncerrar={(item) => { setFollowUpsAberto(false); pedirMovimento(item, 'perdido'); }}
+        onNotificar={onNotificar}
+      />
 
       {/* Novo orçamento */}
       {novoAberto && <NovoOrcamentoModal

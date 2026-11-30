@@ -200,3 +200,101 @@ export function mensagemFollowUp(orcamento: OrcamentoFunil): string {
     : '';
   return `Oi, ${primeiroNome}! Tudo bem? Conseguiu ver a proposta${tipo} que te enviei? Fico à disposição para tirar qualquer dúvida.`;
 }
+
+// ---------------------------------------------------------------------------
+// Follow-up (fase 3): cadência 2, 5 e 10 dias depois da proposta e, sem
+// resposta, sugestão de encerrar 5 dias depois do último lembrete.
+// ---------------------------------------------------------------------------
+
+/** Intervalo (em dias) até o próximo lembrete, depois de N follow-ups enviados. */
+export const CADENCIA_FOLLOWUP_DIAS = [2, 3, 5, 5] as const;
+export const MAX_FOLLOWUPS = 3;
+
+export function followUpsEnviados(item: OrcamentoFunil) {
+  return Math.max(0, Number(item.followups_enviados) || 0);
+}
+
+export function followUpVencido(item: OrcamentoFunil, agora = Date.now()) {
+  const etapa = etapaDoStatus(item.status);
+  if (etapa !== 'proposta_enviada' && etapa !== 'follow_up') return false;
+  const quando = Date.parse(item.proximo_followup_em || '');
+  return !Number.isNaN(quando) && quando <= agora;
+}
+
+/** Já mandou os 3 lembretes e o cliente seguiu sem responder. */
+export function semRespostaAposFollowUps(item: OrcamentoFunil) {
+  return followUpsEnviados(item) >= MAX_FOLLOWUPS;
+}
+
+export function mensagemFollowUpNumero(orcamento: OrcamentoFunil, numero: number): string {
+  const primeiroNome = (orcamento.cliente_nome || '').trim().split(/\s+/)[0] || '';
+  const oi = primeiroNome ? `Oi, ${primeiroNome}!` : 'Oi!';
+  if (numero <= 1) return mensagemFollowUp(orcamento);
+  if (numero === 2) {
+    return `${oi} Passando para saber se ficou alguma dúvida sobre a proposta. A agenda dos próximos meses está fechando rápido e eu queria garantir a sua data. Posso reservar para você?`;
+  }
+  return `${oi} Como não tive retorno, vou encerrar esse orçamento por aqui para não te incomodar. Se mudar de ideia ou quiser ajustar algo na proposta, é só me chamar que eu vejo a disponibilidade na hora. 😊`;
+}
+
+function somarDias(dias: number) {
+  return new Date(Date.now() + dias * 86_400_000).toISOString();
+}
+
+/**
+ * Registra que um follow-up foi enviado: leva o orçamento para a etapa
+ * Follow-up (se ainda estava em Proposta enviada), soma o contador e agenda o próximo lembrete.
+ */
+export async function registrarFollowUpEnviado(item: OrcamentoFunil): Promise<OrcamentoFunil> {
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  if (etapaDoStatus(item.status) !== 'follow_up') {
+    await moverOrcamentoFunil(item.id, 'follow_up');
+  }
+  const enviados = followUpsEnviados(item) + 1;
+  const proximoIntervalo = CADENCIA_FOLLOWUP_DIAS[Math.min(enviados, CADENCIA_FOLLOWUP_DIAS.length - 1)];
+  const { data, error } = await supabase
+    .from('orcamentos_leads')
+    .update({
+      followups_enviados: enviados,
+      proximo_followup_em: somarDias(proximoIntervalo),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', item.id)
+    .eq('user_id', user.id)
+    .select('*')
+    .maybeSingle();
+  if (error) throw new Error(`Não foi possível registrar o follow-up: ${error.message}`);
+  if (!data) throw new Error('Orçamento não encontrado.');
+  return { ...(data as OrcamentoFunil), valor_estimado: Number((data as OrcamentoFunil).valor_estimado) || 0 };
+}
+
+/** Empurra o lembrete para daqui a alguns dias. */
+export async function adiarFollowUp(item: OrcamentoFunil, dias = 1): Promise<OrcamentoFunil> {
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { data, error } = await supabase
+    .from('orcamentos_leads')
+    .update({ proximo_followup_em: somarDias(dias) })
+    .eq('id', item.id)
+    .eq('user_id', user.id)
+    .select('*')
+    .maybeSingle();
+  if (error) throw new Error(`Não foi possível adiar o lembrete: ${error.message}`);
+  if (!data) throw new Error('Orçamento não encontrado.');
+  return { ...(data as OrcamentoFunil), valor_estimado: Number((data as OrcamentoFunil).valor_estimado) || 0 };
+}
+
+/** Quantos follow-ups vencidos o usuário tem (para o lembrete ao abrir o CRM). */
+export async function contarFollowUpsVencidos(): Promise<number> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return 0;
+  const { count, error } = await supabase
+    .from('orcamentos_leads')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+    .in('status', ['proposta_enviada', 'follow_up'])
+    .lte('proximo_followup_em', new Date().toISOString());
+  if (error) return 0;
+  return count || 0;
+}
