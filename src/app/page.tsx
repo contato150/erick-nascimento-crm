@@ -1070,10 +1070,10 @@ export default function CRMPage() {
         </header>
 
         {aviso && (
-          <div role="status" className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
+          <div role="status" aria-live="polite" className={`fixed left-1/2 top-4 z-[70] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-2 rounded-xl border px-4 py-3 text-sm shadow-2xl ${
             aviso.erro
-              ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
-              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+              ? 'border-rose-500/60 bg-rose-950 text-rose-100'
+              : 'border-emerald-500/60 bg-emerald-950 text-emerald-100'
           }`}>
             {aviso.erro ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
             <span>{aviso.mensagem}</span>

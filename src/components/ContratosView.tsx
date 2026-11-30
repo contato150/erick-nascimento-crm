@@ -297,10 +297,38 @@ export default function ContratosView({
     return token ? `${window.location.origin}/fechar/${token}` : '';
   }
 
+  function dataValida(valor: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+    const ano = Number(valor.slice(0, 4));
+    if (ano < 2000 || ano > 2100) return false;
+    const data = new Date(`${valor}T12:00:00`);
+    return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === valor;
+  }
+
+  function validarFormularioContrato(): string | null {
+    if (!editandoContrato && !form.clienteNome.trim()) return 'Preencha o nome do cliente.';
+    if (!editandoContrato && !form.tituloProjeto.trim()) return 'Preencha o título do projeto.';
+    if (!form.dataEvento) return 'Preencha a data do evento.';
+    if (!dataValida(form.dataEvento)) return 'A data do evento é inválida. Confira o dia, o mês e o ano (entre 2000 e 2100).';
+    if (!form.horaInicio || !form.horaFim) return 'Preencha o horário de início e de fim.';
+    if (form.horaFim <= form.horaInicio) return 'O horário de fim precisa ser depois do horário de início.';
+    if (!(Number(form.valorTotal) > 0)) return 'Informe o valor total do contrato (maior que zero).';
+    if (Number(form.valorSinal) < 0) return 'O valor do sinal não pode ser negativo.';
+    if (valorSinal > valorTotal) return 'O sinal não pode ser maior que o valor total do contrato.';
+    if (valorSinal > 0 && form.dataVencimentoSinal && !dataValida(form.dataVencimentoSinal)) {
+      return 'A data de vencimento do sinal é inválida.';
+    }
+    const parcelas = Number(form.qtdParcelas);
+    if (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > 48) return 'A quantidade de parcelas deve ser um número inteiro entre 1 e 48.';
+    return null;
+  }
+
   async function enviarContrato(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (valorSinal > valorTotal) {
-      onNotificar('O sinal não pode ser maior que o valor total do contrato.', true);
+    const erroValidacao = validarFormularioContrato();
+    if (erroValidacao) {
+      setAbaModal('configurar');
+      onNotificar(erroValidacao, true);
       return;
     }
     const dadosContrato: NovoContratoInput = {
@@ -562,7 +590,7 @@ export default function ContratosView({
 
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
-          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" onSubmit={(event) => void enviarContrato(event)} className="flex h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-7xl sm:rounded-3xl">
+          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className="flex h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-7xl sm:rounded-3xl">
             <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-6">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-white">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
               <button type="button" onClick={fecharNovo} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-5 w-5" /></button>
@@ -602,7 +630,7 @@ export default function ContratosView({
                       <FormField label="Título do projeto" className="sm:col-span-2"><input required disabled={Boolean(editandoContrato)} value={form.tituloProjeto} onChange={(event) => atualizarCampo('tituloProjeto', event.target.value)} placeholder="Ex.: Casamento Ana e João" className={`${classesInput} disabled:opacity-60`} /></FormField>
                       <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{['Casamento', 'Ensaio', 'Evento', 'Aniversário', 'Corporativo', 'Formatura', 'Outro'].map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
                       <FormField label="Local"><input value={form.localizacao} onChange={(event) => atualizarCampo('localizacao', event.target.value)} placeholder="Local do evento" className={classesInput} /></FormField>
-                      <FormField label="Data do evento"><input type="date" required value={form.dataEvento} onChange={(event) => atualizarCampo('dataEvento', event.target.value)} className={classesInput} /></FormField>
+                      <FormField label="Data do evento"><input type="date" required min="2000-01-01" max="2100-12-31" value={form.dataEvento} onChange={(event) => atualizarCampo('dataEvento', event.target.value)} className={classesInput} /></FormField>
                       <div className="grid grid-cols-2 gap-3">
                         <FormField label="Início"><input type="time" required value={form.horaInicio} onChange={(event) => atualizarCampo('horaInicio', event.target.value)} className={classesInput} /></FormField>
                         <FormField label="Fim"><input type="time" required value={form.horaFim} onChange={(event) => atualizarCampo('horaFim', event.target.value)} className={classesInput} /></FormField>
