@@ -472,6 +472,8 @@ interface EdicaoAgendamentoBody {
   aplicarNaSerie?: unknown;
   /** Cria cópias do evento nestes dias (AAAA-MM-DD), mesmo horário. */
   copiarPara?: unknown;
+  /** Usa o novo horário (ou dia inteiro) em todas as repetições da série. */
+  horarioNaSerie?: unknown;
 }
 
 function dataValida(data: unknown): data is string {
@@ -566,15 +568,45 @@ async function atualizarEventoSoGoogle(
 
     // Série: muda a cor/título/local/descrição do evento "mãe", que vale para todas as repetições.
     let serieId: string | null = null;
-    if (input.aplicarNaSerie === true) {
-      // Na série só vai a cor (que também define a prioridade alta = Tomate).
-      const corpoSerie: Record<string, unknown> = 'colorId' in corpo ? { colorId: corpo.colorId } : {};
+    if (input.aplicarNaSerie === true || input.horarioNaSerie === true) {
+      const corpoSerie: Record<string, unknown> = {};
+      // Cor (que também define a prioridade alta = Tomate).
+      if (input.aplicarNaSerie === true && 'colorId' in corpo) corpoSerie.colorId = corpo.colorId;
       const atual = evento ?? await (async () => {
         const resposta = await googleCalendarRequest(supabase, userId, urlEvento(eventId), { method: 'GET' });
         if (!resposta || !resposta.ok) return null;
         return await readGoogleResponse(resposta) as Record<string, unknown>;
       })();
       const recorrente = atual && typeof atual.recurringEventId === 'string' ? atual.recurringEventId : null;
+      if (recorrente && input.horarioNaSerie === true && editaHorario) {
+        // Horário da série: mantém o primeiro dia da série e troca só a hora (ou vira dia inteiro).
+        const respostaMae = await googleCalendarRequest(supabase, userId, urlEvento(recorrente), { method: 'GET' });
+        if (!respostaMae) return errorResponse('google_auth', 'Conta Google não conectada.', 409);
+        const mae = await readGoogleResponse(respostaMae);
+        if (!respostaMae.ok) return falha(mae, respostaMae.status);
+        const inicioMae = (mae.start || {}) as { date?: string; dateTime?: string };
+        const diaMae = inicioMae.date || (inicioMae.dateTime || '').slice(0, 10);
+        if (dataValida(diaMae)) {
+          const viraDiaInteiro = input.diaInteiro === true;
+          if (viraDiaInteiro) {
+            const [a, m, d] = diaMae.split('-').map(Number);
+            corpoSerie.start = { date: diaMae, dateTime: null };
+            corpoSerie.end = { date: new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10), dateTime: null };
+          } else {
+            corpoSerie.start = { dateTime: `${diaMae}T${input.horaInicio}:00`, timeZone, date: null };
+            corpoSerie.end = { dateTime: `${diaMae}T${input.horaFim}:00`, timeZone, date: null };
+          }
+          // A regra de repetição precisa do "até" no mesmo formato do evento.
+          if (Array.isArray(mae.recurrence)) {
+            corpoSerie.recurrence = (mae.recurrence as unknown[]).map((linha) => {
+              if (typeof linha !== 'string') return linha;
+              return linha.replace(/UNTIL=(\d{8})(T\d{6}Z?)?/, (_trecho, dia: string) => (
+                viraDiaInteiro ? `UNTIL=${dia}` : `UNTIL=${dia}T235959Z`
+              ));
+            });
+          }
+        }
+      }
       if (recorrente && Object.keys(corpoSerie).length) {
         const resposta = await googleCalendarRequest(supabase, userId, urlEvento(recorrente), {
           method: 'PATCH',

@@ -296,7 +296,7 @@ const TIPOS_GOOGLE: Array<{ chave: string; rotulo: string; cor: string; teste: R
   { chave: 'captacao', rotulo: 'Gravação / sessão', cor: '#2DD4BF', teste: /(grava|capta|filmag|ensaio|sess[aã]o|est[uú]dio|cobertura|evento|casamento|anivers|15 anos|shoot|fotos?\b|v[ií]deo)/i },
   { chave: 'edicao', rotulo: 'Edição / entrega', cor: '#FB923C', teste: /(edi[cç]|entrega|prazo|render|tratament|deadline)/i },
   { chave: 'conteudo', rotulo: 'Conteúdo / marketing', cor: '#C084FC', teste: /(\bpost|reels?\b|conte[uú]do|\bmkt\b|marketing|stor(y|ies)|instagram|roteiro|tr[aá]fego)/i },
-  { chave: 'rotina', rotulo: 'Rotina', cor: '#71717A', teste: /(leitura|academia|treino|rotina|h[aá]bito|medita|estudo|corrida)/i },
+  { chave: 'rotina', rotulo: 'Rotina', cor: '#94A3B8', teste: /(leitura|academia|treino|rotina|h[aá]bito|medita|estudo|corrida)/i },
 ];
 
 export interface TipoEventoAgenda {
@@ -313,7 +313,7 @@ export function tipoEventoAgenda(item: AgendaWorkspaceEvent): TipoEventoAgenda {
   const tipo = TIPOS_GOOGLE.find((candidato) => candidato.teste.test(item.titulo));
   const corEscolhida = item.corGoogle ? CORES_GOOGLE[item.corGoogle] : undefined;
   if (tipo) return { chave: tipo.chave, rotulo: tipo.rotulo, cor: corEscolhida?.cor || tipo.cor };
-  if (item.allDay) return { chave: 'rotina', rotulo: 'Rotina', cor: corEscolhida?.cor || '#71717A' };
+  if (item.allDay) return { chave: 'rotina', rotulo: 'Rotina', cor: corEscolhida?.cor || '#94A3B8' };
   if (corEscolhida) return { chave: `google-${item.corGoogle}`, rotulo: `Pessoal (${corEscolhida.nome})`, cor: corEscolhida.cor };
   return { chave: 'pessoal', rotulo: 'Pessoal / Google', cor: '#A1A1AA' };
 }
@@ -327,10 +327,10 @@ export function prioridadeAltaAgenda(item: AgendaWorkspaceEvent) {
   return item.prioridade === 'alta' || item.corGoogle === '11';
 }
 
-/** Lembretes de dia inteiro e rotinas ficam discretos no calendário. */
+/** Lembretes de dia inteiro ficam discretos no calendário (com horário aparecem normais). */
 export function eventoDiscretoAgenda(item: AgendaWorkspaceEvent) {
   if (prioridadeAltaAgenda(item)) return false;
-  return item.origem === 'google' && (item.allDay || tipoEventoAgenda(item).chave === 'rotina');
+  return item.origem === 'google' && item.allDay;
 }
 
 /** Ordem de exibição na célula do mês: prioridade alta, compromissos com horário, depois lembretes. */

@@ -156,6 +156,8 @@ interface FormNovoEvento {
   tituloOriginal?: string;
   /** Aplica cor/prioridade em todos os eventos com o mesmo nome. */
   aplicarEmTodos?: boolean;
+  /** Usa o mesmo horário (ou dia inteiro) em todos os eventos com o mesmo nome. */
+  horarioEmTodos?: boolean;
   /** Dias extras para criar uma cópia do evento. */
   copiarPara: string[];
 }
@@ -491,6 +493,7 @@ export function AgendaCalendar({
   const dataDoModal = diaModal || '';
   const dataPainel = diaSelecionado || hoje;
   const conflitos = useMemo(() => {
+    if (form.diaInteiro) return [];
     const inicio = new Date(`${form.data}T${form.horaInicio}:00`).getTime();
     const fim = new Date(`${form.data}T${form.horaFim}:00`).getTime();
     if (!Number.isFinite(inicio) || !Number.isFinite(fim) || fim <= inicio) return [];
@@ -506,7 +509,7 @@ export function AgendaCalendar({
       return interval.inicio - margemExistente < fimProtegido &&
         interval.fim + margemExistente > inicioProtegido;
     });
-  }, [itens, form.data, form.horaInicio, form.horaFim, form.bufferMinutos, form.edicaoId, form.edicaoGoogle]);
+  }, [itens, form.data, form.horaInicio, form.horaFim, form.bufferMinutos, form.edicaoId, form.edicaoGoogle, form.diaInteiro]);
   const faixaProtegida = useMemo(
     () => calcularFaixaProtegida(form.horaInicio, form.horaFim, form.bufferMinutos),
     [form.horaInicio, form.horaFim, form.bufferMinutos]
@@ -773,6 +776,7 @@ export function AgendaCalendar({
         corGoogle: item.corGoogle || '',
         tituloOriginal: item.titulo,
         aplicarEmTodos: false,
+        horarioEmTodos: false,
         copiarPara: [],
       });
       setItemChecklistNovo('');
@@ -877,11 +881,11 @@ export function AgendaCalendar({
         colorId: form.corGoogle || '',
       };
       if (form.diaInteiro) {
-        const mudouDia = !itemAtual || itemAtual.dataChave !== form.data;
+        const mudouDia = !itemAtual || itemAtual.dataChave !== form.data || !itemAtual.allDay;
         if (mudouDia) {
           const inicioAntigo = itemAtual ? parseLocalDate(itemAtual.dataChave) : null;
           const fimAntigo = itemAtual ? parseLocalDate(itemAtual.endRaw || itemAtual.dataChave) : null;
-          const dias = inicioAntigo && fimAntigo ? Math.max(1, Math.round((fimAntigo.getTime() - inicioAntigo.getTime()) / 86_400_000)) : 1;
+          const dias = itemAtual?.allDay && inicioAntigo && fimAntigo ? Math.max(1, Math.round((fimAntigo.getTime() - inicioAntigo.getTime()) / 86_400_000)) : 1;
           const fim = parseLocalDate(form.data);
           if (fim) fim.setDate(fim.getDate() + dias);
           Object.assign(campos, { diaInteiro: true, data: form.data, dataFim: fim ? dataLocalKey(fim) : undefined });
@@ -890,6 +894,12 @@ export function AgendaCalendar({
         Object.assign(campos, { data: form.data, horaInicio: form.horaInicio, horaFim: form.horaFim });
       }
       if (form.aplicarEmTodos) campos.aplicarNaSerie = true;
+      if (form.horarioEmTodos) {
+        campos.horarioNaSerie = true;
+        // Garante que o horário vá junto mesmo se este evento não mudou.
+        if (form.diaInteiro) Object.assign(campos, { diaInteiro: true, data: form.data });
+        else Object.assign(campos, { data: form.data, horaInicio: form.horaInicio, horaFim: form.horaFim });
+      }
       if (form.copiarPara.length) campos.copiarPara = form.copiarPara;
       try {
         const { atualizado, serieId, criados } = await enviarEdicaoGoogle(id, calendarId, campos);
@@ -912,6 +922,23 @@ export function AgendaCalendar({
           });
           alterados = daSerie.length + outros.length - falhas;
         }
+        let horariosAlterados = 0;
+        if (form.horarioEmTodos) {
+          const prefixoSerie = serieId ? `${serieId}_` : null;
+          const outros = eventosIguais.filter((item) => item.googleId && !(prefixoSerie && item.googleId.startsWith(prefixoSerie)));
+          const falhasHorario = await emLotes(outros, async (item) => {
+            const camposHorario = form.diaInteiro
+              ? { diaInteiro: true, data: item.dataChave }
+              : { data: item.dataChave, horaInicio: form.horaInicio, horaFim: form.horaFim };
+            const resposta = await enviarEdicaoGoogle(item.googleId as string, item.calendarId || 'primary', camposHorario);
+            const original = listaGoogle.find((evento) => evento.id === item.googleId && (evento.calendarId || 'primary') === (item.calendarId || 'primary'));
+            if (original && resposta.atualizado) onEventoGoogleAtualizado({ ...original, ...resposta.atualizado });
+          });
+          falhas += falhasHorario;
+          horariosAlterados = outros.length - falhasHorario;
+          // As repetições de uma série mudam de identificação no Google: recarrega a agenda.
+          if (serieId) void onSincronizar();
+        }
         criados.forEach((evento) => onEventoCriado({
           ...evento,
           calendarId,
@@ -924,6 +951,7 @@ export function AgendaCalendar({
         setForm(novoFormulario());
         const partes = ['Evento atualizado no Google Agenda.'];
         if (form.aplicarEmTodos) partes.push(`Cor aplicada em mais ${plural(alterados, 'evento', 'eventos')}${serieId ? ' e nas próximas repetições' : ''}.`);
+        if (form.horarioEmTodos) partes.push(`${form.diaInteiro ? 'Dia inteiro' : `Horário ${form.horaInicio}–${form.horaFim}`} aplicado em mais ${plural(horariosAlterados, 'evento', 'eventos')}${serieId ? ' e em toda a série' : ''}.`);
         if (criados.length) partes.push(`${plural(criados.length, 'cópia criada', 'cópias criadas')}.`);
         if (falhas) partes.push(`${falhas} não puderam ser alterados.`);
         setToast({ mensagem: partes.join(' '), erro: falhas > 0 });
@@ -1058,6 +1086,7 @@ export function AgendaCalendar({
     onEventoAtualizado,
     onEventoCriado,
     onEventoGoogleAtualizado,
+    onSincronizar,
     setMesManual,
   ]);
 
@@ -1448,9 +1477,29 @@ export function AgendaCalendar({
                   <span>Título</span>
                   <input required value={form.titulo} onChange={(event) => setForm({ ...form, titulo: event.target.value })} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                 </label>
+                {form.edicaoGoogle && (
+                  <div className="relative grid grid-cols-2 gap-1 rounded-xl border border-white/[0.1] bg-black/30 p-1" role="radiogroup" aria-label="Tipo de horário">
+                    {([[true, 'Dia inteiro'], [false, 'Com horário']] as const).map(([valor, rotulo]) => {
+                      const ativo = Boolean(form.diaInteiro) === valor;
+                      return (
+                        <button
+                          key={rotulo}
+                          type="button"
+                          role="radio"
+                          aria-checked={ativo}
+                          onClick={() => { setForm({ ...form, diaInteiro: valor }); setConflitoConfirmado(false); }}
+                          className={`relative min-h-10 rounded-lg text-sm font-semibold transition-colors ${ativo ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'}`}
+                        >
+                          {ativo && <motion.span layoutId="form-tipo-horario" className="absolute inset-0 rounded-lg bg-emerald-400" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                          <span className="relative inline-flex items-center gap-1.5">{valor ? <Calendar className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}{rotulo}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 <div className={`grid grid-cols-1 gap-3 ${form.diaInteiro ? '' : 'sm:grid-cols-3'}`}>
                   <label className="space-y-1 text-sm font-medium">
-                    <span>{form.diaInteiro ? 'Dia (lembrete de dia inteiro)' : 'Data'}</span>
+                    <span>{form.diaInteiro ? 'Dia' : 'Data'}</span>
                     <input required type="date" value={form.data} onChange={(event) => { setForm({ ...form, data: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                   </label>
                   {!form.diaInteiro && <label className="space-y-1 text-sm font-medium">
@@ -1550,6 +1599,19 @@ export function AgendaCalendar({
                       </span>
                       <span className="mt-0.5 block text-xs text-zinc-400">
                         Mais {plural(eventosIguais.length, 'evento com o mesmo nome', 'eventos com o mesmo nome')}{form.edicaoGoogle ? ', incluindo as próximas repetições se ele se repete no Google. Escolha "Automática" para tirar a cor e a prioridade alta de todos.' : '.'} Horário e data mudam só neste.
+                      </span>
+                    </span>
+                  </label>
+                )}
+                {form.edicaoGoogle && eventosIguais.length > 0 && (
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${form.horarioEmTodos ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-white/[0.08] hover:bg-white/[0.03]'}`}>
+                    <input type="checkbox" checked={Boolean(form.horarioEmTodos)} onChange={(event) => setForm({ ...form, horarioEmTodos: event.target.checked })} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+                    <span>
+                      <span className="block font-semibold text-zinc-100">
+                        {form.diaInteiro ? 'Deixar todos' : `Usar ${form.horaInicio}–${form.horaFim} em todos`} os “{form.tituloOriginal}”{form.diaInteiro ? ' como dia inteiro' : ''}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-zinc-400">
+                        Cada um continua no seu dia; muda só o horário. Vale também para as próximas repetições se ele se repete no Google.
                       </span>
                     </span>
                   </label>
