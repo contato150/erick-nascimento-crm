@@ -59,7 +59,9 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: 'Pedido inválido.' }, 400);
   }
 
-  const telefone = typeof body.telefone === 'string' ? body.telefone.replace(/\D/g, '') : '';
+  let telefone = typeof body.telefone === 'string' ? body.telefone.replace(/\D/g, '') : '';
+  // Número salvo sem o código do país (ex.: "82 99144-1871"): assume Brasil.
+  if (telefone.length === 10 || telefone.length === 11) telefone = `55${telefone}`;
   const mensagem = typeof body.mensagem === 'string' ? body.mensagem.trim() : '';
   const leadId = typeof body.lead_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.lead_id) ? body.lead_id : null;
   if (telefone.length < 10 || telefone.length > 15) return json({ ok: false, error: 'Telefone inválido.' }, 400);

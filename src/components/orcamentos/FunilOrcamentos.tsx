@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
 import CaixaWhatsApp from '@/components/orcamentos/CaixaWhatsApp';
+import type { PedidoConversa } from '@/lib/caixa-whatsapp';
 import { formatarMoeda, formatarDataLocal } from '@/lib/crm-format';
 import {
   ETAPAS_FUNIL,
@@ -93,6 +94,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
   const [salvando, setSalvando] = useState(false);
   const [visao, setVisao] = useState<'funil' | 'whatsapp'>('funil');
   const [naoLidas, setNaoLidas] = useState(0);
+  const [pedidoConversa, setPedidoConversa] = useState<PedidoConversa | null>(null);
 
   const [agora, setAgora] = useState(() => Date.now());
 
@@ -303,6 +305,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
           onNotificar={onNotificar}
           onRecarregarOrcamentos={recarregarSilencioso}
           onNaoLidas={setNaoLidas}
+          pedidoConversa={pedidoConversa}
         />
       </div>
 
@@ -371,6 +374,11 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
               pedirMovimento(atual, etapa);
             }}
             onExcluir={() => void excluir(detalhe)}
+            onConversar={detalhe.cliente_telefone ? () => {
+              setPedidoConversa({ id: Date.now(), telefone: detalhe.cliente_telefone || '', nome: detalhe.cliente_nome || '', leadId: detalhe.id });
+              setDetalhe(null);
+              setVisao('whatsapp');
+            } : undefined}
             onCriarContrato={onAbrirNovoContrato ? () => { setDetalhe(null); onAbrirNovoContrato(); } : undefined}
           />
         )}
@@ -579,11 +587,12 @@ function Cartao({
 }
 
 function DetalheOrcamento({
-  item, onMover, onExcluir, onCriarContrato,
+  item, onMover, onExcluir, onCriarContrato, onConversar,
 }: {
   item: OrcamentoFunil;
   onMover: (etapa: EtapaFunilId) => void;
   onExcluir: () => void;
+  onConversar?: () => void;
   onCriarContrato?: () => void;
 }) {
   const etapaAtual = etapaDoStatus(item.status);
@@ -623,6 +632,11 @@ function DetalheOrcamento({
       </div>
 
       <div className="flex flex-wrap gap-2">
+        {onConversar && (
+          <button type="button" onClick={onConversar} className={CLASS_BOTAO_PRIMARIO}>
+            <Send className="h-4 w-4" /> Conversar pelo CRM
+          </button>
+        )}
         {whatsapp && (
           <a href={whatsapp} target="_blank" rel="noreferrer" className={CLASS_BOTAO_SECUNDARIO}>
             <MessageCircle className="h-4 w-4 text-emerald-300" /> Abrir WhatsApp

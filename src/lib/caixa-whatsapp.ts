@@ -28,10 +28,16 @@ export interface ConversaWhatsApp {
 }
 
 export function digitosTelefone(telefone: string) {
-  const d = (telefone || '').replace(/\D/g, '');
+  let d = (telefone || '').replace(/\D/g, '');
+  // Celular do Brasil: tira o 55 e recoloca o nono dígito, porque o WhatsApp
+  // muitas vezes manda "558291441871" para quem está salvo como "82 99144-1871".
+  if (d.startsWith('55') && (d.length === 12 || d.length === 13)) d = d.slice(2);
+  if (d.length === 10 && /[6-9]/.test(d[2])) d = `${d.slice(0, 2)}9${d.slice(2)}`;
   // Compara pelos últimos 11 dígitos para casar "5582..." com "82...".
   return d.length > 11 ? d.slice(-11) : d;
 }
+
+export type PedidoConversa = { id: number; telefone: string; nome: string; leadId: string | null };
 
 export function direcaoDe(m: MensagemWhatsApp): 'entrada' | 'saida' {
   return m.direcao === 'saida' ? 'saida' : 'entrada';

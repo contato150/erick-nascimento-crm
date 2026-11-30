@@ -16,6 +16,7 @@ import {
   preencherResposta,
   type ConversaWhatsApp,
   type MensagemWhatsApp,
+  type PedidoConversa,
 } from '@/lib/caixa-whatsapp';
 import {
   ETAPAS_FUNIL,
@@ -32,6 +33,8 @@ type Props = {
   onNotificar: (mensagem: string, erro?: boolean) => void;
   onRecarregarOrcamentos: () => void;
   onNaoLidas?: (total: number) => void;
+  /** Abre (ou começa) a conversa com este cliente, vindo do card do funil. */
+  pedidoConversa?: PedidoConversa | null;
 };
 
 type Filtro = 'todas' | 'nao_lidas' | 'aguardando';
@@ -52,7 +55,7 @@ function rotuloEtapa(id: EtapaFunilId) {
   return ETAPAS_FUNIL.find((e) => e.id === id)?.label || id;
 }
 
-export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onRecarregarOrcamentos, onNaoLidas }: Props) {
+export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onRecarregarOrcamentos, onNaoLidas, pedidoConversa }: Props) {
   const [mensagens, setMensagens] = useState<MensagemWhatsApp[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -64,6 +67,13 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
   const [envioConfigurado, setEnvioConfigurado] = useState<boolean | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
   const fimRef = useRef<HTMLDivElement | null>(null);
+  const [pedidoVisto, setPedidoVisto] = useState<number | null>(null);
+
+  // Pedido vindo do funil ("Conversar pelo CRM"): seleciona aquele telefone.
+  if (pedidoConversa && pedidoConversa.id !== pedidoVisto) {
+    setPedidoVisto(pedidoConversa.id);
+    setSelecionada(digitosTelefone(pedidoConversa.telefone) || null);
+  }
 
   // Carga inicial, tempo real e atualização de segurança a cada 30 s
   useEffect(() => {
@@ -120,7 +130,24 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
     });
   }, [conversas, filtro, busca, orcamentoDa]);
 
-  const conversa = conversas.find((c) => c.chave === selecionada) || null;
+  // Conversa nova (ainda sem mensagens) aberta a partir de um orçamento.
+  const conversaNova = useMemo<ConversaWhatsApp | null>(() => {
+    if (!pedidoConversa) return null;
+    const chave = digitosTelefone(pedidoConversa.telefone);
+    if (!chave) return null;
+    return {
+      chave,
+      telefone: pedidoConversa.telefone,
+      nome: pedidoConversa.nome,
+      leadId: pedidoConversa.leadId,
+      mensagens: [],
+      ultima: { id: 'nova', lead_id: pedidoConversa.leadId, cliente_telefone: pedidoConversa.telefone, mensagem: '', created_at: new Date(0).toISOString() },
+      naoLidas: 0,
+      aguardandoDesde: null,
+    };
+  }, [pedidoConversa]);
+
+  const conversa = conversas.find((c) => c.chave === selecionada) || (conversaNova && conversaNova.chave === selecionada ? conversaNova : null);
   const orcamento = orcamentoDa(conversa);
   const nomeExibido = orcamento?.cliente_nome || conversa?.nome || conversa?.telefone || '';
 
@@ -262,6 +289,11 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
             {orcamento && <PainelOrcamento orcamento={orcamento} onMover={onMover} compacto />}
 
             <div className="flex-1 space-y-2 overflow-y-auto bg-black/20 px-3 py-4">
+              {conversa.mensagens.length === 0 && (
+                <p className="mx-auto max-w-sm rounded-xl border border-white/[0.06] bg-obsidian px-3 py-2 text-center text-xs text-zinc-400">
+                  Ainda não há mensagens com este cliente. Pelo WhatsApp oficial, mensagem escrita só é entregue se o cliente tiver falado com você nas últimas 24 horas.
+                </p>
+              )}
               {conversa.mensagens.map((m, i) => {
                 const saida = direcaoDe(m) === 'saida';
                 const anterior = conversa.mensagens[i - 1];
