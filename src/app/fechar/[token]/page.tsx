@@ -1,0 +1,563 @@
+'use client';
+
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useParams } from 'next/navigation';
+import Image from 'next/image';
+import { CheckCircle2, FileSignature, LoaderCircle, PenLine } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import { renderizarTextoContrato } from '@/lib/contract-templates';
+import { formatarDataHoraLocal, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
+
+interface DadosCliente {
+  nome: string;
+  cpf: string;
+  rg: string;
+  email: string;
+  whatsapp: string;
+  instagram: string;
+  cep: string;
+  rua: string;
+  bairro: string;
+  cidade: string;
+  estado: string;
+  numero_endereco: string;
+  complemento: string;
+}
+
+interface ContratoPublico {
+  id: string;
+  token_assinatura: string;
+  numero_contrato?: string | null;
+  titulo_projeto: string;
+  tipo_trabalho: string;
+  valor_total: number;
+  valor_sinal: number;
+  quantidade_parcelas?: number | null;
+  vencimento_sinal?: string | null;
+  data_evento?: string | null;
+  horario_evento?: string | null;
+  local_evento?: string | null;
+  forma_pagamento?: string | null;
+  status: string;
+  conteudo_final?: string | null;
+  texto_contrato_gerado?: string | null;
+  incluir_termo_imagem?: boolean;
+  texto_termo_imagem?: string | null;
+  assinatura_base64?: string | null;
+  assinado_em?: string | null;
+  assinado_ip?: string | null;
+  assinado_user_agent?: string | null;
+}
+
+interface DadosPublicos {
+  contrato: ContratoPublico;
+  cliente: Partial<DadosCliente> & { endereco?: string };
+  produtora: {
+    nome_produtora?: string;
+    documento_produtora?: string;
+    endereco_produtora?: string;
+    cidade_foro?: string;
+  };
+}
+
+const clienteInicial: DadosCliente = {
+  nome: '', cpf: '', rg: '', email: '', whatsapp: '', instagram: '', cep: '',
+  rua: '', bairro: '', cidade: '', estado: '', numero_endereco: '', complemento: '',
+};
+const inputClass = 'min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 sm:text-sm';
+
+function somenteDigitos(valor: string) {
+  return valor.replace(/\D/g, '');
+}
+
+function stringOuVazio(valor: unknown) {
+  return typeof valor === 'string' ? valor : '';
+}
+
+function mascararCpf(valor: string) {
+  return somenteDigitos(valor).slice(0, 11)
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+}
+
+function mascararCep(valor: string) {
+  return somenteDigitos(valor).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
+}
+
+function juntarEndereco(dados: DadosCliente) {
+  return [
+    [dados.rua, dados.numero_endereco].filter(Boolean).join(', '),
+    dados.complemento,
+    dados.bairro,
+    [dados.cidade, dados.estado].filter(Boolean).join(' - '),
+    dados.cep ? `CEP ${dados.cep}` : '',
+  ].filter(Boolean).join(', ');
+}
+
+export default function FecharContratoPage() {
+  return (
+    <Suspense fallback={<CenteredState><LoaderCircle className="h-6 w-6 animate-spin text-emerald-600" />Carregando contrato...</CenteredState>}>
+      <FecharContratoComToken />
+    </Suspense>
+  );
+}
+
+function FecharContratoComToken() {
+  const { token } = useParams<{ token: string }>();
+  const supabase = useMemo(() => createClient(), []);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const desenhando = useRef(false);
+  const [dadosPublicos, setDadosPublicos] = useState<DadosPublicos | null>(null);
+  const [cliente, setCliente] = useState<DadosCliente>(clienteInicial);
+  const [etapa, setEtapa] = useState<1 | 2 | 3>(1);
+  const [aceiteContrato, setAceiteContrato] = useState(false);
+  const [aceiteImagem, setAceiteImagem] = useState(false);
+  const [aceiteLgpd, setAceiteLgpd] = useState(false);
+  const [assinatura, setAssinatura] = useState('');
+  const [carregando, setCarregando] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [salvandoDadosCliente, setSalvandoDadosCliente] = useState(false);
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [erro, setErro] = useState('');
+
+  const carregar = useCallback(async () => {
+    if (!token) return;
+    setCarregando(true);
+    setErro('');
+    const { data, error } = await supabase.rpc('obter_contrato_publico', { p_token: token });
+    if (error) {
+      setErro('Não foi possível carregar o contrato agora. Confira sua conexão e tente novamente.');
+      setCarregando(false);
+      return;
+    }
+    if (!data || typeof data !== 'object' || !('contrato' in data)) {
+      setErro('Contrato não encontrado ou link inválido.');
+      setCarregando(false);
+      return;
+    }
+    const resposta = data as unknown as DadosPublicos;
+    setDadosPublicos(resposta);
+    setCliente({
+      nome: stringOuVazio(resposta.cliente?.nome),
+      cpf: stringOuVazio(resposta.cliente?.cpf),
+      rg: stringOuVazio(resposta.cliente?.rg),
+      email: stringOuVazio(resposta.cliente?.email),
+      whatsapp: stringOuVazio(resposta.cliente?.whatsapp),
+      instagram: stringOuVazio(resposta.cliente?.instagram),
+      cep: stringOuVazio(resposta.cliente?.cep),
+      rua: stringOuVazio(resposta.cliente?.rua || resposta.cliente?.endereco),
+      bairro: stringOuVazio(resposta.cliente?.bairro),
+      cidade: stringOuVazio(resposta.cliente?.cidade),
+      estado: stringOuVazio(resposta.cliente?.estado),
+      numero_endereco: stringOuVazio(resposta.cliente?.numero_endereco),
+      complemento: stringOuVazio(resposta.cliente?.complemento),
+    });
+    if (resposta.contrato.status === 'assinado') setEtapa(3);
+    setCarregando(false);
+  }, [supabase, token]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void carregar(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [carregar]);
+
+  useEffect(() => {
+    if (!cliente.cep || somenteDigitos(cliente.cep).length !== 8) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setBuscandoCep(true);
+      try {
+        const response = await fetch(`https://viacep.com.br/ws/${somenteDigitos(cliente.cep)}/json/`, { signal: controller.signal });
+        if (!response.ok) throw new Error('Não foi possível consultar o CEP.');
+        const endereco = await response.json() as {
+          erro?: boolean; logradouro?: string; bairro?: string; localidade?: string; uf?: string;
+        };
+        if (endereco.erro) {
+          setErro('CEP não encontrado. Confira o número e preencha o endereço manualmente.');
+          return;
+        }
+        setCliente((atual) => ({
+          ...atual,
+          rua: endereco.logradouro || atual.rua,
+          bairro: endereco.bairro || atual.bairro,
+          cidade: endereco.localidade || atual.cidade,
+          estado: endereco.uf || atual.estado,
+        }));
+        setErro('');
+      } catch (error) {
+        if (error instanceof Error && error.name !== 'AbortError') {
+          setErro('Não foi possível consultar o CEP agora. Preencha o endereço manualmente.');
+        }
+      } finally {
+        if (!controller.signal.aborted) setBuscandoCep(false);
+      }
+    }, 350);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [cliente.cep]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || etapa !== 2) return;
+    const ajustarCanvas = () => {
+      const bounds = canvas.getBoundingClientRect();
+      const ratio = Math.max(window.devicePixelRatio || 1, 1);
+      canvas.width = bounds.width * ratio;
+      canvas.height = bounds.height * ratio;
+      const context = canvas.getContext('2d');
+      if (context) {
+        context.scale(ratio, ratio);
+        context.lineWidth = 2.4;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.strokeStyle = '#0f172a';
+      }
+    };
+    ajustarCanvas();
+    window.addEventListener('resize', ajustarCanvas);
+    return () => window.removeEventListener('resize', ajustarCanvas);
+  }, [etapa]);
+
+  const textoContrato = useMemo(() => {
+    if (!dadosPublicos) return '';
+    const { contrato, produtora } = dadosPublicos;
+    const dataEvento = contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '';
+    const enderecoCompleto = juntarEndereco(cliente);
+    return renderizarTextoContrato(contrato.texto_contrato_gerado || contrato.conteudo_final || '', {
+      numero_contrato: contrato.numero_contrato || '',
+      nome_cliente: cliente.nome,
+      cpf_cliente: cliente.cpf,
+      rg_cliente: cliente.rg,
+      email_cliente: cliente.email,
+      telefone_cliente: cliente.whatsapp,
+      endereco_cliente: enderecoCompleto,
+      instagram_cliente: cliente.instagram,
+      cep_cliente: cliente.cep,
+      cidade_cliente: cliente.cidade,
+      estado_cliente: cliente.estado,
+      tipo_trabalho: contrato.tipo_trabalho || '',
+      data_evento: dataEvento,
+      horario_evento: contrato.horario_evento || '',
+      local_evento: contrato.local_evento || '',
+      valor_total: formatarMoeda(contrato.valor_total),
+      valor_sinal: formatarMoeda(contrato.valor_sinal),
+      saldo_restante: formatarMoeda(Math.max(0, contrato.valor_total - contrato.valor_sinal)),
+      quantidade_parcelas: contrato.quantidade_parcelas || 1,
+      valor_parcela: formatarMoeda(
+        Math.max(0, contrato.valor_total - contrato.valor_sinal) / Math.max(1, contrato.quantidade_parcelas || 1),
+      ),
+      vencimento_sinal: contrato.vencimento_sinal ? formatarDataLocal(contrato.vencimento_sinal) : '',
+      forma_pagamento: contrato.forma_pagamento || 'Conforme acordado entre as partes',
+      nome_produtora: produtora?.nome_produtora || '',
+      documento_produtora: produtora?.documento_produtora || '',
+      endereco_produtora: produtora?.endereco_produtora || '',
+      cidade_foro: produtora?.cidade_foro || '',
+      data_atual: new Date().toLocaleDateString('pt-BR'),
+    });
+  }, [cliente, dadosPublicos]);
+
+  function atualizarCliente<K extends keyof DadosCliente>(campo: K, valor: DadosCliente[K]) {
+    setCliente((atual) => ({ ...atual, [campo]: valor }));
+  }
+
+  async function continuarParaContrato() {
+    if (!cliente.nome.trim() || somenteDigitos(cliente.cpf).length !== 11 || !aceiteLgpd) return;
+    setSalvandoDadosCliente(true);
+    setErro('');
+    try {
+      const { data, error } = await supabase.rpc('salvar_dados_cliente_fechamento', {
+        p_token: token,
+        p_cliente_dados: { ...cliente, endereco: juntarEndereco(cliente) },
+      });
+      if (error) throw new Error(error.message);
+      if (data !== true) throw new Error('Não foi possível salvar seus dados no contrato.');
+      setEtapa(2);
+    } catch {
+      setErro('Não foi possível salvar seus dados agora. Confira a conexão e tente novamente.');
+    } finally {
+      setSalvandoDadosCliente(false);
+    }
+  }
+
+  function coordenadas(event: PointerEvent<HTMLCanvasElement>) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  }
+
+  function iniciarAssinatura(event: PointerEvent<HTMLCanvasElement>) {
+    const canvas = event.currentTarget;
+    const context = canvas.getContext('2d');
+    if (!context) return;
+    event.preventDefault();
+    canvas.setPointerCapture(event.pointerId);
+    const { x, y } = coordenadas(event);
+    context.beginPath();
+    context.moveTo(x, y);
+    desenhando.current = true;
+  }
+
+  function desenharAssinatura(event: PointerEvent<HTMLCanvasElement>) {
+    if (!desenhando.current) return;
+    event.preventDefault();
+    const context = event.currentTarget.getContext('2d');
+    if (!context) return;
+    const { x, y } = coordenadas(event);
+    context.lineTo(x, y);
+    context.stroke();
+  }
+
+  function terminarAssinatura(event: PointerEvent<HTMLCanvasElement>) {
+    if (!desenhando.current) return;
+    desenhando.current = false;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+    const canvas = canvasRef.current;
+    if (canvas) setAssinatura(canvas.toDataURL('image/png'));
+  }
+
+  function limparAssinatura() {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext('2d');
+    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    setAssinatura('');
+  }
+
+  async function concluirAssinatura() {
+    if (!dadosPublicos || !assinatura || !aceiteContrato || !aceiteLgpd || (dadosPublicos.contrato.incluir_termo_imagem && !aceiteImagem)) return;
+    setSalvando(true);
+    setErro('');
+    try {
+      const ipResponse = await fetch('/api/client-ip');
+      if (!ipResponse.ok) throw new Error('Não foi possível registrar os dados de conexão.');
+      const { ip } = await ipResponse.json() as { ip: string };
+      const { data, error: rpcError } = await supabase.rpc('concluir_fechamento_contrato_v2', {
+        p_token: token,
+        p_cliente_dados: { ...cliente, endereco: juntarEndereco(cliente) },
+        p_texto_final: textoContrato,
+        p_assinatura_base64: assinatura,
+        p_assinado_ip: ip,
+        p_user_agent: navigator.userAgent,
+        p_aceitou_termo_imagem: aceiteImagem,
+        p_aceitou_lgpd: aceiteLgpd,
+      });
+      if (rpcError) throw new Error(rpcError.message);
+      if (!data) throw new Error('O servidor não confirmou a assinatura.');
+      await carregar();
+      setEtapa(3);
+    } catch {
+      setErro('Não foi possível concluir a assinatura agora. Confira a conexão e tente novamente.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  if (carregando) return <CenteredState><LoaderCircle className="h-6 w-6 animate-spin text-emerald-600" />Carregando contrato...</CenteredState>;
+  if (!dadosPublicos) {
+    return (
+      <CenteredState>
+        <div className="max-w-md text-center">
+          <p role="alert" className="text-rose-700">{erro || 'Contrato não encontrado ou link inválido.'}</p>
+          <button type="button" disabled={carregando} onClick={() => void carregar()} className="mt-4 min-h-12 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50">
+            Tentar novamente
+          </button>
+        </div>
+      </CenteredState>
+    );
+  }
+
+  const { contrato, produtora } = dadosPublicos;
+  const assinaturaFinal = contrato.assinatura_base64 || assinatura;
+  const steps = ['Seus Dados', 'Contrato & Assinatura', 'Concluído'];
+
+  return (
+    <main className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 sm:py-10 print:bg-white print:p-0">
+      <div className="mx-auto max-w-3xl">
+        <header className="mb-6 text-center print:hidden">
+          <p className="text-sm font-bold text-emerald-700">{produtora?.nome_produtora || 'Contrato digital'}</p>
+          <h1 className="mt-1 text-xl font-bold sm:text-2xl">Fechamento do contrato</h1>
+          <div className="mx-auto mt-6 grid max-w-xl grid-cols-3">
+            {steps.map((label, index) => {
+              const atual = etapa === index + 1;
+              const completo = etapa > index + 1;
+              return (
+                <div key={label} aria-current={atual ? 'step' : undefined} className="relative flex flex-col items-center gap-2 text-xs">
+                  {index > 0 && <span className={`absolute right-1/2 top-4 h-px w-full ${completo || atual ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
+                  <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${atual || completo ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-400'}`}>
+                    {completo ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
+                  </span>
+                  <span className={atual || completo ? 'font-semibold text-slate-800' : 'text-slate-400'}>{label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </header>
+
+        {etapa === 1 && (
+          <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:hidden">
+            <div className="rounded-2xl bg-slate-900 p-5 text-white">
+              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Resumo do serviço</p>
+              <h2 className="mt-2 text-lg font-bold">{contrato.titulo_projeto}</h2>
+              <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                <Summary label="Produtora" value={produtora?.nome_produtora || '—'} />
+                <Summary label="Trabalho" value={contrato.tipo_trabalho || '—'} />
+                <Summary label="Data" value={contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '—'} />
+                <Summary label="Local" value={contrato.local_evento || 'A combinar'} />
+                <Summary label="Valor total" value={formatarMoeda(contrato.valor_total)} />
+                <Summary label="Sinal" value={formatarMoeda(contrato.valor_sinal)} />
+              </div>
+            </div>
+            <div>
+              <h2 className="text-lg font-bold">Confirme seus dados</h2>
+              <p className="mt-1 text-sm text-slate-500">Essas informações serão usadas para preencher e formalizar seu contrato.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Nome completo *" className="sm:col-span-2">
+                <input autoComplete="name" required value={cliente.nome} onChange={(event) => atualizarCliente('nome', event.target.value)} className={inputClass} placeholder="Seu nome completo" />
+              </Field>
+              <Field label="CPF *">
+                <input required inputMode="numeric" autoComplete="off" value={cliente.cpf} onChange={(event) => atualizarCliente('cpf', mascararCpf(event.target.value))} className={inputClass} placeholder="000.000.000-00" />
+              </Field>
+              <Field label="RG">
+                <input value={cliente.rg} onChange={(event) => atualizarCliente('rg', event.target.value)} className={inputClass} />
+              </Field>
+              <Field label="E-mail">
+                <input type="email" autoComplete="email" value={cliente.email} onChange={(event) => atualizarCliente('email', event.target.value)} className={inputClass} placeholder="voce@email.com" />
+              </Field>
+              <Field label="WhatsApp">
+                <input type="tel" autoComplete="tel" value={cliente.whatsapp} onChange={(event) => atualizarCliente('whatsapp', event.target.value)} className={inputClass} placeholder="(00) 00000-0000" />
+              </Field>
+              <Field label="Instagram">
+                <input value={cliente.instagram} onChange={(event) => atualizarCliente('instagram', event.target.value)} className={inputClass} placeholder="@seuusuario" />
+              </Field>
+              <Field label="CEP">
+                <input inputMode="numeric" autoComplete="postal-code" value={cliente.cep} onChange={(event) => atualizarCliente('cep', mascararCep(event.target.value))} className={inputClass} placeholder="00000-000" />
+                {buscandoCep && <span className="text-xs text-slate-500">Consultando CEP...</span>}
+              </Field>
+              <Field label="Rua / Avenida">
+                <input autoComplete="address-line1" value={cliente.rua} onChange={(event) => atualizarCliente('rua', event.target.value)} className={inputClass} />
+              </Field>
+              <Field label="Número">
+                <input value={cliente.numero_endereco} onChange={(event) => atualizarCliente('numero_endereco', event.target.value)} className={inputClass} />
+              </Field>
+              <Field label="Complemento">
+                <input value={cliente.complemento} onChange={(event) => atualizarCliente('complemento', event.target.value)} className={inputClass} />
+              </Field>
+              <Field label="Bairro">
+                <input autoComplete="address-level3" value={cliente.bairro} onChange={(event) => atualizarCliente('bairro', event.target.value)} className={inputClass} />
+              </Field>
+              <Field label="Cidade">
+                <input autoComplete="address-level2" value={cliente.cidade} onChange={(event) => atualizarCliente('cidade', event.target.value)} className={inputClass} />
+              </Field>
+              <Field label="Estado">
+                <input autoComplete="address-level1" maxLength={2} value={cliente.estado} onChange={(event) => atualizarCliente('estado', event.target.value.toUpperCase())} className={inputClass} />
+              </Field>
+            </div>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-relaxed text-sky-950">
+              <input type="checkbox" checked={aceiteLgpd} onChange={(event) => setAceiteLgpd(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
+              <span>Estou ciente de que meus dados pessoais serão tratados para elaborar, formalizar e executar este contrato, conforme a legislação de proteção de dados (LGPD).</span>
+            </label>
+            {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
+            <button type="button" disabled={!cliente.nome.trim() || somenteDigitos(cliente.cpf).length !== 11 || !aceiteLgpd || salvandoDadosCliente} onClick={() => void continuarParaContrato()} className="min-h-12 w-full rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+              {salvandoDadosCliente ? 'Salvando seus dados...' : 'Continuar para o Contrato →'}
+            </button>
+          </section>
+        )}
+
+        {etapa === 2 && (
+          <section className="space-y-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:border-0 print:p-0 print:shadow-none">
+            <div className="print:hidden">
+              <h2 className="text-lg font-bold">Leia seu contrato</h2>
+              <p className="mt-1 text-sm text-slate-500">Confira os dados e assine no campo abaixo.</p>
+            </div>
+            <article className="max-h-[52dvh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 text-sm leading-7 text-slate-700 sm:p-8 print:max-h-none print:overflow-visible print:border-0 print:p-0">
+              <pre className="whitespace-pre-wrap font-sans">{textoContrato}</pre>
+            </article>
+            {contrato.incluir_termo_imagem && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+                <h3 className="font-semibold text-amber-950">Termo de Autorização de Uso de Imagem</h3>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-amber-900">{contrato.texto_termo_imagem}</p>
+                <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-amber-950">
+                  <input type="checkbox" checked={aceiteImagem} onChange={(event) => setAceiteImagem(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
+                  <span>Li e aceito separadamente o Termo de Autorização de Uso de Imagem.</span>
+                </label>
+              </div>
+            )}
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+              <input type="checkbox" checked={aceiteContrato} onChange={(event) => setAceiteContrato(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
+              <span>Li e concordo com todas as cláusulas do contrato acima.</span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-relaxed text-sky-950">
+              <input type="checkbox" checked={aceiteLgpd} onChange={(event) => setAceiteLgpd(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
+              <span>Confirmo que estou ciente do tratamento dos meus dados pessoais para a formalização e execução deste contrato, conforme a LGPD.</span>
+            </label>
+            <div className="print:hidden">
+              <div className="mb-2 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-semibold">Assinatura digital</h3>
+                  <p className="text-xs text-slate-500">Use o dedo ou o mouse para assinar.</p>
+                </div>
+                <button type="button" onClick={limparAssinatura} className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">Limpar assinatura</button>
+              </div>
+              <canvas ref={canvasRef} aria-label="Campo de assinatura digital" onPointerDown={iniciarAssinatura} onPointerMove={desenharAssinatura} onPointerUp={terminarAssinatura} onPointerCancel={terminarAssinatura} className="h-40 w-full rounded-xl border border-dashed border-slate-300 bg-white [touch-action:none]" />
+            </div>
+            {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
+            <div className="flex flex-col-reverse gap-3 sm:flex-row">
+              <button type="button" onClick={() => setEtapa(1)} className="min-h-12 flex-1 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 print:hidden">Voltar aos dados</button>
+              <button type="button" disabled={!aceiteContrato || !aceiteLgpd || (contrato.incluir_termo_imagem === true && !aceiteImagem) || !assinatura || salvando} onClick={() => void concluirAssinatura()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 print:hidden">
+                {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileSignature className="h-4 w-4" />}
+                {salvando ? 'Registrando assinatura...' : 'Assinar e Concluir'}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {etapa === 3 && (
+          <section className="contract-print-target rounded-3xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 print:hidden"><CheckCircle2 className="h-8 w-8" /></div>
+            <h2 className="mt-4 text-2xl font-bold text-emerald-800 print:text-slate-900">Contrato Assinado com Sucesso!</h2>
+            <p className="mt-2 text-sm text-slate-500">{contrato.titulo_projeto} · {formatarMoeda(contrato.valor_total)}</p>
+            <div className="mt-6 rounded-xl border border-slate-200 p-5 text-left">
+              <h3 className="text-sm font-semibold">Resumo dos dados</h3>
+              <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+                <Summary label="Nome" value={cliente.nome || '—'} />
+                <Summary label="CPF" value={cliente.cpf || '—'} />
+                <Summary label="E-mail" value={cliente.email || '—'} />
+                <Summary label="WhatsApp" value={cliente.whatsapp || '—'} />
+              </div>
+            </div>
+            <article className="mt-6 text-left">
+              <pre className="whitespace-pre-wrap font-sans text-sm leading-7 text-slate-700">{contrato.conteudo_final || textoContrato}</pre>
+            </article>
+            {assinaturaFinal && (
+              <div className="mt-6 border-t border-slate-200 pt-4 text-left">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Assinatura registrada</p>
+                <Image src={assinaturaFinal} alt="Assinatura digital do cliente" width={600} height={120} unoptimized className="mt-2 h-24 max-w-full object-contain object-left" />
+                <p className="mt-2 text-xs text-slate-500">
+                  {contrato.assinado_em ? formatarDataHoraLocal(contrato.assinado_em) : 'Assinatura registrada'}
+                  {contrato.assinado_ip ? ` · IP ${contrato.assinado_ip}` : ''}
+                </p>
+              </div>
+            )}
+            <button type="button" onClick={() => window.print()} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 print:hidden">
+              <PenLine className="h-4 w-4" /> Imprimir / Salvar em PDF
+            </button>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
+
+function CenteredState({ children }: { children: React.ReactNode }) {
+  return <main role="status" aria-live="polite" className="flex min-h-dvh items-center justify-center gap-3 bg-slate-100 px-6 text-slate-600">{children}</main>;
+}
+
+function Summary({ label, value }: { label: string; value: string }) {
+  return <p className="min-w-0"><span className="text-slate-400">{label}: </span><span className="font-medium text-slate-800">{value}</span></p>;
+}
+
+function Field({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
+  return <label className={`block space-y-1.5 ${className}`}><span className="text-xs font-semibold text-slate-600">{label}</span>{children}</label>;
+}

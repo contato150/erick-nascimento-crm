@@ -1,69 +1,1219 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+import {
+  carregarDadosCRM,
+  CONFIGURACOES_FINANCEIRAS_PADRAO,
+  CONFIGURACOES_PRODUTORA_PADRAO,
+  listarWebhooksFormularios,
+  criarWebhookFormulario,
+  alternarAtivoWebhookFormulario,
+  excluirWebhookFormulario,
+  atualizarConfigIntegracoes,
+  rotacionarTokenAssistente,
+  listarOrcamentosLeads,
+  criarOrcamentoLead,
+  atualizarStatusOrcamentoLead,
+  excluirOrcamentoLead,
+  listarTrabalhosEdicao,
+  criarTrabalhoEdicao,
+  atualizarEtapaTrabalhoEdicao,
+  excluirTrabalhoEdicao,
+  criarContratoIntegrado,
+  darBaixaLancamento,
+  criarDespesa,
+  atualizarMetaMensal,
+  atualizarConfiguracoesFinanceiras,
+  estornarBaixaLancamento,
+  atualizarLancamentoFinanceiro,
+  excluirLancamentoFinanceiro,
+  excluirContratoIntegrado,
+  type NovoContratoInput,
+  type NovaDespesaInput,
+  type ConfiguracoesFinanceiras,
+  type ConfiguracoesProdutora,
+  type LancamentoFinanceiroAtualizacao,
+  type NovoTrabalhoEdicaoInput,
+  type EtapaTrabalhoEdicao,
+  type TrabalhoEdicaoCRM,
+  type OrcamentoLeadCRM,
+  type NovoOrcamentoLeadInput,
+  type AtualizacaoOrcamentoLeadInput,
+  type WebhookFormularioCRM,
+  type NovoWebhookFormularioInput,
+  type ConfiguracoesIntegracoesInput,
+} from '@/lib/crm-service';
+import {
+  AgendaCalendar,
+  type AgendamentoCRM,
+  type AcaoAgendaSolicitada,
+  type EventoGoogle,
+} from '@/components/AgendaCalendar';
+import DashboardInicio from '@/components/DashboardInicio';
+import ContratosView from '@/components/ContratosView';
+import FinanceiroView from '@/components/FinanceiroView';
+import AnaliseVendasView from '@/components/AnaliseVendasView';
+import IntegracoesView from '@/components/IntegracoesView';
+import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
+import type { ContratoTemplate } from '@/lib/contract-templates';
+import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug } from 'lucide-react';
+import { dataLocalHoje } from '@/lib/crm-format';
+
+const ABAS_VALIDAS = ['inicio', 'agenda', 'financeiro', 'contratos', 'vendas', 'integracoes'] as const;
+type Aba = (typeof ABAS_VALIDAS)[number];
+
+const ITENS_NAVEGACAO: Array<{
+  id: Aba;
+  label: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: 'inicio', label: 'Início', icon: LayoutDashboard },
+  { id: 'agenda', label: 'Agenda', icon: Calendar },
+  { id: 'contratos', label: 'Contratos', icon: FileText },
+  { id: 'vendas', label: 'Vendas', icon: BarChart3 },
+  { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
+  { id: 'integracoes', label: 'Integrações', icon: Plug },
+];
+
+function isAbaValida(value: string | null): value is Aba {
+  return ABAS_VALIDAS.some((item) => item === value);
+}
+
+interface Config extends ConfiguracoesFinanceiras, ConfiguracoesProdutora {
+  nome_estudio?: string;
+  meta_mensal?: number;
+  whatsapp_conectado?: boolean;
+  whatsapp_criar_cards_auto?: boolean;
+  whatsapp_instancia_nome?: string;
+  whatsapp_webhook_token?: string;
+  assistente_api_token?: string | null;
+  google_access_token?: string | null;
+  google_refresh_token?: string | null;
+}
+interface Agendamento extends AgendamentoCRM { tipo_trabalho?: string; status?: string; contrato_id?: string | null; }
+type StatusConexaoGoogle = 'conectado' | 'desconectado' | 'token_expirado' | 'erro_api';
+const GOOGLE_EVENTOS_CACHE_KEY = 'crm_google_eventos_cache';
+
+interface Aviso { mensagem: string; erro: boolean; }
+
+export default function CRMPage() {
+  const router = useRouter();
+  const [supabase] = useState(() => createClient());
+  const [aba, setAba] = useState<Aba>('inicio');
+  const [abaInicializada, setAbaInicializada] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [salvando, setSalvando] = useState(false);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+
+  const [config, setConfig] = useState<Config>({
+    nome_estudio: 'Erick Nascimento',
+    meta_mensal: 10000,
+    ...CONFIGURACOES_FINANCEIRAS_PADRAO,
+    ...CONFIGURACOES_PRODUTORA_PADRAO,
+    whatsapp_conectado: false,
+    whatsapp_criar_cards_auto: true,
+    whatsapp_instancia_nome: '',
+    whatsapp_webhook_token: '',
+    assistente_api_token: null,
+  });
+  const [templatesContrato, setTemplatesContrato] = useState<ContratoTemplate[]>([]);
+  const [visaoFinanceiro, setVisaoFinanceiro] = useState<'lancamentos' | 'analise' | 'planejamento' | 'guia'>('lancamentos');
+  const [contratos, setContratos] = useState<ContratoCRM[]>([]);
+  const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
+  const [financeiro, setFinanceiro] = useState<LancamentoFinanceiroCRM[]>([]);
+  const [trabalhosEdicao, setTrabalhosEdicao] = useState<TrabalhoEdicaoCRM[]>([]);
+  const [orcamentosLeads, setOrcamentosLeads] = useState<OrcamentoLeadCRM[]>([]);
+  const [webhooksFormularios, setWebhooksFormularios] = useState<WebhookFormularioCRM[]>([]);
+
+  const [modalContrato, setModalContrato] = useState(false);
+  const fecharModalContrato = useCallback(() => setModalContrato(false), []);
+  const [eventosGoogle, setEventosGoogle] = useState<EventoGoogle[]>([]);
+  const [sincronizandoGoogle, setSincronizandoGoogle] = useState(false);
+  const [agendaCarregada, setAgendaCarregada] = useState(false);
+  const [googleConectado, setGoogleConectado] = useState(false);
+  const [statusConexaoGoogle, setStatusConexaoGoogle] = useState<StatusConexaoGoogle>('desconectado');
+  const [mensagemConexaoGoogle, setMensagemConexaoGoogle] = useState('');
+  const [ultimaSincronizacaoGoogle, setUltimaSincronizacaoGoogle] = useState('');
+  const [totalEventosGoogle, setTotalEventosGoogle] = useState(0);
+  const [googleCacheRestored, setGoogleCacheRestored] = useState(false);
+  const sincronizacaoAutomaticaExecutada = useRef(false);
+  const googleCacheExists = useRef(false);
+  const [acaoAgendaSolicitada, setAcaoAgendaSolicitada] = useState<AcaoAgendaSolicitada | null>(null);
+  const sequenciaAcaoAgenda = useRef(0);
+
+  const notificar = useCallback((mensagem: string, erro = false) => {
+    setAviso({ mensagem, erro });
+  }, []);
+
+  useEffect(() => {
+    if (!aviso) return;
+    const timer = window.setTimeout(() => setAviso(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [aviso]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const cached = window.sessionStorage.getItem(GOOGLE_EVENTOS_CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached) as {
+            eventos?: unknown;
+            statusConexao?: unknown;
+            mensagem?: unknown;
+            ultimaSincronizacao?: unknown;
+            totalEventos?: unknown;
+          };
+          if (Array.isArray(parsed.eventos)) {
+            googleCacheExists.current = true;
+            setEventosGoogle(parsed.eventos as EventoGoogle[]);
+            setAgendaCarregada(true);
+          }
+          if (
+            parsed.statusConexao === 'conectado' ||
+            parsed.statusConexao === 'desconectado' ||
+            parsed.statusConexao === 'token_expirado' ||
+            parsed.statusConexao === 'erro_api'
+          ) {
+            setStatusConexaoGoogle(parsed.statusConexao);
+            setGoogleConectado(parsed.statusConexao === 'conectado');
+          }
+          if (typeof parsed.mensagem === 'string') setMensagemConexaoGoogle(parsed.mensagem);
+          if (typeof parsed.ultimaSincronizacao === 'string') {
+            setUltimaSincronizacaoGoogle(parsed.ultimaSincronizacao);
+          }
+          if (typeof parsed.totalEventos === 'number') setTotalEventosGoogle(parsed.totalEventos);
+        }
+      } catch (error) {
+        console.warn('Não foi possível restaurar o cache dos eventos Google.', error);
+      } finally {
+        setGoogleCacheRestored(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!googleCacheRestored) return;
+    try {
+      window.sessionStorage.setItem(GOOGLE_EVENTOS_CACHE_KEY, JSON.stringify({
+        eventos: eventosGoogle,
+        statusConexao: statusConexaoGoogle,
+        mensagem: mensagemConexaoGoogle,
+        ultimaSincronizacao: ultimaSincronizacaoGoogle,
+        totalEventos: totalEventosGoogle,
+      }));
+    } catch (error) {
+      console.warn('Não foi possível salvar o cache dos eventos Google.', error);
+    }
+  }, [
+    eventosGoogle,
+    googleCacheRestored,
+    mensagemConexaoGoogle,
+    statusConexaoGoogle,
+    totalEventosGoogle,
+    ultimaSincronizacaoGoogle,
+  ]);
+
+  const selecionarAba = useCallback((novaAba: Aba) => {
+    if (novaAba === aba) return;
+    setAba(novaAba);
+    if (novaAba !== 'contratos') setModalContrato(false);
+    if (novaAba === 'agenda' && !sincronizacaoAutomaticaExecutada.current) {
+      setAgendaCarregada(googleCacheExists.current);
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('crm_aba_ativa', novaAba);
+      } catch (error) {
+        console.warn('Não foi possível persistir a aba ativa no navegador.', error);
+      }
+      window.history.pushState({}, '', `/?aba=${novaAba}`);
+    }
+  }, [aba]);
+
+  const solicitarNovoAgendamento = useCallback((data: string) => {
+    setAcaoAgendaSolicitada({
+      id: ++sequenciaAcaoAgenda.current,
+      tipo: 'novo',
+      data,
+    });
+    selecionarAba('agenda');
+  }, [selecionarAba]);
+
+  const solicitarAberturaEventoAgenda = useCallback((eventoId: string) => {
+    setAcaoAgendaSolicitada({
+      id: ++sequenciaAcaoAgenda.current,
+      tipo: 'abrir',
+      eventoId,
+    });
+    selecionarAba('agenda');
+  }, [selecionarAba]);
+
+  const concluirAcaoAgenda = useCallback((id: number) => {
+    setAcaoAgendaSolicitada((atual) => atual?.id === id ? null : atual);
+  }, []);
+
+  const recarregar = useCallback(async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) { router.replace('/login'); return; }
+    const [dados, trabalhos, leads, webhooks] = await Promise.all([
+      carregarDadosCRM(),
+      listarTrabalhosEdicao(),
+      listarOrcamentosLeads(),
+      listarWebhooksFormularios(),
+    ]);
+    if (dados.config) {
+      setConfig({
+        ...dados.config,
+        whatsapp_conectado: dados.config.whatsapp_conectado === true,
+        whatsapp_criar_cards_auto: dados.config.whatsapp_criar_cards_auto !== false,
+        whatsapp_instancia_nome: dados.config.whatsapp_instancia_nome || '',
+        whatsapp_webhook_token: dados.config.whatsapp_webhook_token || '',
+        assistente_api_token: dados.config.assistente_api_token || null,
+      });
+    }
+    setTemplatesContrato(dados.templatesContrato);
+    setContratos(dados.contratos as ContratoCRM[]);
+    setAgendamentos((atuais) => {
+      const agendamentosAtuais = new Map(atuais.map((item) => [item.id, item]));
+      return (dados.agendamentos as Agendamento[]).map((item) => ({
+        ...item,
+        google_event_id: item.google_event_id || agendamentosAtuais.get(item.id)?.google_event_id,
+      }));
+    });
+    setFinanceiro(dados.financeiro as LancamentoFinanceiroCRM[]);
+    setTrabalhosEdicao(trabalhos);
+    setOrcamentosLeads(leads);
+    setWebhooksFormularios(webhooks);
+    setLoading(false);
+  }, [router, supabase]);
+
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => {
+      void recarregar();
+    }, 0);
+    const channel = supabase
+      .channel('contratos-realtime')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'contratos' }, (payload) => {
+        const novo = payload.new as ContratoCRM;
+        if (novo.status === 'assinado') notificar(`Contrato "${novo.titulo_projeto}" assinado!`);
+        recarregar();
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'clientes' }, () => {
+        recarregar();
+      })
+      .subscribe();
+    return () => {
+      window.clearTimeout(initialLoad);
+      supabase.removeChannel(channel);
+    };
+  }, [notificar, recarregar, supabase]);
+
+  async function handleCriarContrato(input: NovoContratoInput): Promise<boolean> {
+    setSalvando(true);
+    try {
+      const resultado = await criarContratoIntegrado(input);
+      setContratos((atuais) => [
+        {
+          ...resultado.contrato,
+          clientes: {
+            nome: input.clienteNome,
+            whatsapp: input.clienteWhatsapp,
+            email: input.clienteEmail,
+          },
+        } as ContratoCRM,
+        ...atuais.filter((item) => item.id !== resultado.contrato.id),
+      ]);
+      if (resultado.erroGoogle) {
+        notificar(`Contrato e pré-reserva criados, mas a sincronização Google falhou: ${resultado.erroGoogle}`, true);
+      } else {
+        notificar(resultado.googleSincronizado
+          ? 'Contrato, pré-reserva, parcelas e evento Google criados!'
+          : 'Contrato, pré-reserva e parcelas criados. Google Calendar desconectado; evento mantido no CRM.');
+      }
+      try {
+        await recarregar();
+      } catch (error) {
+        notificar(error instanceof Error ? `Contrato criado, mas não foi possível atualizar a lista: ${error.message}` : 'Contrato criado, mas não foi possível atualizar a lista.', true);
+      }
+      return true;
+    } catch (err) {
+      notificar(err instanceof Error ? err.message : 'Erro ao criar contrato.', true);
+      return false;
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function handleDarBaixa(item: LancamentoFinanceiroCRM) {
+    const original = financeiro.find((lancamento) => lancamento.id === item.id);
+    if (!original || original.status === 'pago') return;
+    setSalvando(true);
+    setFinanceiro((atuais) => atuais.map((lancamento) =>
+      lancamento.id === item.id
+        ? { ...lancamento, status: 'pago', data_pagamento: dataLocalHoje() }
+        : lancamento
+    ));
+    try {
+      await darBaixaLancamento(item.id);
+      notificar(item.eh_sinal ? 'Sinal pago! A pré-reserva foi confirmada na Agenda.' : 'Lançamento pago!');
+    } catch (error) {
+      setFinanceiro((atuais) => atuais.map((lancamento) =>
+        lancamento.id === item.id
+          ? { ...lancamento, status: original.status, data_pagamento: original.data_pagamento }
+          : lancamento
+      ));
+      notificar(error instanceof Error ? error.message : 'Não foi possível registrar o pagamento.', true);
+      return;
+    } finally {
+      setSalvando(false);
+    }
+    try {
+      await recarregar();
+    } catch (error) {
+      notificar(error instanceof Error ? `Pagamento registrado, mas a lista não foi atualizada: ${error.message}` : 'Pagamento registrado, mas a lista não foi atualizada.', true);
+    }
+  }
+
+  async function handleEstornarBaixa(item: LancamentoFinanceiroCRM) {
+    const original = financeiro.find((lancamento) => lancamento.id === item.id);
+    if (!original || original.status !== 'pago') return;
+
+    const agendamentosParaReverter = item.eh_sinal && item.contrato_id
+      ? agendamentos.filter((agendamento) =>
+        agendamento.contrato_id === item.contrato_id && agendamento.status === 'confirmado'
+      )
+      : [];
+    const idsAgenda = new Set(agendamentosParaReverter.map((agendamento) => agendamento.id));
+
+    setSalvando(true);
+    setFinanceiro((atuais) => atuais.map((lancamento) =>
+      lancamento.id === item.id
+        ? { ...lancamento, status: 'pendente', data_pagamento: null }
+        : lancamento
+    ));
+    if (idsAgenda.size > 0) {
+      setAgendamentos((atuais) => atuais.map((agendamento) =>
+        idsAgenda.has(agendamento.id) ? { ...agendamento, status: 'pre_reserva' } : agendamento
+      ));
+    }
+
+    try {
+      await estornarBaixaLancamento(item.id);
+      notificar(idsAgenda.size > 0
+        ? 'Baixa estornada. O evento vinculado voltou para Pré-reserva na Agenda.'
+        : 'Baixa estornada. O lançamento voltou para Pendente.');
+      try {
+        await recarregar();
+      } catch (error) {
+        notificar(error instanceof Error ? `Baixa estornada, mas a lista não foi atualizada: ${error.message}` : 'Baixa estornada, mas a lista não foi atualizada.', true);
+      }
+    } catch (error) {
+      setFinanceiro((atuais) => atuais.map((lancamento) =>
+        lancamento.id === item.id ? original : lancamento
+      ));
+      if (idsAgenda.size > 0) {
+        setAgendamentos((atuais) => atuais.map((agendamento) => {
+          const anterior = agendamentosParaReverter.find((itemAgenda) => itemAgenda.id === agendamento.id);
+          return anterior ? { ...agendamento, status: anterior.status } : agendamento;
+        }));
+      }
+      notificar(error instanceof Error ? error.message : 'Não foi possível estornar a baixa.', true);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function handleEditarLancamento(
+    item: LancamentoFinanceiroCRM,
+    dados: LancamentoFinanceiroAtualizacao,
+  ): Promise<boolean> {
+    const original = financeiro.find((lancamento) => lancamento.id === item.id);
+    if (!original) return false;
+    setSalvando(true);
+    setFinanceiro((atuais) => atuais.map((lancamento) =>
+      lancamento.id === item.id ? { ...lancamento, ...dados } : lancamento
+    ));
+    try {
+      await atualizarLancamentoFinanceiro(item.id, dados);
+      notificar('Lançamento atualizado!');
+      try {
+        await recarregar();
+      } catch (error) {
+        notificar(error instanceof Error ? `Lançamento atualizado, mas a lista não foi atualizada: ${error.message}` : 'Lançamento atualizado, mas a lista não foi atualizada.', true);
+      }
+      return true;
+    } catch (error) {
+      setFinanceiro((atuais) => atuais.map((lancamento) =>
+        lancamento.id === item.id ? original : lancamento
+      ));
+      notificar(error instanceof Error ? error.message : 'Não foi possível atualizar o lançamento.', true);
+      return false;
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function handleExcluirLancamento(item: LancamentoFinanceiroCRM): Promise<boolean> {
+    const indiceOriginal = financeiro.findIndex((lancamento) => lancamento.id === item.id);
+    const original = financeiro[indiceOriginal];
+    if (!original) return false;
+
+    const outroSinalPago = original.eh_sinal && original.status === 'pago' && original.contrato_id
+      ? financeiro.some((lancamento) =>
+        lancamento.id !== original.id &&
+        lancamento.contrato_id === original.contrato_id &&
+        lancamento.eh_sinal &&
+        lancamento.status === 'pago'
+      )
+      : true;
+    const agendamentosParaReverter = !outroSinalPago && original.contrato_id
+      ? agendamentos.filter((agendamento) =>
+        agendamento.contrato_id === original.contrato_id && agendamento.status === 'confirmado'
+      )
+      : [];
+    const idsAgenda = new Set(agendamentosParaReverter.map((agendamento) => agendamento.id));
+
+    setSalvando(true);
+    setFinanceiro((atuais) => atuais.filter((lancamento) => lancamento.id !== original.id));
+    if (idsAgenda.size > 0) {
+      setAgendamentos((atuais) => atuais.map((agendamento) =>
+        idsAgenda.has(agendamento.id) ? { ...agendamento, status: 'pre_reserva' } : agendamento
+      ));
+    }
+
+    try {
+      await excluirLancamentoFinanceiro(original.id);
+      notificar(idsAgenda.size > 0
+        ? 'Lançamento excluído. Como não restou outro sinal pago, o evento voltou para Pré-reserva.'
+        : 'Lançamento excluído.');
+      try {
+        await recarregar();
+      } catch (error) {
+        notificar(error instanceof Error ? `Lançamento excluído, mas a lista não foi atualizada: ${error.message}` : 'Lançamento excluído, mas a lista não foi atualizada.', true);
+      }
+      return true;
+    } catch (error) {
+      setFinanceiro((atuais) => {
+        if (atuais.some((lancamento) => lancamento.id === original.id)) return atuais;
+        const recuperados = [...atuais];
+        recuperados.splice(Math.min(indiceOriginal, recuperados.length), 0, original);
+        return recuperados;
+      });
+      if (idsAgenda.size > 0) {
+        setAgendamentos((atuais) => atuais.map((agendamento) => {
+          const anterior = agendamentosParaReverter.find((itemAgenda) => itemAgenda.id === agendamento.id);
+          return anterior ? { ...agendamento, status: anterior.status } : agendamento;
+        }));
+      }
+      notificar(error instanceof Error ? error.message : 'Não foi possível excluir o lançamento.', true);
+      return false;
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function handleExcluirContrato(contrato: ContratoCRM): Promise<boolean> {
+    const originalContrato = contratos.find((item) => item.id === contrato.id);
+    if (!originalContrato) return false;
+    const lancamentosRemovidos = financeiro.filter((item) => item.contrato_id === contrato.id);
+    const agendamentosRemovidos = agendamentos.filter((item) => item.contrato_id === contrato.id);
+    setSalvando(true);
+    setContratos((atuais) => atuais.filter((item) => item.id !== contrato.id));
+    setFinanceiro((atuais) => atuais.filter((item) => item.contrato_id !== contrato.id));
+    setAgendamentos((atuais) => atuais.filter((item) => item.contrato_id !== contrato.id));
+
+    try {
+      await excluirContratoIntegrado(contrato.id);
+      notificar('Contrato, pré-reserva e lançamentos vinculados excluídos.');
+      try {
+        await recarregar();
+      } catch (error) {
+        notificar(error instanceof Error ? `Contrato excluído, mas a lista não foi atualizada: ${error.message}` : 'Contrato excluído, mas a lista não foi atualizada.', true);
+      }
+      return true;
+    } catch (error) {
+      setContratos((atuais) => [originalContrato, ...atuais.filter((item) => item.id !== contrato.id)]);
+      setFinanceiro((atuais) => {
+        const idsAtuais = new Set(atuais.map((item) => item.id));
+        return [...lancamentosRemovidos.filter((item) => !idsAtuais.has(item.id)), ...atuais]
+          .sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento));
+      });
+      setAgendamentos((atuais) => {
+        const idsAtuais = new Set(atuais.map((item) => item.id));
+        return [...agendamentosRemovidos.filter((item) => !idsAtuais.has(item.id)), ...atuais]
+          .sort((a, b) => a.data_inicio.localeCompare(b.data_inicio));
+      });
+      notificar(error instanceof Error ? error.message : 'Não foi possível excluir o contrato.', true);
+      return false;
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function handleCriarDespesa(input: NovaDespesaInput): Promise<boolean> {
+    setSalvando(true);
+    const idTemporario = `despesa-temporaria-${Date.now()}`;
+    const despesaOtimista: LancamentoFinanceiroCRM = {
+      id: idTemporario,
+      tipo: 'despesa',
+      categoria: input.categoria,
+      descricao: input.descricao,
+      valor: input.valor,
+      data_vencimento: input.dataVencimento,
+      data_pagamento: input.dataVencimento,
+      eh_sinal: false,
+      status: 'pago',
+      contrato_id: input.contratoId,
+    };
+    setFinanceiro((atuais) => [despesaOtimista, ...atuais]);
+    try {
+      await criarDespesa(input);
+      notificar('Despesa registrada!');
+      try {
+        await recarregar();
+      } catch (error) {
+        notificar(error instanceof Error ? `Despesa registrada, mas a lista não foi atualizada: ${error.message}` : 'Despesa registrada, mas a lista não foi atualizada.', true);
+      }
+      return true;
+    } catch (error) {
+      setFinanceiro((atuais) => atuais.filter((item) => item.id !== idTemporario));
+      notificar(error instanceof Error ? error.message : 'Não foi possível registrar a despesa.', true);
+      return false;
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  const handleSincronizarGoogle = useCallback(async (silencioso = false) => {
+    setSincronizandoGoogle(true);
+    try {
+      const res = await fetch('/api/google/sync');
+      const data = await res.json() as {
+        conectado?: boolean;
+        statusConexao?: StatusConexaoGoogle;
+        mensagem?: string;
+        totalEventos?: number;
+        ultimaSincronizacao?: string;
+        eventos?: unknown;
+      };
+      const statusConexao = data.statusConexao || (res.ok && data.conectado ? 'conectado' : 'erro_api');
+      setStatusConexaoGoogle(statusConexao);
+      setGoogleConectado(Boolean(data.conectado));
+      setMensagemConexaoGoogle(data.mensagem || '');
+      if (typeof data.ultimaSincronizacao === 'string') {
+        setUltimaSincronizacaoGoogle(data.ultimaSincronizacao);
+      }
+      const eventos = Array.isArray(data.eventos) ? data.eventos : [];
+      if (data.conectado || eventos.length > 0) {
+        setEventosGoogle(eventos as EventoGoogle[]);
+        setTotalEventosGoogle(typeof data.totalEventos === 'number' ? data.totalEventos : eventos.length);
+        const linksCRM = new Map(
+          (eventos as EventoGoogle[])
+            .filter((evento) => evento.agendamentoId)
+            .map((evento) => [evento.agendamentoId as string, evento.id])
+        );
+        if (linksCRM.size > 0) {
+          setAgendamentos((atuais) => atuais.map((item) => {
+            const googleEventId = linksCRM.get(item.id);
+            return googleEventId && item.google_event_id !== googleEventId
+              ? { ...item, google_event_id: googleEventId }
+              : item;
+          }));
+        }
+      }
+      if (!res.ok || statusConexao !== 'conectado') {
+        const mensagem = data.mensagem || 'Não foi possível concluir a sincronização com o Google Calendar.';
+        if (!silencioso) notificar(mensagem);
+        return false;
+      }
+      if (!silencioso) {
+        notificar(`${data.totalEventos ?? eventos.length} evento(s) sincronizado(s) do Google Calendar.`);
+      }
+      return true;
+    } catch (error) {
+      setGoogleConectado(false);
+      setStatusConexaoGoogle('erro_api');
+      setMensagemConexaoGoogle(error instanceof Error ? error.message : 'Falha ao conectar com o Google Calendar.');
+      if (!silencioso) {
+        notificar(error instanceof Error ? error.message : 'Falha ao conectar com o Google Agenda.');
+      }
+      return false;
+    } finally {
+      setSincronizandoGoogle(false);
+      setAgendaCarregada(true);
+    }
+  }, [notificar]);
+
+  const handleSincronizarManual = useCallback(
+    () => handleSincronizarGoogle(false),
+    [handleSincronizarGoogle]
+  );
+
+  async function handleCriarWebhookFormulario(input: NovoWebhookFormularioInput) {
+    const webhook = await criarWebhookFormulario(input);
+    setWebhooksFormularios((atuais) => [webhook, ...atuais.filter((item) => item.id !== webhook.id)]);
+    notificar('Webhook criado.');
+    return webhook;
+  }
+
+  async function handleAlternarWebhookFormulario(id: string, ativo: boolean) {
+    try {
+      const webhook = await alternarAtivoWebhookFormulario(id, ativo);
+      setWebhooksFormularios((atuais) => atuais.map((item) => item.id === webhook.id ? webhook : item));
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível alterar o webhook.', true);
+      return false;
+    }
+  }
+
+  async function handleExcluirWebhookFormulario(id: string) {
+    try {
+      await excluirWebhookFormulario(id);
+      setWebhooksFormularios((atuais) => atuais.filter((item) => item.id !== id));
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível excluir o webhook.', true);
+      return false;
+    }
+  }
+
+  async function handleAtualizarIntegracoes(input: ConfiguracoesIntegracoesInput) {
+    try {
+      await atualizarConfigIntegracoes(input);
+      setConfig((atual) => ({ ...atual, ...input }));
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível atualizar as integrações.', true);
+      return false;
+    }
+  }
+
+  async function handleRotacionarTokenAssistant() {
+    try {
+      const token = await rotacionarTokenAssistente();
+      setConfig((atual) => ({ ...atual, assistente_api_token: token }));
+      return token;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível gerar um novo token.', true);
+      return null;
+    }
+  }
+
+  async function handleDesconectarGoogle() {
+    const response = await fetch('/api/integrations/google/disconnect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirmar: true }),
+    });
+    const result = await response.json() as { ok?: boolean; error?: string };
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || 'Não foi possível desconectar o Google Agenda.');
+    }
+    setConfig((atual) => ({ ...atual, google_access_token: null, google_refresh_token: null }));
+    setGoogleConectado(false);
+    setStatusConexaoGoogle('desconectado');
+    setMensagemConexaoGoogle('');
+    setUltimaSincronizacaoGoogle('');
+    setTotalEventosGoogle(0);
+    setEventosGoogle((atuais) => atuais.filter((evento) => evento.origem === 'crm'));
+    setAgendaCarregada(true);
+    googleCacheExists.current = false;
+    notificar('A autorização do Google Agenda foi revogada.');
+    return true;
+  }
+
+  const handleEventoCriado = useCallback((
+    evento: EventoGoogle | null,
+    agendamento: AgendamentoCRM | null,
+    optimisticId?: string
+  ) => {
+    setAgendamentos((atuais) => [
+      ...(agendamento ? [agendamento] : []),
+      ...atuais.filter((item) => item.id !== agendamento?.id && item.id !== optimisticId),
+    ]);
+    if (evento) {
+      setEventosGoogle((atuais) => [
+        evento,
+        ...atuais.filter((item) => item.id !== evento.id),
+      ]);
+      setGoogleConectado(true);
+      setStatusConexaoGoogle('conectado');
+      setMensagemConexaoGoogle('');
+      setUltimaSincronizacaoGoogle(new Date().toISOString());
+      setTotalEventosGoogle((total) => total + 1);
+    }
+  }, []);
+
+  const handleEventoAtualizado = useCallback((atualizado: AgendamentoCRM) => {
+    setAgendamentos((atuais) => atuais.map((item) =>
+      item.id === atualizado.id ? { ...item, ...atualizado } : item
+    ));
+    setEventosGoogle((atuais) => atuais.map((item) =>
+      item.agendamentoId === atualizado.id
+        ? { ...item, status: atualizado.status }
+        : item
+    ));
+  }, []);
+
+  const handleEventoExcluido = useCallback((eventId: string, agendamentoId?: string, calendarId?: string) => {
+    setEventosGoogle((atuais) => atuais.filter((item) =>
+      item.id !== eventId || (item.calendarId || 'primary') !== (calendarId || 'primary')
+    ));
+    if (!eventId.startsWith('crm-')) {
+      setTotalEventosGoogle((total) => Math.max(0, total - 1));
+    }
+    if (agendamentoId) {
+      setAgendamentos((atuais) => atuais.filter((item) => item.id !== agendamentoId));
+    } else if (eventId.startsWith('crm-')) {
+      const crmId = eventId.slice(4);
+      setAgendamentos((atuais) => atuais.filter((item) => item.id !== crmId));
+    }
+  }, []);
+
+  useEffect(() => {
+    function aplicarAbaDaNavegacao() {
+      const url = new URL(window.location.href);
+      const googleConectadoNaUrl = url.searchParams.get('google') === 'conectado';
+      let novaAba: Aba;
+
+      if (googleConectadoNaUrl) {
+        novaAba = 'agenda';
+        url.search = '';
+        url.searchParams.set('aba', novaAba);
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      } else {
+        const abaDaUrl = url.searchParams.get('aba');
+        if (isAbaValida(abaDaUrl)) {
+          novaAba = abaDaUrl;
+        } else {
+          let abaSalva: string | null = null;
+          try {
+            abaSalva = window.localStorage.getItem('crm_aba_ativa');
+          } catch (error) {
+            console.warn('Não foi possível ler a aba ativa salva no navegador.', error);
+          }
+          novaAba = isAbaValida(abaSalva) ? abaSalva : 'inicio';
+        }
+
+        if (abaDaUrl !== novaAba) {
+          url.searchParams.set('aba', novaAba);
+          window.history.replaceState(
+            {},
+            '',
+            `${url.pathname}?${url.searchParams.toString()}${url.hash}`
+          );
+        }
+      }
+
+      setAba(novaAba);
+      setAbaInicializada(true);
+      if (novaAba === 'agenda') {
+        if (!sincronizacaoAutomaticaExecutada.current) setAgendaCarregada(false);
+      } else {
+        setAgendaCarregada(true);
+      }
+      try {
+        window.localStorage.setItem('crm_aba_ativa', novaAba);
+      } catch (error) {
+        console.warn('Não foi possível persistir a aba ativa no navegador.', error);
+      }
+    }
+
+    window.addEventListener('popstate', aplicarAbaDaNavegacao);
+    aplicarAbaDaNavegacao();
+    return () => window.removeEventListener('popstate', aplicarAbaDaNavegacao);
+  }, []);
+
+  useEffect(() => {
+    if (!abaInicializada) return;
+    if (!googleCacheRestored) return;
+    if (aba !== 'agenda' || sincronizacaoAutomaticaExecutada.current) return;
+
+    const initialSync = window.setTimeout(() => {
+      if (sincronizacaoAutomaticaExecutada.current) return;
+      sincronizacaoAutomaticaExecutada.current = true;
+      void handleSincronizarGoogle(true);
+    }, 0);
+    return () => window.clearTimeout(initialSync);
+  }, [aba, abaInicializada, googleCacheRestored, handleSincronizarGoogle]);
+
+  async function handleAtualizarMeta(novaMeta: number): Promise<boolean> {
+    const metaAnterior = config.meta_mensal;
+    setConfig((atual) => ({ ...atual, meta_mensal: novaMeta }));
+    try {
+      await atualizarMetaMensal(novaMeta);
+      notificar('Meta mensal atualizada!');
+      return true;
+    } catch (error) {
+      setConfig((atual) => ({ ...atual, meta_mensal: metaAnterior }));
+      notificar(error instanceof Error ? error.message : 'Não foi possível atualizar a meta mensal.', true);
+      return false;
+    }
+  }
+
+  async function handleCriarTrabalhoEdicao(input: NovoTrabalhoEdicaoInput): Promise<boolean> {
+    try {
+      const trabalho = await criarTrabalhoEdicao(input);
+      setTrabalhosEdicao((atuais) => [trabalho, ...atuais]);
+      notificar('Trabalho adicionado à pós-produção.');
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível criar o trabalho em edição.', true);
+      return false;
+    }
+  }
+
+  async function handleAtualizarEtapaEdicao(
+    id: string,
+    etapa: EtapaTrabalhoEdicao,
+  ): Promise<boolean> {
+    try {
+      const trabalho = await atualizarEtapaTrabalhoEdicao(id, etapa);
+      setTrabalhosEdicao((atuais) => atuais.map((item) => item.id === id ? trabalho : item));
+      notificar('Etapa de pós-produção atualizada.');
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível atualizar a etapa.', true);
+      return false;
+    }
+  }
+
+  async function handleExcluirTrabalhoEdicao(id: string): Promise<boolean> {
+    try {
+      await excluirTrabalhoEdicao(id);
+      setTrabalhosEdicao((atuais) => atuais.filter((item) => item.id !== id));
+      notificar('Trabalho removido da pós-produção.');
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível remover o trabalho.', true);
+      return false;
+    }
+  }
+
+  async function handleCriarOrcamentoLead(input: NovoOrcamentoLeadInput): Promise<OrcamentoLeadCRM | null> {
+    try {
+      const orcamento = await criarOrcamentoLead(input);
+      setOrcamentosLeads((atuais) => [orcamento, ...atuais]);
+      notificar('Orçamento cadastrado!');
+      return orcamento;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível cadastrar o orçamento.', true);
+      return null;
+    }
+  }
+
+  async function handleAtualizarOrcamentoLead(
+    id: string,
+    input: AtualizacaoOrcamentoLeadInput,
+  ): Promise<OrcamentoLeadCRM | null> {
+    try {
+      const orcamento = await atualizarStatusOrcamentoLead(id, input);
+      setOrcamentosLeads((atuais) => atuais.map((item) => item.id === id ? orcamento : item));
+      notificar(input.status === 'fechado' ? 'Orçamento marcado como fechado!' : 'Status do orçamento atualizado.');
+      return orcamento;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível atualizar o orçamento.', true);
+      return null;
+    }
+  }
+
+  async function handleExcluirOrcamentoLead(id: string): Promise<boolean> {
+    try {
+      await excluirOrcamentoLead(id);
+      setOrcamentosLeads((atuais) => atuais.filter((item) => item.id !== id));
+      notificar('Orçamento removido.');
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível excluir o orçamento.', true);
+      return false;
+    }
+  }
+
+  async function handleAtualizarConfiguracoes(
+    dados: Partial<ConfiguracoesFinanceiras>,
+  ): Promise<boolean> {
+    const configAnterior = config;
+    setConfig((atual) => ({ ...atual, ...dados }));
+    try {
+      await atualizarConfiguracoesFinanceiras(dados);
+      notificar('Configurações financeiras atualizadas!');
+      return true;
+    } catch (error) {
+      const rollback: Partial<ConfiguracoesFinanceiras> = {};
+      if (dados.regime_tributario !== undefined) rollback.regime_tributario = configAnterior.regime_tributario;
+      if (dados.aliquota_imposto !== undefined) rollback.aliquota_imposto = configAnterior.aliquota_imposto;
+      if (dados.pct_equipamentos !== undefined) rollback.pct_equipamentos = configAnterior.pct_equipamentos;
+      if (dados.pct_caixa_livre !== undefined) rollback.pct_caixa_livre = configAnterior.pct_caixa_livre;
+      if (dados.pct_operacional !== undefined) rollback.pct_operacional = configAnterior.pct_operacional;
+      if (dados.pct_pro_labore !== undefined) rollback.pct_pro_labore = configAnterior.pct_pro_labore;
+      if (dados.pct_fixos_manual !== undefined) rollback.pct_fixos_manual = configAnterior.pct_fixos_manual;
+      if (dados.custo_km_moto !== undefined) rollback.custo_km_moto = configAnterior.custo_km_moto;
+      if (dados.custo_km_carro !== undefined) rollback.custo_km_carro = configAnterior.custo_km_carro;
+      if (dados.taxa_cliente_km_moto !== undefined) rollback.taxa_cliente_km_moto = configAnterior.taxa_cliente_km_moto;
+      if (dados.taxa_cliente_km_carro !== undefined) rollback.taxa_cliente_km_carro = configAnterior.taxa_cliente_km_carro;
+      if (dados.raio_isento_km !== undefined) rollback.raio_isento_km = configAnterior.raio_isento_km;
+      if (dados.custos_fixos_mensais !== undefined) rollback.custos_fixos_mensais = configAnterior.custos_fixos_mensais;
+      if (dados.margem_seguranca_fixos !== undefined) rollback.margem_seguranca_fixos = configAnterior.margem_seguranca_fixos;
+      if (dados.destino_transbordo_fixos !== undefined) rollback.destino_transbordo_fixos = configAnterior.destino_transbordo_fixos;
+      setConfig((atual) => ({ ...atual, ...rollback }));
+      notificar(error instanceof Error ? error.message : 'Não foi possível salvar as configurações financeiras.', true);
+      return false;
+    }
+  }
+
+  async function handleSair() {
+    await supabase.auth.signOut();
+    router.replace('/login');
+  }
+
+  const abrirNovoContrato = useCallback(() => {
+    if (aba !== 'contratos') selecionarAba('contratos');
+    setModalContrato(true);
+  }, [aba, selecionarAba]);
+
+  if (loading || !abaInicializada) {
+    return (
+      <main role="status" aria-label="Carregando CRM" className="min-h-dvh bg-slate-950 p-4 text-slate-100 sm:p-6">
+        <span className="sr-only">Carregando painel e dados da produtora...</span>
+        <div className="mx-auto grid min-h-[calc(100dvh-3rem)] max-w-7xl gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <aside aria-hidden="true" className="hidden rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:block">
+            <div className="mb-9 flex items-center gap-3">
+              <div className="crm-skeleton-block h-10 w-10 rounded-xl" />
+              <div className="space-y-2"><div className="crm-skeleton-block h-3 w-28 rounded" /><div className="crm-skeleton-block h-2.5 w-36 rounded" /></div>
+            </div>
+            <div className="space-y-3">{[0, 1, 2, 3, 4].map((item) => <div key={item} className="crm-skeleton-block h-11 rounded-xl" />)}</div>
+          </aside>
+          <section aria-hidden="true" className="space-y-5">
+            <div className="flex h-12 items-center justify-between border-b border-slate-800 pb-3 lg:hidden">
+              <div className="crm-skeleton-block h-8 w-40 rounded-lg" /><div className="crm-skeleton-block h-10 w-10 rounded-xl" />
+            </div>
+            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
+              <div className="crm-skeleton-block h-3 w-32 rounded" />
+              <div className="crm-skeleton-block mt-4 h-8 max-w-sm rounded-lg" />
+              <div className="crm-skeleton-block mt-3 h-3 max-w-md rounded" />
+              <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+                {[0, 1, 2, 3, 4].map((item) => <div key={item} className="crm-skeleton-block h-28 rounded-2xl border border-slate-800" />)}
+              </div>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {[0, 1].map((item) => <div key={item} className="crm-skeleton-block h-64 rounded-2xl border border-slate-800" />)}
+            </div>
+          </section>
         </div>
       </main>
+    );
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-slate-950 text-slate-100 lg:flex-row">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-900 p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
+        <div>
+          <div className="mb-8 flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+              <Camera className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-sm font-bold text-white">Erick Nascimento</h1>
+              <p className="text-xs text-slate-400">CRM Fotografia & Vídeo</p>
+            </div>
+          </div>
+          <nav className="grid gap-2">
+            {ITENS_NAVEGACAO.map((item) => {
+              const Icon = item.icon;
+              const ativo = aba === item.id;
+              return (
+                <button key={item.id} type="button" onClick={() => selecionarAba(item.id)}
+                  aria-current={ativo ? 'page' : undefined}
+                  className={`crm-interactive flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium active:scale-[0.98] ${ativo ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+          <button
+            type="button"
+            onClick={abrirNovoContrato}
+            className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+          >
+            <Plus className="h-4 w-4" /> Novo contrato
+          </button>
+        </div>
+        <button type="button" onClick={handleSair} className="mt-6 flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:text-rose-400">
+          <LogOut className="h-4 w-4" /> Sair
+        </button>
+      </aside>
+
+      <main className="mx-auto min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-800/80 pb-4 lg:hidden">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"><Camera className="h-4 w-4" /></span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-white">Erick Nascimento</p>
+              <p className="text-[11px] capitalize text-slate-400">{aba === 'inicio' ? 'Painel CRM' : aba}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={() => selecionarAba('integracoes')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[11px] font-semibold text-slate-200 transition-colors hover:bg-slate-800" aria-label="Abrir Integrações">
+              <Plug className="h-4 w-4 shrink-0 text-emerald-300" />
+              <span>Integrações</span>
+            </button>
+            <button type="button" onClick={handleSair} aria-label="Sair da conta" className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-800 hover:text-rose-200">
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        {aviso && (
+          <div role="status" className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
+            aviso.erro
+              ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+          }`}>
+            {aviso.erro ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+            <span>{aviso.mensagem}</span>
+          </div>
+        )}
+
+        <div key={aba} className="crm-view-enter min-w-0 overflow-x-clip">
+        {aba === 'inicio' && (
+          <DashboardInicio
+            agendamentos={agendamentos}
+            eventosGoogle={eventosGoogle}
+            contratos={contratos}
+            lancamentos={financeiro}
+            configuracoes={config}
+            trabalhosEdicao={trabalhosEdicao}
+            metaMensal={Number(config.meta_mensal || 10000)}
+            onNovoContrato={abrirNovoContrato}
+            onNavegarAba={(destino) => {
+              if (destino === 'financeiro') setVisaoFinanceiro('planejamento');
+              selecionarAba(destino);
+            }}
+            carregandoAgenda={!agendaCarregada}
+            onSolicitarNovoAgendamento={solicitarNovoAgendamento}
+            onAbrirEventoAgenda={solicitarAberturaEventoAgenda}
+            onAtualizarMeta={handleAtualizarMeta}
+            onCriarTrabalhoEdicao={handleCriarTrabalhoEdicao}
+            onAtualizarEtapaTrabalhoEdicao={handleAtualizarEtapaEdicao}
+            onExcluirTrabalhoEdicao={handleExcluirTrabalhoEdicao}
+          />
+        )}
+
+        {aba === 'agenda' && (
+          <AgendaCalendar
+            agendamentos={agendamentos}
+            eventosGoogle={eventosGoogle}
+            sincronizando={sincronizandoGoogle}
+            conectadoGoogle={googleConectado}
+            statusConexaoGoogle={statusConexaoGoogle}
+            mensagemConexaoGoogle={mensagemConexaoGoogle}
+            ultimaSincronizacao={ultimaSincronizacaoGoogle}
+            totalEventosGoogle={totalEventosGoogle}
+            carregandoDados={!agendaCarregada}
+            onSincronizar={handleSincronizarManual}
+            onEventoCriado={handleEventoCriado}
+            onEventoAtualizado={handleEventoAtualizado}
+            onEventoExcluido={handleEventoExcluido}
+            acaoSolicitada={acaoAgendaSolicitada}
+            onAcaoSolicitadaConcluida={concluirAcaoAgenda}
+          />
+        )}
+        {aba === 'financeiro' && (
+          <FinanceiroView
+            lancamentos={financeiro}
+            contratos={contratos}
+            configuracoes={config}
+            metaMensal={Number(config.meta_mensal || 10000)}
+            visao={visaoFinanceiro}
+            salvando={salvando}
+            onVisaoChange={setVisaoFinanceiro}
+            onAtualizarConfiguracoes={handleAtualizarConfiguracoes}
+            onAtualizarMeta={handleAtualizarMeta}
+            onDarBaixa={handleDarBaixa}
+            onEstornarBaixa={handleEstornarBaixa}
+            onEditarLancamento={handleEditarLancamento}
+            onExcluirLancamento={handleExcluirLancamento}
+            onCriarDespesa={handleCriarDespesa}
+          />
+        )}
+        {aba === 'contratos' && (
+          <ContratosView
+            contratos={contratos}
+            agendamentos={agendamentos}
+            financeiro={financeiro}
+            salvando={salvando}
+            modalAberto={modalContrato}
+            onNovoContrato={() => setModalContrato(true)}
+            onFecharNovo={fecharModalContrato}
+            onCriarContrato={handleCriarContrato}
+            onExcluirContrato={handleExcluirContrato}
+            onNotificar={notificar}
+            configuracoesProdutora={config}
+            templatesContrato={templatesContrato}
+            onAtualizarTemplates={setTemplatesContrato}
+            onDadosAtualizados={recarregar}
+          />
+        )}
+        {aba === 'vendas' && (
+          <AnaliseVendasView
+            orcamentosLeads={orcamentosLeads}
+            contratos={contratos}
+            agendamentos={agendamentos}
+            lancamentos={financeiro}
+            configuracoes={config}
+            onCriarOrcamentoLead={handleCriarOrcamentoLead}
+            onAtualizarOrcamentoLead={handleAtualizarOrcamentoLead}
+            onExcluirOrcamentoLead={handleExcluirOrcamentoLead}
+          />
+        )}
+        {aba === 'integracoes' && (
+          <IntegracoesView
+            webhooksFormularios={webhooksFormularios}
+            configuracoes={config}
+            statusGoogle={statusConexaoGoogle}
+            mensagemGoogle={mensagemConexaoGoogle}
+            ultimaSincronizacaoGoogle={ultimaSincronizacaoGoogle}
+            sincronizandoGoogle={sincronizandoGoogle}
+            onCriarWebhook={handleCriarWebhookFormulario}
+            onAlternarWebhook={handleAlternarWebhookFormulario}
+            onExcluirWebhook={handleExcluirWebhookFormulario}
+            onAtualizarConfig={handleAtualizarIntegracoes}
+            onRotacionarTokenAssistente={handleRotacionarTokenAssistant}
+            onTestarGoogle={handleSincronizarManual}
+            onDesconectarGoogle={handleDesconectarGoogle}
+          />
+        )}
+        </div>
+      </main>
+
+      <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto border-t border-slate-700/80 bg-slate-900/90 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+        <div className="mx-auto grid min-w-full max-w-lg grid-cols-5 gap-1">
+          {ITENS_NAVEGACAO.filter((item) => item.id !== 'integracoes').map((item) => {
+            const Icon = item.icon;
+            const ativo = aba === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selecionarAba(item.id)}
+                aria-current={ativo ? 'page' : undefined}
+                className={`crm-interactive flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-0 text-[10px] font-semibold active:scale-[0.98] ${
+                  ativo ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }

@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f4f7f9;
+  --foreground: #0f172a;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+  --duration-micro: 160ms;
+  --duration-view: 220ms;
+  --duration-modal: 200ms;
 }
 
 @theme inline {
@@ -12,15 +18,241 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-x: clip;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #0d6e4f;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(52 211 153 / 22%);
+}
+
+.scrollbar-subtle {
+  scrollbar-color: rgb(100 116 139 / 55%) transparent;
+  scrollbar-width: thin;
+}
+
+.scrollbar-subtle::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.scrollbar-subtle::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(100 116 139 / 55%);
+}
+
+.scrollbar-subtle::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+    button[class~="min-h-9"],
+    button[class~="min-h-10"] {
+      min-height: 2.75rem;
+    }
+}
+
+@keyframes agenda-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes agenda-sheet-in {
+  from {
+    opacity: 0;
+    transform: var(--agenda-modal-start, translateY(2rem) scale(0.98));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes agenda-event-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes agenda-month-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.agenda-modal-backdrop {
+  animation: agenda-backdrop-in 200ms ease-out both;
+}
+
+.agenda-modal-card {
+  --agenda-modal-start: translateY(2rem) scale(0.98);
+  animation: agenda-sheet-in var(--duration-modal) var(--ease-out-expo) both;
+  transform-origin: center;
+}
+
+.agenda-event-enter {
+  animation: agenda-event-in var(--duration-view) var(--ease-out-expo) both;
+}
+
+.agenda-month-change {
+  animation: agenda-month-in var(--duration-view) var(--ease-out-expo) both;
+}
+
+.crm-view-enter {
+  min-width: 0;
+  animation: crm-view-enter var(--duration-view) var(--ease-out-expo) both;
+  transform-origin: top center;
+}
+
+.crm-subview-enter {
+  min-width: 0;
+  animation: crm-view-enter var(--duration-view) var(--ease-out-expo) both;
+  transform-origin: top center;
+}
+
+.crm-interactive {
+  transition-property: color, background-color, border-color, transform, scale;
+  transition-duration: var(--duration-micro);
+  transition-timing-function: var(--ease-snappy);
+}
+
+.crm-view-enter > :first-child > section:nth-of-type(2),
+.crm-view-enter > :first-child > section:nth-of-type(3),
+.crm-view-enter > :first-child > section:nth-of-type(4),
+.crm-view-enter > :first-child > section:nth-of-type(5) {
+  animation: crm-view-enter var(--duration-view) var(--ease-out-expo) both;
+}
+
+.crm-view-enter > :first-child > section:nth-of-type(2) {
+  animation-delay: 30ms;
+}
+
+.crm-view-enter > :first-child > section:nth-of-type(3) {
+  animation-delay: 60ms;
+}
+
+.crm-view-enter > :first-child > section:nth-of-type(4) {
+  animation-delay: 90ms;
+}
+
+.crm-view-enter > :first-child > section:nth-of-type(5) {
+  animation-delay: 120ms;
+}
+
+.crm-skeleton-block {
+  background-color: rgb(30 41 59 / 78%);
+  background-image: linear-gradient(100deg, transparent 20%, rgb(148 163 184 / 12%) 48%, transparent 76%);
+  background-position: 100% 0;
+  background-size: 220% 100%;
+  animation: crm-skeleton-shimmer 1.4s var(--ease-snappy) infinite;
+}
+
+.fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop) {
+  animation: agenda-backdrop-in var(--duration-modal) var(--ease-snappy) both;
+}
+
+.fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop) > :not(.sr-only) {
+  animation: agenda-sheet-in var(--duration-modal) var(--ease-out-expo) both;
+  transform-origin: center;
+}
+
+@media (min-width: 640px) {
+  .agenda-modal-card {
+    --agenda-modal-start: translateY(0.5rem) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-modal-backdrop,
+  .agenda-modal-card,
+  .agenda-event-enter,
+  .agenda-month-change,
+  .crm-view-enter,
+  .crm-subview-enter,
+  .crm-interactive,
+  .crm-view-enter > :first-child > section,
+  .crm-skeleton-block,
+  .fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop),
+  .fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop) > :not(.sr-only) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@keyframes crm-view-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes crm-skeleton-shimmer {
+  to {
+    background-position: -120% 0;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    min-height: 0 !important;
+    background: white !important;
+    color: #0f172a !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .contract-print-target,
+  .contract-print-target * {
+    visibility: visible !important;
+  }
+
+  .contract-print-target {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: white !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

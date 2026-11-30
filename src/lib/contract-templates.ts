@@ -1,0 +1,120 @@
+export interface ContratoTemplate {
+  id: string;
+  nome: string;
+  texto: string;
+  user_id?: string;
+  updated_at?: string;
+}
+
+export interface DadosContratoTemplate extends Record<string, string | number | null | undefined> {
+  numero_contrato?: string;
+  nome_cliente?: string;
+  cpf_cliente?: string;
+  rg_cliente?: string;
+  email_cliente?: string;
+  telefone_cliente?: string;
+  endereco_cliente?: string;
+  instagram_cliente?: string;
+  cep_cliente?: string;
+  cidade_cliente?: string;
+  estado_cliente?: string;
+  tipo_trabalho?: string;
+  data_evento?: string;
+  horario_evento?: string;
+  local_evento?: string;
+  valor_total?: string | number;
+  valor_sinal?: string | number;
+  saldo_restante?: string | number;
+  quantidade_parcelas?: string | number;
+  valor_parcela?: string | number;
+  vencimento_sinal?: string;
+  forma_pagamento?: string;
+  nome_produtora?: string;
+  documento_produtora?: string;
+  endereco_produtora?: string;
+  cidade_foro?: string;
+  data_atual?: string;
+}
+
+export const VARIAVEIS_CONTRATO = [
+  { chave: 'numero_contrato', titulo: 'Número do contrato' },
+  { chave: 'nome_cliente', titulo: 'Nome do cliente' },
+  { chave: 'cpf_cliente', titulo: 'CPF do cliente' },
+  { chave: 'rg_cliente', titulo: 'RG do cliente' },
+  { chave: 'email_cliente', titulo: 'E-mail do cliente' },
+  { chave: 'telefone_cliente', titulo: 'Telefone do cliente' },
+  { chave: 'endereco_cliente', titulo: 'Endereço do cliente' },
+  { chave: 'instagram_cliente', titulo: 'Instagram do cliente' },
+  { chave: 'cep_cliente', titulo: 'CEP do cliente' },
+  { chave: 'cidade_cliente', titulo: 'Cidade do cliente' },
+  { chave: 'estado_cliente', titulo: 'Estado do cliente' },
+  { chave: 'tipo_trabalho', titulo: 'Tipo de trabalho' },
+  { chave: 'data_evento', titulo: 'Data do evento' },
+  { chave: 'horario_evento', titulo: 'Horário do evento' },
+  { chave: 'local_evento', titulo: 'Local do evento' },
+  { chave: 'valor_total', titulo: 'Valor total' },
+  { chave: 'valor_sinal', titulo: 'Valor do sinal' },
+  { chave: 'saldo_restante', titulo: 'Saldo restante' },
+  { chave: 'quantidade_parcelas', titulo: 'Quantidade de parcelas' },
+  { chave: 'valor_parcela', titulo: 'Valor da parcela' },
+  { chave: 'vencimento_sinal', titulo: 'Vencimento do sinal' },
+  { chave: 'forma_pagamento', titulo: 'Forma de pagamento' },
+  { chave: 'nome_produtora', titulo: 'Nome da produtora' },
+  { chave: 'documento_produtora', titulo: 'Documento da produtora' },
+  { chave: 'endereco_produtora', titulo: 'Endereço da produtora' },
+  { chave: 'cidade_foro', titulo: 'Cidade do foro' },
+  { chave: 'data_atual', titulo: 'Data atual' },
+] as const;
+
+const clausulasCompartilhadas = `\n\n1. IDENTIFICAÇÃO DAS PARTES\nCONTRATADA: {{nome_produtora}}, inscrita no documento {{documento_produtora}}, com sede em {{endereco_produtora}}.\nCONTRATANTE: {{nome_cliente}}, CPF {{cpf_cliente}}, RG {{rg_cliente}}, e-mail {{email_cliente}}, telefone {{telefone_cliente}}, residente em {{endereco_cliente}}.\n\n2. OBJETO, DATA E LOCAL\nA CONTRATADA prestará os serviços de {{tipo_trabalho}} em {{data_evento}}, no horário de {{horario_evento}}, em {{local_evento}}. A cobertura e os entregáveis correspondem ao escopo acordado entre as partes.\n\n3. VALORES E PAGAMENTO\nPelos serviços, a CONTRATANTE pagará o total de {{valor_total}}, sendo {{valor_sinal}} a título de sinal, com vencimento em {{vencimento_sinal}}. O saldo restante de {{saldo_restante}} será pago em {{quantidade_parcelas}} parcela(s) de {{valor_parcela}}, conforme {{forma_pagamento}}. A data somente será reservada após a confirmação do pagamento do sinal. A ausência de pagamento até o vencimento acordado libera a data para nova contratação.\n\n4. PRAZO DE ENTREGA\nO material final será entregue em até 30 (trinta) dias úteis após a realização do trabalho, salvo prazo diferente formalmente acordado. A CONTRATADA comunicará eventual necessidade de extensão por força maior.\n\n5. CANCELAMENTO E REAGENDAMENTO\nPedidos de reagendamento devem ser comunicados por escrito e ficam sujeitos à disponibilidade da CONTRATADA. Em caso de cancelamento pela CONTRATANTE, valores já pagos poderão ser retidos na medida permitida pela legislação aplicável e conforme despesas e serviços já realizados. Se a CONTRATADA precisar cancelar, oferecerá nova data ou devolverá os valores relativos aos serviços não prestados.\n\n6. DISPOSIÇÕES GERAIS\nAs partes comprometem-se a cooperar para a execução do serviço. Alterações de escopo, data ou entregáveis devem ser registradas por escrito.\n\n7. FORO\nFica eleito o foro da comarca de {{cidade_foro}} para dirimir questões decorrentes deste instrumento, ressalvadas as normas legais de competência aplicáveis.\n\n{{cidade_foro}}, {{data_atual}}.\n\nCONTRATADA: {{nome_produtora}}\nCONTRATANTE: {{nome_cliente}}`;
+
+export const TEMPLATES_CONTRATO_PADRAO: ContratoTemplate[] = [
+  {
+    id: 'padrao-ensaio',
+    nome: 'Ensaio Fotográfico',
+    texto: `CONTRATO DE PRESTAÇÃO DE SERVIÇOS FOTOGRÁFICOS\n{{numero_contrato}}${clausulasCompartilhadas.replace('serviços de {{tipo_trabalho}}', 'ensaio fotográfico ({{tipo_trabalho}})')}`,
+  },
+  {
+    id: 'padrao-casamento',
+    nome: 'Casamento (Foto e/ou Filmagem)',
+    texto: `CONTRATO DE COBERTURA AUDIOVISUAL DE CASAMENTO\n{{numero_contrato}}${clausulasCompartilhadas.replace('serviços de {{tipo_trabalho}}', 'cobertura fotográfica e/ou filmagem do casamento ({{tipo_trabalho}})')}`,
+  },
+  {
+    id: 'padrao-corporativo',
+    nome: 'Evento Corporativo / Comercial',
+    texto: `CONTRATO DE SERVIÇOS AUDIOVISUAIS CORPORATIVOS\n{{numero_contrato}}${clausulasCompartilhadas.replace('serviços de {{tipo_trabalho}}', 'cobertura audiovisual corporativa/comercial ({{tipo_trabalho}})')}`,
+  },
+  {
+    id: 'padrao-formatura',
+    nome: 'Formatura / Evento Social',
+    texto: `CONTRATO DE COBERTURA AUDIOVISUAL DE EVENTO SOCIAL\n{{numero_contrato}}${clausulasCompartilhadas.replace('serviços de {{tipo_trabalho}}', 'cobertura audiovisual de formatura/evento social ({{tipo_trabalho}})')}`,
+  },
+];
+
+const CAMPOS_PREENCHIDOS_NO_LINK = new Set([
+  'cpf_cliente',
+  'rg_cliente',
+  'email_cliente',
+  'telefone_cliente',
+  'endereco_cliente',
+  'instagram_cliente',
+  'cep_cliente',
+  'cidade_cliente',
+  'estado_cliente',
+  'nome_cliente',
+]);
+
+export function renderizarTextoContrato(
+  templateTexto: string,
+  dados: DadosContratoTemplate,
+  modoPreview = false,
+) {
+  return templateTexto.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (variavel, chave: string) => {
+    const valor = dados[chave];
+    if (valor !== null && valor !== undefined && String(valor).trim()) return String(valor);
+    if (modoPreview && CAMPOS_PREENCHIDOS_NO_LINK.has(chave)) {
+      return '[A preencher pelo cliente no link]';
+    }
+    return '';
+  });
+}

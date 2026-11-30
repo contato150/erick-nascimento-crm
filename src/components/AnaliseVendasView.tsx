@@ -1,0 +1,1940 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
+import {
+  BarChart3,
+  Check,
+  CircleDollarSign,
+  Clock3,
+  FileSignature,
+  Lightbulb,
+  Loader2,
+  MessageCircle,
+  Plus,
+  Target,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  Trophy,
+  UserRound,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import type { AgendamentoCRM } from '@/components/AgendaCalendar';
+import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
+import { useModalBehavior } from '@/components/useModalBehavior';
+import type {
+  AtualizacaoOrcamentoLeadInput,
+  ConfiguracoesFinanceiras,
+  NovoOrcamentoLeadInput,
+  OrcamentoLeadCRM,
+} from '@/lib/crm-service';
+import { chaveDataLocal, dataLocalHoje, parseLocalDate } from '@/lib/crm-format';
+
+type PeriodoVendas = 'mes_atual' | 'mes_anterior' | 'ano_atual';
+type FaixaVendas = { inicio: string; fim: string };
+type OrigemLead = 'WhatsApp' | 'Instagram' | 'Google' | 'Indicação' | 'Outro';
+type TipoModal = 'novo_orcamento' | 'registrar_perda' | 'metas' | null;
+type AgendamentoVendas = AgendamentoCRM & { contrato_id?: string | null; tipo_trabalho?: string };
+type ConfiguracoesVendas = ConfiguracoesFinanceiras & { meta_mensal?: number };
+type MetasVendas = { orcamentos: number; contratos: number; ticket: number; conversao: number };
+type RegistroFunil = {
+  chave: string;
+  status: 'aberto' | 'fechado' | 'perdido';
+  origem: OrigemLead;
+  valor: number;
+  dataFechamento: string;
+  cliente: string;
+  tipo: string;
+  pacote: string;
+  lead?: OrcamentoLeadCRM;
+  contrato?: ContratoCRM;
+  temLead: boolean;
+  temContrato: boolean;
+};
+type FatiaOrigem = { origem: OrigemLead; total: number; leads: number; contratos: number; fechados: number; receita: number; cor: string };
+type ItemRanking = { nome: string; quantidade: number; receita: number };
+type BarraReceita = { mes: string; vendido: number; recebido: number };
+type StatusConversaLocal = 'aberto' | 'fechado' | 'perdido';
+type ConversaLocal = {
+  id: string;
+  trecho: string;
+  status: StatusConversaLocal;
+  origem: OrigemLead;
+  motivoPerda: string | null;
+  valor: number;
+  minutosPrimeiraResposta: number | null;
+  diasParaFechar: number | null;
+  mensagens: number | null;
+  createdAt: string;
+};
+type AtendimentoRaioX = {
+  status: StatusConversaLocal;
+  origem: OrigemLead;
+  valor: number;
+  dataInicio: string;
+  dataFechamento: string;
+  primeiroRetornoMinutos: number | null;
+  diasParaFechar: number | null;
+  mensagens: number | null;
+  contratoCRM: boolean;
+  pacote: string;
+  trecho?: string;
+};
+
+const subscribeNoop = () => () => {};
+const getServerToday = () => '';
+const FORMATADOR_MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const FORMATADOR_NUMERO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+const ORIGENS: OrigemLead[] = ['WhatsApp', 'Instagram', 'Google', 'Indicação', 'Outro'];
+const CORES_ORIGENS: Record<OrigemLead, string> = {
+  WhatsApp: '#0d6e4f',
+  Instagram: '#b04d82',
+  Google: '#4285f4',
+  'Indicação': '#d08a35',
+  Outro: '#718096',
+};
+const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+const MOTIVOS_PERDA = [
+  'Preço',
+  'Data indisponível',
+  'Parou de responder',
+  'Adiou o evento',
+  'Outro',
+] as const;
+const ETAPAS_PERDA = [
+  ['contato', 'Primeiro contato'],
+  ['orcamento_enviado', 'Orçamento enviado'],
+  ['negociacao', 'Negociação'],
+  ['follow_up', 'Follow-up'],
+  ['fechamento', 'Fechamento'],
+] as const;
+const METAS_VENDAS_STORAGE_KEY = 'crm_metas_analise_vendas';
+const CONVERSAS_RAIO_X_STORAGE_KEY = 'crm_raio_x_conversas';
+
+const moeda = (valor: number) => FORMATADOR_MOEDA.format(Number.isFinite(valor) ? valor : 0);
+
+function formatarCompacto(valor: number) {
+  const numero = Number.isFinite(valor) ? valor : 0;
+  const abs = Math.abs(numero);
+  if (abs < 1000) return FORMATADOR_NUMERO.format(numero);
+  const divisor = abs >= 1_000_000 ? 1_000_000 : 1000;
+  const unidade = abs >= 1_000_000 ? 'mi' : 'k';
+  return `${(numero / divisor).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}${unidade}`;
+}
+
+function normalizar(valor: string | null | undefined) {
+  return (valor || '').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+}
+
+function dataMes(ano: number, mes: number, dia = 1) {
+  const data = new Date(ano, mes, dia, 12);
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+}
+
+function faixaMes(ano: number, mes: number): FaixaVendas {
+  const inicio = new Date(ano, mes, 1, 12);
+  const fim = new Date(ano, mes + 1, 0, 12);
+  return {
+    inicio: dataMes(inicio.getFullYear(), inicio.getMonth()),
+    fim: dataMes(fim.getFullYear(), fim.getMonth(), fim.getDate()),
+  };
+}
+
+function faixaDoPeriodo(periodo: PeriodoVendas, hoje: string): FaixaVendas {
+  const [ano, mes] = hoje.split('-').map(Number);
+  if (periodo === 'ano_atual') return { inicio: `${ano}-01-01`, fim: `${ano}-12-31` };
+  return faixaMes(ano, mes - 1 - (periodo === 'mes_anterior' ? 1 : 0));
+}
+
+function faixaAnterior(periodo: PeriodoVendas, hoje: string): FaixaVendas {
+  const [ano, mes] = hoje.split('-').map(Number);
+  if (periodo === 'ano_atual') return { inicio: `${ano - 1}-01-01`, fim: `${ano - 1}-12-31` };
+  return faixaMes(ano, mes - 1 - (periodo === 'mes_anterior' ? 2 : 1));
+}
+
+function naFaixa(data: string | null | undefined, faixa: FaixaVendas) {
+  const chave = chaveDataLocal(data);
+  return Boolean(chave && chave >= faixa.inicio && chave <= faixa.fim);
+}
+
+function chaveIdentidade(telefone: string | null | undefined, nome: string, tipo: string, fallback: string) {
+  const numero = (telefone || '').replace(/\D/g, '');
+  const identidade = numero || normalizar(nome);
+  return identidade ? `${identidade}|${normalizar(tipo)}` : fallback;
+}
+
+function origemCanonica(origem?: string | null): OrigemLead {
+  const valor = normalizar(origem);
+  if (valor.includes('whats')) return 'WhatsApp';
+  if (valor.includes('insta')) return 'Instagram';
+  if (valor.includes('google')) return 'Google';
+  if (valor.includes('indic') || valor.includes('refer')) return 'Indicação';
+  return 'Outro';
+}
+
+function statusLead(status: string) {
+  const valor = normalizar(status);
+  if (valor.includes('perdid') || valor.includes('cancel')) return 'perdido' as const;
+  if (valor.includes('fech') || valor.includes('ganh') || valor.includes('convert') || valor === 'assinado') return 'fechado' as const;
+  return 'aberto' as const;
+}
+
+function dataFechamentoLead(lead: OrcamentoLeadCRM) {
+  return lead.updated_at || lead.created_at || '';
+}
+
+function dataFechamentoContrato(contrato: ContratoCRM) {
+  return contrato.assinado_em || contrato.created_at || '';
+}
+
+function criarFunil(
+  leads: OrcamentoLeadCRM[],
+  contratos: ContratoCRM[],
+  faixa: FaixaVendas,
+): RegistroFunil[] {
+  const itens = new Map<string, RegistroFunil>();
+  const leadsDaFaixa = leads.filter((lead) => naFaixa(lead.created_at, faixa));
+  const contratosDaFaixa = contratos.filter((contrato) =>
+    naFaixa(contrato.created_at, faixa) ||
+    (normalizar(contrato.status) === 'assinado' && naFaixa(dataFechamentoContrato(contrato), faixa))
+  );
+
+  for (const lead of leadsDaFaixa) {
+    const chave = chaveIdentidade(lead.cliente_telefone, lead.cliente_nome, lead.tipo_trabalho, `lead:${lead.id}`);
+    const status = statusLead(lead.status);
+    itens.set(chave, {
+      chave,
+      status,
+      origem: origemCanonica(lead.origem),
+      valor: Number(lead.valor_estimado) || 0,
+      dataFechamento: status === 'fechado' ? dataFechamentoLead(lead) : '',
+      cliente: lead.cliente_nome,
+      tipo: lead.tipo_trabalho,
+      pacote: lead.pacote_interesse || '',
+      lead,
+      temLead: true,
+      temContrato: false,
+    });
+  }
+
+  for (const contrato of contratosDaFaixa) {
+    const telefone = contrato.clientes?.whatsapp;
+    const nome = contrato.clientes?.nome || contrato.titulo_projeto;
+    const chave = chaveIdentidade(telefone, nome, contrato.tipo_trabalho, `contrato:${contrato.id}`);
+    const statusContrato = normalizar(contrato.status);
+    const existente = itens.get(chave);
+    const fechado = statusContrato === 'assinado';
+    const cancelado = statusContrato.includes('cancel');
+    const status = fechado ? 'fechado' : cancelado ? 'perdido' : existente?.status || 'aberto';
+    itens.set(chave, {
+      chave,
+      status,
+      origem: existente?.origem || origemCanonica(contrato.clientes?.origem),
+      valor: fechado ? Number(contrato.valor_total) || 0 : existente?.valor || Number(contrato.valor_total) || 0,
+      dataFechamento: fechado ? dataFechamentoContrato(contrato) : existente?.dataFechamento || '',
+      cliente: existente?.cliente || nome,
+      tipo: contrato.tipo_trabalho || existente?.tipo || '',
+      pacote: existente?.pacote || '',
+      lead: existente?.lead,
+      contrato,
+      temLead: Boolean(existente?.temLead),
+      temContrato: true,
+    });
+  }
+  return [...itens.values()];
+}
+
+function somarReceitaFechada(registros: RegistroFunil[]) {
+  return registros.reduce((total, item) => item.status === 'fechado' ? total + item.valor : total, 0);
+}
+
+function motivoCanonico(motivo?: string | null): string {
+  const valor = normalizar(motivo);
+  if (valor.includes('preco') || valor.includes('valor') || valor.includes('caro')) return 'Preço';
+  if (valor.includes('data') || valor.includes('dispon')) return 'Data indisponível';
+  if (valor.includes('responde') || valor.includes('sumiu')) return 'Parou de responder';
+  if (valor.includes('adiou') || valor.includes('adiamento')) return 'Adiou o evento';
+  return 'Outro';
+}
+
+function totalLancamentoRecebido(
+  lancamentos: LancamentoFinanceiroCRM[],
+  faixa: FaixaVendas,
+) {
+  return lancamentos.reduce((total, item) => {
+    if (item.tipo !== 'receita' || item.status !== 'pago') return total;
+    return naFaixa(item.data_pagamento || item.data_vencimento, faixa)
+      ? total + (Number(item.valor) || 0)
+      : total;
+  }, 0);
+}
+
+function percentual(atual: number, anterior: number) {
+  if (anterior === 0) return atual === 0 ? '0%' : 'Novo';
+  const valor = (atual - anterior) / Math.abs(anterior) * 100;
+  return `${valor > 0 ? '+' : ''}${valor.toFixed(1).replace('.', ',')}%`;
+}
+
+function tendenciaMes(
+  leads: OrcamentoLeadCRM[],
+  contratos: ContratoCRM[],
+  ano: number,
+  mes: number,
+) {
+  const faixa = faixaMes(ano, mes);
+  const funil = criarFunil(leads, contratos, faixa);
+  const fechados = funil.filter((item) => item.status === 'fechado' && naFaixa(item.dataFechamento, faixa));
+  return {
+    orcamentos: funil.length,
+    fechados: fechados.length,
+    conversao: funil.length ? fechados.length / funil.length * 100 : 0,
+    vendido: somarReceitaFechada(fechados),
+  };
+}
+
+function faixaUltimos90Dias(hoje: string): FaixaVendas {
+  const fim = parseLocalDate(hoje);
+  if (!fim) return { inicio: '', fim: '' };
+  const inicio = new Date(fim);
+  inicio.setDate(inicio.getDate() - 89);
+  return {
+    inicio: dataMes(inicio.getFullYear(), inicio.getMonth(), inicio.getDate()),
+    fim: hoje,
+  };
+}
+
+function diasEntre(inicio?: string | null, fim?: string | null): number | null {
+  if (!inicio || !fim) return null;
+  const parseTimestamp = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? parseLocalDate(value)?.getTime() ?? Number.NaN
+    : new Date(value).getTime();
+  const inicioMs = parseTimestamp(inicio);
+  const fimMs = parseTimestamp(fim);
+  if (!Number.isFinite(inicioMs) || !Number.isFinite(fimMs) || fimMs < inicioMs) return null;
+  return (fimMs - inicioMs) / 86_400_000;
+}
+
+function mediaValores(valores: Array<number | null | undefined>): number | null {
+  const validos = valores.filter((valor): valor is number =>
+    typeof valor === 'number' && Number.isFinite(valor) && valor >= 0
+  );
+  return validos.length ? validos.reduce((total, valor) => total + valor, 0) / validos.length : null;
+}
+
+function formatarMinutos(valor: number | null) {
+  if (valor === null || !Number.isFinite(valor)) return '—';
+  if (valor < 60) return `${Math.round(valor)} min`;
+  const horas = Math.floor(valor / 60);
+  const minutos = Math.round(valor % 60);
+  return minutos ? `${horas}h ${minutos}min` : `${horas}h`;
+}
+
+function formatarDias(valor: number | null) {
+  return valor === null || !Number.isFinite(valor)
+    ? '—'
+    : `${valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} dias`;
+}
+
+function validarConversaLocal(value: unknown): value is ConversaLocal {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<ConversaLocal>;
+  const numeroValido = (numero: number | null | undefined) =>
+    numero === null || (typeof numero === 'number' && Number.isFinite(numero) && numero >= 0);
+  return typeof item.id === 'string' &&
+    typeof item.trecho === 'string' &&
+    (item.status === 'aberto' || item.status === 'fechado' || item.status === 'perdido') &&
+    ORIGENS.includes(item.origem as OrigemLead) &&
+    (item.motivoPerda === null || MOTIVOS_PERDA.includes(item.motivoPerda as (typeof MOTIVOS_PERDA)[number])) &&
+    typeof item.createdAt === 'string' &&
+    Number.isFinite(new Date(item.createdAt).getTime()) &&
+    numeroValido(item.valor) &&
+    numeroValido(item.minutosPrimeiraResposta) &&
+    numeroValido(item.diasParaFechar) &&
+    numeroValido(item.mensagens);
+}
+
+function etapaPerdaTexto(etapa?: string | null) {
+  const normalizada = normalizar(etapa);
+  return ETAPAS_PERDA.find(([valor]) => normalizar(valor) === normalizada)?.[1] || 'Etapa não informada';
+}
+
+export default function AnaliseVendasView({
+  orcamentosLeads,
+  contratos,
+  agendamentos,
+  lancamentos,
+  configuracoes,
+  onCriarOrcamentoLead,
+  onAtualizarOrcamentoLead,
+  onExcluirOrcamentoLead,
+}: {
+  orcamentosLeads: OrcamentoLeadCRM[];
+  contratos: ContratoCRM[];
+  agendamentos: AgendamentoVendas[];
+  lancamentos: LancamentoFinanceiroCRM[];
+  configuracoes: ConfiguracoesVendas;
+  onCriarOrcamentoLead: (input: NovoOrcamentoLeadInput) => Promise<OrcamentoLeadCRM | null>;
+  onAtualizarOrcamentoLead: (id: string, input: AtualizacaoOrcamentoLeadInput) => Promise<OrcamentoLeadCRM | null>;
+  onExcluirOrcamentoLead: (id: string) => Promise<boolean>;
+}) {
+  const hojeSnapshot = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
+  const hoje = hojeSnapshot || dataLocalHoje();
+  const [periodo, setPeriodo] = useState<PeriodoVendas>('mes_atual');
+  const [modal, setModal] = useState<TipoModal>(null);
+  const [leadEdicao, setLeadEdicao] = useState<OrcamentoLeadCRM | null>(null);
+  const [leadEmAcao, setLeadEmAcao] = useState<string | null>(null);
+  const [salvandoFormulario, setSalvandoFormulario] = useState(false);
+  const [origemAtiva, setOrigemAtiva] = useState<OrigemLead | null>(null);
+  const [mesAtivo, setMesAtivo] = useState<number | null>(null);
+  const [leadDraft, setLeadDraft] = useState({
+    cliente_nome: '',
+    cliente_telefone: '',
+    tipo_trabalho: '',
+    pacote_interesse: '',
+    origem: 'WhatsApp' as OrigemLead,
+    valor_estimado: '',
+  });
+  const [motivoDraft, setMotivoDraft] = useState<string>('Preço');
+  const [etapaPerdaDraft, setEtapaPerdaDraft] = useState<string>('negociacao');
+  const [metas, setMetas] = useState<MetasVendas>(() => ({
+    orcamentos: 20,
+    contratos: 5,
+    ticket: Math.max(100, Number(configuracoes.meta_mensal || 10000) / 5),
+    conversao: 30,
+  }));
+  const [metasDraft, setMetasDraft] = useState<MetasVendas>(metas);
+  const [erroMetas, setErroMetas] = useState('');
+  const fecharModal = useCallback(() => {
+    setModal(null);
+    setLeadEdicao(null);
+  }, []);
+  useModalBehavior(Boolean(modal), fecharModal);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const salvo = window.localStorage.getItem(METAS_VENDAS_STORAGE_KEY);
+        if (!salvo) return;
+        const parsed = JSON.parse(salvo) as Partial<MetasVendas>;
+        const restauradas: MetasVendas = {
+          orcamentos: Number(parsed.orcamentos) > 0 ? Number(parsed.orcamentos) : 20,
+          contratos: Number(parsed.contratos) > 0 ? Number(parsed.contratos) : 5,
+          ticket: Number(parsed.ticket) > 0 ? Number(parsed.ticket) : Math.max(100, Number(configuracoes.meta_mensal || 10000) / 5),
+          conversao: Number(parsed.conversao) > 0 ? Number(parsed.conversao) : 30,
+        };
+        setMetas(restauradas);
+        setMetasDraft(restauradas);
+      } catch {
+        setErroMetas('Não foi possível carregar as metas locais; os valores padrão estão ativos.');
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [configuracoes.meta_mensal]);
+
+  const faixas = useMemo(() => ({
+    atual: faixaDoPeriodo(periodo, hoje),
+    anterior: faixaAnterior(periodo, hoje),
+  }), [hoje, periodo]);
+  const [anoAtual, mesAtualNumero] = hoje.split('-').map(Number);
+  const ano = anoAtual || new Date().getFullYear();
+  const mesAtual = (mesAtualNumero || 1) - 1;
+  const registros = useMemo(
+    () => criarFunil(orcamentosLeads, contratos, faixas.atual),
+    [contratos, faixas.atual, orcamentosLeads],
+  );
+  const registrosAnteriores = useMemo(
+    () => criarFunil(orcamentosLeads, contratos, faixas.anterior),
+    [contratos, faixas.anterior, orcamentosLeads],
+  );
+  const fechados = registros.filter((item) =>
+    item.status === 'fechado' && naFaixa(item.dataFechamento, faixas.atual)
+  );
+  const fechadosAnteriores = registrosAnteriores.filter((item) =>
+    item.status === 'fechado' && naFaixa(item.dataFechamento, faixas.anterior)
+  );
+  const totalVendido = somarReceitaFechada(fechados);
+  const totalVendidoAnterior = somarReceitaFechada(fechadosAnteriores);
+  const taxaConversao = registros.length ? fechados.length / registros.length * 100 : 0;
+  const ticketMedio = fechados.length ? totalVendido / fechados.length : 0;
+  const leadsAbertos = orcamentosLeads
+    .filter((lead) => statusLead(lead.status) === 'aberto')
+    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  const variacaoVendas = percentual(totalVendido, totalVendidoAnterior);
+  const progressoLeads = Math.min(100, registros.length / Math.max(1, metas.orcamentos) * 100);
+  const progressoContratos = Math.min(100, fechados.length / Math.max(1, metas.contratos) * 100);
+
+  const historico = Array.from({ length: 12 }, (_, mes) =>
+    tendenciaMes(orcamentosLeads, contratos, ano, mes)
+  );
+  const barrasReceita: BarraReceita[] = historico.map((mes, indice) => ({
+    mes: MESES[indice],
+    vendido: mes.vendido,
+    recebido: totalLancamentoRecebido(lancamentos, faixaMes(ano, indice)),
+  }));
+  const maiorReceita = Math.max(...barrasReceita.map((item) => item.vendido), 0);
+  const receitaAnual = barrasReceita.reduce((total, item) => total + item.vendido, 0);
+  const rendaRecebidaPeriodo = totalLancamentoRecebido(lancamentos, faixas.atual);
+  const ticketComparacao = metas.ticket > 0 ? ticketMedio / metas.ticket * 100 : 0;
+
+  const origemPerformance = useMemo(() => {
+    const mapa = new Map<OrigemLead, FatiaOrigem>(ORIGENS.map((origem) => [origem, {
+      origem,
+      total: 0,
+      leads: 0,
+      contratos: 0,
+      fechados: 0,
+      receita: 0,
+      cor: CORES_ORIGENS[origem],
+    }]));
+    for (const item of registros) {
+      const linha = mapa.get(item.origem)!;
+      linha.total += 1;
+      linha.leads += Number(item.temLead);
+      linha.contratos += Number(item.temContrato);
+      if (item.status === 'fechado' && naFaixa(item.dataFechamento, faixas.atual)) {
+        linha.fechados += 1;
+        linha.receita += item.valor;
+      }
+    }
+    return ORIGENS.map((origem) => mapa.get(origem)!);
+  }, [faixas.atual, registros]);
+
+  const motivosPerda = useMemo(() => {
+    const perdas = orcamentosLeads.filter((lead) =>
+      statusLead(lead.status) === 'perdido' && naFaixa(dataFechamentoLead(lead), faixas.atual)
+    );
+    const counts = new Map<string, number>(MOTIVOS_PERDA.map((motivo) => [motivo, 0]));
+    for (const lead of perdas) {
+      const motivo = motivoCanonico(lead.motivo_perda);
+      counts.set(motivo, (counts.get(motivo) || 0) + 1);
+    }
+    const maior = Math.max(...counts.values(), 0);
+    return MOTIVOS_PERDA.map((motivo) => ({
+      motivo,
+      total: counts.get(motivo) || 0,
+      percentual: perdas.length ? (counts.get(motivo) || 0) / perdas.length * 100 : 0,
+      largura: maior ? (counts.get(motivo) || 0) / maior * 100 : 0,
+    }));
+  }, [faixas.atual, orcamentosLeads]);
+  const totalPerdas = motivosPerda.reduce((total, item) => total + item.total, 0);
+
+  const rankingPacotes = (() => {
+    const mapa = new Map<string, ItemRanking>();
+    for (const item of fechados) {
+      const nome = item.pacote || item.contrato?.tipo_trabalho || 'Sem pacote informado';
+      const atual = mapa.get(nome) || { nome, quantidade: 0, receita: 0 };
+      mapa.set(nome, { nome, quantidade: atual.quantidade + 1, receita: atual.receita + item.valor });
+    }
+    return [...mapa.values()].sort((a, b) => b.quantidade - a.quantidade || b.receita - a.receita).slice(0, 5);
+  })();
+
+  const rankingTipos = (() => {
+    const mapa = new Map<string, ItemRanking>();
+    const eventos = agendamentos.filter((evento) =>
+      naFaixa(evento.data_inicio, faixas.atual) && !normalizar(evento.status).includes('cancel')
+    );
+    const contratosRepresentados = new Set<string>();
+    const contratosPorId = new Map(contratos.map((contrato) => [contrato.id, contrato]));
+    for (const evento of eventos) {
+      if (evento.contrato_id && contratosRepresentados.has(evento.contrato_id)) continue;
+      if (evento.contrato_id) contratosRepresentados.add(evento.contrato_id);
+      const contrato = evento.contrato_id ? contratosPorId.get(evento.contrato_id) : undefined;
+      const nome = evento.tipo_trabalho || contrato?.tipo_trabalho || 'Outros';
+      const atual = mapa.get(nome) || { nome, quantidade: 0, receita: 0 };
+      mapa.set(nome, {
+        nome,
+        quantidade: atual.quantidade + 1,
+        receita: atual.receita + (Number(contrato?.valor_total) || 0),
+      });
+    }
+    for (const item of fechados) {
+      if (item.contrato && contratosRepresentados.has(item.contrato.id)) continue;
+      const nome = item.tipo || 'Outros';
+      const atual = mapa.get(nome) || { nome, quantidade: 0, receita: 0 };
+      mapa.set(nome, { nome, quantidade: atual.quantidade + 1, receita: atual.receita + item.valor });
+    }
+    return [...mapa.values()].sort((a, b) => b.quantidade - a.quantidade || b.receita - a.receita).slice(0, 5);
+  })();
+
+  const maxRankingPacotes = Math.max(...rankingPacotes.map((item) => item.quantidade), 0);
+  const maxRankingTipos = Math.max(...rankingTipos.map((item) => item.quantidade), 0);
+  const origemSelecionada = origemAtiva ? origemPerformance.find((item) => item.origem === origemAtiva) : undefined;
+
+  const abrirNovaLead = () => {
+    setLeadDraft({
+      cliente_nome: '',
+      cliente_telefone: '',
+      tipo_trabalho: '',
+      pacote_interesse: '',
+      origem: 'WhatsApp',
+      valor_estimado: '',
+    });
+    setModal('novo_orcamento');
+  };
+
+  const enviarLead = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const valor = Number(leadDraft.valor_estimado || 0);
+    if (!Number.isFinite(valor) || valor < 0) return;
+    setSalvandoFormulario(true);
+    try {
+      const novo = await onCriarOrcamentoLead({
+        cliente_nome: leadDraft.cliente_nome.trim(),
+        cliente_telefone: leadDraft.cliente_telefone.trim(),
+        tipo_trabalho: leadDraft.tipo_trabalho.trim(),
+        pacote_interesse: leadDraft.pacote_interesse.trim(),
+        origem: leadDraft.origem,
+        valor_estimado: valor,
+        status: 'aberto',
+      });
+      if (novo) fecharModal();
+    } finally {
+      setSalvandoFormulario(false);
+    }
+  };
+
+  const marcarFechado = async (lead: OrcamentoLeadCRM) => {
+    setLeadEmAcao(lead.id);
+    try {
+      await onAtualizarOrcamentoLead(lead.id, { status: 'fechado' });
+    } finally {
+      setLeadEmAcao(null);
+    }
+  };
+
+  const abrirRegistroPerda = (lead: OrcamentoLeadCRM) => {
+    setLeadEdicao(lead);
+    setMotivoDraft('Preço');
+    setEtapaPerdaDraft('negociacao');
+    setModal('registrar_perda');
+  };
+
+  const registrarPerda = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!leadEdicao) return;
+    setSalvandoFormulario(true);
+    try {
+      const atualizado = await onAtualizarOrcamentoLead(leadEdicao.id, {
+        status: 'perdido',
+        motivo_perda: motivoDraft,
+        etapa_perda: etapaPerdaDraft,
+      });
+      if (atualizado) fecharModal();
+    } finally {
+      setSalvandoFormulario(false);
+    }
+  };
+
+  const removerLead = async (lead: OrcamentoLeadCRM) => {
+    if (!window.confirm(`Excluir o orçamento de ${lead.cliente_nome}?`)) return;
+    setLeadEmAcao(lead.id);
+    try {
+      await onExcluirOrcamentoLead(lead.id);
+    } finally {
+      setLeadEmAcao(null);
+    }
+  };
+
+  const salvarMetas = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const novasMetas = {
+      orcamentos: Number(metasDraft.orcamentos),
+      contratos: Number(metasDraft.contratos),
+      ticket: Number(metasDraft.ticket),
+      conversao: Number(metasDraft.conversao),
+    };
+    if (Object.values(novasMetas).some((valor) => !Number.isFinite(valor) || valor <= 0)) {
+      setErroMetas('Informe valores maiores que zero para todas as metas.');
+      return;
+    }
+    try {
+      window.localStorage.setItem(METAS_VENDAS_STORAGE_KEY, JSON.stringify(novasMetas));
+      setMetas(novasMetas);
+      setErroMetas('');
+      fecharModal();
+    } catch {
+      setErroMetas('Não foi possível salvar as metas neste navegador.');
+    }
+  };
+
+  const abrirMetas = () => {
+    setMetasDraft(metas);
+    setErroMetas('');
+    setModal('metas');
+  };
+
+  const periodoVariacao = periodo === 'ano_atual' ? 'vs ano anterior' : 'vs período anterior';
+  const taxaCor = taxaConversao >= metas.conversao ? 'text-emerald-100' : 'text-white/85';
+  const recebidoPeriodo = rendaRecebidaPeriodo;
+
+  return (
+    <div className="space-y-5 text-slate-900 sm:space-y-6">
+      <section className="rounded-3xl bg-gradient-to-b from-[#1a3444] via-[#2b4d60] to-[#1e3a4c] p-4 pb-7 sm:p-6 sm:pb-8">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
+              <BarChart3 className="h-4 w-4" /> Inteligência comercial
+            </p>
+            <h1 className="text-2xl font-extrabold tracking-wide text-white sm:text-3xl">ANÁLISE DE VENDAS</h1>
+            <p className="mt-2 text-sm text-slate-200">Funil, origem dos clientes, ticket médio e motivos de perda</p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <div role="group" aria-label="Período da análise de vendas" className="inline-flex min-h-11 rounded-xl border border-white/15 bg-white/10 p-1 backdrop-blur-md">
+              {([
+                ['mes_atual', 'Esse mês'],
+                ['mes_anterior', 'Mês anterior'],
+                ['ano_atual', 'Este ano'],
+              ] as const).map(([id, label]) => (
+                <button
+                  type="button"
+                  key={id}
+                  aria-pressed={periodo === id}
+                  onClick={() => setPeriodo(id)}
+                  className={`rounded-lg px-3 text-xs font-semibold transition sm:text-sm ${periodo === id ? 'bg-white text-[#1a3444] shadow-sm' : 'text-white/85 hover:bg-white/10 hover:text-white'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={abrirMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white hover:bg-white/15">
+              <Target className="h-4 w-4" /> Metas
+            </button>
+            <button type="button" onClick={abrirNovaLead} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-bold text-[#102d25] transition hover:bg-emerald-300">
+              <Plus className="h-4 w-4" /> Novo Orçamento
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <ProgressoCard
+            titulo="ORÇAMENTOS ENVIADOS"
+            valor={registros.length}
+            meta={metas.orcamentos}
+            tendencia={historico.map((item) => item.orcamentos)}
+            cor="#6ee7b7"
+            icone={MessageCircle}
+            detalhe={`${Math.round(progressoLeads)}% da meta mensal`}
+          />
+          <ProgressoCard
+            titulo="CONTRATOS FECHADOS"
+            valor={fechados.length}
+            meta={metas.contratos}
+            tendencia={historico.map((item) => item.fechados)}
+            cor="#93c5fd"
+            icone={FileSignature}
+            detalhe={`${Math.round(progressoContratos)}% da meta mensal`}
+          />
+          <ProgressoCard
+            titulo="TAXA DE CONVERSÃO"
+            valor={taxaConversao}
+            meta={metas.conversao}
+            tendencia={historico.map((item) => item.conversao)}
+            cor="#fcd34d"
+            icone={TrendingUp}
+            detalhe={`Meta ${metas.conversao}% · ${registros.length} oportunidades`}
+            percentual
+            extraClass={taxaCor}
+          />
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <ResumoComercial
+          titulo="Total vendido no período"
+          valor={moeda(totalVendido)}
+          detalhe={`${variacaoVendas} ${periodoVariacao}`}
+          icon={CircleDollarSign}
+          positivo={!variacaoVendas.startsWith('-')}
+        />
+        <ResumoComercial
+          titulo="Ticket médio"
+          valor={moeda(ticketMedio)}
+          detalhe={`${ticketComparacao.toFixed(0)}% da meta de ${moeda(metas.ticket)}`}
+          icon={Target}
+          positivo={ticketMedio >= metas.ticket}
+        />
+        <ResumoComercial
+          titulo="Em negociação / Follow-up"
+          valor={FORMATADOR_NUMERO.format(leadsAbertos.length)}
+          detalhe="orçamentos aguardando resposta ou fechamento"
+          icon={Clock3}
+          positivo={undefined}
+        >
+          <button type="button" onClick={abrirMetas} className="mt-2 text-[11px] font-semibold text-emerald-800 hover:underline">Ajustar metas de vendas</button>
+        </ResumoComercial>
+      </section>
+
+      <RaioXAtendimento leads={orcamentosLeads} contratos={contratos} hoje={hoje} />
+
+      <section className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Receita mês a mês</h2>
+            <p className="mt-1 text-xs text-slate-500">Vendas fechadas em {ano} · recebido em caixa usa os lançamentos pagos.</p>
+          </div>
+          <div className="flex flex-wrap gap-3 text-[10px] font-semibold text-slate-500">
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#0d6e4f]" /> Vendas fechadas</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#b9daca]" /> Recebido em caixa: {moeda(recebidoPeriodo)}</span>
+          </div>
+        </div>
+        <div className="mt-4 overflow-x-auto">
+          <svg viewBox="0 0 780 250" className="h-auto min-w-[640px] w-full" role="img" aria-label={`Vendas mês a mês em ${ano}`}>
+            {[0, 1, 2, 3].map((nivel) => {
+              const y = 192 - nivel * 50;
+              const valor = maiorReceita * nivel / 3;
+              return (
+                <g key={nivel}>
+                  <line x1="38" x2="770" y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="4 5" />
+                  <text x="32" y={y + 3} textAnchor="end" fill="#94a3b8" fontSize="9">
+                    {valor >= 1000 ? `${(valor / 1000).toFixed(1).replace('.', ',')}k` : Math.round(valor)}
+                  </text>
+                </g>
+              );
+            })}
+            <line x1="38" x2="770" y1="192" y2="192" stroke="#cbd5e1" />
+            {barrasReceita.map((item, indice) => {
+              const x = 56 + indice * 60;
+              const alturaVendido = maiorReceita > 0 ? item.vendido / maiorReceita * 145 : 0;
+              const alturaRecebido = maiorReceita > 0 ? item.recebido / maiorReceita * 145 : 0;
+              const ehMesAtual = indice === mesAtual;
+              return (
+                <g key={item.mes}>
+                  <rect
+                    x={x}
+                    y={192 - alturaVendido}
+                    width="28"
+                    height={alturaVendido}
+                    rx="6"
+                    fill={ehMesAtual ? '#0d6e4f' : '#67b397'}
+                  >
+                    <title>{`${item.mes}: vendas fechadas ${moeda(item.vendido)}`}</title>
+                  </rect>
+                  {item.recebido > 0 && (
+                    <rect
+                      x={x + 8}
+                      y={192 - alturaRecebido}
+                      width="12"
+                      height={Math.max(3, alturaRecebido)}
+                      rx="4"
+                      fill="#b9daca"
+                    >
+                      <title>{`${item.mes}: recebido em caixa ${moeda(item.recebido)}`}</title>
+                    </rect>
+                  )}
+                  <text x={x + 14} y="211" textAnchor="middle" fill={ehMesAtual ? '#0f513d' : '#64748b'} fontSize="9" fontWeight={ehMesAtual ? '700' : '500'}>
+                    {item.mes}
+                  </text>
+                  {item.vendido > 0 && alturaVendido > 18 && (
+                    <text x={x + 14} y={Math.max(37, 192 - alturaVendido - 6)} textAnchor="middle" fill="#334155" fontSize="7" fontWeight="600">
+                      {formatarCompacto(item.vendido)}
+                    </text>
+                  )}
+                  <rect
+                    x={x - 13}
+                    y="28"
+                    width="54"
+                    height="184"
+                    fill="transparent"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${item.mes}: vendas fechadas ${moeda(item.vendido)}; recebido ${moeda(item.recebido)}`}
+                    onMouseEnter={() => setMesAtivo(indice)}
+                    onFocus={() => setMesAtivo(indice)}
+                    onClick={() => setMesAtivo(indice)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        setMesAtivo(indice);
+                      }
+                    }}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+          <p className="font-bold text-slate-700">{mesAtivo === null ? 'No ano' : `${MESES[mesAtivo]} ${ano}`}: {moeda(mesAtivo === null ? receitaAnual : barrasReceita[mesAtivo]?.vendido || 0)}</p>
+          <p className="text-slate-500">
+            {mesAtivo === null ? 'Toque ou passe sobre um mês para detalhar.' : `Recebido em caixa: ${moeda(barrasReceita[mesAtivo]?.recebido || 0)}`}
+          </p>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-4">
+            <h2 className="text-lg font-bold text-slate-900">Origem dos Clientes</h2>
+            <p className="mt-1 text-xs text-slate-500">Distribuição de leads e contratos no período selecionado.</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[minmax(190px,0.8fr)_minmax(0,1.2fr)] sm:items-center">
+            <OrigemDonut
+              dados={origemPerformance}
+              selecionada={origemSelecionada}
+              ativa={origemAtiva}
+              onAtivar={setOrigemAtiva}
+            />
+            <div>
+              <h3 className="mb-2 text-sm font-bold text-slate-800">Performance por origem</h3>
+              <div className="overflow-x-auto rounded-xl border border-slate-100">
+                <table className="w-full min-w-[470px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                      <th className="px-3 py-2.5 font-bold">Origem</th>
+                      <th className="px-3 py-2.5 font-bold">Leads/Contratos</th>
+                      <th className="px-3 py-2.5 font-bold">Conversão %</th>
+                      <th className="px-3 py-2.5 text-right font-bold">Receita (R$)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {origemPerformance.map((item) => (
+                      <tr key={item.origem} className={origemAtiva === item.origem ? 'bg-emerald-50/70' : ''}>
+                        <td className="px-3 py-2.5">
+                          <span className="flex items-center gap-2 font-semibold text-slate-700">
+                            <i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.cor }} /> {item.origem}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">{item.leads} / {item.contratos}</td>
+                        <td className="px-3 py-2.5 text-slate-600">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-slate-800">{moeda(item.receita)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Por que perdemos</h2>
+              <p className="mt-1 text-xs text-slate-500">{totalPerdas} orçamento(s) perdido(s) no período.</p>
+            </div>
+            <span className="rounded-xl bg-rose-50 p-2.5 text-rose-700"><TrendingDown className="h-5 w-5" /></span>
+          </div>
+          <div className="space-y-3">
+            {motivosPerda.map((item) => (
+              <div key={item.motivo}>
+                <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                  <span className="font-medium text-slate-600">{item.motivo}</span>
+                  <span className="shrink-0 font-semibold text-slate-700">{item.total} · {item.percentual.toFixed(0)}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-[#ca765b] transition-[width]" style={{ width: `${item.largura}%` }} />
+                </div>
+              </div>
+            ))}
+            {!totalPerdas && <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">As perdas registradas aparecerão aqui.</p>}
+          </div>
+        </article>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <RankingCard titulo="Pacotes mais vendidos" itens={rankingPacotes} maior={maxRankingPacotes} />
+        <RankingCard titulo="Trabalhos por tipo" itens={rankingTipos} maior={maxRankingTipos} />
+      </section>
+
+      <section className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Em negociação / Follow-up</h2>
+            <p className="mt-1 text-xs text-slate-500">Atualize o resultado de cada oportunidade para manter o funil em dia.</p>
+          </div>
+          <span className="w-fit rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">{leadsAbertos.length} em aberto</span>
+        </div>
+        {leadsAbertos.length ? (
+          <div className="grid gap-3 xl:grid-cols-2">
+            {leadsAbertos.slice(0, 8).map((lead) => (
+              <article key={lead.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-emerald-800 shadow-sm"><UserRound className="h-4 w-4" /></span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-800">{lead.cliente_nome}</p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500">{lead.tipo_trabalho}{lead.pacote_interesse ? ` · ${lead.pacote_interesse}` : ''}</p>
+                    <p className="mt-1 text-[10px] text-slate-400">{lead.origem} · {moeda(Number(lead.valor_estimado) || 0)}</p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5 sm:justify-end">
+                  <button
+                    type="button"
+                    disabled={leadEmAcao === lead.id}
+                    onClick={() => void marcarFechado(lead)}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-100 px-2.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-200 disabled:opacity-50"
+                  >
+                    {leadEmAcao === lead.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Fechado
+                  </button>
+                  <button
+                    type="button"
+                    disabled={leadEmAcao === lead.id}
+                    onClick={() => abrirRegistroPerda(lead)}
+                    className="min-h-9 rounded-lg bg-rose-50 px-2.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    Perdido
+                  </button>
+                  <button
+                    type="button"
+                    disabled={leadEmAcao === lead.id}
+                    onClick={() => void removerLead(lead)}
+                    aria-label={`Excluir orçamento de ${lead.cliente_nome}`}
+                    title="Excluir orçamento"
+                    className="flex h-9 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center">
+            <MessageCircle className="mx-auto mb-2 h-6 w-6 text-slate-300" />
+            <p className="text-sm font-semibold text-slate-600">Nenhum orçamento aguardando follow-up</p>
+            <button type="button" onClick={abrirNovaLead} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+              <Plus className="h-3.5 w-3.5" /> Novo Orçamento
+            </button>
+          </div>
+        )}
+      </section>
+
+      {modal === 'novo_orcamento' && (
+        <ModalShell title="Novo Orçamento / Lead" onClose={fecharModal}>
+          <form onSubmit={(event) => void enviarLead(event)} className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <CampoModal label="Nome do cliente">
+                  <input required value={leadDraft.cliente_nome} onChange={(event) => setLeadDraft((atual) => ({ ...atual, cliente_nome: event.target.value }))} placeholder="Nome completo" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="WhatsApp">
+                  <input required type="tel" inputMode="tel" value={leadDraft.cliente_telefone} onChange={(event) => setLeadDraft((atual) => ({ ...atual, cliente_telefone: event.target.value }))} placeholder="(11) 99999-9999" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Tipo de trabalho">
+                  <input required value={leadDraft.tipo_trabalho} onChange={(event) => setLeadDraft((atual) => ({ ...atual, tipo_trabalho: event.target.value }))} placeholder="Casamento, Ensaio..." className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Pacote de interesse">
+                  <input value={leadDraft.pacote_interesse} onChange={(event) => setLeadDraft((atual) => ({ ...atual, pacote_interesse: event.target.value }))} placeholder="Ex.: Essencial" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Origem do cliente">
+                  <select value={leadDraft.origem} onChange={(event) => setLeadDraft((atual) => ({ ...atual, origem: event.target.value as OrigemLead }))} className={CLASS_INPUT_MODAL}>
+                    {ORIGENS.map((origem) => <option key={origem} value={origem}>{origem}</option>)}
+                  </select>
+                </CampoModal>
+                <CampoModal label="Valor estimado (R$)">
+                  <input type="number" min="0" step="0.01" inputMode="decimal" value={leadDraft.valor_estimado} onChange={(event) => setLeadDraft((atual) => ({ ...atual, valor_estimado: event.target.value }))} placeholder="0,00" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50">
+                {salvandoFormulario && <Loader2 className="h-4 w-4 animate-spin" />} Salvar orçamento
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+
+      {modal === 'registrar_perda' && leadEdicao && (
+        <ModalShell title="Registrar perda" onClose={fecharModal}>
+          <form onSubmit={(event) => void registrarPerda(event)} className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+              <p className="text-sm text-slate-300">Registre o motivo de perda de <span className="font-bold text-white">{leadEdicao.cliente_nome}</span>.</p>
+              <CampoModal label="Motivo da perda">
+                <select value={motivoDraft} onChange={(event) => setMotivoDraft(event.target.value)} className={CLASS_INPUT_MODAL}>
+                  {MOTIVOS_PERDA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
+                </select>
+              </CampoModal>
+              <CampoModal label="Etapa em que a oportunidade foi perdida">
+                <select value={etapaPerdaDraft} onChange={(event) => setEtapaPerdaDraft(event.target.value)} className={CLASS_INPUT_MODAL}>
+                  {ETAPAS_PERDA.map(([valor, label]) => <option key={valor} value={valor}>{label}</option>)}
+                </select>
+              </CampoModal>
+            </div>
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">
+                {salvandoFormulario && <Loader2 className="h-4 w-4 animate-spin" />} Registrar perda
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+
+      {modal === 'metas' && (
+        <ModalShell title="Metas comerciais mensais" onClose={fecharModal}>
+          <form onSubmit={salvarMetas} className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+              <p className="text-xs leading-relaxed text-slate-400">As metas de volume e ticket ficam salvas neste navegador. A meta de faturamento cadastrada no Financeiro serve como referência inicial do ticket médio.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <CampoModal label="Orçamentos por mês">
+                  <input type="number" min="1" step="1" value={metasDraft.orcamentos} onChange={(event) => setMetasDraft((atual) => ({ ...atual, orcamentos: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Contratos fechados por mês">
+                  <input type="number" min="1" step="1" value={metasDraft.contratos} onChange={(event) => setMetasDraft((atual) => ({ ...atual, contratos: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Taxa de conversão desejada (%)">
+                  <input type="number" min="1" max="100" step="1" value={metasDraft.conversao} onChange={(event) => setMetasDraft((atual) => ({ ...atual, conversao: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Ticket médio desejado (R$)">
+                  <input type="number" min="1" step="0.01" value={metasDraft.ticket} onChange={(event) => setMetasDraft((atual) => ({ ...atual, ticket: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+              </div>
+              {erroMetas && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroMetas}</p>}
+            </div>
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400">
+                <Check className="h-4 w-4" /> Salvar metas
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+    </div>
+  );
+}
+
+const CLASS_INPUT_MODAL = 'min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none placeholder:text-slate-500 focus:border-emerald-400 sm:text-sm';
+
+function RaioXAtendimento({
+  leads,
+  contratos,
+  hoje,
+}: {
+  leads: OrcamentoLeadCRM[];
+  contratos: ContratoCRM[];
+  hoje: string;
+}) {
+  const [conversasLocais, setConversasLocais] = useState<ConversaLocal[]>([]);
+  const [localStorageCarregado, setLocalStorageCarregado] = useState(false);
+  const [erroLocal, setErroLocal] = useState('');
+  const [atualizadoEm, setAtualizadoEm] = useState('');
+  const [atualizando, setAtualizando] = useState(false);
+  const [ativo, setAtivo] = useState(true);
+  const [modalAberto, setModalAberto] = useState(false);
+  const [erroFormulario, setErroFormulario] = useState('');
+  const [formulario, setFormulario] = useState({
+    trecho: '',
+    status: 'aberto' as StatusConversaLocal,
+    origem: 'WhatsApp' as OrigemLead,
+    motivoPerda: '',
+    valor: '',
+    minutosPrimeiraResposta: '',
+    diasParaFechar: '',
+    mensagens: '',
+  });
+  const fecharModal = useCallback(() => {
+    setModalAberto(false);
+    setErroFormulario('');
+  }, []);
+  useModalBehavior(modalAberto, fecharModal);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const salvo = window.localStorage.getItem(CONVERSAS_RAIO_X_STORAGE_KEY);
+        const parsed: unknown = salvo ? JSON.parse(salvo) : [];
+        const conversas = Array.isArray(parsed) ? parsed.filter(validarConversaLocal) : [];
+        setConversasLocais(conversas);
+        setErroLocal('');
+      } catch {
+        setErroLocal('Não foi possível ler os registros locais. Você pode tentar salvar uma nova conversa novamente.');
+      } finally {
+        setLocalStorageCarregado(true);
+        setAtualizadoEm(new Date().toISOString());
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!atualizando) return;
+    const timer = window.setTimeout(() => {
+      setAtualizadoEm(new Date().toISOString());
+      setAtualizando(false);
+    }, 260);
+    return () => window.clearTimeout(timer);
+  }, [atualizando]);
+
+  useEffect(() => {
+    if (!localStorageCarregado) return;
+    const timer = window.setTimeout(() => setAtualizadoEm(new Date().toISOString()), 0);
+    return () => window.clearTimeout(timer);
+  }, [contratos, conversasLocais, leads, localStorageCarregado]);
+
+  const faixa90 = useMemo(() => faixaUltimos90Dias(hoje), [hoje]);
+  const registrosCRM = useMemo(
+    () => criarFunil(leads, contratos, faixa90),
+    [contratos, faixa90, leads],
+  );
+  const atendimentos = useMemo<AtendimentoRaioX[]>(() => {
+    const doCRM = registrosCRM.map((registro): AtendimentoRaioX => {
+      const inicio = registro.lead?.created_at ||
+        registro.contrato?.created_at ||
+        registro.dataFechamento ||
+        '';
+      const fechamento = registro.dataFechamento ||
+        registro.contrato?.assinado_em ||
+        '';
+      return {
+        status: registro.status,
+        origem: registro.origem,
+        valor: Number.isFinite(registro.valor) ? registro.valor : 0,
+        dataInicio: inicio,
+        dataFechamento: fechamento,
+        primeiroRetornoMinutos: null,
+        diasParaFechar: registro.status === 'fechado'
+          ? diasEntre(inicio, fechamento)
+          : null,
+        mensagens: null,
+        contratoCRM: registro.temContrato && registro.status === 'fechado',
+        pacote: registro.pacote || registro.tipo || 'Tipo não informado',
+      };
+    });
+    const locais = conversasLocais
+      .filter((conversa) => naFaixa(conversa.createdAt, faixa90))
+      .map((conversa): AtendimentoRaioX => ({
+        status: conversa.status,
+        origem: conversa.origem,
+        valor: Number.isFinite(conversa.valor) ? conversa.valor : 0,
+        dataInicio: conversa.createdAt,
+        dataFechamento: conversa.status === 'fechado' ? conversa.createdAt : '',
+        primeiroRetornoMinutos: conversa.minutosPrimeiraResposta,
+        diasParaFechar: conversa.diasParaFechar,
+        mensagens: conversa.mensagens,
+        contratoCRM: false,
+        pacote: 'Conversa registrada',
+        trecho: conversa.trecho,
+      }));
+    return [...doCRM, ...locais];
+  },   [conversasLocais, faixa90, registrosCRM]);
+
+  const fechados = atendimentos.filter((item) => item.status === 'fechado');
+  const abertos = atendimentos.filter((item) => item.status === 'aberto');
+  const perdidos = atendimentos.filter((item) => item.status === 'perdido');
+  const receitaFechada = fechados.reduce((total, item) => total + item.valor, 0);
+  const taxaFechamento = atendimentos.length ? fechados.length / atendimentos.length * 100 : 0;
+  const mediaRespostaFechados = mediaValores(
+    fechados.map((item) => item.primeiroRetornoMinutos),
+  );
+  const mediaRespostaOutros = mediaValores(
+    [...abertos, ...perdidos].map((item) => item.primeiroRetornoMinutos),
+  );
+  const mediaDiasFechamento = mediaValores(fechados.map((item) => item.diasParaFechar));
+  const mediaMensagens = mediaValores(fechados.map((item) => item.mensagens));
+
+  const perdasCRM = useMemo(
+    () => leads.filter((lead) =>
+      statusLead(lead.status) === 'perdido' &&
+      naFaixa(dataFechamentoLead(lead), faixa90)
+    ),
+    [faixa90, leads],
+  );
+  const perdasLocais = conversasLocais.filter((conversa) =>
+    conversa.status === 'perdido' && naFaixa(conversa.createdAt, faixa90)
+  );
+  const totalPerdasRegistradas = perdasCRM.length + perdasLocais.length;
+  const motivos = (() => {
+    const counts = new Map<string, number>();
+    for (const motivo of MOTIVOS_PERDA) counts.set(motivo, 0);
+    for (const lead of perdasCRM) {
+      const motivo = motivoCanonico(lead.motivo_perda);
+      counts.set(motivo, (counts.get(motivo) || 0) + 1);
+    }
+    for (const conversa of perdasLocais) {
+      if (conversa.motivoPerda) {
+        counts.set(conversa.motivoPerda, (counts.get(conversa.motivoPerda) || 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .map(([motivo, total]) => ({ motivo, total }))
+      .filter((item) => item.total > 0)
+      .sort((a, b) => b.total - a.total);
+  })();
+  const etapas = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const lead of perdasCRM) {
+      const etapa = etapaPerdaTexto(lead.etapa_perda);
+      counts.set(etapa, (counts.get(etapa) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [perdasCRM]);
+  const origemComMaisFechamentos = useMemo(() => {
+    const counts = new Map<OrigemLead, { total: number; fechados: number; receita: number }>(
+      ORIGENS.map((origem) => [origem, { total: 0, fechados: 0, receita: 0 }]),
+    );
+    for (const item of atendimentos) {
+      const atual = counts.get(item.origem);
+      if (!atual) continue;
+      atual.total += 1;
+      if (item.status === 'fechado') {
+        atual.fechados += 1;
+        atual.receita += item.valor;
+      }
+    }
+    return ORIGENS
+      .map((origem) => ({ origem, ...counts.get(origem)! }))
+      .sort((a, b) => b.fechados - a.fechados || b.total - a.total)[0];
+  }, [atendimentos]);
+  const pacoteMaisFechado = (() => {
+    const counts = new Map<string, number>();
+    for (const item of fechados) {
+      counts.set(item.pacote, (counts.get(item.pacote) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+  })();
+  const ultimaConversa = [...conversasLocais]
+    .filter((conversa) => naFaixa(conversa.createdAt, faixa90))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const horarioAtualizacao = atualizadoEm
+    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(atualizadoEm))
+    : 'calculando';
+
+  const salvarConversa = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trecho = formulario.trecho.trim();
+    if (!trecho) {
+      setErroFormulario('Cole um trecho de conversa antes de salvar.');
+      return;
+    }
+    const valor = Number(formulario.valor || 0);
+    const opcional = (value: string) => value.trim() ? Number(value) : null;
+    const minutos = opcional(formulario.minutosPrimeiraResposta);
+    const dias = opcional(formulario.diasParaFechar);
+    const mensagens = opcional(formulario.mensagens);
+    const numericos = [valor, minutos, dias, mensagens].filter((item): item is number => item !== null);
+    if (numericos.some((item) => !Number.isFinite(item) || item < 0)) {
+      setErroFormulario('Use valores numéricos iguais ou maiores que zero.');
+      return;
+    }
+    const registro: ConversaLocal = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      trecho,
+      status: formulario.status,
+      origem: formulario.origem,
+      motivoPerda: formulario.status === 'perdido' && formulario.motivoPerda
+        ? formulario.motivoPerda
+        : null,
+      valor,
+      minutosPrimeiraResposta: minutos,
+      diasParaFechar: dias,
+      mensagens,
+      createdAt: new Date().toISOString(),
+    };
+    const atualizadas = [registro, ...conversasLocais];
+    try {
+      window.localStorage.setItem(CONVERSAS_RAIO_X_STORAGE_KEY, JSON.stringify(atualizadas));
+      setConversasLocais(atualizadas);
+      setLocalStorageCarregado(true);
+      setErroLocal('');
+      setAtualizadoEm(new Date().toISOString());
+      setFormulario({
+        trecho: '',
+        status: 'aberto',
+        origem: 'WhatsApp',
+        motivoPerda: '',
+        valor: '',
+        minutosPrimeiraResposta: '',
+        diasParaFechar: '',
+        mensagens: '',
+      });
+      fecharModal();
+    } catch {
+      setErroFormulario('Não foi possível salvar neste navegador. Verifique o espaço disponível e tente novamente.');
+    }
+  };
+
+  const resumo = atendimentos.length
+    ? `Nos últimos 90 dias, ${fechados.length} de ${atendimentos.length} atendimentos registrados foram marcados como fechados (${taxaFechamento.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%), somando ${moeda(receitaFechada)} entre contratos do CRM e registros locais. Há ${abertos.length} oportunidade(s) em aberto e ${perdidos.length} marcada(s) como perdida(s).${motivos[0] ? ` O motivo mais recorrente de perda é “${motivos[0].motivo}”.` : ''}`
+    : 'Ainda não há atendimentos ou contratos registrados nos últimos 90 dias. Cadastre orçamentos no funil ou cole conversas para começar a identificar o que ajuda a fechar e onde a venda perde tração.';
+
+  const recomendacaoMotivo = (motivo: string) => {
+    if (motivo === 'Preço') return 'Reforce entregáveis e valor percebido; ofereça opções de escopo antes de reduzir preço.';
+    if (motivo === 'Data indisponível') return 'Confirme disponibilidade logo no primeiro contato e ofereça datas ou profissionais alternativos quando possível.';
+    if (motivo === 'Parou de responder') return 'Combine o próximo contato ao enviar o orçamento e faça follow-up curto, útil e respeitoso.';
+    if (motivo === 'Adiou o evento') return 'Peça autorização para retomar o contato na nova data provável e registre o lembrete.';
+    return 'Registre contexto e próximo passo no CRM para evitar que a oportunidade fique sem acompanhamento.';
+  };
+  const exemplosPorOrigem = conversasLocais
+    .filter((conversa) => conversa.status === 'fechado' && conversa.origem === origemComMaisFechamentos?.origem)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const trechoExemplo = exemplosPorOrigem[0]?.trecho || ultimaConversa?.trecho;
+
+  return (
+    <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+      <header className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
+            <Lightbulb className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-slate-900">Raio-X do atendimento</h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Atualizado em {horarioAtualizacao} · últimos 90 dias · {FORMATADOR_NUMERO.format(atendimentos.length)} conversa(s)/atendimento(s) analisados
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={atualizando}
+            onClick={() => setAtualizando(true)}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+          >
+            {atualizando ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
+            {atualizando ? 'Atualizando...' : 'Atualizar agora'}
+          </button>
+          <button
+            type="button"
+            aria-pressed={ativo}
+            onClick={() => setAtivo((atual) => !atual)}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${ativo ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-700 text-white hover:bg-emerald-800'}`}
+          >
+            <span className={`h-2 w-2 rounded-full ${ativo ? 'bg-emerald-500' : 'bg-white'}`} />
+            {ativo ? 'Desligar' : 'Ativo'}
+          </button>
+        </div>
+      </header>
+
+      {ativo ? (
+        <div className="space-y-4 p-4 sm:p-5">
+          {erroLocal && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{erroLocal}</p>}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+            <KpiRaioX
+              label="VIRARAM CONTRATO"
+              valor={`${fechados.length} de ${atendimentos.length}`}
+              detalhe={`${taxaFechamento.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% dos atendimentos`}
+              icon={FileSignature}
+              tone="emerald"
+            />
+            <KpiRaioX
+              label="VALOR FECHADO"
+              valor={moeda(receitaFechada)}
+              detalhe={`${fechados.filter((item) => item.contratoCRM).length} contrato(s) no CRM${fechados.length > fechados.filter((item) => item.contratoCRM).length ? ' · inclui registros locais' : ''}`}
+              icon={CircleDollarSign}
+              tone="blue"
+            />
+            <KpiRaioX
+              label="1ª RESPOSTA NAS QUE FECHARAM"
+              valor={formatarMinutos(mediaRespostaFechados)}
+              detalhe={mediaRespostaFechados === null
+                ? 'Sem tempos de resposta registrados'
+                : `Outras oportunidades: ${formatarMinutos(mediaRespostaOutros)}`}
+              icon={Clock3}
+              tone="amber"
+            />
+            <KpiRaioX
+              label="ATÉ FECHAR"
+              valor={formatarDias(mediaDiasFechamento)}
+              detalhe={mediaMensagens === null ? 'Quantidade de mensagens não registrada' : `Cerca de ${Math.round(mediaMensagens)} mensagens`}
+              icon={Target}
+              tone="violet"
+            />
+          </div>
+
+          <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-4 text-white sm:p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">Resumo executivo · dados do CRM e registros locais</p>
+            <p className="mt-2 text-sm leading-6 text-slate-100 sm:text-base">{resumo}</p>
+          </div>
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span className="rounded-xl bg-amber-50 p-2 text-amber-700"><Trophy className="h-5 w-5" /></span>
+                <div>
+                  <h3 className="font-bold text-slate-900">O que faz você fechar contrato</h3>
+                  <p className="mt-1 text-xs text-slate-500">Padrões observáveis nos registros disponíveis.</p>
+                </div>
+              </div>
+              <div className="mt-4 space-y-3">
+                <InsightFechamento
+                  titulo={origemComMaisFechamentos?.fechados
+                    ? `${origemComMaisFechamentos.origem} lidera em fechamentos`
+                    : 'Registre a origem para encontrar padrões'}
+                  descricao={origemComMaisFechamentos?.fechados
+                    ? `${origemComMaisFechamentos.fechados} fechamento(s) em ${origemComMaisFechamentos.total} oportunidade(s) dessa origem, com ${moeda(origemComMaisFechamentos.receita)} registrados.`
+                    : 'A origem não está associada a um volume suficiente de fechamentos no período para indicar um canal vencedor.'}
+                  exemplo={trechoExemplo}
+                />
+                <InsightFechamento
+                  titulo={mediaDiasFechamento === null ? 'Tempo de fechamento ainda não mensurado' : `Fechamento em média em ${formatarDias(mediaDiasFechamento)}`}
+                  descricao={mediaDiasFechamento === null
+                    ? 'O CRM permite estimar o intervalo entre cadastro e fechamento; para medir a primeira resposta e mensagens, registre esses dados junto a uma conversa.'
+                    : `Com ${fechados.length} atendimento(s) marcado(s) como fechado. ${mediaRespostaFechados === null ? 'A primeira resposta ainda não foi informada.' : `A primeira resposta média nesses fechamentos foi ${formatarMinutos(mediaRespostaFechados)}.`}`}
+                  exemplo={trechoExemplo}
+                />
+                <InsightFechamento
+                  titulo={pacoteMaisFechado ? `${pacoteMaisFechado[0]} aparece mais entre os fechamentos` : 'Pacotes ainda sem padrão de fechamento'}
+                  descricao={pacoteMaisFechado
+                    ? `${pacoteMaisFechado[1]} fechamento(s) associado(s) a esse tipo/pacote nos dados analisados.`
+                    : 'Associe o pacote ou tipo de trabalho às oportunidades e contratos para comparar quais serviços avançam.'}
+                  exemplo={trechoExemplo}
+                />
+              </div>
+            </article>
+
+            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-bold text-slate-900">Onde a venda se perde</h3>
+                  <p className="mt-1 text-xs text-slate-500">Motivos e etapa informados nos orçamentos e conversas perdidas.</p>
+                </div>
+                <span className="rounded-xl bg-rose-50 p-2 text-rose-700"><TrendingDown className="h-5 w-5" /></span>
+              </div>
+              {motivos.length ? (
+                <div className="mt-4 space-y-3">
+                  {motivos.slice(0, 4).map(({ motivo, total }) => (
+                    <div key={motivo}>
+                      <div className="mb-1.5 flex justify-between gap-3 text-xs">
+                        <span className="font-semibold text-slate-700">{motivo}</span>
+                        <span className="tabular-nums text-slate-500">{total} · {totalPerdasRegistradas ? Math.round(total / totalPerdasRegistradas * 100) : 0}%</span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div className="h-full rounded-full bg-rose-400" style={{ width: `${Math.min(100, total / Math.max(1, totalPerdasRegistradas) * 100)}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                  {etapas[0] && <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">Etapa mais frequente: <strong>{etapas[0][0]}</strong> ({etapas[0][1]} perda(s)).</p>}
+                </div>
+              ) : (
+                <EmptyRaioX texto={localStorageCarregado ? 'Nenhuma perda registrada no período. Quando houver, os motivos e a etapa aparecerão aqui.' : 'Carregando os registros locais...'} />
+              )}
+            </article>
+
+            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span className="rounded-xl bg-orange-50 p-2 text-orange-700"><MessageCircle className="h-5 w-5" /></span>
+                <div>
+                  <h3 className="font-bold text-slate-900">Objeções frequentes</h3>
+                  <p className="mt-1 text-xs text-slate-500">O CRM registra motivos de perda, não as respostas enviadas.</p>
+                </div>
+              </div>
+              {motivos.length ? (
+                <div className="mt-4 space-y-3">
+                  {motivos.slice(0, 3).map(({ motivo, total }) => {
+                    const exemplo = conversasLocais.find((conversa) =>
+                      conversa.status === 'perdido' && conversa.motivoPerda === motivo
+                    )?.trecho;
+                    return (
+                      <div key={motivo} className="rounded-xl bg-slate-50 p-3">
+                        <p className="text-sm font-bold text-slate-800">{motivo} <span className="text-xs font-medium text-slate-500">· {total} ocorrência(s)</span></p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                          {exemplo
+                            ? `Exemplo registrado: “${exemplo.slice(0, 140)}${exemplo.length > 140 ? '…' : ''}”`
+                            : 'Resposta enviada não é armazenada no CRM; cole uma conversa e associe a objeção para registrar um exemplo.'}
+                        </p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-emerald-900"><strong>Abordagem recomendada:</strong> {recomendacaoMotivo(motivo)}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <EmptyRaioX texto="Ainda sem objeções registradas. Use “Registrar / Colar conversa” para enriquecer os exemplos." />
+              )}
+            </article>
+
+            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <span className="rounded-xl bg-sky-50 p-2 text-sky-700"><Target className="h-5 w-5" /></span>
+                <div>
+                  <h3 className="font-bold text-slate-900">Próximos passos</h3>
+                  <p className="mt-1 text-xs text-slate-500">Ações práticas baseadas nos dados atuais.</p>
+                </div>
+              </div>
+              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-slate-600">
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />{abertos.length ? `Defina um próximo contato para as ${abertos.length} oportunidade(s) em aberto.` : 'Registre o próximo contato ao enviar cada orçamento, mesmo quando não houver pendências.'}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />{mediaRespostaFechados === null ? 'Comece a registrar o tempo até a primeira resposta para comparar conversas que fecharam e não fecharam.' : `Compare a primeira resposta média (${formatarMinutos(mediaRespostaFechados)}) com a das oportunidades que não fecharam.`}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />{etapas[0] ? `Revise o processo em “${etapas[0][0]}”, etapa com mais perdas registradas.` : 'Informe motivo e etapa sempre que marcar uma oportunidade como perdida.'}</li>
+              </ul>
+            </article>
+          </div>
+
+          <article className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 className="font-bold text-slate-900">Seu jeito de atender</h3>
+                <p className="mt-1 text-xs text-slate-500">Leitura descritiva — sem inferir características que os dados não registram.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setErroFormulario(''); setModalAberto(true); }}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-bold text-emerald-900 transition-colors hover:bg-emerald-50"
+              >
+                <Plus className="h-4 w-4" /> Registrar / Colar conversa
+              </button>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl bg-white p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Canal mais recorrente</p>
+                <p className="mt-1 text-sm font-bold text-slate-800">{origemComMaisFechamentos?.total ? origemComMaisFechamentos.origem : 'Sem dados suficientes'}</p>
+              </div>
+              <div className="rounded-xl bg-white p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Registros locais</p>
+                <p className="mt-1 text-sm font-bold text-slate-800">{FORMATADOR_NUMERO.format(conversasLocais.length)} conversa(s)</p>
+              </div>
+              <div className="rounded-xl bg-white p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Mensagens nos fechamentos</p>
+                <p className="mt-1 text-sm font-bold text-slate-800">{mediaMensagens === null ? 'Ainda sem registro' : `Média de ${Math.round(mediaMensagens)}`}</p>
+              </div>
+            </div>
+            {ultimaConversa && (
+              <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Trecho mais recente registrado</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs italic leading-relaxed text-slate-600">
+                  “{ultimaConversa.trecho.length > 240 ? `${ultimaConversa.trecho.slice(0, 240)}…` : ultimaConversa.trecho}”
+                </p>
+              </div>
+            )}
+            <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
+              Conversas coladas ficam somente no armazenamento local deste navegador; não são enviadas ao servidor. Evite incluir dados pessoais ou sensíveis.
+            </p>
+          </article>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-600">O Raio-X está desligado. Os indicadores estão ocultos nesta tela.</p>
+          <button type="button" onClick={() => setAtivo(true)} className="min-h-11 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">Ativo</button>
+        </div>
+      )}
+
+      {modalAberto && (
+        <ModalShell title="Registrar / Colar conversa" onClose={fecharModal}>
+          <form onSubmit={salvarConversa} className="flex h-full min-h-0 flex-col">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                O texto será salvo somente neste navegador. Remova nomes, telefones e qualquer dado sensível antes de colar.
+              </p>
+              <CampoModal label="Trecho da conversa">
+                <textarea
+                  required
+                  rows={5}
+                  maxLength={5000}
+                  value={formulario.trecho}
+                  onChange={(event) => setFormulario((atual) => ({ ...atual, trecho: event.target.value }))}
+                  placeholder="Cole uma conversa ou um trecho sem dados pessoais..."
+                  className={`${CLASS_INPUT_MODAL} min-h-32 resize-y py-2`}
+                />
+              </CampoModal>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <CampoModal label="Resultado do atendimento">
+                  <select value={formulario.status} onChange={(event) => setFormulario((atual) => ({ ...atual, status: event.target.value as StatusConversaLocal }))} className={CLASS_INPUT_MODAL}>
+                    <option value="aberto">Em negociação</option>
+                    <option value="fechado">Virou contrato</option>
+                    <option value="perdido">Perdido</option>
+                  </select>
+                </CampoModal>
+                <CampoModal label="Origem">
+                  <select value={formulario.origem} onChange={(event) => setFormulario((atual) => ({ ...atual, origem: event.target.value as OrigemLead }))} className={CLASS_INPUT_MODAL}>
+                    {ORIGENS.map((origem) => <option key={origem} value={origem}>{origem}</option>)}
+                  </select>
+                </CampoModal>
+                {formulario.status === 'perdido' && (
+                  <CampoModal label="Motivo / objeção">
+                    <select value={formulario.motivoPerda} onChange={(event) => setFormulario((atual) => ({ ...atual, motivoPerda: event.target.value }))} className={CLASS_INPUT_MODAL}>
+                      <option value="">Não informado</option>
+                      {MOTIVOS_PERDA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
+                    </select>
+                  </CampoModal>
+                )}
+                <CampoModal label="Valor fechado / estimado (R$)">
+                  <input type="number" min="0" step="0.01" inputMode="decimal" value={formulario.valor} onChange={(event) => setFormulario((atual) => ({ ...atual, valor: event.target.value }))} placeholder="0,00" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="1ª resposta (minutos)">
+                  <input type="number" min="0" step="1" inputMode="numeric" value={formulario.minutosPrimeiraResposta} onChange={(event) => setFormulario((atual) => ({ ...atual, minutosPrimeiraResposta: event.target.value }))} placeholder="Opcional" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Dias até fechar">
+                  <input type="number" min="0" step="0.1" inputMode="decimal" value={formulario.diasParaFechar} onChange={(event) => setFormulario((atual) => ({ ...atual, diasParaFechar: event.target.value }))} placeholder="Opcional" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+                <CampoModal label="Quantidade de mensagens">
+                  <input type="number" min="0" step="1" inputMode="numeric" value={formulario.mensagens} onChange={(event) => setFormulario((atual) => ({ ...atual, mensagens: event.target.value }))} placeholder="Opcional" className={CLASS_INPUT_MODAL} />
+                </CampoModal>
+              </div>
+              {erroFormulario && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroFormulario}</p>}
+            </div>
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400">
+                <Check className="h-4 w-4" /> Salvar conversa neste navegador
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+    </section>
+  );
+}
+
+function KpiRaioX({
+  label,
+  valor,
+  detalhe,
+  icon: Icon,
+  tone,
+}: {
+  label: string;
+  valor: string;
+  detalhe: string;
+  icon: LucideIcon;
+  tone: 'emerald' | 'blue' | 'amber' | 'violet';
+}) {
+  const tones = {
+    emerald: 'bg-emerald-50 text-emerald-800',
+    blue: 'bg-sky-50 text-sky-800',
+    amber: 'bg-amber-50 text-amber-800',
+    violet: 'bg-violet-50 text-violet-800',
+  };
+  return (
+    <article className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[10px] font-bold leading-relaxed tracking-[0.08em] text-slate-500">{label}</p>
+        <span className={`rounded-lg p-2 ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
+      </div>
+      <p className="mt-3 break-words text-xl font-extrabold tracking-tight text-slate-900 tabular-nums sm:text-2xl">{valor}</p>
+      <p className="mt-1 min-h-8 text-[11px] leading-relaxed text-slate-500">{detalhe}</p>
+    </article>
+  );
+}
+
+function InsightFechamento({
+  titulo,
+  descricao,
+  exemplo,
+}: {
+  titulo: string;
+  descricao: string;
+  exemplo?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+      <h4 className="text-sm font-bold text-slate-800">{titulo}</h4>
+      <p className="mt-1 text-xs leading-relaxed text-slate-600">{descricao}</p>
+      <p className="mt-2 border-l-2 border-emerald-300 pl-2 text-[11px] italic leading-relaxed text-slate-500">
+        {exemplo ? `“${exemplo.slice(0, 160)}${exemplo.length > 160 ? '…' : ''}”` : 'Exemplo real: ainda não há conversa registrada para ilustrar este padrão.'}
+      </p>
+    </div>
+  );
+}
+
+function EmptyRaioX({ texto }: { texto: string }) {
+  return <p className="mt-4 rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs leading-relaxed text-slate-500">{texto}</p>;
+}
+
+function ProgressoCard({
+  titulo,
+  valor,
+  meta,
+  tendencia,
+  cor,
+  icone: Icone,
+  detalhe,
+  percentual: valorPercentual = false,
+  extraClass = '',
+}: {
+  titulo: string;
+  valor: number;
+  meta: number;
+  tendencia: number[];
+  cor: string;
+  icone: LucideIcon;
+  detalhe: string;
+  percentual?: boolean;
+  extraClass?: string;
+}) {
+  const maximo = Math.max(...tendencia, 1);
+  const pontos = tendencia.map((item, indice) => ({
+    x: tendencia.length > 1 ? indice / (tendencia.length - 1) * 240 : 120,
+    y: 38 - item / maximo * 29,
+  }));
+  const linha = pontos.reduce((path, ponto, indice) => {
+    if (!indice) return `M ${ponto.x} ${ponto.y}`;
+    const anterior = pontos[indice - 1];
+    const meio = (anterior.x + ponto.x) / 2;
+    return `${path} C ${meio} ${anterior.y}, ${meio} ${ponto.y}, ${ponto.x} ${ponto.y}`;
+  }, '');
+  const area = `${linha} L 240 42 L 0 42 Z`;
+  const proporcao = meta > 0 ? Math.min(100, valor / meta * 100) : 0;
+
+  return (
+    <article className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.12] p-4 text-white shadow-lg shadow-slate-950/10 backdrop-blur-md">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-white/85">{titulo}</p>
+          <p className={`mt-2 text-2xl font-extrabold ${extraClass}`}>
+            {valorPercentual ? `${valor.toFixed(1).replace('.', ',')}%` : FORMATADOR_NUMERO.format(valor)}
+            {meta > 0 && <span className="ml-1 text-xs font-medium text-white/85">/ {valorPercentual ? `${meta}%` : meta}</span>}
+          </p>
+        </div>
+        <span className="rounded-xl bg-white/10 p-2.5 text-white"><Icone className="h-4 w-4" /></span>
+      </div>
+      <div className="mt-3 h-11">
+        <svg viewBox="0 0 240 44" className="h-full w-full" aria-hidden="true">
+          <path d={area} fill={cor} fillOpacity=".15" />
+          <path d={linha} fill="none" stroke={cor} strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
+        <div className="h-full rounded-full transition-[width]" style={{ width: `${proporcao}%`, backgroundColor: cor }} />
+      </div>
+      <p className="mt-2 text-[10px] text-white/85">{detalhe}</p>
+    </article>
+  );
+}
+
+function ResumoComercial({
+  titulo,
+  valor,
+  detalhe,
+  icon: Icone,
+  positivo,
+  children,
+}: {
+  titulo: string;
+  valor: string;
+  detalhe: string;
+  icon: LucideIcon;
+  positivo?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-slate-500">{titulo}</p>
+          <p className="mt-2 truncate text-xl font-extrabold text-slate-900 sm:text-2xl">{valor}</p>
+          <p className={`mt-1 text-xs ${positivo === undefined ? 'text-slate-500' : positivo ? 'text-emerald-700' : 'text-rose-700'}`}>{detalhe}</p>
+          {children}
+        </div>
+        <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-800"><Icone className="h-5 w-5" /></span>
+      </div>
+    </article>
+  );
+}
+
+function OrigemDonut({
+  dados,
+  selecionada,
+  ativa,
+  onAtivar,
+}: {
+  dados: FatiaOrigem[];
+  selecionada?: FatiaOrigem;
+  ativa: OrigemLead | null;
+  onAtivar: (origem: OrigemLead | null) => void;
+}) {
+  const total = dados.reduce((soma, item) => soma + item.total, 0);
+  const circunferencia = 2 * Math.PI * 58;
+  const segmentos = dados.reduce<Array<{ item: FatiaOrigem; offset: number; tamanho: number }>>((anteriores, item) => {
+    const anterior = anteriores[anteriores.length - 1];
+    const offset = anterior ? anterior.offset + anterior.tamanho : 0;
+    const tamanho = total ? item.total / total * circunferencia : 0;
+    return [...anteriores, { item, offset, tamanho }];
+  }, []);
+
+  return (
+    <div>
+      <svg viewBox="0 0 180 180" className="mx-auto w-full max-w-[210px]" role="img" aria-label={`Distribuição por origem: ${total} leads e contratos`}>
+        <circle cx="90" cy="90" r="58" fill="none" stroke="#e2e8f0" strokeWidth="24" />
+        {segmentos.map(({ item, offset, tamanho }) => (
+          <circle
+            key={item.origem}
+            cx="90"
+            cy="90"
+            r="58"
+            fill="none"
+            stroke={item.cor}
+            strokeWidth={ativa === item.origem ? 30 : 24}
+            strokeDasharray={`${tamanho} ${Math.max(0, circunferencia - tamanho)}`}
+            strokeDashoffset={-offset}
+            transform="rotate(-90 90 90)"
+            className="cursor-pointer transition-all"
+            role="button"
+            tabIndex={item.total ? 0 : -1}
+            aria-label={`${item.origem}: ${item.total} oportunidades, ${moeda(item.receita)} em vendas`}
+            onMouseEnter={() => item.total && onAtivar(item.origem)}
+            onFocus={() => item.total && onAtivar(item.origem)}
+            onClick={() => item.total && onAtivar(item.origem)}
+            onKeyDown={(event) => {
+              if ((event.key === 'Enter' || event.key === ' ') && item.total) {
+                event.preventDefault();
+                onAtivar(item.origem);
+              }
+            }}
+          >
+            <title>{`${item.origem}: ${item.total} leads/contratos · conversão ${item.total ? (item.fechados / item.total * 100).toFixed(1) : '0'}% · ${moeda(item.receita)}`}</title>
+          </circle>
+        ))}
+        <circle cx="90" cy="90" r="42" fill="white" pointerEvents="none" />
+        <text x="90" y="82" textAnchor="middle" fill="#64748b" fontSize="9" fontWeight="700">{selecionada?.origem || 'TOTAL'}</text>
+        <text x="90" y="104" textAnchor="middle" fill="#0f172a" fontSize="20" fontWeight="800">{selecionada?.total ?? total}</text>
+        {selecionada && <text x="90" y="118" textAnchor="middle" fill="#64748b" fontSize="8">{moeda(selecionada.receita)}</text>}
+      </svg>
+      <div className="mt-1 space-y-1">
+        {dados.map((item) => (
+          <button
+            type="button"
+            key={item.origem}
+            onMouseEnter={() => item.total && onAtivar(item.origem)}
+            onFocus={() => item.total && onAtivar(item.origem)}
+            onClick={() => item.total && onAtivar(item.origem)}
+            className={`flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left ${ativa === item.origem ? 'bg-slate-50' : 'hover:bg-slate-50'}`}
+          >
+            <i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.cor }} />
+            <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-600">{item.origem}</span>
+            <span className="text-[10px] font-bold text-slate-700">{item.total}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RankingCard({ titulo, itens, maior }: { titulo: string; itens: ItemRanking[]; maior: number }) {
+  return (
+    <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+      <h2 className="text-lg font-bold text-slate-900">{titulo}</h2>
+      <p className="mt-1 text-xs text-slate-500">Ranking no período · volume e receita fechada.</p>
+      {itens.length ? (
+        <div className="mt-4 space-y-3">
+          {itens.map((item, indice) => (
+            <div key={item.nome}>
+              <div className="mb-1 flex items-center justify-between gap-3 text-xs">
+                <span className="min-w-0 truncate font-semibold text-slate-700">{indice + 1}. {item.nome}</span>
+                <span className="shrink-0 text-right text-slate-500">{item.quantidade} · {moeda(item.receita)}</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-full rounded-full bg-[#3b8290] transition-[width]" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">Sem vendas neste período.</div>
+      )}
+    </article>
+  );
+}
+
+function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div
+      role="presentation"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <section role="dialog" aria-modal="true" aria-labelledby="vendas-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-xl sm:rounded-3xl">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 px-4 py-4 sm:px-6">
+          <h2 id="vendas-modal-titulo" className="text-lg font-bold text-white">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-5 w-5" /></button>
+        </header>
+        <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
+      </section>
+    </div>
+  );
+}
+
+function CampoModal({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-slate-300">{label}</span>{children}</label>;
+}

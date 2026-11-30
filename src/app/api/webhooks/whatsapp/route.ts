@@ -1,0 +1,227 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createAdminClient, SupabaseAdminConfigurationError } from '@/lib/supabase/admin';
+import {
+  boundedText,
+  getPayloadField,
+  parseWebhookDate,
+  readIntegrationPayload,
+  WebhookPayloadError,
+} from '@/lib/integration-webhook-payload';
+
+type WhatsAppConfig = {
+  user_id: string;
+  whatsapp_webhook_token: string;
+  whatsapp_conectado: boolean;
+  whatsapp_criar_cards_auto: boolean;
+  whatsapp_instancia_nome: string;
+};
+type IncomingMessage = {
+  provider_message_id: string | null;
+  cliente_nome: string;
+  cliente_telefone: string;
+  mensagem: string;
+  tipo_trabalho: string;
+  pacote_interesse: string;
+  data_evento: string | null;
+  payload: Record<string, string>;
+};
+
+const headersNoCache = { 'Cache-Control': 'no-store' };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+function text(value: unknown) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function errorJson(error: string, status: number) {
+  return NextResponse.json({ ok: false, error }, { status, headers: headersNoCache });
+}
+
+function getWebhookToken(request: NextRequest) {
+  return (
+    request.nextUrl.searchParams.get('token')?.trim() ||
+    request.headers.get('x-webhook-token')?.trim() ||
+    request.nextUrl.searchParams.get('hub.verify_token')?.trim() ||
+    ''
+  );
+}
+
+async function findConfig(token: string): Promise<
+  | { config: WhatsAppConfig; error?: never }
+  | { config?: never; error: Response }
+> {
+  const normalizedToken = token.trim();
+  if (!/^[a-f0-9]{64}$/i.test(normalizedToken)) {
+    return { error: errorJson('Webhook do WhatsApp não encontrado.', 404) };
+  }
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase
+      .from('configuracoes_usuario')
+      .select('user_id, whatsapp_webhook_token, whatsapp_conectado, whatsapp_criar_cards_auto, whatsapp_instancia_nome')
+      .eq('whatsapp_webhook_token', normalizedToken)
+      .maybeSingle();
+    if (error) {
+      console.error('Falha ao consultar as configurações do webhook WhatsApp.', error.message);
+      return { error: errorJson('Não foi possível validar o webhook do WhatsApp.', 503) };
+    }
+    if (!data || data.whatsapp_webhook_token !== normalizedToken) {
+      return { error: errorJson('Webhook do WhatsApp não encontrado.', 404) };
+    }
+    return { config: data as WhatsAppConfig };
+  } catch (error) {
+    if (error instanceof SupabaseAdminConfigurationError) {
+      return { error: errorJson(error.message, 500) };
+    }
+    console.error('Configuração do Supabase Admin indisponível para webhook WhatsApp.', error);
+    return { error: errorJson('Integração temporariamente indisponível.', 503) };
+  }
+}
+
+function metaMessages(payload: unknown): IncomingMessage[] {
+  if (!isRecord(payload)) return [];
+  const messages: IncomingMessage[] = [];
+  for (const entryValue of asArray(payload.entry)) {
+    if (!isRecord(entryValue)) continue;
+    for (const changeValue of asArray(entryValue.changes)) {
+      if (!isRecord(changeValue) || !isRecord(changeValue.value)) continue;
+      const value = changeValue.value;
+      const contacts = new Map<string, string>();
+      for (const contactValue of asArray(value.contacts)) {
+        if (!isRecord(contactValue)) continue;
+        const profile = isRecord(contactValue.profile) ? contactValue.profile : {};
+        const waId = text(contactValue.wa_id);
+        const name = text(profile.name);
+        if (waId && name) contacts.set(waId, name);
+      }
+      for (const messageValue of asArray(value.messages)) {
+        if (!isRecord(messageValue)) continue;
+        const phone = boundedText(text(messageValue.from), 40);
+        if (!phone) continue;
+        const messageType = text(messageValue.type) || 'mensagem';
+        const textBody = isRecord(messageValue.text) ? text(messageValue.text.body) : '';
+        const imageCaption = isRecord(messageValue.image) ? text(messageValue.image.caption) : '';
+        const documentCaption = isRecord(messageValue.document) ? text(messageValue.document.caption) : '';
+        const interactive = isRecord(messageValue.interactive) ? messageValue.interactive : {};
+        const buttonReply = isRecord(interactive.button_reply) ? text(interactive.button_reply.title) : '';
+        const listReply = isRecord(interactive.list_reply) ? text(interactive.list_reply.title) : '';
+        const content = textBody || imageCaption || documentCaption || buttonReply || listReply || `Mensagem recebida (${messageType}).`;
+        messages.push({
+          provider_message_id: boundedText(text(messageValue.id), 200) || null,
+          cliente_nome: boundedText(contacts.get(phone) || '', 160),
+          cliente_telefone: phone,
+          mensagem: boundedText(content, 10000),
+          tipo_trabalho: '',
+          pacote_interesse: '',
+          data_evento: null,
+          payload: { provider: 'whatsapp-cloud', message_type: messageType },
+        });
+      }
+    }
+  }
+  return messages;
+}
+
+function genericMessages(fields: Array<{ key: string; value: string }>): IncomingMessage[] {
+  const phone = boundedText(getPayloadField(fields, [
+    'telefone', 'whatsapp', 'phone', 'from', 'mobile', 'celular', 'phone number',
+  ]), 40);
+  const content = boundedText(getPayloadField(fields, [
+    'mensagem', 'message', 'text', 'body', 'message body',
+  ]), 10000);
+  if (!phone || !content) return [];
+  const eventRaw = getPayloadField(fields, ['data do evento', 'data_evento', 'event date', 'date']);
+  const eventDate = eventRaw ? parseWebhookDate(eventRaw) : null;
+  return [{
+    provider_message_id: boundedText(getPayloadField(fields, ['message id', 'message_id', 'wamid', 'id']), 200) || null,
+    cliente_nome: boundedText(getPayloadField(fields, ['nome', 'name', 'profile name', 'contact name']), 160),
+    cliente_telefone: phone,
+    mensagem: content,
+    tipo_trabalho: boundedText(getPayloadField(fields, ['tipo de trabalho', 'tipo_trabalho', 'service', 'event type']), 120),
+    pacote_interesse: boundedText(getPayloadField(fields, ['pacote', 'package', 'package interest']), 120),
+    data_evento: eventDate,
+    payload: { provider: 'generic-whatsapp-webhook' },
+  }];
+}
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams;
+  const result = await findConfig(getWebhookToken(request));
+  if (result.error) return result.error;
+  const config = result.config;
+  const mode = params.get('hub.mode');
+  const challenge = params.get('hub.challenge');
+
+  if (mode === 'subscribe' && challenge) {
+    if (!config.whatsapp_conectado) return errorJson('Webhook do WhatsApp está desconectado.', 403);
+    return new Response(challenge, { status: 200, headers: { ...headersNoCache, 'Content-Type': 'text/plain' } });
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      conectado: Boolean(config.whatsapp_conectado),
+      criarCardsAutomaticamente: config.whatsapp_criar_cards_auto !== false,
+      instancia: config.whatsapp_instancia_nome || '',
+    },
+    { headers: headersNoCache },
+  );
+}
+
+export async function POST(request: NextRequest) {
+  const token = getWebhookToken(request);
+  const result = await findConfig(token);
+  if (result.error) return result.error;
+  const config = result.config;
+  if (!config.whatsapp_conectado) return errorJson('Webhook do WhatsApp está desconectado.', 403);
+
+  try {
+    const { payload, fields } = await readIntegrationPayload(request, 256 * 1024);
+    const messages = metaMessages(payload);
+    const incoming = messages.length ? messages : genericMessages(fields);
+    if (!incoming.length) {
+      return errorJson('Não foi possível identificar telefone e mensagem no webhook recebido.', 400);
+    }
+    if (incoming.length > 25) return errorJson('O lote excedeu o limite de 25 mensagens.', 413);
+
+    const supabase = createAdminClient();
+    const results: Array<{ duplicate: boolean; leadId: string | null }> = [];
+    for (const message of incoming) {
+      const { data, error } = await supabase.rpc('capturar_mensagem_whatsapp', {
+        p_user_id: config.user_id,
+        p_token: token,
+        p_mensagem: message,
+      });
+      if (error) {
+        console.error('Falha ao registrar mensagem recebida do WhatsApp.', error.message);
+        return errorJson('Não foi possível processar a mensagem recebida.', 500);
+      }
+      if (!isRecord(data)) {
+        console.error('A RPC capturar_mensagem_whatsapp retornou um resultado inesperado.');
+        return errorJson('Não foi possível confirmar o processamento da mensagem.', 500);
+      }
+      results.push({
+        duplicate: data.duplicate === true,
+        leadId: typeof data.leadId === 'string' ? data.leadId : null,
+      });
+    }
+    return NextResponse.json({
+      ok: true,
+      recebidas: incoming.length,
+      processadas: results.filter((item) => !item.duplicate).length,
+      duplicadas: results.filter((item) => item.duplicate).length,
+      leads: [...new Set(results.map((item) => item.leadId).filter((id): id is string => Boolean(id)))],
+    }, { headers: headersNoCache });
+  } catch (error) {
+    if (error instanceof WebhookPayloadError) return errorJson(error.message, error.status);
+    console.error('Erro inesperado no webhook WhatsApp.', error);
+    return errorJson('Não foi possível processar o webhook do WhatsApp.', 500);
+  }
+}

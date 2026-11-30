@@ -1,0 +1,797 @@
+'use client';
+
+import { useCallback, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
+  PenLine, Pencil, Plus, Search, Settings2, Trash2, X,
+} from 'lucide-react';
+import Image from 'next/image';
+import type { AgendamentoCRM } from '@/components/AgendaCalendar';
+import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
+import { useModalBehavior } from '@/components/useModalBehavior';
+import {
+  atualizarConfiguracoesProdutora,
+  atualizarContratoPendente,
+  atualizarTermoImagemContrato,
+  excluirTemplateContrato,
+  salvarTemplateContrato,
+  type ConfiguracoesProdutora,
+  type AtualizacaoContratoPendenteInput,
+  type NovoContratoInput,
+} from '@/lib/crm-service';
+import {
+  renderizarTextoContrato,
+  VARIAVEIS_CONTRATO,
+  type ContratoTemplate,
+} from '@/lib/contract-templates';
+import {
+  dataLocalHoje,
+  formatarDataHoraLocal,
+  formatarDataLocal,
+  formatarHoraLocal,
+  formatarMoeda,
+  chaveDataLocal,
+  parseLocalDate,
+} from '@/lib/crm-format';
+
+type StatusFiltro = 'todos' | 'aguardando_assinatura' | 'assinado';
+type AgendamentoComContrato = AgendamentoCRM & { contrato_id?: string | null };
+type AbaModal = 'configurar' | 'preview';
+
+interface ContratosViewProps {
+  contratos: ContratoCRM[];
+  agendamentos: AgendamentoComContrato[];
+  financeiro: LancamentoFinanceiroCRM[];
+  salvando: boolean;
+  modalAberto: boolean;
+  configuracoesProdutora: ConfiguracoesProdutora;
+  templatesContrato: ContratoTemplate[];
+  onAtualizarTemplates: (templates: ContratoTemplate[]) => void;
+  onDadosAtualizados?: () => Promise<void>;
+  onNovoContrato: () => void;
+  onFecharNovo: () => void;
+  onCriarContrato: (input: NovoContratoInput) => Promise<boolean>;
+  onExcluirContrato: (contrato: ContratoCRM) => Promise<boolean>;
+  onNotificar: (mensagem: string, erro?: boolean) => void;
+}
+
+interface FormContrato {
+  clienteNome: string;
+  clienteWhatsapp: string;
+  clienteEmail: string;
+  clienteCpf: string;
+  clienteRg: string;
+  clienteEndereco: string;
+  clienteOrigem: string;
+  tituloProjeto: string;
+  tipoTrabalho: string;
+  dataEvento: string;
+  horaInicio: string;
+  horaFim: string;
+  localizacao: string;
+  valorTotal: string;
+  valorSinal: string;
+  dataVencimentoSinal: string;
+  qtdParcelas: string;
+  templateId: string;
+  numeroContrato: string;
+  formaPagamento: string;
+  incluirTermoImagem: boolean;
+  textoTermoImagem: string;
+}
+
+const formVazio: FormContrato = {
+  clienteNome: '',
+  clienteWhatsapp: '',
+  clienteEmail: '',
+  clienteCpf: '',
+  clienteRg: '',
+  clienteEndereco: '',
+  clienteOrigem: 'Instagram',
+  tituloProjeto: '',
+  tipoTrabalho: 'Casamento',
+  dataEvento: '',
+  horaInicio: '14:00',
+  horaFim: '22:00',
+  localizacao: '',
+  valorTotal: '',
+  valorSinal: '0',
+  dataVencimentoSinal: '',
+  qtdParcelas: '1',
+  templateId: 'padrao-casamento',
+  numeroContrato: '',
+  formaPagamento: 'Sinal e parcelas',
+  incluirTermoImagem: true,
+  textoTermoImagem: '',
+};
+
+const classesInput = 'min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 sm:text-sm';
+function nomeStatus(status: string) {
+  if (status === 'assinado') return 'Assinado';
+  if (status === 'aguardando_assinatura' || status === 'pendente') return 'Aguardando cliente';
+  return status.replaceAll('_', ' ') || 'Em andamento';
+}
+
+function aguardandoAssinatura(status: string) {
+  return status === 'aguardando_assinatura' || status === 'pendente';
+}
+
+function tipoCor(tipo: string) {
+  const normalizado = tipo.toLowerCase();
+  if (normalizado.includes('casamento')) return 'bg-rose-500/10 text-rose-300 border-rose-500/20';
+  if (normalizado.includes('ensaio')) return 'bg-violet-500/10 text-violet-300 border-violet-500/20';
+  if (normalizado.includes('evento')) return 'bg-sky-500/10 text-sky-300 border-sky-500/20';
+  return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20';
+}
+
+function novoNumeroContrato(total: number) {
+  return `CTR-${new Date().getFullYear()}-${String(total + 1).padStart(4, '0')}`;
+}
+
+export default function ContratosView({
+  contratos,
+  agendamentos,
+  financeiro,
+  salvando,
+  modalAberto,
+  configuracoesProdutora,
+  templatesContrato,
+  onAtualizarTemplates,
+  onDadosAtualizados,
+  onNovoContrato,
+  onFecharNovo,
+  onCriarContrato,
+  onExcluirContrato,
+  onNotificar,
+}: ContratosViewProps) {
+  const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState<StatusFiltro>('todos');
+  const [detalhe, setDetalhe] = useState<ContratoCRM | null>(null);
+  const [editandoContrato, setEditandoContrato] = useState<ContratoCRM | null>(null);
+  const [excluindo, setExcluindo] = useState<ContratoCRM | null>(null);
+  const [termoContrato, setTermoContrato] = useState<ContratoCRM | null>(null);
+  const [imprimirContrato, setImprimirContrato] = useState<ContratoCRM | null>(null);
+  const [copiado, setCopiado] = useState('');
+  const [form, setForm] = useState<FormContrato>(formVazio);
+  const [textoManualAtivo, setTextoManualAtivo] = useState(false);
+  const [textoManual, setTextoManual] = useState('');
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+  const [preencherNoLink, setPreencherNoLink] = useState(true);
+  const [abaModal, setAbaModal] = useState<AbaModal>('configurar');
+  const [templateModal, setTemplateModal] = useState(false);
+  const [templateEdicao, setTemplateEdicao] = useState<ContratoTemplate | null>(null);
+  const [termoRapido, setTermoRapido] = useState('');
+  const [salvarTermoPadrao, setSalvarTermoPadrao] = useState(false);
+  const [salvandoConfig, setSalvandoConfig] = useState(false);
+  const [configDraft, setConfigDraft] = useState(configuracoesProdutora);
+  const [hoje] = useState(() => dataLocalHoje());
+
+  const fecharDetalhe = useCallback(() => setDetalhe(null), []);
+  const fecharExclusao = useCallback(() => setExcluindo(null), []);
+  const fecharTemplateModal = useCallback(() => setTemplateModal(false), []);
+  const fecharTermo = useCallback(() => setTermoContrato(null), []);
+  const fecharImprimir = useCallback(() => setImprimirContrato(null), []);
+  const fecharNovo = useCallback(() => {
+    setForm({ ...formVazio, dataVencimentoSinal: hoje, numeroContrato: novoNumeroContrato(contratos.length) });
+    setEditandoContrato(null);
+    setTextoManualAtivo(false);
+    setTextoManual('');
+    setPreencherNoLink(true);
+    setAbaModal('configurar');
+    onFecharNovo();
+  }, [contratos.length, hoje, onFecharNovo]);
+  useModalBehavior(modalAberto, fecharNovo);
+  useModalBehavior(templateModal, fecharTemplateModal);
+  useModalBehavior(Boolean(detalhe), fecharDetalhe);
+  useModalBehavior(Boolean(excluindo), fecharExclusao);
+  useModalBehavior(Boolean(termoContrato), fecharTermo);
+  useModalBehavior(Boolean(imprimirContrato), fecharImprimir);
+
+  const contagens = useMemo(() => ({
+    todos: contratos.length,
+    aguardando_assinatura: contratos.filter((item) => aguardandoAssinatura(item.status)).length,
+    assinado: contratos.filter((item) => item.status === 'assinado').length,
+  }), [contratos]);
+  const volume = useMemo(() => contratos.reduce((total, item) => total + Number(item.valor_total || 0), 0), [contratos]);
+  const contratosFiltrados = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase('pt-BR');
+    return contratos.filter((contrato) => {
+      if (filtro === 'assinado' && contrato.status !== 'assinado') return false;
+      if (filtro === 'aguardando_assinatura' && !aguardandoAssinatura(contrato.status)) return false;
+      if (!termo) return true;
+      const agendamento = agendamentos.find((item) => item.contrato_id === contrato.id);
+      return [contrato.clientes?.nome, contrato.titulo_projeto, contrato.tipo_trabalho, agendamento?.localizacao]
+        .some((campo) => campo?.toLocaleLowerCase('pt-BR').includes(termo));
+    });
+  }, [agendamentos, busca, contratos, filtro]);
+
+  const templateSelecionado = templatesContrato.find((template) => template.id === form.templateId)
+    || templatesContrato[0];
+  const textoFonte = textoManualAtivo ? textoManual : templateSelecionado?.texto || '';
+  const valorSinal = Number(form.valorSinal) || 0;
+  const valorTotal = Number(form.valorTotal) || 0;
+  const quantidadeParcelas = Math.max(1, Number(form.qtdParcelas) || 1);
+  const restante = Math.max(0, valorTotal - valorSinal);
+  const valorParcela = restante ? Number((restante / quantidadeParcelas).toFixed(2)) : 0;
+  const textoPreview = renderizarTextoContrato(textoFonte, {
+    numero_contrato: form.numeroContrato || novoNumeroContrato(contratos.length),
+    nome_cliente: form.clienteNome,
+    cpf_cliente: preencherNoLink ? '' : form.clienteCpf,
+    rg_cliente: preencherNoLink ? '' : form.clienteRg,
+    email_cliente: form.clienteEmail,
+    telefone_cliente: form.clienteWhatsapp,
+    endereco_cliente: preencherNoLink ? '' : form.clienteEndereco,
+    instagram_cliente: '',
+    cep_cliente: '',
+    cidade_cliente: '',
+    estado_cliente: '',
+    tipo_trabalho: form.tipoTrabalho,
+    data_evento: form.dataEvento ? formatarDataLocal(form.dataEvento) : '',
+    horario_evento: form.horaInicio && form.horaFim ? `${form.horaInicio} às ${form.horaFim}` : form.horaInicio,
+    local_evento: form.localizacao,
+    valor_total: formatarMoeda(valorTotal),
+    valor_sinal: formatarMoeda(valorSinal),
+    saldo_restante: formatarMoeda(restante),
+    quantidade_parcelas: quantidadeParcelas,
+    valor_parcela: formatarMoeda(valorParcela),
+    vencimento_sinal: valorSinal > 0 ? formatarDataLocal(form.dataVencimentoSinal || hoje) : '',
+    forma_pagamento: form.formaPagamento,
+    nome_produtora: configuracoesProdutora.nome_produtora,
+    documento_produtora: configuracoesProdutora.documento_produtora,
+    endereco_produtora: configuracoesProdutora.endereco_produtora,
+    cidade_foro: configuracoesProdutora.cidade_foro,
+    data_atual: parseLocalDate(hoje)?.toLocaleDateString('pt-BR') || '',
+  }, true);
+  const detalheExibido = detalhe
+    ? contratos.find((contrato) => contrato.id === detalhe.id) || detalhe
+    : null;
+
+  function atualizarCampo<K extends keyof FormContrato>(campo: K, valor: FormContrato[K]) {
+    setForm((atual) => ({ ...atual, [campo]: valor }));
+  }
+
+  function iniciarEdicaoContrato(contrato: ContratoCRM) {
+    if (!aguardandoAssinatura(contrato.status)) {
+      onNotificar('Somente contratos aguardando assinatura podem ser editados.', true);
+      return;
+    }
+    const agenda = agendamentos.find((item) => item.contrato_id === contrato.id);
+    const sinal = financeiro.find((item) => item.contrato_id === contrato.id && item.eh_sinal);
+    const parcelas = financeiro.filter((item) =>
+      item.contrato_id === contrato.id && !item.eh_sinal && item.categoria === 'Parcela'
+    );
+    const fonte = contrato.texto_contrato_gerado || contrato.conteudo_final || '';
+    setEditandoContrato(contrato);
+    setPreencherNoLink(false);
+    setTextoManualAtivo(true);
+    setTextoManual(fonte);
+    setAbaModal('configurar');
+    setForm({
+      ...formVazio,
+      clienteNome: contrato.clientes?.nome || '',
+      clienteWhatsapp: contrato.clientes?.whatsapp || '',
+      clienteEmail: contrato.clientes?.email || '',
+      clienteCpf: contrato.clientes?.cpf || '',
+      clienteRg: contrato.clientes?.rg || '',
+      clienteEndereco: contrato.clientes?.endereco || '',
+      tituloProjeto: contrato.titulo_projeto,
+      tipoTrabalho: contrato.tipo_trabalho,
+      dataEvento: chaveDataLocal(contrato.data_evento || agenda?.data_inicio),
+      horaInicio: formatarHoraLocal(agenda?.data_inicio) || '14:00',
+      horaFim: formatarHoraLocal(agenda?.data_fim) || '22:00',
+      localizacao: contrato.local_evento || agenda?.localizacao || '',
+      valorTotal: String(contrato.valor_total || ''),
+      valorSinal: String(contrato.valor_sinal ?? sinal?.valor ?? 0),
+      dataVencimentoSinal: chaveDataLocal(contrato.vencimento_sinal || sinal?.data_vencimento || hoje),
+      qtdParcelas: String(contrato.quantidade_parcelas || parcelas.length || 1),
+      templateId: contrato.template_id || formVazio.templateId,
+      numeroContrato: contrato.numero_contrato || '',
+      formaPagamento: contrato.forma_pagamento || 'Sinal e parcelas',
+      incluirTermoImagem: contrato.incluir_termo_imagem ?? true,
+      textoTermoImagem: contrato.texto_termo_imagem || configuracoesProdutora.termo_imagem_padrao,
+    });
+    onNovoContrato();
+  }
+
+  function linkFechamento(token: string) {
+    return token ? `${window.location.origin}/fechar/${token}` : '';
+  }
+
+  async function enviarContrato(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (valorSinal > valorTotal) {
+      onNotificar('O sinal não pode ser maior que o valor total do contrato.', true);
+      return;
+    }
+    const dadosContrato: NovoContratoInput = {
+      clienteNome: form.clienteNome.trim(),
+      clienteWhatsapp: form.clienteWhatsapp.trim(),
+      clienteEmail: form.clienteEmail.trim(),
+      clienteCpf: preencherNoLink ? '' : form.clienteCpf.trim(),
+      clienteRg: preencherNoLink ? '' : form.clienteRg.trim(),
+      clienteEndereco: preencherNoLink ? '' : form.clienteEndereco.trim(),
+      clienteOrigem: form.clienteOrigem,
+      tituloProjeto: form.tituloProjeto.trim(),
+      tipoTrabalho: form.tipoTrabalho,
+      dataEvento: form.dataEvento,
+      horaInicio: form.horaInicio,
+      horaFim: form.horaFim,
+      localizacao: form.localizacao.trim(),
+      valorTotal,
+      valorSinal,
+      dataVencimentoSinal: form.dataVencimentoSinal || hoje,
+      qtdParcelas: quantidadeParcelas,
+      conteudoFinal: textoPreview,
+      numeroContrato: form.numeroContrato || novoNumeroContrato(contratos.length),
+      templateId: form.templateId,
+      textoContratoGerado: textoFonte,
+      incluirTermoImagem: form.incluirTermoImagem,
+      textoTermoImagem: form.incluirTermoImagem ? form.textoTermoImagem || configuracoesProdutora.termo_imagem_padrao : '',
+      formaPagamento: form.formaPagamento,
+    };
+    if (editandoContrato) {
+      const atualizacao: AtualizacaoContratoPendenteInput = {
+        tituloProjeto: dadosContrato.tituloProjeto,
+        tipoTrabalho: dadosContrato.tipoTrabalho,
+        dataEvento: dadosContrato.dataEvento,
+        horaInicio: dadosContrato.horaInicio,
+        horaFim: dadosContrato.horaFim,
+        localizacao: dadosContrato.localizacao,
+        valorTotal: dadosContrato.valorTotal,
+        valorSinal: dadosContrato.valorSinal,
+        dataVencimentoSinal: dadosContrato.dataVencimentoSinal,
+        qtdParcelas: dadosContrato.qtdParcelas,
+        conteudoFinal: dadosContrato.conteudoFinal,
+        textoContratoGerado: dadosContrato.textoContratoGerado || textoFonte,
+        formaPagamento: dadosContrato.formaPagamento,
+      };
+      setSalvandoEdicao(true);
+      try {
+        await atualizarContratoPendente(editandoContrato.id, atualizacao);
+        fecharNovo();
+        onNotificar('Contrato pendente atualizado.');
+        try {
+          await onDadosAtualizados?.();
+        } catch (error) {
+          onNotificar(error instanceof Error ? `Contrato salvo, mas a lista não foi atualizada: ${error.message}` : 'Contrato salvo, mas a lista não foi atualizada.', true);
+        }
+      } catch (error) {
+        onNotificar(error instanceof Error ? error.message : 'Não foi possível atualizar o contrato.', true);
+      } finally {
+        setSalvandoEdicao(false);
+      }
+      return;
+    }
+    const sucesso = await onCriarContrato(dadosContrato);
+    if (sucesso) fecharNovo();
+  }
+
+  async function copiarLink(token: string, id: string) {
+    if (!token) {
+      onNotificar('Este contrato ainda não tem link de fechamento.', true);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(linkFechamento(token));
+      setCopiado(id);
+      onNotificar('Link de cadastro + assinatura copiado!');
+      window.setTimeout(() => setCopiado(''), 2200);
+    } catch (error) {
+      onNotificar(error instanceof Error ? `Não foi possível copiar o link: ${error.message}` : 'Não foi possível copiar o link.', true);
+    }
+  }
+
+  function linkWhatsApp(contrato: ContratoCRM) {
+    const telefone = contrato.clientes?.whatsapp?.replace(/\D/g, '');
+    if (!telefone || !contrato.token_assinatura) return '';
+    const link = linkFechamento(contrato.token_assinatura);
+    const mensagem = `Olá${contrato.clientes?.nome ? `, ${contrato.clientes.nome}` : ''}! Segue o link seguro para confirmar seus dados, ler o contrato e assinar digitalmente: ${link}`;
+    return `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
+  }
+
+  async function salvarDadosProdutora(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSalvandoConfig(true);
+    try {
+      await atualizarConfiguracoesProdutora(configDraft);
+      onNotificar('Dados da produtora salvos!');
+      await onDadosAtualizados?.();
+    } catch (error) {
+      onNotificar(error instanceof Error ? error.message : 'Não foi possível salvar os dados da produtora.', true);
+    } finally {
+      setSalvandoConfig(false);
+    }
+  }
+
+  async function salvarTemplate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!templateEdicao) return;
+    try {
+      const salvo = await salvarTemplateContrato(templateEdicao);
+      onAtualizarTemplates([
+        ...templatesContrato.filter((item) => item.id !== salvo.id),
+        salvo,
+      ]);
+      setTemplateEdicao(salvo);
+      onNotificar('Template salvo!');
+    } catch (error) {
+      onNotificar(error instanceof Error ? error.message : 'Não foi possível salvar o template.', true);
+    }
+  }
+
+  async function duplicarTemplate(template: ContratoTemplate) {
+    try {
+      const duplicado = await salvarTemplateContrato({
+        nome: `${template.nome} (cópia)`,
+        texto: template.texto,
+      });
+      onAtualizarTemplates([...templatesContrato, duplicado]);
+      setTemplateEdicao(duplicado);
+      onNotificar(`Template "${duplicado.nome}" duplicado. Você pode renomeá-lo agora.`);
+    } catch (error) {
+      onNotificar(error instanceof Error ? error.message : 'Não foi possível duplicar o template.', true);
+    }
+  }
+
+  async function removerTemplate(template: ContratoTemplate) {
+    if (template.id.startsWith('padrao-')) return;
+    try {
+      await excluirTemplateContrato(template.id);
+      onAtualizarTemplates(templatesContrato.filter((item) => item.id !== template.id));
+      setTemplateEdicao(null);
+      onNotificar('Template excluído.');
+    } catch (error) {
+      onNotificar(error instanceof Error ? error.message : 'Não foi possível excluir o template.', true);
+    }
+  }
+
+  async function salvarTermoContrato() {
+    if (!termoContrato) return;
+    setSalvandoConfig(true);
+    try {
+      await atualizarTermoImagemContrato(termoContrato.id, termoRapido, salvarTermoPadrao);
+      onNotificar(salvarTermoPadrao ? 'Termo atualizado e salvo como padrão.' : 'Termo de imagem atualizado.');
+      setTermoContrato(null);
+      await onDadosAtualizados?.();
+    } catch (error) {
+      onNotificar(error instanceof Error ? error.message : 'Não foi possível atualizar o termo.', true);
+    } finally {
+      setSalvandoConfig(false);
+    }
+  }
+
+  async function confirmarExclusao() {
+    if (!excluindo) return;
+    const sucesso = await onExcluirContrato(excluindo);
+    if (sucesso) {
+      setExcluindo(null);
+      setDetalhe(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="overflow-hidden rounded-3xl border border-slate-700/70 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-5 shadow-xl sm:p-7">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300"><FileSignature className="h-4 w-4" /> Gestão de contratos</p>
+            <h1 className="text-2xl font-bold text-white sm:text-3xl">Contratos inteligentes</h1>
+            <p className="mt-2 text-sm text-slate-300">Propostas claras, cadastro do cliente e assinatura digital em um só link.</p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={() => { setConfigDraft(configuracoesProdutora); setTemplateModal(true); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur hover:bg-white/15">
+              <Settings2 className="h-4 w-4" /> Meus Templates
+            </button>
+            <button type="button" onClick={() => { setEditandoContrato(null); setTextoManualAtivo(false); setTextoManual(''); setForm({ ...formVazio, numeroContrato: novoNumeroContrato(contratos.length), dataVencimentoSinal: hoje, textoTermoImagem: configuracoesProdutora.termo_imagem_padrao }); setAbaModal('configurar'); onNovoContrato(); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-300">
+              <Plus className="h-4 w-4" /> Novo Contrato
+            </button>
+          </div>
+        </div>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Kpi label="Total de Contratos" value={String(contagens.todos)} />
+          <Kpi label="Aguardando Cliente" value={String(contagens.aguardando_assinatura)} />
+          <Kpi label="Assinados" value={String(contagens.assinado)} />
+          <Kpi label="Volume Contratado (R$)" value={formatarMoeda(volume)} />
+        </div>
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <label className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3">
+          <Search className="h-4 w-4 shrink-0 text-slate-400" />
+          <input value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por cliente, serviço ou local..." className="w-full bg-transparent text-base text-white outline-none placeholder:text-slate-500 sm:text-sm" />
+        </label>
+        <div className="scrollbar-subtle flex gap-2 overflow-x-auto">
+          {([['todos', 'Todos'], ['aguardando_assinatura', 'Aguardando cliente'], ['assinado', 'Assinados']] as const).map(([id, label]) => (
+            <button key={id} type="button" onClick={() => setFiltro(id)} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold ${filtro === id ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'}`}>
+              {label}<span className="rounded-full bg-slate-950/70 px-2 py-0.5 text-[10px]">{contagens[id]}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        {contratosFiltrados.length ? contratosFiltrados.map((contrato) => {
+          const agendamento = agendamentos.find((item) => item.contrato_id === contrato.id);
+          const sinal = financeiro.find((item) => item.contrato_id === contrato.id && item.eh_sinal);
+          const whatsapp = linkWhatsApp(contrato);
+          const assinado = contrato.status === 'assinado';
+          const editavel = aguardandoAssinatura(contrato.status);
+          return (
+            <article key={contrato.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4 shadow-sm transition hover:border-slate-700 sm:p-5">
+              <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="max-w-full truncate text-base font-semibold text-white">{contrato.clientes?.nome || 'Cliente sem nome'}</h2>
+                    <span className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${assinado ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/20 bg-amber-500/10 text-amber-300'}`}>{nomeStatus(contrato.status)}</span>
+                  </div>
+                  <p className="mt-1 truncate text-sm text-slate-300">{contrato.titulo_projeto}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                    <span className={`rounded-full border px-2.5 py-1 font-medium ${tipoCor(contrato.tipo_trabalho)}`}>{contrato.tipo_trabalho}</span>
+                    {agendamento && <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-slate-500" />{formatarDataLocal(agendamento.data_inicio)}{formatarHoraLocal(agendamento.data_inicio) && ` · ${formatarHoraLocal(agendamento.data_inicio)}`}{agendamento.data_fim && `–${formatarHoraLocal(agendamento.data_fim)}`}</span>}
+                    {agendamento?.localizacao && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-slate-500" />{agendamento.localizacao}</span>}
+                    {contrato.numero_contrato && <span className="text-slate-500">{contrato.numero_contrato}</span>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-800 pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+                  <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Valor total</p><p className="mt-1 text-sm font-bold text-white">{formatarMoeda(contrato.valor_total)}</p></div>
+                  <div><p className="text-[10px] uppercase tracking-wide text-slate-500">Sinal</p><p className="mt-1 text-sm font-semibold text-emerald-300">{formatarMoeda(sinal?.valor || contrato.valor_sinal || 0)}</p></div>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-3">
+                <button type="button" onClick={() => void copiarLink(contrato.token_assinatura, contrato.id)} disabled={!contrato.token_assinatura} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50">
+                  {copiado === contrato.id ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Clipboard className="h-3.5 w-3.5" />}{copiado === contrato.id ? 'Link copiado!' : 'Copiar Link de Fechamento'}
+                </button>
+                <a href={whatsapp || undefined} target="_blank" rel="noreferrer" aria-disabled={!whatsapp} onClick={(event) => { if (!whatsapp) event.preventDefault(); }} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${whatsapp ? 'border-emerald-700/60 text-emerald-300 hover:bg-emerald-500/10' : 'cursor-not-allowed border-slate-800 text-slate-600'}`}><MessageCircle className="h-3.5 w-3.5" />Enviar no WhatsApp</a>
+                <button type="button" onClick={() => { setTermoRapido(contrato.texto_termo_imagem || configuracoesProdutora.termo_imagem_padrao); setSalvarTermoPadrao(false); setTermoContrato(contrato); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800"><PenLine className="h-3.5 w-3.5" />Termo de Imagem</button>
+                <button type="button" onClick={() => setImprimirContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800"><FileText className="h-3.5 w-3.5" />Visualizar / Imprimir PDF</button>
+                {editavel && <button type="button" disabled={salvando} onClick={() => iniciarEdicaoContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-500/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/10 disabled:opacity-50"><Pencil className="h-3.5 w-3.5" />Editar</button>}
+                <button type="button" onClick={() => setDetalhe(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800">Detalhes</button>
+                <button type="button" disabled={salvando} onClick={() => setExcluindo(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-rose-500/20 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
+              </div>
+            </article>
+          );
+        }) : (
+          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 p-8 text-center">
+            <FileSignature className="mx-auto mb-3 h-7 w-7 text-slate-600" />
+            <p className="font-medium text-slate-200">{contratos.length ? 'Nenhum contrato corresponde à busca.' : 'Nenhum contrato cadastrado ainda.'}</p>
+            <p className="mt-1 text-sm text-slate-500">Crie um contrato para gerar a pré-reserva e os lançamentos financeiros.</p>
+            {!contratos.length && <button type="button" onClick={() => { setEditandoContrato(null); setTextoManualAtivo(false); setTextoManual(''); setForm({ ...formVazio, numeroContrato: novoNumeroContrato(contratos.length), dataVencimentoSinal: hoje, textoTermoImagem: configuracoesProdutora.termo_imagem_padrao }); onNovoContrato(); }} className="mt-4 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950">Criar primeiro contrato</button>}
+          </div>
+        )}
+      </section>
+
+      {modalAberto && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
+          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" onSubmit={(event) => void enviarContrato(event)} className="flex h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-7xl sm:rounded-3xl">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-6">
+              <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-white">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
+              <button type="button" onClick={fecharNovo} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-5 w-5" /></button>
+            </header>
+            <div className="grid shrink-0 grid-cols-2 border-b border-slate-800 lg:hidden">
+              {([['configurar', '1. Configurar'], ['preview', '2. Ver Contrato']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setAbaModal(id)} className={`min-h-11 text-sm font-semibold ${abaModal === id ? 'border-b-2 border-emerald-400 text-emerald-300' : 'text-slate-400'}`}>{label}</button>)}
+            </div>
+            <div className="grid min-h-0 flex-1 lg:grid-cols-12">
+              <div className={`${abaModal === 'configurar' ? 'flex' : 'hidden'} min-h-0 flex-col overflow-y-auto p-4 sm:p-6 lg:col-span-6 lg:flex`}>
+                <div className="mb-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+                  <p className="mb-3 text-sm font-semibold text-emerald-100">Como prefere coletar os dados cadastrais?</p>
+                  <label className="flex cursor-pointer items-start gap-3 text-sm text-slate-200">
+                    <input type="checkbox" checked={preencherNoLink} onChange={(event) => setPreencherNoLink(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500" />
+                    <span><strong>{preencherNoLink ? 'Cliente preenche CPF/Endereço no link (Recomendado)' : 'Preencher tudo agora'}</strong><small className="mt-1 block text-xs text-slate-400">{preencherNoLink ? 'Peça agora apenas nome ou apelido e WhatsApp.' : 'Informe também CPF, RG, e-mail e endereço do cliente.'}</small></span>
+                  </label>
+                </div>
+                <div className="space-y-4">
+                  <FormField label="Template de Contrato">
+                    <select value={form.templateId} onChange={(event) => atualizarCampo('templateId', event.target.value)} className={classesInput}>
+                      {templatesContrato.map((template) => <option key={template.id} value={template.id}>{template.nome}</option>)}
+                    </select>
+                  </FormField>
+                  <FormSection number="1" title="Dados do cliente" description="A pessoa completa dados legais pelo link.">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <FormField label="Nome ou apelido"><input required disabled={Boolean(editandoContrato)} value={form.clienteNome} onChange={(event) => atualizarCampo('clienteNome', event.target.value)} placeholder="Nome do cliente" className={`${classesInput} disabled:opacity-60`} /></FormField>
+                      <FormField label="WhatsApp"><input type="tel" disabled={Boolean(editandoContrato)} value={form.clienteWhatsapp} onChange={(event) => atualizarCampo('clienteWhatsapp', event.target.value)} placeholder="(00) 00000-0000" className={`${classesInput} disabled:opacity-60`} /></FormField>
+                      {!preencherNoLink && <>
+                        <FormField label="CPF"><input disabled={Boolean(editandoContrato)} value={form.clienteCpf} onChange={(event) => atualizarCampo('clienteCpf', event.target.value)} className={`${classesInput} disabled:opacity-60`} /></FormField>
+                        <FormField label="RG"><input disabled={Boolean(editandoContrato)} value={form.clienteRg} onChange={(event) => atualizarCampo('clienteRg', event.target.value)} className={`${classesInput} disabled:opacity-60`} /></FormField>
+                        <FormField label="E-mail"><input type="email" disabled={Boolean(editandoContrato)} value={form.clienteEmail} onChange={(event) => atualizarCampo('clienteEmail', event.target.value)} className={`${classesInput} disabled:opacity-60`} /></FormField>
+                        <FormField label="Endereço"><input disabled={Boolean(editandoContrato)} value={form.clienteEndereco} onChange={(event) => atualizarCampo('clienteEndereco', event.target.value)} className={`${classesInput} disabled:opacity-60`} /></FormField>
+                      </>}
+                    </div>
+                  </FormSection>
+                  <FormSection number="2" title="Dados do trabalho" description="A data cria uma pré-reserva na Agenda.">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <FormField label="Título do projeto" className="sm:col-span-2"><input required disabled={Boolean(editandoContrato)} value={form.tituloProjeto} onChange={(event) => atualizarCampo('tituloProjeto', event.target.value)} placeholder="Ex.: Casamento Ana e João" className={`${classesInput} disabled:opacity-60`} /></FormField>
+                      <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{['Casamento', 'Ensaio', 'Evento', 'Aniversário', 'Corporativo', 'Formatura', 'Outro'].map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
+                      <FormField label="Local"><input value={form.localizacao} onChange={(event) => atualizarCampo('localizacao', event.target.value)} placeholder="Local do evento" className={classesInput} /></FormField>
+                      <FormField label="Data do evento"><input type="date" required value={form.dataEvento} onChange={(event) => atualizarCampo('dataEvento', event.target.value)} className={classesInput} /></FormField>
+                      <div className="grid grid-cols-2 gap-3">
+                        <FormField label="Início"><input type="time" required value={form.horaInicio} onChange={(event) => atualizarCampo('horaInicio', event.target.value)} className={classesInput} /></FormField>
+                        <FormField label="Fim"><input type="time" required value={form.horaFim} onChange={(event) => atualizarCampo('horaFim', event.target.value)} className={classesInput} /></FormField>
+                      </div>
+                    </div>
+                  </FormSection>
+                  <FormSection number="3" title="Valores e pagamentos" description="Mantém a integração com Agenda e Financeiro.">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <FormField label="Valor total (R$)"><input type="number" min="0.01" step="0.01" required value={form.valorTotal} onChange={(event) => atualizarCampo('valorTotal', event.target.value)} className={classesInput} /></FormField>
+                      <FormField label="Valor do sinal (R$)"><input type="number" min="0" max={form.valorTotal} step="0.01" value={form.valorSinal} onChange={(event) => atualizarCampo('valorSinal', event.target.value)} className={classesInput} /></FormField>
+                      {valorSinal > 0 && <FormField label="Vencimento do sinal"><input type="date" required value={form.dataVencimentoSinal || hoje} onChange={(event) => atualizarCampo('dataVencimentoSinal', event.target.value)} className={classesInput} /></FormField>}
+                      <FormField label="Parcelas restantes"><input type="number" min="1" step="1" value={form.qtdParcelas} onChange={(event) => atualizarCampo('qtdParcelas', event.target.value)} className={classesInput} /></FormField>
+                      <FormField label="Forma de pagamento"><input value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput} /></FormField>
+                    </div>
+                    <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-slate-300">1 pré-reserva na Agenda{valorSinal > 0 && ` + sinal de ${formatarMoeda(valorSinal)}`}{restante > 0 && ` + ${quantidadeParcelas} parcela(s) de ${formatarMoeda(valorParcela)}`}</div>
+                  </FormSection>
+                  <section className="rounded-2xl border border-slate-800 bg-slate-950/40 p-4">
+                    <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-white"><input type="checkbox" checked={form.incluirTermoImagem} onChange={(event) => atualizarCampo('incluirTermoImagem', event.target.checked)} className="h-4 w-4 accent-emerald-500" />Incluir Termo de Direito de Imagem</label>
+                    {form.incluirTermoImagem && <textarea rows={4} value={form.textoTermoImagem || configuracoesProdutora.termo_imagem_padrao} onChange={(event) => atualizarCampo('textoTermoImagem', event.target.value)} className={`${classesInput} mt-3 resize-y py-3`} />}
+                  </section>
+                </div>
+              </div>
+              <div className={`${abaModal === 'preview' ? 'flex' : 'hidden'} min-h-0 flex-col border-l border-slate-800 p-4 sm:p-6 lg:col-span-6 lg:flex`}>
+                <div className="mb-3 flex items-center justify-between">
+                  <div><p className="text-sm font-bold text-white">Preview do documento</p><p className="text-xs text-slate-400">{textoManualAtivo ? 'Texto específico deste contrato' : 'Atualizado em tempo real'}</p></div>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" aria-pressed={textoManualAtivo} onClick={() => { if (!textoManualAtivo) setTextoManual(templateSelecionado?.texto || ''); setTextoManualAtivo((atual) => !atual); }} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${textoManualAtivo ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}>{textoManualAtivo ? 'Edição manual ativa' : 'Editar texto manualmente'}</button>
+                    {textoManualAtivo && <button type="button" onClick={() => setTextoManual(templateSelecionado?.texto || '')} className="min-h-9 rounded-lg border border-slate-700 px-3 text-[11px] font-semibold text-slate-300 hover:bg-slate-800">Restaurar do template</button>}
+                  </div>
+                </div>
+                {!textoManualAtivo && <div className="mb-2 text-right"><span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-200">Campos destacados: cliente completa no link</span></div>}
+                <div className="min-h-0 flex-1 overflow-y-auto rounded-xl bg-slate-200 p-3 sm:p-5">
+                  <article className="mx-auto min-h-full max-w-2xl bg-white p-5 text-slate-800 shadow-lg sm:p-8">
+                    {textoManualAtivo
+                      ? <textarea aria-label="Texto manual do contrato" value={textoManual} onChange={(event) => setTextoManual(event.target.value)} className="min-h-[65dvh] w-full resize-y border-0 bg-transparent font-serif text-[13px] leading-6 text-slate-800 outline-none focus:ring-0" />
+                      : <pre className="whitespace-pre-wrap font-serif text-[13px] leading-6">{textoPreview.split('[A preencher pelo cliente no link]').map((parte, index, lista) => <span key={index}>{parte}{index < lista.length - 1 && <span className="rounded bg-amber-100 px-1 text-amber-800">[A preencher pelo cliente no link]</span>}</span>)}</pre>}
+                  </article>
+                </div>
+              </div>
+            </div>
+            <footer className="flex shrink-0 gap-3 border-t border-slate-800 bg-slate-900 px-4 py-3 sm:px-6">
+              <button type="button" onClick={fecharNovo} className="min-h-11 flex-1 rounded-xl border border-slate-700 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+              <button type="submit" disabled={salvando || salvandoEdicao} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-60">{salvando || salvandoEdicao ? (editandoContrato ? 'Salvando alterações...' : 'Criando contrato e pré-reserva...') : editandoContrato ? 'Salvar alterações' : 'Criar Contrato + Link'}</button>
+            </footer>
+          </form>
+        </div>
+      )}
+
+      {templateModal && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharTemplateModal(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="templates-contrato-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-5xl sm:rounded-3xl">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-5 py-4">
+              <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Personalização</p><h2 id="templates-contrato-titulo" className="mt-1 text-lg font-bold text-white">Meus Templates & Dados da Produtora</h2></div>
+              <button type="button" onClick={fecharTemplateModal} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button>
+            </header>
+            <div className="grid min-h-0 flex-1 gap-0 overflow-y-auto lg:grid-cols-2">
+              <form onSubmit={(event) => void salvarDadosProdutora(event)} className="space-y-4 border-b border-slate-800 p-5 lg:border-b-0 lg:border-r">
+                <h3 className="font-semibold text-white">Dados da produtora</h3>
+                <FormField label="Nome da produtora"><input value={configDraft.nome_produtora} onChange={(event) => setConfigDraft({ ...configDraft, nome_produtora: event.target.value })} className={classesInput} /></FormField>
+                <FormField label="Documento (CPF/CNPJ)"><input value={configDraft.documento_produtora} onChange={(event) => setConfigDraft({ ...configDraft, documento_produtora: event.target.value })} className={classesInput} /></FormField>
+                <FormField label="Endereço da produtora"><input value={configDraft.endereco_produtora} onChange={(event) => setConfigDraft({ ...configDraft, endereco_produtora: event.target.value })} className={classesInput} /></FormField>
+                <FormField label="Cidade do foro"><input value={configDraft.cidade_foro} onChange={(event) => setConfigDraft({ ...configDraft, cidade_foro: event.target.value })} className={classesInput} placeholder="Cidade/UF" /></FormField>
+                <FormField label="Termo de imagem padrão"><textarea rows={5} value={configDraft.termo_imagem_padrao} onChange={(event) => setConfigDraft({ ...configDraft, termo_imagem_padrao: event.target.value })} className={`${classesInput} resize-y py-3`} /></FormField>
+                <button type="submit" disabled={salvandoConfig} className="min-h-11 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 disabled:opacity-50">{salvandoConfig ? 'Salvando...' : 'Salvar dados da produtora'}</button>
+              </form>
+              <div className="space-y-4 p-5">
+                <div className="flex items-center justify-between gap-2"><h3 className="font-semibold text-white">Modelos de contrato</h3><button type="button" onClick={() => setTemplateEdicao({ id: '', nome: '', texto: '' })} className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-emerald-300"><Plus className="h-3.5 w-3.5" />Novo template</button></div>
+                <div className="space-y-2">
+                  {templatesContrato.map((template) => (
+                    <div key={template.id} className="flex items-center gap-2">
+                      <button type="button" onClick={() => setTemplateEdicao(template)} className={`min-h-10 flex-1 truncate rounded-lg border px-3 py-2 text-left text-xs ${templateEdicao?.id === template.id ? 'border-emerald-500 bg-emerald-500/10 text-emerald-200' : 'border-slate-700 text-slate-300'}`}>{template.nome}</button>
+                      <button type="button" onClick={() => void duplicarTemplate(template)} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-slate-700 px-3 text-xs font-semibold text-slate-300 hover:bg-slate-800"><Copy className="h-3.5 w-3.5" />Duplicar</button>
+                    </div>
+                  ))}
+                </div>
+                {templateEdicao && (
+                  <form onSubmit={(event) => void salvarTemplate(event)} className="space-y-3">
+                    <FormField label="Nome do template"><input required value={templateEdicao.nome} onChange={(event) => setTemplateEdicao({ ...templateEdicao, nome: event.target.value })} className={classesInput} /></FormField>
+                    <div><p className="mb-2 text-xs font-medium text-slate-400">Clique para inserir variável no fim do texto:</p><div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">{VARIAVEIS_CONTRATO.map((item) => <button key={item.chave} type="button" title={item.titulo} onClick={() => setTemplateEdicao({ ...templateEdicao, texto: `${templateEdicao.texto}${templateEdicao.texto ? ' ' : ''}{{${item.chave}}}` })} className="rounded-md border border-slate-700 px-2 py-1 text-[10px] text-emerald-200 hover:bg-slate-800">{`{{${item.chave}}}`}</button>)}</div></div>
+                    <FormField label="Texto do contrato"><textarea required rows={10} value={templateEdicao.texto} onChange={(event) => setTemplateEdicao({ ...templateEdicao, texto: event.target.value })} className={`${classesInput} resize-y py-3`} /></FormField>
+                    <div className="flex gap-2"><button type="submit" className="min-h-10 flex-1 rounded-lg bg-emerald-500 px-3 text-xs font-bold text-slate-950">Salvar template</button>{!templateEdicao.id.startsWith('padrao-') && templateEdicao.id && <button type="button" onClick={() => void removerTemplate(templateEdicao)} className="min-h-10 rounded-lg border border-rose-500/30 px-3 text-xs text-rose-300">Excluir</button>}</div>
+                  </form>
+                )}
+              </div>
+            </div>
+            <footer className="shrink-0 border-t border-slate-800 px-5 py-3 text-right"><button type="button" onClick={fecharTemplateModal} className="min-h-10 rounded-lg border border-slate-700 px-4 text-sm font-semibold text-slate-200">Fechar</button></footer>
+          </section>
+        </div>
+      )}
+
+      {termoContrato && (
+        <ModalShell title="Termo de Direito de Imagem" onClose={fecharTermo} zIndex="z-[70]">
+          <textarea rows={8} value={termoRapido} onChange={(event) => setTermoRapido(event.target.value)} className={`${classesInput} resize-y py-3`} />
+          <label className="mt-4 flex items-start gap-2 text-sm text-slate-300"><input type="checkbox" checked={salvarTermoPadrao} onChange={(event) => setSalvarTermoPadrao(event.target.checked)} className="mt-1 accent-emerald-500" />Salvar como padrão para próximos contratos</label>
+          <footer className="mt-5 flex gap-3"><button type="button" onClick={fecharTermo} className="min-h-11 flex-1 rounded-xl border border-slate-700 text-sm text-slate-300">Cancelar</button><button type="button" disabled={salvandoConfig} onClick={() => void salvarTermoContrato()} className="min-h-11 flex-1 rounded-xl bg-emerald-500 text-sm font-bold text-slate-950 disabled:opacity-50">Salvar termo</button></footer>
+        </ModalShell>
+      )}
+
+      {imprimirContrato && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharImprimir(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="documento-contrato-titulo" className="contract-print-target flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-3xl sm:rounded-3xl print:fixed print:inset-0 print:block print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-8 print:shadow-none">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-5 py-4 print:hidden"><div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Documento</p><h2 id="documento-contrato-titulo" className="mt-1 text-lg font-bold text-white">{imprimirContrato.titulo_projeto}</h2></div><button type="button" onClick={fecharImprimir} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button></header>
+            <article className="min-h-0 flex-1 overflow-y-auto bg-white p-6 text-slate-900 sm:p-10 print:overflow-visible print:p-0">
+              <h1 className="mb-6 text-center text-xl font-bold">{imprimirContrato.numero_contrato || imprimirContrato.titulo_projeto}</h1>
+              <pre className="whitespace-pre-wrap font-serif text-sm leading-7">{imprimirContrato.conteudo_final || imprimirContrato.texto_contrato_gerado || 'Documento do contrato não disponível.'}</pre>
+              {imprimirContrato.status === 'assinado' && <div className="mt-8 border-t border-slate-300 pt-5"><p className="text-xs font-semibold uppercase tracking-wide">Assinatura digital</p>{imprimirContrato.assinatura_base64 && <Image src={imprimirContrato.assinatura_base64} alt="Assinatura digital" width={600} height={120} unoptimized className="mt-3 h-24 max-w-full object-contain object-left" />}<p className="mt-2 text-xs text-slate-600">{imprimirContrato.assinado_em ? formatarDataHoraLocal(imprimirContrato.assinado_em) : ''}{imprimirContrato.assinado_ip ? ` · IP ${imprimirContrato.assinado_ip}` : ''}</p></div>}
+            </article>
+            <footer className="flex shrink-0 justify-end gap-3 border-t border-slate-800 px-5 py-4 print:hidden"><button type="button" onClick={fecharImprimir} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm text-slate-300">Fechar</button><button type="button" onClick={() => window.print()} className="min-h-11 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950">Imprimir / Salvar PDF</button></footer>
+          </section>
+        </div>
+      )}
+
+      {detalheExibido && (
+        <div className="fixed inset-0 z-[55] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharDetalhe(); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="detalhes-contrato-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-xl sm:rounded-3xl">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">Detalhes do contrato</p><h2 id="detalhes-contrato-titulo" className="mt-1 max-w-[70vw] truncate text-lg font-bold text-white">{detalheExibido.titulo_projeto}</h2></div><button type="button" onClick={fecharDetalhe} aria-label="Fechar detalhes" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button></header>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
+              <DetailRow label="Cliente" value={detalheExibido.clientes?.nome || 'Não informado'} />
+              <DetailRow label="CPF" value={detalheExibido.clientes?.cpf || 'Não informado'} />
+              <DetailRow label="RG" value={detalheExibido.clientes?.rg || 'Não informado'} />
+              <DetailRow label="Tipo de trabalho" value={detalheExibido.tipo_trabalho} />
+              <DetailRow label="Valor total" value={formatarMoeda(detalheExibido.valor_total)} />
+              <DetailRow label="Status" value={nomeStatus(detalheExibido.status)} />
+              <ContactLink
+                label="WhatsApp"
+                value={detalheExibido.clientes?.whatsapp}
+                href={detalheExibido.clientes?.whatsapp ? `https://wa.me/${detalheExibido.clientes.whatsapp.replace(/\D/g, '')}` : undefined}
+              />
+              <ContactLink
+                label="E-mail"
+                value={detalheExibido.clientes?.email}
+                href={detalheExibido.clientes?.email ? `mailto:${detalheExibido.clientes.email}` : undefined}
+              />
+              <ContactLink
+                label="Instagram"
+                value={detalheExibido.clientes?.instagram}
+                href={detalheExibido.clientes?.instagram ? `https://www.instagram.com/${detalheExibido.clientes.instagram.replace(/^@/, '')}/` : undefined}
+              />
+              <DetailRow label="Endereço" value={detalheExibido.clientes?.endereco || 'Não informado'} />
+              <DetailRow label="CEP" value={detalheExibido.clientes?.cep || 'Não informado'} />
+              <DetailRow label="Cidade / Estado" value={[detalheExibido.clientes?.cidade, detalheExibido.clientes?.estado].filter(Boolean).join(' / ') || 'Não informado'} />
+              {detalheExibido.assinado_em && <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">Assinatura registrada</p><p className="mt-2 text-sm text-slate-200">{formatarDataHoraLocal(detalheExibido.assinado_em)}</p>{detalheExibido.assinado_ip && <p className="mt-1 text-xs text-slate-400">IP registrado: {detalheExibido.assinado_ip}</p>}</div>}
+              {detalheExibido.conteudo_final && <pre className="whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-4 font-sans text-sm leading-relaxed text-slate-300">{detalheExibido.conteudo_final}</pre>}
+            </div>
+            <footer className="flex shrink-0 justify-end border-t border-slate-800 px-5 py-4"><button type="button" disabled={salvando} onClick={() => { setExcluindo(detalheExibido); setDetalhe(null); }} className="mr-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/20 px-3 text-sm font-semibold text-rose-300"><Trash2 className="h-4 w-4" />Excluir contrato</button><button type="button" onClick={fecharDetalhe} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-200">Fechar</button></footer>
+          </section>
+        </div>
+      )}
+
+      {excluindo && (
+        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharExclusao(); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="excluir-contrato-titulo" className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6">
+            <div className="flex items-start gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-300"><Trash2 className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h2 id="excluir-contrato-titulo" className="font-bold text-white">Excluir contrato?</h2><p className="mt-2 text-sm font-semibold text-slate-200">{excluindo.titulo_projeto}</p><p className="mt-1 text-xs text-slate-400">{excluindo.clientes?.nome || 'Cliente não informado'}</p></div><button type="button" onClick={fecharExclusao} aria-label="Fechar" className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"><X className="h-4 w-4" /></button></div>
+            <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200">A exclusão também removerá a pré-reserva da Agenda e todos os lançamentos financeiros vinculados. Esta ação não pode ser desfeita.</p>
+            <footer className="mt-5 flex gap-3"><button type="button" onClick={fecharExclusao} className="min-h-11 flex-1 rounded-xl border border-slate-700 text-sm font-semibold text-slate-300">Cancelar</button><button type="button" disabled={salvando} onClick={() => void confirmarExclusao()} className="min-h-11 flex-1 rounded-xl bg-rose-500 px-3 text-sm font-bold text-white disabled:opacity-60">{salvando ? 'Excluindo...' : 'Sim, excluir'}</button></footer>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Kpi({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4 shadow-inner backdrop-blur-md"><p className="text-xs font-medium text-slate-300">{label}</p><p className="mt-2 truncate text-xl font-bold text-white">{value}</p></div>;
+}
+
+function FormSection({ number, title, description, children }: { number: string; title: string; description: string; children: ReactNode }) {
+  return <section className="space-y-3"><div className="flex items-start gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-xs font-bold text-emerald-300">{number}</span><div><h3 className="text-sm font-semibold text-white">{title}</h3><p className="text-xs text-slate-500">{description}</p></div></div><div className="rounded-2xl border border-slate-800 bg-slate-950/40 p-4">{children}</div></section>;
+}
+
+function FormField({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
+  return <label className={`block space-y-1.5 ${className}`}><span className="text-xs font-medium text-slate-400">{label}</span>{children}</label>;
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return <div className="flex flex-col gap-1 border-b border-slate-800 pb-3 sm:flex-row sm:justify-between"><span className="text-xs text-slate-500">{label}</span><span className="break-all text-sm text-slate-200 sm:text-right">{value}</span></div>;
+}
+
+function ContactLink({ label, value, href }: { label: string; value?: string | null; href?: string }) {
+  return (
+    <div className="flex flex-col gap-1 border-b border-slate-800 pb-3 sm:flex-row sm:justify-between">
+      <span className="text-xs text-slate-500">{label}</span>
+      {value && href
+        ? <a href={href} target="_blank" rel="noreferrer" className="break-all text-sm font-medium text-emerald-300 hover:text-emerald-200 sm:text-right">{value} · Abrir</a>
+        : <span className="text-sm text-slate-500">Não informado</span>}
+    </div>
+  );
+}
+
+function ModalShell({ title, onClose, zIndex, children }: { title: string; onClose: () => void; zIndex: string; children: ReactNode }) {
+  return <div className={`fixed inset-0 ${zIndex} flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:max-w-xl sm:rounded-3xl"><header className="sticky top-0 mb-4 flex items-center justify-between bg-slate-900 py-1"><h2 className="text-lg font-bold text-white">{title}</h2><button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button></header>{children}</section></div>;
+}
