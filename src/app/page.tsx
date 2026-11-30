@@ -56,13 +56,14 @@ import ContratosView from '@/components/ContratosView';
 import FinanceiroView from '@/components/FinanceiroView';
 import AnaliseVendasView from '@/components/AnaliseVendasView';
 import IntegracoesView from '@/components/IntegracoesView';
+import FunilOrcamentos from '@/components/orcamentos/FunilOrcamentos';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug } from 'lucide-react';
+import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox } from 'lucide-react';
 import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'financeiro', 'contratos', 'vendas', 'integracoes'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'contratos', 'vendas', 'integracoes'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: Array<{
@@ -72,6 +73,7 @@ const ITENS_NAVEGACAO: Array<{
 }> = [
   { id: 'inicio', label: 'Início', icon: LayoutDashboard },
   { id: 'agenda', label: 'Agenda', icon: Calendar },
+  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox },
   { id: 'contratos', label: 'Contratos', icon: FileText },
   { id: 'vendas', label: 'Vendas', icon: BarChart3 },
   { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
@@ -1167,6 +1169,9 @@ export default function CRMPage() {
             onDadosAtualizados={recarregar}
           />
         )}
+        {aba === 'orcamentos' && (
+          <FunilOrcamentos onNotificar={notificar} onAbrirNovoContrato={abrirNovoContrato} onDadosAlterados={recarregar} />
+        )}
         {aba === 'vendas' && (
           <AnaliseVendasView
             orcamentosLeads={orcamentosLeads}
@@ -1200,7 +1205,7 @@ export default function CRMPage() {
       </main>
 
       <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto border-t border-white/[0.08] bg-card/90 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid min-w-full max-w-lg grid-cols-5 gap-1">
+        <div className="mx-auto grid min-w-full max-w-lg auto-cols-fr grid-flow-col gap-1">
           {ITENS_NAVEGACAO.filter((item) => item.id !== 'integracoes').map((item) => {
             const Icon = item.icon;
             const ativo = aba === item.id;

@@ -1,0 +1,202 @@
+import { createClient } from '@/lib/supabase/client';
+
+export const ETAPAS_FUNIL = [
+  { id: 'novo', label: 'Novos orçamentos', descricao: 'Chegou e ainda não foi respondido', tom: 'zinc' },
+  { id: 'em_atendimento', label: 'Em atendimento', descricao: 'Entendendo data, local e tipo', tom: 'sky' },
+  { id: 'proposta_enviada', label: 'Proposta enviada', descricao: 'Valores enviados ao cliente', tom: 'gold' },
+  { id: 'follow_up', label: 'Follow-up', descricao: 'Cliente não respondeu', tom: 'amber' },
+  { id: 'fechado', label: 'Contrato fechado', descricao: 'Virou contrato', tom: 'emerald' },
+  { id: 'perdido', label: 'Não fechado', descricao: 'Perdido, com motivo', tom: 'coral' },
+] as const;
+
+export type EtapaFunilId = (typeof ETAPAS_FUNIL)[number]['id'];
+
+export const MOTIVOS_PERDA_FUNIL = [
+  'Parou de responder',
+  'Preço',
+  'Data indisponível',
+  'Adiou o evento',
+  'Fechou com outro profissional',
+  'Só pesquisando',
+  'Outro',
+] as const;
+
+export const ORIGENS_FUNIL = ['WhatsApp', 'Instagram', 'Indicação', 'Site', 'Google', 'Outro'] as const;
+
+export interface OrcamentoFunil {
+  id: string;
+  cliente_nome: string;
+  cliente_telefone: string;
+  cliente_email?: string | null;
+  tipo_trabalho: string;
+  pacote_interesse: string;
+  origem: string;
+  valor_estimado: number;
+  status: string;
+  motivo_perda?: string | null;
+  etapa_perda?: string | null;
+  data_evento?: string | null;
+  observacoes?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  // Colunas da migration 20261130150000 (podem faltar antes de aplicá-la)
+  posicao?: number | null;
+  etapa_desde?: string | null;
+  proximo_followup_em?: string | null;
+  followups_enviados?: number | null;
+  ultima_msg_cliente_em?: string | null;
+  local_evento?: string | null;
+  contrato_id?: string | null;
+}
+
+export interface NovoOrcamentoFunilInput {
+  cliente_nome: string;
+  cliente_telefone: string;
+  tipo_trabalho: string;
+  origem: string;
+  valor_estimado: number;
+  data_evento?: string;
+  observacoes?: string;
+}
+
+/** Converte qualquer status salvo (inclusive os antigos) em uma etapa do funil. */
+export function etapaDoStatus(status?: string | null): EtapaFunilId {
+  const valor = (status || '').trim().toLowerCase();
+  if (ETAPAS_FUNIL.some((etapa) => etapa.id === valor)) return valor as EtapaFunilId;
+  if (valor.includes('perdid') || valor.includes('cancel')) return 'perdido';
+  if (valor.includes('fech') || valor.includes('ganh') || valor.includes('assinad') || valor.includes('convert')) return 'fechado';
+  if (valor.includes('follow')) return 'follow_up';
+  if (valor.includes('proposta') || valor.includes('orcamento_enviado') || valor.includes('negocia')) return 'proposta_enviada';
+  if (valor.includes('atend') || valor.includes('contato')) return 'em_atendimento';
+  return 'novo';
+}
+
+async function usuarioAtual(supabase: ReturnType<typeof createClient>) {
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error) throw new Error(`Não foi possível validar a sessão: ${error.message}`);
+  if (!user) throw new Error('Sessão expirada. Entre novamente.');
+  return user;
+}
+
+function rpcInexistente(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  return error.code === 'PGRST202' || error.code === '42883' || /mover_orcamento_etapa/.test(error.message || '');
+}
+
+export async function listarOrcamentosFunil(): Promise<OrcamentoFunil[]> {
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { data, error } = await supabase
+    .from('orcamentos_leads')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(`Não foi possível carregar os orçamentos: ${error.message}`);
+  return ((data || []) as OrcamentoFunil[]).map((item) => ({
+    ...item,
+    valor_estimado: Number(item.valor_estimado) || 0,
+  }));
+}
+
+export async function criarOrcamentoFunil(input: NovoOrcamentoFunilInput): Promise<OrcamentoFunil> {
+  const nome = input.cliente_nome.trim();
+  const telefone = input.cliente_telefone.trim();
+  if (!nome) throw new Error('Informe o nome do cliente.');
+  if (!telefone) throw new Error('Informe o WhatsApp do cliente.');
+  if (!Number.isFinite(input.valor_estimado) || input.valor_estimado < 0) {
+    throw new Error('O valor deve ser zero ou maior.');
+  }
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { data, error } = await supabase
+    .from('orcamentos_leads')
+    .insert({
+      user_id: user.id,
+      cliente_nome: nome,
+      cliente_telefone: telefone,
+      tipo_trabalho: input.tipo_trabalho.trim() || 'Não informado',
+      pacote_interesse: '',
+      origem: input.origem.trim() || 'Outro',
+      valor_estimado: input.valor_estimado,
+      status: 'novo',
+      data_evento: input.data_evento || null,
+      observacoes: input.observacoes?.trim() || null,
+    })
+    .select('*')
+    .single();
+  if (error) throw new Error(`Não foi possível criar o orçamento: ${error.message}`);
+  return data as OrcamentoFunil;
+}
+
+/**
+ * Move o orçamento para outra etapa. Usa a função do banco (histórico + follow-up)
+ * e, se a migration ainda não foi aplicada, faz só a troca de etapa.
+ */
+export async function moverOrcamentoFunil(
+  id: string,
+  etapa: EtapaFunilId,
+  opcoes: { posicao?: number; motivoPerda?: string } = {},
+): Promise<OrcamentoFunil> {
+  if (etapa === 'perdido' && !opcoes.motivoPerda?.trim()) {
+    throw new Error('Informe o motivo da perda.');
+  }
+  const supabase = createClient();
+  const { data, error } = await supabase.rpc('mover_orcamento_etapa', {
+    p_id: id,
+    p_status: etapa,
+    p_posicao: opcoes.posicao ?? null,
+    p_motivo_perda: opcoes.motivoPerda?.trim() || null,
+    p_origem: 'manual',
+  });
+  if (!error && data) return data as OrcamentoFunil;
+  if (error && !rpcInexistente(error)) {
+    throw new Error(error.message || 'Não foi possível mover o orçamento.');
+  }
+
+  const user = await usuarioAtual(supabase);
+  const { data: fallback, error: erroFallback } = await supabase
+    .from('orcamentos_leads')
+    .update({
+      status: etapa,
+      motivo_perda: etapa === 'perdido' ? opcoes.motivoPerda?.trim() : null,
+    })
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .select('*')
+    .maybeSingle();
+  if (erroFallback) throw new Error(`Não foi possível mover o orçamento: ${erroFallback.message}`);
+  if (!fallback) throw new Error('Orçamento não encontrado.');
+  return fallback as OrcamentoFunil;
+}
+
+export async function excluirOrcamentoFunil(id: string): Promise<void> {
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { error } = await supabase.from('orcamentos_leads').delete().eq('id', id).eq('user_id', user.id);
+  if (error) throw new Error(`Não foi possível excluir o orçamento: ${error.message}`);
+}
+
+/** Dias inteiros desde uma data ISO. */
+export function diasDesde(iso?: string | null, agora = Date.now()): number {
+  if (!iso) return 0;
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return 0;
+  return Math.max(0, Math.floor((agora - t) / 86_400_000));
+}
+
+/** Link wa.me com o número só em dígitos (assume Brasil quando faltar o 55). */
+export function linkWhatsApp(telefone: string, mensagem?: string): string | null {
+  let digitos = telefone.replace(/\D/g, '');
+  if (!digitos) return null;
+  if (digitos.length <= 11) digitos = `55${digitos}`;
+  const texto = mensagem ? `?text=${encodeURIComponent(mensagem)}` : '';
+  return `https://wa.me/${digitos}${texto}`;
+}
+
+export function mensagemFollowUp(orcamento: OrcamentoFunil): string {
+  const primeiroNome = orcamento.cliente_nome.split(' ')[0] || '';
+  const tipo = orcamento.tipo_trabalho && orcamento.tipo_trabalho !== 'Não informado'
+    ? ` para ${orcamento.tipo_trabalho.toLowerCase()}`
+    : '';
+  return `Oi, ${primeiroNome}! Tudo bem? Conseguiu ver a proposta${tipo} que te enviei? Fico à disposição para tirar qualquer dúvida.`;
+}
