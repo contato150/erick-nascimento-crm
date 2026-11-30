@@ -1319,7 +1319,7 @@ export function AgendaCalendar({
       <ObsidianSheet open={Boolean(diaModal)} onClose={fecharDia} zClassName="z-50" className="max-w-2xl sm:max-w-lg" labelledBy="agenda-day-title">
         {diaModal && (
           <>
-            <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-gradient-to-r from-emerald-500/[0.10] via-[#1a1a20] to-[#D4AF37]/[0.06] px-5 pb-4 pt-5 sm:px-6">
+            <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-gradient-to-r from-emerald-500/[0.10] via-[#131317] to-[#D4AF37]/[0.06] px-5 pb-4 pt-5 sm:px-6">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">Agenda do dia</p>
                 <h3 id="agenda-day-title" className="mt-1 text-lg font-bold leading-tight first-letter:uppercase sm:text-xl">{dataPorExtenso(dataDoModal)}</h3>
@@ -1494,7 +1494,7 @@ export function AgendaCalendar({
                         aria-label={cor.nome}
                         title={id === '11' ? `${cor.nome} (prioridade alta)` : cor.nome}
                         onClick={() => setForm({ ...form, corGoogle: id })}
-                        className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${form.corGoogle === id ? 'ring-2 ring-white ring-offset-2 ring-offset-[#1a1a20]' : 'hover:scale-110'}`}
+                        className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${form.corGoogle === id ? 'ring-2 ring-white ring-offset-2 ring-offset-[#131317]' : 'hover:scale-110'}`}
                         style={{ backgroundColor: cor.cor }}
                       >
                         {id === '11' && <span className="text-xs font-black text-white">!</span>}

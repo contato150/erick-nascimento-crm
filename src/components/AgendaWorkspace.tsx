@@ -1155,7 +1155,7 @@ export default function AgendaWorkspace({
 
       <aside className="min-w-0 self-start lg:sticky lg:top-4 lg:col-span-4">
         <div className="flex max-h-[calc(100vh-160px)] flex-col overflow-hidden rounded-2xl border border-white/[0.08] obs-card">
-          <header className="border-b border-white/[0.06] bg-gradient-to-br from-emerald-500/[0.10] via-[#1a1a20] to-[#D4AF37]/[0.06] p-4 sm:p-5">
+          <header className="border-b border-white/[0.06] bg-gradient-to-br from-emerald-500/[0.10] via-[#131317] to-[#D4AF37]/[0.06] p-4 sm:p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">Painel da agenda</p>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
