@@ -514,6 +514,7 @@ export default function FinanceiroView({
           contratos={contratos}
           configuracoes={configuracoes}
           onIrParaConfigurarImpostos={() => onIrParaPrecificacao?.()}
+          onIrParaLancamentos={() => onVisaoChange('lancamentos')}
         />
       ) : null}
       </div>
