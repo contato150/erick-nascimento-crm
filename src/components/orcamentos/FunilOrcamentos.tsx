@@ -20,6 +20,7 @@ import {
   Clock,
   FileSignature,
   Inbox,
+  KanbanSquare,
   MessageCircle,
   Plus,
   RefreshCw,
@@ -29,6 +30,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
+import CaixaWhatsApp from '@/components/orcamentos/CaixaWhatsApp';
 import { formatarMoeda, formatarDataLocal } from '@/lib/crm-format';
 import {
   ETAPAS_FUNIL,
@@ -89,6 +91,8 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
   const [detalhe, setDetalhe] = useState<OrcamentoFunil | null>(null);
   const [novoAberto, setNovoAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [visao, setVisao] = useState<'funil' | 'whatsapp'>('funil');
+  const [naoLidas, setNaoLidas] = useState(0);
 
   const [agora, setAgora] = useState(() => Date.now());
 
@@ -109,6 +113,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
     setCarregando(true);
     void buscarDados();
   }, [buscarDados]);
+  const recarregarSilencioso = useCallback(() => { void buscarDados(); }, [buscarDados]);
 
   useEffect(() => {
     let ativo = true;
@@ -273,13 +278,35 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
         </div>
       </section>
 
+      <div role="tablist" aria-label="Modo de visualização" className="inline-flex rounded-2xl border border-white/[0.08] bg-card p-1">
+        <button type="button" role="tab" aria-selected={visao === 'funil'} onClick={() => setVisao('funil')}
+          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'funil' ? 'bg-emerald-500/15 text-emerald-100' : 'text-zinc-400 hover:text-zinc-100'}`}>
+          <KanbanSquare className="h-4 w-4" /> Funil
+        </button>
+        <button type="button" role="tab" aria-selected={visao === 'whatsapp'} onClick={() => setVisao('whatsapp')}
+          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'whatsapp' ? 'bg-emerald-500/15 text-emerald-100' : 'text-zinc-400 hover:text-zinc-100'}`}>
+          <MessageCircle className="h-4 w-4" /> WhatsApp
+          {naoLidas > 0 && <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950">{naoLidas}</span>}
+        </button>
+      </div>
+
       {erroCarga && (
         <div role="alert" className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-100">
           {erroCarga}
         </div>
       )}
 
-      <DndContext sensors={sensores} onDragStart={aoComecarArrastar} onDragEnd={aoSoltar} onDragCancel={() => setArrastandoId(null)}>
+      <div className={visao === 'whatsapp' ? '' : 'hidden'}>
+        <CaixaWhatsApp
+          orcamentos={orcamentos}
+          onMover={pedirMovimento}
+          onNotificar={onNotificar}
+          onRecarregarOrcamentos={recarregarSilencioso}
+          onNaoLidas={setNaoLidas}
+        />
+      </div>
+
+      {visao === 'funil' && <DndContext sensors={sensores} onDragStart={aoComecarArrastar} onDragEnd={aoSoltar} onDragCancel={() => setArrastandoId(null)}>
         <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           <div className="flex min-w-max gap-3">
             {ETAPAS_FUNIL.map((etapa) => (
@@ -301,7 +328,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
         <DragOverlay dropAnimation={null}>
           {arrastando ? <Cartao item={arrastando} agora={agora} sobreposto /> : null}
         </DragOverlay>
-      </DndContext>
+      </DndContext>}
 
       {/* Motivo de perda */}
       <ObsidianModal

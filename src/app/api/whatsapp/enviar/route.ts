@@ -1,0 +1,130 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
+
+// Envia uma mensagem de texto pela API oficial do WhatsApp (Cloud API da Meta)
+// e guarda a mensagem enviada em conversas_whatsapp.
+// Precisa das variáveis de ambiente WHATSAPP_ACCESS_TOKEN e WHATSAPP_PHONE_NUMBER_ID.
+
+const headersNoCache = { 'Cache-Control': 'no-store' };
+const GRAPH_VERSION = process.env.WHATSAPP_GRAPH_VERSION?.trim() || 'v21.0';
+
+function configuracao() {
+  const token = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
+  return token && phoneNumberId ? { token, phoneNumberId } : null;
+}
+
+function json(body: Record<string, unknown>, status = 200) {
+  return NextResponse.json(body, { status, headers: headersNoCache });
+}
+
+async function usuarioLogado() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  return user;
+}
+
+export async function GET() {
+  const user = await usuarioLogado();
+  if (!user) return json({ ok: false, error: 'Sessão expirada.' }, 401);
+  return json({ ok: true, configurado: Boolean(configuracao()) });
+}
+
+function mensagemDeErroMeta(codigo: number | undefined, mensagem: string) {
+  if (codigo === 131047 || /24 hours|re-engagement/i.test(mensagem)) {
+    return 'Passaram mais de 24 horas desde a última mensagem do cliente. Pelo WhatsApp oficial, agora só é possível enviar um modelo aprovado pela Meta. Use "Abrir no WhatsApp" para responder pelo celular.';
+  }
+  if (codigo === 190) return 'O token do WhatsApp expirou ou é inválido. Gere um novo no painel da Meta.';
+  return mensagem || 'O WhatsApp recusou o envio.';
+}
+
+export async function POST(request: NextRequest) {
+  const user = await usuarioLogado();
+  if (!user) return json({ ok: false, error: 'Sessão expirada. Entre novamente.' }, 401);
+
+  const config = configuracao();
+  if (!config) {
+    return json({
+      ok: false,
+      configurado: false,
+      error: 'O envio pelo CRM ainda não está configurado. Use "Abrir no WhatsApp".',
+    }, 503);
+  }
+
+  let body: { telefone?: unknown; mensagem?: unknown; lead_id?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: 'Pedido inválido.' }, 400);
+  }
+
+  const telefone = typeof body.telefone === 'string' ? body.telefone.replace(/\D/g, '') : '';
+  const mensagem = typeof body.mensagem === 'string' ? body.mensagem.trim() : '';
+  const leadId = typeof body.lead_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.lead_id) ? body.lead_id : null;
+  if (telefone.length < 10 || telefone.length > 15) return json({ ok: false, error: 'Telefone inválido.' }, 400);
+  if (!mensagem) return json({ ok: false, error: 'Escreva a mensagem.' }, 400);
+  if (mensagem.length > 4096) return json({ ok: false, error: 'A mensagem passou de 4096 caracteres.' }, 400);
+
+  const admin = createAdminClient();
+
+  // O orçamento precisa ser do usuário logado.
+  if (leadId) {
+    const { data: lead } = await admin
+      .from('orcamentos_leads')
+      .select('id')
+      .eq('id', leadId)
+      .eq('user_id', user.id)
+      .maybeSingle();
+    if (!lead) return json({ ok: false, error: 'Orçamento não encontrado.' }, 404);
+  }
+
+  let providerId: string | null = null;
+  let erro: string | null = null;
+  try {
+    const resposta = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${config.phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: telefone,
+        type: 'text',
+        text: { preview_url: false, body: mensagem },
+      }),
+    });
+    const dados = (await resposta.json().catch(() => ({}))) as {
+      messages?: Array<{ id?: string }>;
+      error?: { code?: number; message?: string };
+    };
+    if (resposta.ok) {
+      providerId = dados.messages?.[0]?.id || null;
+    } else {
+      erro = mensagemDeErroMeta(dados.error?.code, dados.error?.message || '');
+    }
+  } catch (falha) {
+    console.error('Falha de rede ao enviar mensagem do WhatsApp.', falha);
+    erro = 'Não foi possível falar com o WhatsApp agora. Tente de novo.';
+  }
+
+  const { data: registro, error: erroRegistro } = await admin
+    .from('conversas_whatsapp')
+    .insert({
+      user_id: user.id,
+      lead_id: leadId,
+      provider_message_id: providerId,
+      cliente_telefone: telefone,
+      mensagem,
+      direcao: 'saida',
+      status_envio: erro ? 'falhou' : 'enviada',
+      erro_envio: erro,
+      lida_em: new Date().toISOString(),
+      payload: { provider: 'whatsapp-cloud', enviado_pelo_crm: true },
+    })
+    .select('*')
+    .single();
+  if (erroRegistro) console.error('Mensagem enviada, mas não foi registrada no CRM.', erroRegistro.message);
+
+  if (erro) return json({ ok: false, error: erro, mensagem: registro ?? null }, 502);
+  return json({ ok: true, mensagem: registro ?? null });
+}
