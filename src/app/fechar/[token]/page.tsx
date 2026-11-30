@@ -137,6 +137,12 @@ function FecharContratoComToken() {
       return;
     }
     const resposta = data as unknown as DadosPublicos;
+    if (resposta.contrato?.status === 'cancelado') {
+      setDadosPublicos(null);
+      setErro('Este contrato foi cancelado e não está mais disponível para assinatura. Fale com a produtora para receber um novo link.');
+      setCarregando(false);
+      return;
+    }
     setDadosPublicos(resposta);
     setCliente({
       nome: stringOuVazio(resposta.cliente?.nome),

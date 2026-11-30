@@ -619,71 +619,89 @@ export async function excluirTrabalhoEdicao(id: string): Promise<void> {
 
 export async function criarContratoIntegrado(input: NovoContratoInput) {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('Utilizador não autenticado');
+  await getAuthenticatedUser(supabase);
 
-  const { data: cliente, error: errCliente } = await supabase
-    .from('clientes')
-    .insert({
-      user_id: user.id,
-      nome: input.clienteNome,
-      whatsapp: input.clienteWhatsapp,
-      email: input.clienteEmail,
-      origem: input.clienteOrigem,
-      cpf: input.clienteCpf || null,
-      rg: input.clienteRg || null,
-      endereco: input.clienteEndereco || null,
-    })
-    .select()
-    .single();
-  if (errCliente) throw errCliente;
-
-  const { data: contrato, error: errContrato } = await supabase
-    .from('contratos')
-    .insert({
-      user_id: user.id,
-      cliente_id: cliente.id,
-      titulo_projeto: input.tituloProjeto,
-      tipo_trabalho: input.tipoTrabalho,
-      valor_total: input.valorTotal,
-      valor_sinal: input.valorSinal,
-      vencimento_sinal: input.dataVencimentoSinal || null,
-      quantidade_parcelas: Math.max(1, input.qtdParcelas),
-      data_evento: input.dataEvento,
-      horario_evento: `${input.horaInicio}–${input.horaFim}`,
-      local_evento: input.localizacao,
-      forma_pagamento: input.formaPagamento || 'Sinal e parcelas',
-      numero_contrato: input.numeroContrato || `CTR-${new Date().getFullYear()}-${String(Date.now() % 10000).padStart(4, '0')}`,
-      template_id: input.templateId && !input.templateId.startsWith('padrao-') ? input.templateId : null,
-      texto_contrato_gerado: input.textoContratoGerado || input.conteudoFinal,
-      incluir_termo_imagem: input.incluirTermoImagem ?? true,
-      texto_termo_imagem: input.incluirTermoImagem === false ? null : input.textoTermoImagem || null,
-      conteudo_final: input.conteudoFinal,
-      status: 'aguardando_assinatura',
-    })
-    .select()
-    .single();
-  if (errContrato) throw errContrato;
-
-  const { data: agendamento, error: errAgendamento } = await supabase.from('agendamentos').insert({
-    user_id: user.id,
-    contrato_id: contrato.id,
-    cliente_id: cliente.id,
-    titulo: input.tituloProjeto,
-    tipo_trabalho: input.tipoTrabalho,
-    data_inicio: new Date(`${input.dataEvento}T${input.horaInicio}:00`).toISOString(),
-    data_fim: new Date(`${input.dataEvento}T${input.horaFim}:00`).toISOString(),
-    localizacao: input.localizacao,
-    status: 'pre_reserva',
-    prioridade: 'media',
-    checklist_equipamentos: [],
-    equipe: [],
-    observacoes_tecnicas: null,
-    buffer_minutos: 0,
-  }).select('id').single();
-  if (errAgendamento || !agendamento) {
-    throw new Error(errAgendamento?.message || 'Não foi possível criar a pré-reserva.');
+  const lancamentos: Array<{
+    categoria: 'Sinal' | 'Parcela';
+    descricao: string;
+    valor: number;
+    data_vencimento: string;
+    eh_sinal: boolean;
+  }> = [];
+  if (input.valorSinal > 0) {
+    lancamentos.push({
+      categoria: 'Sinal',
+      descricao: `Sinal - ${input.tituloProjeto}`,
+      valor: input.valorSinal,
+      data_vencimento: input.dataVencimentoSinal || dataLocalHoje(),
+      eh_sinal: true,
+    });
   }
+  const restante = Math.max(0, input.valorTotal - input.valorSinal);
+  const parcelas = Math.max(1, input.qtdParcelas);
+  const valorParcela = Number((restante / parcelas).toFixed(2));
+  if (restante > 0) {
+    const hoje = new Date();
+    for (let i = 1; i <= parcelas; i++) {
+      const venc = new Date(hoje);
+      venc.setMonth(venc.getMonth() + i);
+      lancamentos.push({
+        categoria: 'Parcela',
+        descricao: `Parcela ${i}/${parcelas} - ${input.tituloProjeto}`,
+        valor: valorParcela,
+        data_vencimento: chaveDataLocal(venc),
+        eh_sinal: false,
+      });
+    }
+  }
+
+  // Cliente, contrato, pré-reserva e lançamentos são gravados numa única
+  // transação no banco: se algo falhar, nada fica pela metade.
+  const { data: resultado, error: erroCriacao } = await supabase.rpc('criar_contrato_integrado', {
+    p_dados: {
+      cliente: {
+        nome: input.clienteNome,
+        whatsapp: input.clienteWhatsapp,
+        email: input.clienteEmail,
+        origem: input.clienteOrigem,
+        cpf: input.clienteCpf || null,
+        rg: input.clienteRg || null,
+        endereco: input.clienteEndereco || null,
+      },
+      contrato: {
+        titulo_projeto: input.tituloProjeto,
+        tipo_trabalho: input.tipoTrabalho,
+        valor_total: input.valorTotal,
+        valor_sinal: input.valorSinal,
+        vencimento_sinal: input.dataVencimentoSinal || null,
+        quantidade_parcelas: parcelas,
+        data_evento: input.dataEvento,
+        horario_evento: `${input.horaInicio}–${input.horaFim}`,
+        local_evento: input.localizacao,
+        forma_pagamento: input.formaPagamento || 'Sinal e parcelas',
+        numero_contrato: input.numeroContrato || `CTR-${new Date().getFullYear()}-${String(Date.now() % 10000).padStart(4, '0')}`,
+        template_id: input.templateId && !input.templateId.startsWith('padrao-') ? input.templateId : null,
+        texto_contrato_gerado: input.textoContratoGerado || input.conteudoFinal,
+        incluir_termo_imagem: input.incluirTermoImagem ?? true,
+        texto_termo_imagem: input.incluirTermoImagem === false ? null : input.textoTermoImagem || null,
+        conteudo_final: input.conteudoFinal,
+      },
+      agendamento: {
+        data_inicio: new Date(`${input.dataEvento}T${input.horaInicio}:00`).toISOString(),
+        data_fim: new Date(`${input.dataEvento}T${input.horaFim}:00`).toISOString(),
+      },
+      lancamentos,
+    },
+  });
+  assertNoSupabaseError(erroCriacao, 'Não foi possível criar o contrato');
+  if (!resultado || typeof resultado !== 'object' || !('contrato' in resultado)) {
+    throw new Error('O banco não confirmou a criação do contrato.');
+  }
+  const { contrato, agendamento_id: agendamentoId } = resultado as {
+    contrato: Record<string, unknown> & { id: string };
+    agendamento_id: string;
+  };
+  const agendamento = { id: agendamentoId };
 
   let erroGoogle: string | null = null;
   let googleSincronizado = false;
@@ -725,48 +743,6 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
       : 'Falha ao sincronizar a pré-reserva com o Google Calendar.';
   }
 
-  const lancamentos = [];
-  const hoje = new Date();
-
-  if (input.valorSinal > 0) {
-    lancamentos.push({
-      user_id: user.id,
-      contrato_id: contrato.id,
-      tipo: 'receita',
-      categoria: 'Sinal',
-      descricao: `Sinal - ${input.tituloProjeto}`,
-      valor: input.valorSinal,
-      data_vencimento: input.dataVencimentoSinal || dataLocalHoje(),
-      eh_sinal: true,
-      status: 'pendente',
-    });
-  }
-
-  const restante = Math.max(0, input.valorTotal - input.valorSinal);
-  const parcelas = Math.max(1, input.qtdParcelas);
-  const valorParcela = Number((restante / parcelas).toFixed(2));
-
-  if (restante > 0) {
-    for (let i = 1; i <= parcelas; i++) {
-      const venc = new Date(hoje);
-      venc.setMonth(venc.getMonth() + i);
-      lancamentos.push({
-        user_id: user.id,
-        contrato_id: contrato.id,
-        tipo: 'receita',
-        categoria: 'Parcela',
-        descricao: `Parcela ${i}/${parcelas} - ${input.tituloProjeto}`,
-        valor: valorParcela,
-        data_vencimento: chaveDataLocal(venc),
-        eh_sinal: false,
-        status: 'pendente',
-      });
-    }
-  }
-
-  if (lancamentos.length > 0) {
-    await supabase.from('lancamentos_financeiros').insert(lancamentos);
-  }
   return { contrato, erroGoogle, googleSincronizado };
 }
 

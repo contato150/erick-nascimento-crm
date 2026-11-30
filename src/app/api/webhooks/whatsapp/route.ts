@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createAdminClient, SupabaseAdminConfigurationError } from '@/lib/supabase/admin';
 import {
   boundedText,
@@ -151,6 +152,19 @@ function genericMessages(fields: Array<{ key: string; value: string }>): Incomin
   }];
 }
 
+const MAX_WEBHOOK_BYTES = 256 * 1024;
+
+// A Meta assina cada POST com HMAC-SHA256 do corpo usando o App Secret
+// (cabeçalho X-Hub-Signature-256). Com WHATSAPP_APP_SECRET configurado,
+// mensagens no formato da Meta só são aceitas com assinatura válida.
+function assinaturaMetaValida(rawBody: Buffer, header: string, secret: string) {
+  const match = header.match(/^sha256=([a-f0-9]{64})$/i);
+  if (!match) return false;
+  const esperado = createHmac('sha256', secret).update(rawBody).digest();
+  const recebido = Buffer.from(match[1], 'hex');
+  return recebido.length === esperado.length && timingSafeEqual(recebido, esperado);
+}
+
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const result = await findConfig(getWebhookToken(request));
@@ -183,8 +197,21 @@ export async function POST(request: NextRequest) {
   if (!config.whatsapp_conectado) return errorJson('Webhook do WhatsApp está desconectado.', 403);
 
   try {
-    const { payload, fields } = await readIntegrationPayload(request, 256 * 1024);
+    const declaredLength = Number(request.headers.get('content-length') || '0');
+    if (declaredLength > MAX_WEBHOOK_BYTES) return errorJson('O corpo do webhook excedeu o tamanho permitido.', 413);
+    const rawBody = Buffer.from(await request.clone().arrayBuffer());
+    if (rawBody.length > MAX_WEBHOOK_BYTES) return errorJson('O corpo do webhook excedeu o tamanho permitido.', 413);
+    const { payload, fields } = await readIntegrationPayload(request, MAX_WEBHOOK_BYTES);
     const messages = metaMessages(payload);
+    const appSecret = process.env.WHATSAPP_APP_SECRET?.trim();
+    const signatureHeader = request.headers.get('x-hub-signature-256')?.trim() || '';
+    if (appSecret && (signatureHeader || messages.length)) {
+      if (!signatureHeader || !assinaturaMetaValida(rawBody, signatureHeader, appSecret)) {
+        return errorJson('Assinatura do webhook inválida.', 401);
+      }
+    } else if (messages.length && !appSecret) {
+      console.warn('WHATSAPP_APP_SECRET não configurado: assinatura da Meta não foi verificada.');
+    }
     const incoming = messages.length ? messages : genericMessages(fields);
     if (!incoming.length) {
       return errorJson('Não foi possível identificar telefone e mensagem no webhook recebido.', 400);
