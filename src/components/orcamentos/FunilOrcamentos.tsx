@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -50,13 +50,26 @@ import {
   type EtapaFunilId,
   type OrcamentoFunil,
 } from '@/lib/funil-orcamentos';
+import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
+import { rascunhoDoOrcamento, situacaoContrato, type RascunhoContrato, type SituacaoContrato } from '@/lib/comunicacao-abas';
 
 type Props = {
   onNotificar: (mensagem: string, erro?: boolean) => void;
-  onAbrirNovoContrato?: () => void;
+  /** Abre o novo contrato já preenchido com os dados do orçamento. */
+  onAbrirNovoContrato?: (rascunho?: RascunhoContrato) => void;
   /** Chamado depois de qualquer mudança, para o resto do CRM recarregar os leads. */
   onDadosAlterados?: () => void;
+  contratos?: ContratoCRM[];
+  financeiro?: LancamentoFinanceiroCRM[];
+  onVerContrato?: (contratoId: string) => void;
+  /** Abre os detalhes deste orçamento (pedido de outra aba). */
+  orcamentoEmFoco?: { id: string; n: number } | null;
+  /** Muda quando algo muda em outra aba ou dispositivo: o funil recarrega. */
+  versaoDados?: number;
 };
+
+/** Situação do contrato ligado a cada orçamento (por id do orçamento). */
+const SituacoesContext = createContext<Map<string, SituacaoContrato>>(new Map());
 
 const TONS: Record<string, { ponto: string; cabecalho: string; coluna: string }> = {
   zinc: { ponto: 'bg-zinc-400', cabecalho: 'text-zinc-200', coluna: 'border-white/[0.06]' },
@@ -82,7 +95,10 @@ function rotuloEtapa(id: EtapaFunilId) {
   return ETAPAS_FUNIL.find((etapa) => etapa.id === id)?.label || id;
 }
 
-export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDadosAlterados }: Props) {
+export default function FunilOrcamentos({
+  onNotificar, onAbrirNovoContrato, onDadosAlterados, contratos = [], financeiro = [], onVerContrato,
+  orcamentoEmFoco = null, versaoDados = 0,
+}: Props) {
   const [orcamentos, setOrcamentos] = useState<OrcamentoFunil[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erroCarga, setErroCarga] = useState<string | null>(null);
@@ -99,6 +115,15 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
   const [pedidoConversa, setPedidoConversa] = useState<PedidoConversa | null>(null);
 
   const [agora, setAgora] = useState(() => Date.now());
+  const [focoAplicado, setFocoAplicado] = useState(0);
+  if (orcamentoEmFoco && orcamentoEmFoco.n !== focoAplicado) {
+    const alvo = orcamentos.find((o) => o.id === orcamentoEmFoco.id);
+    if (alvo) {
+      setFocoAplicado(orcamentoEmFoco.n);
+      setDetalhe(alvo);
+      setVisao('funil');
+    }
+  }
   const [followUpsAberto, setFollowUpsAberto] = useState(false);
   const [envioPeloCrm, setEnvioPeloCrm] = useState(false);
 
@@ -120,6 +145,27 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
     void buscarDados();
   }, [buscarDados]);
   const recarregarSilencioso = useCallback(() => { void buscarDados(); }, [buscarDados]);
+
+  // Algo mudou em outra aba (contrato assinado, cancelado...): recarrega o funil.
+  const versaoVista = useRef(versaoDados);
+  useEffect(() => {
+    if (versaoVista.current === versaoDados) return;
+    versaoVista.current = versaoDados;
+    void buscarDados();
+  }, [versaoDados, buscarDados]);
+
+  const situacoes = useMemo(() => {
+    const mapa = new Map<string, SituacaoContrato>();
+    const porId = new Map(contratos.map((c) => [c.id, c]));
+    for (const contrato of contratos) {
+      if (contrato.orcamento_id) mapa.set(contrato.orcamento_id, situacaoContrato(contrato, financeiro));
+    }
+    for (const item of orcamentos) {
+      const contrato = item.contrato_id ? porId.get(item.contrato_id) : undefined;
+      if (contrato && !mapa.has(item.id)) mapa.set(item.id, situacaoContrato(contrato, financeiro));
+    }
+    return mapa;
+  }, [contratos, financeiro, orcamentos]);
 
   useEffect(() => {
     let ativo = true;
@@ -196,7 +242,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
       const salvo = await moverOrcamentoFunil(item.id, etapa, { posicao, motivoPerda });
       setOrcamentos((lista) => lista.map((o) => (o.id === item.id ? { ...o, ...salvo, valor_estimado: Number(salvo.valor_estimado) || 0 } : o)));
       onDadosAlterados?.();
-      if (etapa === 'fechado') onNotificar(`${item.cliente_nome} foi para Contrato fechado. Crie o contrato quando quiser.`);
+      if (etapa === 'fechado') onNotificar(item.contrato_id ? `${item.cliente_nome} foi para Contrato fechado.` : `${item.cliente_nome} foi para Contrato fechado. Abra o card e toque em "Criar contrato": os dados já vão preenchidos.`);
       else if (etapa === 'follow_up') onNotificar(`${item.cliente_nome} está em Follow-up. Lembrete em 2 dias.`);
       else onNotificar(`${item.cliente_nome} movido para ${rotuloEtapa(etapa)}.`);
     } catch (erro) {
@@ -334,6 +380,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
         />
       </div>
 
+      <SituacoesContext.Provider value={situacoes}>
       {visao === 'funil' && <DndContext sensors={sensores} onDragStart={aoComecarArrastar} onDragEnd={aoSoltar} onDragCancel={() => setArrastandoId(null)}>
         <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           <div className="flex min-w-max gap-3">
@@ -357,6 +404,7 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
           {arrastando ? <Cartao item={arrastando} agora={agora} sobreposto /> : null}
         </DragOverlay>
       </DndContext>}
+      </SituacoesContext.Provider>
 
       {/* Motivo de perda */}
       <ObsidianModal
@@ -404,7 +452,14 @@ export default function FunilOrcamentos({ onNotificar, onAbrirNovoContrato, onDa
               setDetalhe(null);
               setVisao('whatsapp');
             } : undefined}
-            onCriarContrato={onAbrirNovoContrato ? () => { setDetalhe(null); onAbrirNovoContrato(); } : undefined}
+            onCriarContrato={onAbrirNovoContrato ? () => {
+              const atual = orcamentos.find((o) => o.id === detalhe.id) || detalhe;
+              setDetalhe(null);
+              onAbrirNovoContrato(rascunhoDoOrcamento(atual));
+            } : undefined}
+            situacao={situacoes.get(detalhe.id)}
+            onVerContrato={onVerContrato ? (id) => { setDetalhe(null); onVerContrato(id); } : undefined}
+            contratoId={(orcamentos.find((o) => o.id === detalhe.id) || detalhe).contrato_id || contratos.find((c) => c.orcamento_id === detalhe.id)?.id || null}
           />
         )}
       </ObsidianModal>
@@ -531,6 +586,7 @@ function Cartao({
   sobreposto?: boolean;
 }) {
   const etapaAtual = etapa || etapaDoStatus(item.status);
+  const situacao = useContext(SituacoesContext).get(item.id);
   const parado = diasDesde(item.etapa_desde || item.updated_at || item.created_at, agora);
   const aberto = etapaAtual !== 'fechado' && etapaAtual !== 'perdido';
   const followUp = item.proximo_followup_em ? Date.parse(item.proximo_followup_em) : NaN;
@@ -575,9 +631,13 @@ function Cartao({
         {etapaAtual === 'perdido' && item.motivo_perda && (
           <span className="rounded-md bg-rose-500/10 px-1.5 py-0.5 font-semibold text-rose-300">{item.motivo_perda}</span>
         )}
-        {etapaAtual === 'fechado' && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-semibold text-emerald-300">
-            <FileSignature className="h-3 w-3" /> Fechado
+        {situacao ? (
+          <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${situacao.classe}`}>
+            <FileSignature className="h-3 w-3" /> {situacao.rotulo}
+          </span>
+        ) : etapaAtual === 'fechado' && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 font-semibold text-amber-200">
+            <FileSignature className="h-3 w-3" /> Fechado · falta o contrato
           </span>
         )}
       </div>
@@ -624,13 +684,16 @@ function Cartao({
 }
 
 function DetalheOrcamento({
-  item, onMover, onExcluir, onCriarContrato, onConversar,
+  item, onMover, onExcluir, onCriarContrato, onConversar, situacao, onVerContrato, contratoId,
 }: {
   item: OrcamentoFunil;
   onMover: (etapa: EtapaFunilId) => void;
   onExcluir: () => void;
   onConversar?: () => void;
   onCriarContrato?: () => void;
+  situacao?: SituacaoContrato;
+  onVerContrato?: (contratoId: string) => void;
+  contratoId?: string | null;
 }) {
   const etapaAtual = etapaDoStatus(item.status);
   const whatsapp = linkWhatsApp(item.cliente_telefone);
@@ -645,6 +708,19 @@ function DetalheOrcamento({
         {item.proximo_followup_em && <Info rotulo="Próximo follow-up" valor={formatarDataLocal(item.proximo_followup_em)} />}
       </dl>
       {item.observacoes && <p className="rounded-xl border border-white/[0.08] bg-obsidian p-3 text-sm text-zinc-300">{item.observacoes}</p>}
+
+      {contratoId && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-obsidian p-3">
+          <FileSignature className="h-4 w-4 text-emerald-300" />
+          <span className="text-sm text-zinc-300">Contrato ligado</span>
+          {situacao && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>}
+          {onVerContrato && (
+            <button type="button" onClick={() => onVerContrato(contratoId)} className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-100 hover:border-white/25">
+              Ver contrato
+            </button>
+          )}
+        </div>
+      )}
 
       <div>
         <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Mover para</p>
@@ -679,7 +755,7 @@ function DetalheOrcamento({
             <MessageCircle className="h-4 w-4 text-emerald-300" /> Abrir WhatsApp
           </a>
         )}
-        {onCriarContrato && etapaAtual !== 'perdido' && (
+        {onCriarContrato && etapaAtual !== 'perdido' && !contratoId && (
           <button type="button" onClick={onCriarContrato} className={CLASS_BOTAO_PRIMARIO}>
             <FileSignature className="h-4 w-4" /> Criar contrato
           </button>

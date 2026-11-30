@@ -58,6 +58,7 @@ import AnaliseVendasView from '@/components/AnaliseVendasView';
 import IntegracoesView from '@/components/IntegracoesView';
 import FunilOrcamentos from '@/components/orcamentos/FunilOrcamentos';
 import AvisoWhatsApp from '@/components/orcamentos/AvisoWhatsApp';
+import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
 import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator } from 'lucide-react';
@@ -136,7 +137,14 @@ export default function CRMPage() {
   const [webhooksFormularios, setWebhooksFormularios] = useState<WebhookFormularioCRM[]>([]);
 
   const [modalContrato, setModalContrato] = useState(false);
-  const fecharModalContrato = useCallback(() => setModalContrato(false), []);
+  const [rascunhoContrato, setRascunhoContrato] = useState<RascunhoContrato | null>(null);
+  const [contratoEmFoco, setContratoEmFoco] = useState<{ id: string; n: number } | null>(null);
+  const [orcamentoEmFoco, setOrcamentoEmFoco] = useState<{ id: string; n: number } | null>(null);
+  const [versaoDados, setVersaoDados] = useState(0);
+  const fecharModalContrato = useCallback(() => {
+    setModalContrato(false);
+    setRascunhoContrato(null);
+  }, []);
   const [eventosGoogle, setEventosGoogle] = useState<EventoGoogle[]>([]);
   const [sincronizandoGoogle, setSincronizandoGoogle] = useState(false);
   const [agendaCarregada, setAgendaCarregada] = useState(false);
@@ -288,12 +296,13 @@ export default function CRMPage() {
     setContratos(dados.contratos as ContratoCRM[]);
     setAgendamentos((atuais) => {
       const agendamentosAtuais = new Map(atuais.map((item) => [item.id, item]));
-      return (dados.agendamentos as Agendamento[]).map((item) => ({
+      return (dados.agendamentos as Agendamento[]).filter((item) => (item.status as string) !== 'cancelado').map((item) => ({
         ...item,
         google_event_id: item.google_event_id || agendamentosAtuais.get(item.id)?.google_event_id,
       }));
     });
-    setFinanceiro(dados.financeiro as LancamentoFinanceiroCRM[]);
+    // Parcelas e reservas de contratos cancelados saem das contas e da agenda.
+    setFinanceiro((dados.financeiro as LancamentoFinanceiroCRM[]).filter((item) => item.status !== 'cancelado'));
     setTrabalhosEdicao(trabalhos);
     setOrcamentosLeads(leads);
     setWebhooksFormularios(webhooks);
@@ -302,21 +311,45 @@ export default function CRMPage() {
 
   useEffect(() => {
     const initialLoad = window.setTimeout(() => {
-      void recarregar();
+      void (async () => {
+        await recarregar();
+        // Evento que já passou entra sozinho na Edição.
+        const novos = await criarTrabalhosEdicaoPendentes();
+        if (novos > 0) {
+          notificar(novos === 1 ? '1 trabalho entrou em Edição (o evento já aconteceu).' : `${novos} trabalhos entraram em Edição (os eventos já aconteceram).`);
+          void recarregar();
+        }
+      })();
     }, 0);
+
+    // Qualquer mudança em uma aba (ou em outro aparelho) atualiza todas, sem recarregar a página.
+    let timer: number | undefined;
+    const atualizarTudo = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void recarregar();
+        setVersaoDados((v) => v + 1);
+      }, 800);
+    };
     const channel = supabase
-      .channel('contratos-realtime')
+      .channel('crm-dados-ao-vivo')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'contratos' }, (payload) => {
         const novo = payload.new as ContratoCRM;
-        if (novo.status === 'assinado') notificar(`Contrato "${novo.titulo_projeto}" assinado!`);
-        recarregar();
+        const antigo = payload.old as Partial<ContratoCRM>;
+        if (novo.status === 'assinado' && antigo.status !== 'assinado') notificar(`Contrato "${novo.titulo_projeto}" assinado!`);
+        atualizarTudo();
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'clientes' }, () => {
-        recarregar();
-      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'contratos' }, atualizarTudo)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'contratos' }, atualizarTudo)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clientes' }, atualizarTudo)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orcamentos_leads' }, atualizarTudo)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'agendamentos' }, atualizarTudo)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'lancamentos_financeiros' }, atualizarTudo)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trabalhos_edicao' }, atualizarTudo)
       .subscribe();
     return () => {
       window.clearTimeout(initialLoad);
+      window.clearTimeout(timer);
       supabase.removeChannel(channel);
     };
   }, [notificar, recarregar, supabase]);
@@ -339,9 +372,13 @@ export default function CRMPage() {
       if (resultado.erroGoogle) {
         notificar(`Contrato e pré-reserva criados, mas a sincronização Google falhou: ${resultado.erroGoogle}`, true);
       } else {
-        notificar(resultado.googleSincronizado
+        const extras = [
+          resultado.clienteReaproveitado ? 'Cliente já cadastrado: usei o mesmo cadastro.' : '',
+          input.orcamentoId ? 'O orçamento foi para Contrato fechado.' : '',
+        ].filter(Boolean).join(' ');
+        notificar(`${resultado.googleSincronizado
           ? 'Contrato, pré-reserva, parcelas e evento Google criados!'
-          : 'Contrato, pré-reserva e parcelas criados. Google Calendar desconectado; evento mantido no CRM.');
+          : 'Contrato, pré-reserva e parcelas criados. Google Calendar desconectado; evento mantido no CRM.'}${extras ? ` ${extras}` : ''}`);
       }
       try {
         await recarregar();
@@ -993,6 +1030,44 @@ export default function CRMPage() {
     setModalContrato(true);
   }, [aba, selecionarAba]);
 
+  // Orçamento → contrato: abre o formulário já preenchido com os dados do card.
+  const abrirContratoDoOrcamento = useCallback((rascunho?: RascunhoContrato) => {
+    setRascunhoContrato(rascunho || null);
+    if (aba !== 'contratos') selecionarAba('contratos');
+    setModalContrato(true);
+  }, [aba, selecionarAba]);
+
+  const verContrato = useCallback((id: string) => {
+    setContratoEmFoco({ id, n: Date.now() });
+    selecionarAba('contratos');
+  }, [selecionarAba]);
+
+  const verOrcamento = useCallback((id: string) => {
+    setOrcamentoEmFoco({ id, n: Date.now() });
+    selecionarAba('orcamentos');
+  }, [selecionarAba]);
+
+  async function handleCancelarContrato(contrato: ContratoCRM): Promise<boolean> {
+    setSalvando(true);
+    try {
+      const googleIds = agendamentos
+        .filter((item) => item.contrato_id === contrato.id && item.google_event_id)
+        .map((item) => item.google_event_id as string);
+      const { falhaGoogle } = await cancelarContrato(contrato.id, googleIds);
+      notificar(falhaGoogle
+        ? 'Contrato cancelado. Não deu para tirar o evento do Google Agenda: apague lá à mão.'
+        : 'Contrato cancelado. Agenda liberada, parcelas pendentes canceladas e orçamento atualizado.', falhaGoogle);
+      await recarregar();
+      setVersaoDados((v) => v + 1);
+      return true;
+    } catch (error) {
+      notificar(error instanceof Error ? error.message : 'Não foi possível cancelar o contrato.', true);
+      return false;
+    } finally {
+      setSalvando(false);
+    }
+  }
+
   if (loading || !abaInicializada) {
     return (
       <main role="status" aria-label="Carregando CRM" className="min-h-dvh bg-obsidian p-4 text-zinc-100 sm:p-6">
@@ -1144,6 +1219,9 @@ export default function CRMPage() {
             onEventoExcluido={handleEventoExcluido}
             acaoSolicitada={acaoAgendaSolicitada}
             onAcaoSolicitadaConcluida={concluirAcaoAgenda}
+            contratos={contratos}
+            financeiro={financeiro}
+            onVerContrato={verContrato}
           />
         )}
         {aba === 'financeiro' && (
@@ -1191,11 +1269,24 @@ export default function CRMPage() {
             templatesContrato={templatesContrato}
             onAtualizarTemplates={setTemplatesContrato}
             onDadosAtualizados={recarregar}
+            rascunho={rascunhoContrato}
+            contratoEmFoco={contratoEmFoco}
+            onVerOrcamento={verOrcamento}
+            onCancelarContrato={handleCancelarContrato}
           />
         )}
         <AvisoWhatsApp onNotificar={notificar} onAbrirWhatsApp={() => selecionarAba('orcamentos')} />
         {aba === 'orcamentos' && (
-          <FunilOrcamentos onNotificar={notificar} onAbrirNovoContrato={abrirNovoContrato} onDadosAlterados={recarregar} />
+          <FunilOrcamentos
+            onNotificar={notificar}
+            onAbrirNovoContrato={abrirContratoDoOrcamento}
+            onDadosAlterados={recarregar}
+            contratos={contratos}
+            financeiro={financeiro}
+            onVerContrato={verContrato}
+            orcamentoEmFoco={orcamentoEmFoco}
+            versaoDados={versaoDados}
+          />
         )}
         {aba === 'vendas' && (
           <AnaliseVendasView

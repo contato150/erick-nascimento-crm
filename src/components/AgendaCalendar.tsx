@@ -32,7 +32,9 @@ import {
   X,
 } from 'lucide-react';
 import { EASE_OUT_EXPO, ObsidianSheet, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
-import { parseLocalDate } from '@/lib/crm-format';
+import { formatarMoeda, parseLocalDate } from '@/lib/crm-format';
+import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
+import { situacaoContrato } from '@/lib/comunicacao-abas';
 import AgendaWorkspace, {
   buildAgendaWorkspaceItems,
   calcularDisponibilidadeDia as disponibilidade,
@@ -72,6 +74,7 @@ export interface AgendamentoCRM {
   buffer_minutos?: number;
   google_event_id?: string;
   created_at?: string;
+  contrato_id?: string | null;
   clientes?: { nome?: string; whatsapp?: string } | null;
 }
 
@@ -122,6 +125,10 @@ interface AgendaCalendarProps {
   onEventoExcluido?: (eventId: string, agendamentoId?: string, calendarId?: string) => void;
   acaoSolicitada?: AcaoAgendaSolicitada | null;
   onAcaoSolicitadaConcluida?: (id: number) => void;
+  /** Para mostrar cliente, valor e pagamento dos eventos que vieram de contrato. */
+  contratos?: ContratoCRM[];
+  financeiro?: LancamentoFinanceiroCRM[];
+  onVerContrato?: (contratoId: string) => void;
 }
 
 export type AcaoAgendaSolicitada =
@@ -338,6 +345,9 @@ export function AgendaCalendar({
   onEventoExcluido = () => undefined,
   acaoSolicitada = null,
   onAcaoSolicitadaConcluida = () => undefined,
+  contratos = [],
+  financeiro = [],
+  onVerContrato,
 }: AgendaCalendarProps) {
   const [busca, setBusca] = useState('');
   const [filtroOrigem, setFiltroOrigem] = useState<'todos' | 'trabalho' | 'pessoal'>('todos');
@@ -1795,6 +1805,28 @@ export function AgendaCalendar({
               )}
               {eventoDetalhe.agendamentoId && <label className="flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">Status</span><select value={eventoDetalhe.status || 'confirmado'} disabled={atualizandoStatus} onChange={(event) => void atualizarStatus(eventoDetalhe, event.target.value as StatusAgendamento)} className="min-h-11 rounded-lg border border-white/[0.12] obs-card px-2.5 py-1.5 text-base sm:text-sm"><option value="pre_reserva">Pré-reserva</option><option value="confirmado">Confirmado</option><option value="realizado">Realizado</option></select>{atualizandoStatus && <LoaderCircle className="h-4 w-4 animate-spin text-emerald-300" />}</label>}
             </div>
+            {(() => {
+              const agendamento = eventoDetalhe.agendamentoId ? (agendamentos || []).find((item) => item.id === eventoDetalhe.agendamentoId) : undefined;
+              const contrato = agendamento?.contrato_id ? contratos.find((item) => item.id === agendamento.contrato_id) : undefined;
+              if (!contrato) return null;
+              const situacao = situacaoContrato(contrato, financeiro);
+              const parcelas = financeiro.filter((item) => item.contrato_id === contrato.id && item.tipo === 'receita');
+              const pagas = parcelas.filter((item) => item.status === 'pago');
+              const recebido = pagas.reduce((total, item) => total + (Number(item.valor) || 0), 0);
+              return (
+                <div className="space-y-2 rounded-xl border border-white/[0.08] bg-obsidian p-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wide text-zinc-400">Contrato</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>
+                  </div>
+                  <p className="text-zinc-200"><span className="text-zinc-500">Cliente:</span> {contrato.clientes?.nome || 'Não informado'}</p>
+                  <p className="text-zinc-200"><span className="text-zinc-500">Valor:</span> {formatarMoeda(Number(contrato.valor_total) || 0)} · <span className="text-emerald-300">{formatarMoeda(recebido)} recebido</span> ({pagas.length} de {parcelas.length} {parcelas.length === 1 ? 'parcela' : 'parcelas'})</p>
+                  {onVerContrato && (
+                    <button type="button" onClick={() => { setEventoDetalhe(null); onVerContrato(contrato.id); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-100 hover:border-white/25">Ver contrato</button>
+                  )}
+                </div>
+              );
+            })()}
             <div><h4 className="text-xs font-bold uppercase tracking-wide text-zinc-400">Descrição</h4><p className="mt-1 whitespace-pre-wrap text-sm text-zinc-300">{eventoDetalhe.descricao || 'Sem descrição.'}</p></div>
             {eventoDetalhe.observacoesTecnicas && <div><h4 className="text-xs font-bold uppercase tracking-wide text-zinc-400">Call sheet / observações técnicas</h4><p className="mt-1 whitespace-pre-wrap text-sm text-zinc-300">{eventoDetalhe.observacoesTecnicas}</p></div>}
             {eventoDetalhe.checklist.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-zinc-400">Equipamentos</h4><ul className="grid grid-cols-2 gap-1 text-xs text-zinc-300">{eventoDetalhe.checklist.map((item) => <li key={item} className="flex items-center gap-1.5"><Check className="h-3 w-3 text-emerald-400" />{item}</li>)}</ul></div>}

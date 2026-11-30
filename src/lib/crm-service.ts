@@ -128,6 +128,8 @@ export interface NovoContratoInput {
   incluirTermoImagem?: boolean;
   textoTermoImagem?: string;
   formaPagamento?: string;
+  /** Orçamento do funil que originou este contrato (liga as duas abas). */
+  orcamentoId?: string | null;
 }
 
 export interface AtualizacaoContratoPendenteInput {
@@ -691,15 +693,17 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
         data_fim: new Date(`${input.dataEvento}T${input.horaFim}:00`).toISOString(),
       },
       lancamentos,
+      orcamento_id: input.orcamentoId || null,
     },
   });
   assertNoSupabaseError(erroCriacao, 'Não foi possível criar o contrato');
   if (!resultado || typeof resultado !== 'object' || !('contrato' in resultado)) {
     throw new Error('O banco não confirmou a criação do contrato.');
   }
-  const { contrato, agendamento_id: agendamentoId } = resultado as {
+  const { contrato, agendamento_id: agendamentoId, cliente_reaproveitado: clienteReaproveitado } = resultado as {
     contrato: Record<string, unknown> & { id: string };
     agendamento_id: string;
+    cliente_reaproveitado?: boolean;
   };
   const agendamento = { id: agendamentoId };
 
@@ -743,7 +747,7 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
       : 'Falha ao sincronizar a pré-reserva com o Google Calendar.';
   }
 
-  return { contrato, erroGoogle, googleSincronizado };
+  return { contrato, erroGoogle, googleSincronizado, clienteReaproveitado: clienteReaproveitado === true };
 }
 
 export async function atualizarContratoPendente(
@@ -1055,6 +1059,7 @@ export async function excluirContratoIntegrado(contratoId: string) {
       .from('lancamentos_financeiros')
       .select('*')
       .eq('contrato_id', contratoId)
+      .eq('tipo', 'receita')
       .eq('user_id', user.id),
     supabase
       .from('agendamentos')
@@ -1067,10 +1072,20 @@ export async function excluirContratoIntegrado(contratoId: string) {
   const lancamentosOriginais = lancamentos.data || [];
   const agendamentosOriginais = agendamentos.data || [];
 
+  // Despesas lançadas para este trabalho continuam no Financeiro, só perdem a ligação.
+  const { error: despesasErro } = await supabase
+    .from('lancamentos_financeiros')
+    .update({ contrato_id: null })
+    .eq('contrato_id', contratoId)
+    .eq('tipo', 'despesa')
+    .eq('user_id', user.id);
+  assertNoSupabaseError(despesasErro, 'Não foi possível manter as despesas deste trabalho');
+
   const { error: lancamentosErro } = await supabase
     .from('lancamentos_financeiros')
     .delete()
     .eq('contrato_id', contratoId)
+    .eq('tipo', 'receita')
     .eq('user_id', user.id);
   assertNoSupabaseError(lancamentosErro, 'Não foi possível remover os lançamentos vinculados ao contrato');
 

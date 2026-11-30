@@ -202,8 +202,11 @@ function criarFunil(
     (normalizar(contrato.status) === 'assinado' && naFaixa(dataFechamentoContrato(contrato), faixa))
   );
 
+  // Contrato criado a partir de um orçamento cai na mesma linha do orçamento (não conta duas vezes).
+  const chavePorLead = new Map<string, string>();
   for (const lead of leadsDaFaixa) {
     const chave = chaveIdentidade(lead.cliente_telefone, lead.cliente_nome, lead.tipo_trabalho, `lead:${lead.id}`);
+    chavePorLead.set(lead.id, chave);
     const status = statusLead(lead.status);
     itens.set(chave, {
       chave,
@@ -223,7 +226,8 @@ function criarFunil(
   for (const contrato of contratosDaFaixa) {
     const telefone = contrato.clientes?.whatsapp;
     const nome = contrato.clientes?.nome || contrato.titulo_projeto;
-    const chave = chaveIdentidade(telefone, nome, contrato.tipo_trabalho, `contrato:${contrato.id}`);
+    const chave = (contrato.orcamento_id && chavePorLead.get(contrato.orcamento_id))
+      || chaveIdentidade(telefone, nome, contrato.tipo_trabalho, `contrato:${contrato.id}`);
     const statusContrato = normalizar(contrato.status);
     const existente = itens.get(chave);
     const fechado = statusContrato === 'assinado';

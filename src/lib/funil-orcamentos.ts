@@ -47,6 +47,8 @@ export interface OrcamentoFunil {
   ultima_msg_cliente_em?: string | null;
   local_evento?: string | null;
   contrato_id?: string | null;
+  // Coluna da migration 20261130210000
+  cliente_id?: string | null;
 }
 
 export interface NovoOrcamentoFunilInput {

@@ -652,16 +652,16 @@ export default function FinanceiroView({
               <FormField label="Data da despesa">
                 <input type="date" required value={form.dataVencimento} onChange={(event) => setForm((atual) => ({ ...atual, dataVencimento: event.target.value }))} className={classesInput} />
               </FormField>
-              <FormField label="Vincular a um contrato (opcional)">
+              <FormField label="É de qual trabalho? (opcional)">
                 <select value={form.contratoId} onChange={(event) => setForm((atual) => ({ ...atual, contratoId: event.target.value }))} className={classesInput}>
-                  <option value="">Sem vínculo</option>
-                  {contratos.map((contrato) => (
+                  <option value="">Despesa geral (não é de um trabalho)</option>
+                  {contratos.filter((contrato) => contrato.status !== 'cancelado').map((contrato) => (
                     <option key={contrato.id} value={contrato.id}>
                       {contrato.titulo_projeto} · {contrato.clientes?.nome || 'Cliente'}
                     </option>
                   ))}
                 </select>
-                <span className="mt-1 block text-xs text-zinc-400">A despesa aparecerá relacionada a esse trabalho.</span>
+                <span className="mt-1 block text-xs text-zinc-400">Ex.: segundo fotógrafo, combustível, aluguel de equipamento. O contrato passa a mostrar o lucro real desse trabalho.</span>
               </FormField>
             </div>
             <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-5 py-4 sm:px-6">

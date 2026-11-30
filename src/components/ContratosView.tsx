@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
   CheckCircle2, Clock3, PenLine, Pencil, Plus, Search, Settings2, Trash2, Wallet, X,
+  Ban, KanbanSquare, UserCheck,
 } from 'lucide-react';
 import { AnimatedCurrency, AnimatedNumber, JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { AnimatedBar } from '@/components/ui/ObsidianCharts';
@@ -49,6 +50,12 @@ import {
   chaveDataLocal,
   parseLocalDate,
 } from '@/lib/crm-format';
+import {
+  clienteComMesmoWhatsapp,
+  resultadoDoTrabalho,
+  situacaoContrato,
+  type RascunhoContrato,
+} from '@/lib/comunicacao-abas';
 
 type StatusFiltro = 'todos' | 'aguardando_assinatura' | 'assinado';
 type AgendamentoComContrato = AgendamentoCRM & { contrato_id?: string | null };
@@ -69,7 +76,15 @@ interface ContratosViewProps {
   onCriarContrato: (input: NovoContratoInput) => Promise<boolean>;
   onExcluirContrato: (contrato: ContratoCRM) => Promise<boolean>;
   onNotificar: (mensagem: string, erro?: boolean) => void;
+  /** Dados vindos de um orçamento do funil para pré-preencher o novo contrato. */
+  rascunho?: RascunhoContrato | null;
+  /** Abre os detalhes deste contrato (pedido de outra aba). */
+  contratoEmFoco?: { id: string; n: number } | null;
+  onVerOrcamento?: (orcamentoId: string) => void;
+  onCancelarContrato?: (contrato: ContratoCRM) => Promise<boolean>;
 }
+
+const TIPOS_TRABALHO = ['Casamento', 'Ensaio', 'Evento', 'Aniversário', 'Corporativo', 'Formatura', 'Outro'];
 
 interface FormContrato {
   clienteNome: string;
@@ -156,6 +171,7 @@ function montarEndereco(form: FormContrato) {
 function nomeStatus(status: string) {
   if (status === 'assinado') return 'Assinado';
   if (status === 'aguardando_assinatura' || status === 'pendente') return 'Aguardando cliente';
+  if (status === 'cancelado') return 'Cancelado';
   return status.replaceAll('_', ' ') || 'Em andamento';
 }
 
@@ -190,6 +206,10 @@ export default function ContratosView({
   onCriarContrato,
   onExcluirContrato,
   onNotificar,
+  rascunho = null,
+  contratoEmFoco = null,
+  onVerOrcamento,
+  onCancelarContrato,
 }: ContratosViewProps) {
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<StatusFiltro>('todos');
@@ -212,12 +232,59 @@ export default function ContratosView({
   const [salvandoConfig, setSalvandoConfig] = useState(false);
   const [configDraft, setConfigDraft] = useState(configuracoesProdutora);
   const [hoje] = useState(() => dataLocalHoje());
+  const [rascunhoAplicado, setRascunhoAplicado] = useState<RascunhoContrato | null>(null);
+  const [focoAplicado, setFocoAplicado] = useState(0);
+  const [cancelando, setCancelando] = useState<ContratoCRM | null>(null);
+  const [salvandoCancelamento, setSalvandoCancelamento] = useState(false);
+
+  // Orçamento → contrato: quando o funil manda um rascunho, o formulário já abre preenchido.
+  if (modalAberto && rascunho && rascunhoAplicado?.orcamentoId !== rascunho.orcamentoId) {
+    const existente = clienteComMesmoWhatsapp(contratos, rascunho.clienteWhatsapp);
+    const documentos = separarDocumentos(existente?.cpf);
+    const tipo = TIPOS_TRABALHO.find((item) => item.toLowerCase() === rascunho.tipoTrabalho.toLowerCase()) || 'Outro';
+    setRascunhoAplicado(rascunho);
+    setEditandoContrato(null);
+    setTextoManualAtivo(false);
+    setTextoManual('');
+    setAbaModal('configurar');
+    setPreencherNoLink(!existente?.cpf);
+    setForm({
+      ...formVazio,
+      dataVencimentoSinal: hoje,
+      numeroContrato: novoNumeroContrato(contratos.length),
+      clienteNome: rascunho.clienteNome,
+      clienteWhatsapp: mascararTelefone(rascunho.clienteWhatsapp),
+      clienteEmail: rascunho.clienteEmail || existente?.email || '',
+      clienteOrigem: rascunho.origem || formVazio.clienteOrigem,
+      clienteTipoDocumento: documentos.tipo,
+      clienteCpf: documentos.cpf,
+      clienteCnpj: documentos.cnpj,
+      clienteRg: existente?.rg || '',
+      clienteEndereco: existente?.endereco || '',
+      tituloProjeto: [rascunho.tipoTrabalho && rascunho.tipoTrabalho !== 'Não informado' ? rascunho.tipoTrabalho : '', rascunho.clienteNome].filter(Boolean).join(' · '),
+      tipoTrabalho: tipo,
+      dataEvento: rascunho.dataEvento,
+      localizacao: rascunho.localizacao,
+      valorTotal: rascunho.valorTotal > 0 ? String(rascunho.valorTotal) : '',
+    });
+  }
+  if (!modalAberto && rascunhoAplicado) setRascunhoAplicado(null);
+
+  // Outra aba pediu para abrir um contrato específico.
+  if (contratoEmFoco && contratoEmFoco.n !== focoAplicado) {
+    const alvo = contratos.find((item) => item.id === contratoEmFoco.id);
+    if (alvo) {
+      setFocoAplicado(contratoEmFoco.n);
+      setDetalhe(alvo);
+    }
+  }
 
   const fecharDetalhe = useCallback(() => setDetalhe(null), []);
   const fecharExclusao = useCallback(() => setExcluindo(null), []);
   const fecharTemplateModal = useCallback(() => setTemplateModal(false), []);
   const fecharTermo = useCallback(() => setTermoContrato(null), []);
   const fecharImprimir = useCallback(() => setImprimirContrato(null), []);
+  const fecharCancelamento = useCallback(() => setCancelando(null), []);
   const fecharNovo = useCallback(() => {
     setForm({ ...formVazio, dataVencimentoSinal: hoje, numeroContrato: novoNumeroContrato(contratos.length) });
     setEditandoContrato(null);
@@ -233,6 +300,7 @@ export default function ContratosView({
   useModalBehavior(Boolean(excluindo), fecharExclusao);
   useModalBehavior(Boolean(termoContrato), fecharTermo);
   useModalBehavior(Boolean(imprimirContrato), fecharImprimir);
+  useModalBehavior(Boolean(cancelando), fecharCancelamento);
 
   const contagens = useMemo(() => ({
     todos: contratos.length,
@@ -294,6 +362,42 @@ export default function ContratosView({
   const detalheExibido = detalhe
     ? contratos.find((contrato) => contrato.id === detalhe.id) || detalhe
     : null;
+  const resultadoDetalhe = detalheExibido ? resultadoDoTrabalho(detalheExibido.id, financeiro) : null;
+  const situacaoDetalhe = detalheExibido ? situacaoContrato(detalheExibido, financeiro) : null;
+  const clienteExistente = !editandoContrato ? clienteComMesmoWhatsapp(contratos, form.clienteWhatsapp) : null;
+  const clienteExistenteJaUsado = Boolean(clienteExistente && (
+    (clienteExistente.cpf || '') === juntarDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj)
+    && (!clienteExistente.cpf || !preencherNoLink)
+  ));
+
+  function usarDadosClienteExistente() {
+    if (!clienteExistente) return;
+    const documentos = separarDocumentos(clienteExistente.cpf);
+    setForm((atual) => ({
+      ...atual,
+      clienteNome: atual.clienteNome || clienteExistente.nome || '',
+      clienteEmail: clienteExistente.email || atual.clienteEmail,
+      clienteTipoDocumento: clienteExistente.cpf ? documentos.tipo : atual.clienteTipoDocumento,
+      clienteCpf: clienteExistente.cpf ? documentos.cpf : atual.clienteCpf,
+      clienteCnpj: clienteExistente.cpf ? documentos.cnpj : atual.clienteCnpj,
+      clienteRg: clienteExistente.rg || atual.clienteRg,
+      clienteEndereco: clienteExistente.endereco || atual.clienteEndereco,
+      clienteOrigem: clienteExistente.origem || atual.clienteOrigem,
+    }));
+    if (clienteExistente.cpf) setPreencherNoLink(false);
+    onNotificar(`Dados de ${clienteExistente.nome || 'cliente'} preenchidos. Confira antes de salvar.`);
+  }
+
+  async function confirmarCancelamento() {
+    if (!cancelando || !onCancelarContrato) return;
+    setSalvandoCancelamento(true);
+    try {
+      const ok = await onCancelarContrato(cancelando);
+      if (ok) setCancelando(null);
+    } finally {
+      setSalvandoCancelamento(false);
+    }
+  }
 
   function atualizarCampo<K extends keyof FormContrato>(campo: K, valor: FormContrato[K]) {
     setForm((atual) => ({ ...atual, [campo]: valor }));
@@ -449,6 +553,7 @@ export default function ContratosView({
       incluirTermoImagem: form.incluirTermoImagem,
       textoTermoImagem: form.incluirTermoImagem ? form.textoTermoImagem || configuracoesProdutora.termo_imagem_padrao : '',
       formaPagamento: form.formaPagamento,
+      orcamentoId: editandoContrato ? null : rascunhoAplicado?.orcamentoId || null,
     };
     if (editandoContrato) {
       const atualizacao: AtualizacaoContratoPendenteInput = {
@@ -694,6 +799,16 @@ export default function ContratosView({
             </div>
             <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden lg:grid-cols-12">
               <div className={`${abaModal === 'configurar' ? 'flex' : 'hidden'} min-h-0 flex-col overflow-y-auto p-4 sm:p-6 lg:col-span-6 lg:flex`}>
+                {rascunhoAplicado && !editandoContrato && (
+                  <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-[var(--obs-gold-border)] bg-[var(--obs-gold-bg)] p-4">
+                    <KanbanSquare className="mt-0.5 h-5 w-5 shrink-0 text-gold-text" />
+                    <div className="min-w-0 text-sm">
+                      <p className="font-semibold text-white">Dados trazidos do orçamento de {rascunhoAplicado.clienteNome || 'cliente'}</p>
+                      <p className="mt-0.5 text-xs text-zinc-300">Nome, WhatsApp, tipo, valor, data e local já vieram preenchidos. Confira e complete o que faltar. Ao salvar, o orçamento vai para Contrato fechado.</p>
+                      {rascunhoAplicado.observacoes && <p className="mt-2 rounded-lg bg-black/30 px-2.5 py-1.5 text-xs text-zinc-300">Anotação do orçamento: {rascunhoAplicado.observacoes}</p>}
+                    </div>
+                  </div>
+                )}
                 <div className="mb-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
                   <p className="mb-3 text-sm font-semibold text-emerald-100">Como prefere coletar os dados cadastrais?</p>
                   <label className="flex cursor-pointer items-start gap-3 text-sm text-zinc-200">
@@ -742,6 +857,13 @@ export default function ContratosView({
                       <FormField label="WhatsApp" className="sm:col-span-3">
                         <input type="tel" inputMode="tel" disabled={Boolean(editandoContrato)} value={form.clienteWhatsapp} onChange={(event) => atualizarCampo('clienteWhatsapp', mascararTelefone(event.target.value))} placeholder="(00) 00000-0000" className={`${classesInput} disabled:opacity-60`} />
                       </FormField>
+                      {clienteExistente && !clienteExistenteJaUsado && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2 text-xs text-emerald-100 sm:col-span-6">
+                          <UserCheck className="h-4 w-4 shrink-0 text-emerald-300" />
+                          <span className="min-w-0 flex-1">Esse WhatsApp já é de <strong>{clienteExistente.nome || 'um cliente'}</strong>. O CRM usa o mesmo cadastro, sem duplicar.</span>
+                          <button type="button" onClick={usarDadosClienteExistente} className="min-h-9 rounded-lg bg-emerald-500 px-3 font-bold text-zinc-950 hover:bg-emerald-400">Usar dados salvos</button>
+                        </div>
+                      )}
                       {!preencherNoLink && <>
                         <FormField label="E-mail" className="sm:col-span-3">
                           <input type="email" disabled={Boolean(editandoContrato)} value={form.clienteEmail} onChange={(event) => atualizarCampo('clienteEmail', event.target.value)} placeholder="cliente@email.com" className={`${classesInput} disabled:opacity-60`} />
@@ -797,7 +919,7 @@ export default function ContratosView({
                   <FormSection number="2" title="Dados do trabalho" description="A data cria uma pré-reserva na Agenda.">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <FormField label="Título do projeto" className="sm:col-span-2"><input required disabled={Boolean(editandoContrato)} value={form.tituloProjeto} onChange={(event) => atualizarCampo('tituloProjeto', event.target.value)} placeholder="Ex.: Casamento Ana e João" className={`${classesInput} disabled:opacity-60`} /></FormField>
-                      <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{['Casamento', 'Ensaio', 'Evento', 'Aniversário', 'Corporativo', 'Formatura', 'Outro'].map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
+                      <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{TIPOS_TRABALHO.map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
                       <FormField label="Local"><input value={form.localizacao} onChange={(event) => atualizarCampo('localizacao', event.target.value)} placeholder="Local do evento" className={classesInput} /></FormField>
                       <FormField label="Data do evento"><input type="date" required min="2000-01-01" max="2100-12-31" value={form.dataEvento} onChange={(event) => atualizarCampo('dataEvento', event.target.value)} className={classesInput} /></FormField>
                       <div className="grid grid-cols-2 gap-3">
@@ -923,6 +1045,28 @@ export default function ContratosView({
               <DetailRow label="Tipo de trabalho" value={detalheExibido.tipo_trabalho} />
               <DetailRow label="Valor total" value={formatarMoeda(detalheExibido.valor_total)} />
               <DetailRow label="Status" value={nomeStatus(detalheExibido.status)} />
+              {situacaoDetalhe && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${situacaoDetalhe.classe}`}>{situacaoDetalhe.rotulo}</span>
+                  {detalheExibido.orcamento_id && onVerOrcamento && (
+                    <button type="button" onClick={() => { const id = detalheExibido.orcamento_id as string; setDetalhe(null); onVerOrcamento(id); }} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-elevated">
+                      <KanbanSquare className="h-3.5 w-3.5 text-gold-text" /> Veio do orçamento · ver no funil
+                    </button>
+                  )}
+                </div>
+              )}
+              {resultadoDetalhe && (
+                <div className="rounded-xl border border-white/[0.08] bg-obsidian p-4">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Resultado deste trabalho</p>
+                  <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    <div><p className="text-[11px] text-zinc-500">Já recebido</p><p className="font-bold text-emerald-300">{formatarMoeda(resultadoDetalhe.recebido)}</p></div>
+                    <div><p className="text-[11px] text-zinc-500">A receber</p><p className="font-bold text-zinc-200">{formatarMoeda(resultadoDetalhe.aReceber)}</p></div>
+                    <div><p className="text-[11px] text-zinc-500">Despesas do trabalho</p><p className="font-bold text-rose-300">{formatarMoeda(resultadoDetalhe.despesas)}</p></div>
+                    <div><p className="text-[11px] text-zinc-500">Lucro até agora</p><p className={`font-bold ${resultadoDetalhe.lucro >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{formatarMoeda(resultadoDetalhe.lucro)}{resultadoDetalhe.margem !== null && <span className="ml-1 text-xs font-semibold text-zinc-400">({resultadoDetalhe.margem}%)</span>}</p></div>
+                  </div>
+                  {resultadoDetalhe.despesas === 0 && <p className="mt-2 text-xs text-zinc-500">Para ver o lucro real, no Financeiro lance as despesas e escolha este trabalho em &quot;É de qual trabalho?&quot;.</p>}
+                </div>
+              )}
               <ContactLink
                 label="WhatsApp"
                 value={detalheExibido.clientes?.whatsapp}
@@ -944,7 +1088,7 @@ export default function ContratosView({
               {detalheExibido.assinado_em && <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">Assinatura registrada</p><p className="mt-2 text-sm text-zinc-200">{formatarDataHoraLocal(detalheExibido.assinado_em)}</p>{detalheExibido.assinado_ip && <p className="mt-1 text-xs text-zinc-400">IP registrado: {detalheExibido.assinado_ip}</p>}</div>}
               {detalheExibido.conteudo_final && <pre className="whitespace-pre-wrap rounded-xl border border-white/[0.08] bg-obsidian p-4 font-sans text-sm leading-relaxed text-zinc-300">{detalheExibido.conteudo_final}</pre>}
             </div>
-            <footer className="flex shrink-0 justify-end border-t border-white/[0.08] px-5 py-4"><button type="button" disabled={salvando} onClick={() => { setExcluindo(detalheExibido); setDetalhe(null); }} className="mr-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/20 px-3 text-sm font-semibold text-rose-300"><Trash2 className="h-4 w-4" />Excluir contrato</button><button type="button" onClick={fecharDetalhe} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200">Fechar</button></footer>
+            <footer className="flex shrink-0 justify-end border-t border-white/[0.08] px-5 py-4"><button type="button" disabled={salvando} onClick={() => { setExcluindo(detalheExibido); setDetalhe(null); }} className="mr-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/20 px-3 text-sm font-semibold text-rose-300"><Trash2 className="h-4 w-4" />Excluir contrato</button>{onCancelarContrato && detalheExibido.status !== 'cancelado' && <button type="button" disabled={salvando} onClick={() => { setCancelando(detalheExibido); setDetalhe(null); }} className="mr-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-sm font-semibold text-zinc-300 hover:text-rose-300"><Ban className="h-4 w-4" />Cancelar contrato</button>}<button type="button" onClick={fecharDetalhe} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200">Fechar</button></footer>
           </section>
         </div></JanelaNoTopo>
       )}
@@ -953,8 +1097,22 @@ export default function ContratosView({
         <JanelaNoTopo><div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharExclusao(); }}>
           <section role="alertdialog" aria-modal="true" aria-labelledby="excluir-contrato-titulo" className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-white/[0.12] bg-card p-5 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6">
             <div className="flex items-start gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-300"><Trash2 className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h2 id="excluir-contrato-titulo" className="font-bold text-white">Excluir contrato?</h2><p className="mt-2 text-sm font-semibold text-zinc-200">{excluindo.titulo_projeto}</p><p className="mt-1 text-xs text-zinc-400">{excluindo.clientes?.nome || 'Cliente não informado'}</p></div><button type="button" onClick={fecharExclusao} aria-label="Fechar" className="rounded-lg p-2 text-zinc-400 hover:bg-elevated"><X className="h-4 w-4" /></button></div>
-            <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200">A exclusão também removerá a pré-reserva da Agenda e todos os lançamentos financeiros vinculados. Esta ação não pode ser desfeita.</p>
+            <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200">A exclusão remove a pré-reserva da Agenda e as parcelas deste contrato. Despesas lançadas para o trabalho continuam no Financeiro. Se o cliente desistiu, prefira <strong>Cancelar contrato</strong>, que mantém o histórico. Esta ação não pode ser desfeita.</p>
             <footer className="mt-5 flex gap-3"><button type="button" onClick={fecharExclusao} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300">Cancelar</button><button type="button" disabled={salvando} onClick={() => void confirmarExclusao()} className="min-h-11 flex-1 rounded-xl bg-rose-500 px-3 text-sm font-bold text-white disabled:opacity-60">{salvando ? 'Excluindo...' : 'Sim, excluir'}</button></footer>
+          </section>
+        </div></JanelaNoTopo>
+      )}
+      {cancelando && (
+        <JanelaNoTopo><div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharCancelamento(); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="cancelar-contrato-titulo" className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-white/[0.12] bg-card p-5 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6">
+            <div className="flex items-start gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-300"><Ban className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h2 id="cancelar-contrato-titulo" className="font-bold text-white">Cancelar contrato?</h2><p className="mt-2 text-sm font-semibold text-zinc-200">{cancelando.titulo_projeto}</p><p className="mt-1 text-xs text-zinc-400">{cancelando.clientes?.nome || 'Cliente não informado'}</p></div><button type="button" onClick={fecharCancelamento} aria-label="Fechar" className="rounded-lg p-2 text-zinc-400 hover:bg-elevated"><X className="h-4 w-4" /></button></div>
+            <ul className="mt-4 space-y-1.5 rounded-xl border border-white/[0.08] bg-obsidian p-3 text-xs leading-relaxed text-zinc-300">
+              <li>• O contrato continua no histórico, marcado como cancelado.</li>
+              <li>• A data fica livre na Agenda (e sai do Google Agenda).</li>
+              <li>• Parcelas que ainda não foram pagas são canceladas. As já pagas ficam no Financeiro.</li>
+              <li>• O orçamento ligado vai para Não fechado, com o motivo &quot;Contrato cancelado&quot;.</li>
+            </ul>
+            <footer className="mt-5 flex gap-3"><button type="button" onClick={fecharCancelamento} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300">Voltar</button><button type="button" disabled={salvandoCancelamento} onClick={() => void confirmarCancelamento()} className="min-h-11 flex-1 rounded-xl bg-rose-500 px-3 text-sm font-bold text-white disabled:opacity-60">{salvandoCancelamento ? 'Cancelando...' : 'Sim, cancelar'}</button></footer>
           </section>
         </div></JanelaNoTopo>
       )}

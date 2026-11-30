@@ -23,6 +23,9 @@ export interface ContratoCRM {
   assinado_em?: string | null;
   assinado_ip?: string | null;
   assinado_user_agent?: string | null;
+  /** Orçamento do funil que originou o contrato. */
+  orcamento_id?: string | null;
+  cliente_id?: string | null;
   clientes?: {
     nome?: string | null;
     whatsapp?: string | null;
