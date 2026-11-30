@@ -229,13 +229,13 @@ export function calcularDisponibilidadeDia(items: AgendaWorkspaceEvent[], dia: s
 }
 
 export function corEventoAgenda(item: AgendaWorkspaceEvent) {
-  if (item.origem === 'google') return '#8b8bb8';
+  if (item.origem === 'google') return '#A1A1AA';
   const cores: Record<string, string> = {
-    Casamento: '#db2777', Gestante: '#a855f7', Aniversário: '#f97316',
-    Eventos: '#0284c7', '15 Anos': '#7c3aed', Corporativo: '#0f766e',
-    Ensaios: '#7c3aed', Filmagem: '#2563eb', Pessoal: '#8b8bb8',
+    Casamento: '#F472B6', Gestante: '#C084FC', Aniversário: '#FB923C',
+    Eventos: '#38BDF8', '15 Anos': '#A78BFA', Corporativo: '#2DD4BF',
+    Ensaios: '#A78BFA', Filmagem: '#60A5FA', Pessoal: '#A1A1AA',
   };
-  return cores[item.categoria] || '#059669';
+  return cores[item.categoria] || '#10B981';
 }
 
 export function statusTextoAgenda(value?: string) {
@@ -245,9 +245,9 @@ export function statusTextoAgenda(value?: string) {
 }
 
 export function statusBadgeAgenda(value?: string) {
-  if (value === 'pre_reserva') return 'border border-dashed border-amber-400 bg-amber-50 text-amber-800';
-  if (value === 'realizado') return 'border border-slate-200 bg-slate-100 text-slate-600';
-  return 'border border-emerald-200 bg-emerald-50 text-emerald-800';
+  if (value === 'pre_reserva') return 'border border-dashed border-amber-400 bg-amber-500/10 text-amber-300';
+  if (value === 'realizado') return 'border border-white/[0.08] bg-white/[0.06] text-zinc-400';
+  return 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-300';
 }
 
 function dataDaChave(chave: string) {
@@ -362,31 +362,31 @@ export default function AgendaWorkspace({
 
   const workspace = (
     <div className={`grid min-w-0 grid-cols-1 gap-4 ${compact ? 'xl:grid-cols-12' : 'lg:grid-cols-12 lg:gap-6'}`}>
-      <section className={`min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${compact ? 'xl:col-span-8' : 'lg:col-span-8'}`}>
-        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-emerald-100 via-slate-100 to-sky-100 px-3 py-2.5 sm:px-4 sm:py-3">
+      <section className={`min-w-0 overflow-hidden rounded-2xl border border-white/[0.08] obs-card ${compact ? 'xl:col-span-8' : 'lg:col-span-8'}`}>
+        <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-emerald-500/10 via-white/5 to-sky-500/10 px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <button type="button" onClick={() => onMoveMonth(-1)} aria-label="Mês anterior" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/90 text-slate-700 shadow-sm transition hover:bg-white">
+            <button type="button" onClick={() => onMoveMonth(-1)} aria-label="Mês anterior" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card/90 text-zinc-300 shadow-sm transition hover:bg-elevated">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="truncate px-1 text-xs font-extrabold uppercase tracking-wide text-slate-800 sm:text-sm">
+            <span className="truncate px-1 text-xs font-extrabold uppercase tracking-wide text-zinc-100 sm:text-sm">
               {monthTitle || 'Agenda'}
             </span>
-            <button type="button" onClick={() => onMoveMonth(1)} aria-label="Próximo mês" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/90 text-slate-700 shadow-sm transition hover:bg-white">
+            <button type="button" onClick={() => onMoveMonth(1)} aria-label="Próximo mês" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card/90 text-zinc-300 shadow-sm transition hover:bg-elevated">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
-          <button type="button" onClick={onToday} className="min-h-11 shrink-0 rounded-xl bg-white/90 px-3.5 text-xs font-bold text-slate-800 shadow-sm transition hover:bg-white">Hoje</button>
+          <button type="button" onClick={onToday} className="min-h-11 shrink-0 rounded-xl bg-card/90 px-3.5 text-xs font-bold text-zinc-100 shadow-sm transition hover:bg-elevated">Hoje</button>
         </div>
 
-        <div className="scrollbar-subtle flex items-center gap-3 overflow-x-auto border-b border-slate-100 px-3 py-2.5 text-[10px] font-medium text-slate-600 sm:gap-4 sm:px-4">
-          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-600" />Trabalho confirmado</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full border border-dashed border-amber-600 bg-amber-100" />Pré-reserva</span>
+        <div className="scrollbar-subtle flex items-center gap-3 overflow-x-auto border-b border-white/[0.06] px-3 py-2.5 text-[10px] font-medium text-zinc-400 sm:gap-4 sm:px-4">
+          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]" />Trabalho confirmado</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.9)]" />Pré-reserva</span>
           <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-violet-400" />Pessoal / Google</span>
         </div>
 
         <div key={effectiveVisibleMonth} className="agenda-month-change p-2 sm:p-4">
           <div className="mb-2 grid grid-cols-7 gap-1 text-center sm:gap-1.5">
-            {DIAS_SEMANA.map((dia) => <span key={dia} className="text-[10px] font-semibold text-slate-500 sm:text-[11px]">{dia}</span>)}
+            {DIAS_SEMANA.map((dia) => <span key={dia} className="text-[10px] font-semibold text-zinc-400 sm:text-[11px]">{dia}</span>)}
           </div>
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
             {calendarDays.map((day, index) => {
@@ -396,7 +396,7 @@ export default function AgendaWorkspace({
               const totalDayItems = todosEventosPorDia.get(dateKey) || [];
               const selected = effectiveSelectedDate === dateKey;
               const state = calcularDisponibilidadeDia(allItems, dateKey);
-              const availabilityColor = state === 'livre' ? 'bg-emerald-500' : state === 'ocupado' ? 'bg-amber-400' : 'bg-rose-600';
+              const availabilityColor = state === 'livre' ? 'bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]' : state === 'ocupado' ? 'bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.9)]' : 'bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.9)]';
               const dateLabel = new Date(year, month - 1, day, 12).toLocaleDateString('pt-BR', { month: 'long' });
               return (
                 <div
@@ -412,20 +412,20 @@ export default function AgendaWorkspace({
                     }
                   }}
                   aria-label={`${day} de ${dateLabel}, ${totalDayItems.length} evento(s), ${state === 'livre' ? 'livre' : state === 'ocupado' ? 'parcialmente ocupado' : 'lotado'}`}
-                  className={`relative flex min-h-14 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl p-1 transition-all duration-150 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 sm:min-h-20 lg:items-stretch lg:p-2 ${
-                    selected ? 'bg-emerald-700 text-white shadow-sm hover:bg-emerald-700' : totalDayItems.length ? 'bg-emerald-50 text-slate-800' : 'bg-slate-100 text-slate-700'
+                  className={`relative flex min-h-14 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl p-1 transition-all duration-150 hover:bg-emerald-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 sm:min-h-20 lg:items-stretch lg:p-2 ${
+                    selected ? 'bg-emerald-500/20 text-white ring-1 ring-emerald-400/60 shadow-[0_0_20px_-6px_rgba(16,185,129,0.6)] hover:bg-emerald-500/25' : totalDayItems.length ? 'bg-white/[0.05] text-zinc-100' : 'bg-white/[0.02] text-zinc-400'
                   }`}
                 >
                   <span className="flex w-full items-center justify-center gap-1 text-xs font-bold leading-none sm:text-sm lg:justify-between lg:px-0.5">
                     <span>{day}</span>
                     <span title={state} className={`hidden h-1.5 w-1.5 rounded-full lg:inline-block ${availabilityColor}`} />
-                    <span className={`hidden text-[9px] font-semibold lg:inline ${selected ? 'text-emerald-100' : 'text-slate-600'}`}>
+                    <span className={`hidden text-[9px] font-semibold lg:inline ${selected ? 'text-emerald-100' : 'text-zinc-400'}`}>
                       {state === 'livre' ? 'Livre' : state === 'ocupado' ? 'Parcial' : 'Lotado'}
                     </span>
                   </span>
                   <span className="flex h-2 items-center justify-center gap-0.5 sm:hidden" aria-hidden="true">
-                    {dayItems.slice(0, 3).map((item) => <i key={item.id} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: selected ? '#fff' : corEventoAgenda(item) }} />)}
-                    {dayItems.length > 3 && <span className={`text-[8px] font-bold ${selected ? 'text-emerald-100' : 'text-slate-600'}`}>+{dayItems.length - 3}</span>}
+                    {dayItems.slice(0, 3).map((item) => <i key={item.id} className={`h-1.5 w-1.5 rounded-full ${item.status === 'pre_reserva' ? 'bg-amber-400 shadow-[0_0_6px_rgba(245,158,11,0.9)]' : 'bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]'}`} />)}
+                    {dayItems.length > 3 && <span className={`text-[8px] font-bold ${selected ? 'text-emerald-100' : 'text-zinc-400'}`}>+{dayItems.length - 3}</span>}
                   </span>
                   <span className="hidden w-full min-w-0 flex-1 flex-col items-stretch gap-1 overflow-hidden sm:flex">
                     {dayItems.slice(0, 3).map((item) => (
@@ -434,15 +434,15 @@ export default function AgendaWorkspace({
                         key={item.id}
                         onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
                         aria-label={`Detalhes: ${item.horario} ${item.titulo}`}
-                        className={`block max-w-full truncate rounded-md px-1.5 py-0.5 text-left text-[9px] font-semibold leading-4 text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900 sm:text-[10px] ${item.status === 'pre_reserva' ? 'border border-dashed border-amber-500' : ''}`}
-                        style={{ backgroundColor: corEventoAgenda(item) }}
+                        className={`block max-w-full truncate rounded-md px-1.5 py-0.5 text-left text-[9px] font-semibold leading-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white/[0.06] sm:text-[10px] ${item.status === 'pre_reserva' ? 'border border-dashed border-amber-500' : ''}`}
+                        style={{ backgroundColor: `${corEventoAgenda(item)}26`, color: corEventoAgenda(item), boxShadow: `inset 2px 0 0 ${corEventoAgenda(item)}` }}
                         title={`${item.horario} ${item.titulo}`}
                       >
                         <span className="mr-1 tabular-nums opacity-90">{item.horarioInicio || 'Dia todo'}</span>
                         {item.titulo}
                       </button>
                     ))}
-                    {dayItems.length > 3 && <span className={`pl-1 text-left text-[9px] font-bold ${selected ? 'text-emerald-100' : 'text-slate-600'}`}>+{dayItems.length - 3}</span>}
+                    {dayItems.length > 3 && <span className={`pl-1 text-left text-[9px] font-bold ${selected ? 'text-emerald-100' : 'text-zinc-400'}`}>+{dayItems.length - 3}</span>}
                   </span>
                 </div>
               );
@@ -452,19 +452,19 @@ export default function AgendaWorkspace({
       </section>
 
       <aside className={`min-w-0 self-start ${compact ? 'xl:col-span-4' : 'lg:col-span-4'}`}>
-        <div className="flex max-h-[calc(100vh-160px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <header className="border-b border-slate-100 bg-gradient-to-br from-emerald-50 via-white to-sky-50 p-4 sm:p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700">Painel da agenda</p>
-            <h3 className="mt-1 text-base font-extrabold capitalize text-slate-900 sm:text-lg">{dataPorExtenso(effectiveSelectedDate)}</h3>
-            <p className="mt-1 text-xs font-medium text-slate-600 sm:text-sm">
+        <div className="flex max-h-[calc(100vh-160px)] flex-col overflow-hidden rounded-2xl border border-white/[0.08] obs-card ">
+          <header className="border-b border-white/[0.06] bg-gradient-to-br from-emerald-500/10 via-[#121216] to-sky-500/10 p-4 sm:p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">Painel da agenda</p>
+            <h3 className="mt-1 text-base font-extrabold capitalize text-zinc-50 sm:text-lg">{dataPorExtenso(effectiveSelectedDate)}</h3>
+            <p className="mt-1 text-xs font-medium text-zinc-400 sm:text-sm">
               {loading ? 'Carregando compromissos...' : `${allEventsSelectedDate.filter((item) => item.origem === 'crm').length} trabalhos · ${allEventsSelectedDate.filter((item) => item.origem === 'google').length} pessoais`}
             </p>
             <span className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold ${
-              loading ? 'bg-slate-100 text-slate-600' : availability === 'livre' ? 'bg-emerald-100 text-emerald-800' :
-                availability === 'ocupado' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
+              loading ? 'bg-white/[0.06] text-zinc-400' : availability === 'livre' ? 'bg-emerald-500/15 text-emerald-300' :
+                availability === 'ocupado' ? 'bg-amber-500/15 text-amber-300' : 'bg-rose-500/15 text-rose-300'
             }`}>
               <i className={`h-2 w-2 rounded-full ${
-                loading ? 'bg-slate-400' : availability === 'livre' ? 'bg-emerald-500' :
+                loading ? 'bg-zinc-500' : availability === 'livre' ? 'bg-emerald-500' :
                   availability === 'ocupado' ? 'bg-amber-500' : 'bg-rose-600'
               }`} />
               {loading ? 'Atualizando agenda' : availability === 'livre' ? 'Livre para novos jobs' :
@@ -479,11 +479,11 @@ export default function AgendaWorkspace({
             </button>
           </header>
 
-          <div className="grid grid-cols-2 gap-1 border-b border-slate-100 bg-slate-50 p-2">
-            <button type="button" aria-pressed={painelModo === 'dia'} onClick={() => setPainelModo('dia')} className={`min-h-11 rounded-lg px-2 text-xs font-semibold transition ${painelModo === 'dia' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-500 hover:bg-white/70'}`}>
+          <div className="grid grid-cols-2 gap-1 border-b border-white/[0.06] bg-elevated p-2">
+            <button type="button" aria-pressed={painelModo === 'dia'} onClick={() => setPainelModo('dia')} className={`min-h-11 rounded-lg px-2 text-xs font-semibold transition ${painelModo === 'dia' ? 'obs-card text-emerald-300 ' : 'text-zinc-400 hover:bg-elevated/70'}`}>
               Dia selecionado
             </button>
-            <button type="button" aria-pressed={painelModo === 'proximos'} onClick={() => setPainelModo('proximos')} className={`min-h-11 rounded-lg px-2 text-xs font-semibold transition ${painelModo === 'proximos' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-500 hover:bg-white/70'}`}>
+            <button type="button" aria-pressed={painelModo === 'proximos'} onClick={() => setPainelModo('proximos')} className={`min-h-11 rounded-lg px-2 text-xs font-semibold transition ${painelModo === 'proximos' ? 'obs-card text-emerald-300 ' : 'text-zinc-400 hover:bg-elevated/70'}`}>
               Ver próximos
             </button>
           </div>
@@ -491,17 +491,17 @@ export default function AgendaWorkspace({
           <div className="min-h-0 overflow-y-auto p-3 sm:p-4 lg:max-h-[calc(100vh-390px)]">
             {loading ? (
               <div role="status" aria-label="Carregando eventos da agenda" className="space-y-2.5">
-                {[0, 1, 2].map((skeleton) => <div key={skeleton} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}
+                {[0, 1, 2].map((skeleton) => <div key={skeleton} className="h-20 animate-pulse rounded-xl bg-white/[0.06]" />)}
               </div>
             ) : panelItems.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/70 p-4 text-center sm:p-5">
-                <CalendarDays className="mx-auto h-6 w-6 text-emerald-700" />
-                <p className="mt-2 text-sm font-bold text-slate-800">
+              <div className="rounded-xl border border-dashed border-emerald-500/25 bg-emerald-500/10 p-4 text-center sm:p-5">
+                <CalendarDays className="mx-auto h-6 w-6 text-emerald-300" />
+                <p className="mt-2 text-sm font-bold text-zinc-100">
                   {painelModo === 'proximos' ? 'Nenhum próximo agendamento.' : noEventsForDate ? 'Dia livre para novos trabalhos' : 'Nenhum evento corresponde aos filtros atuais.'}
                 </p>
                 {painelModo === 'dia' && noEventsForDate && (
                   <>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-500">Aproveite a disponibilidade para reservar um novo job.</p>
+                    <p className="mt-1 text-xs leading-relaxed text-zinc-400">Aproveite a disponibilidade para reservar um novo job.</p>
                     <button type="button" onClick={() => onCreate(effectiveSelectedDate)} className="mt-4 min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500">
                       + Agendar para este dia
                     </button>
@@ -515,21 +515,21 @@ export default function AgendaWorkspace({
                     <button
                       type="button"
                       onClick={() => onEventClick(item)}
-                      className={`agenda-event-enter w-full rounded-xl border border-slate-200 border-l-4 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${item.status === 'pre_reserva' ? 'border-dashed' : ''}`}
+                      className={`agenda-event-enter w-full rounded-xl border border-white/[0.08] border-l-4 obs-card p-3 text-left transition hover:-translate-y-0.5 hover:shadow-md ${item.status === 'pre_reserva' ? 'border-dashed' : ''}`}
                       style={{ borderLeftColor: corEventoAgenda(item) }}
                     >
                       <span className="flex items-start justify-between gap-2">
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-bold text-slate-900">{item.titulo}</span>
-                          <span className="mt-1 block text-xs font-semibold tabular-nums text-emerald-800">
+                          <span className="block truncate text-sm font-bold text-zinc-50">{item.titulo}</span>
+                          <span className="mt-1 block text-xs font-semibold tabular-nums text-emerald-300">
                             {painelModo === 'proximos' ? `${dataFormatada(item.dataChave)} · ` : ''}
                             {item.horario || 'Dia inteiro'}
                           </span>
                         </span>
-                        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                        <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
                       </span>
-                      <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                        <span className="rounded-full bg-slate-100 px-2 py-1">{item.origem === 'google' ? 'Pessoal / Google' : item.categoria}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+                        <span className="rounded-full bg-white/[0.06] px-2 py-1">{item.origem === 'google' ? 'Pessoal / Google' : item.categoria}</span>
                         {item.status && <span className={`rounded-full px-2 py-1 ${statusBadgeAgenda(item.status)}`}>{statusTextoAgenda(item.status)}</span>}
                         {item.local && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{item.local}</span></span>}
                       </span>
@@ -547,16 +547,16 @@ export default function AgendaWorkspace({
   if (!compact) return workspace;
 
   return (
-    <section className="rounded-2xl border border-slate-200/70 bg-white p-3 shadow-sm sm:p-5">
+    <section className="rounded-2xl border border-white/[0.08] obs-card p-3 sm:p-5">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
-          <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-800"><CalendarDays className="h-5 w-5" /></span>
+          <span className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-300"><CalendarDays className="h-5 w-5" /></span>
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Agenda</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Trabalhos, compromissos pessoais e disponibilidade em tempo real.</p>
+            <h2 className="text-lg font-bold text-zinc-50">Agenda</h2>
+            <p className="mt-0.5 text-xs text-zinc-400">Trabalhos, compromissos pessoais e disponibilidade em tempo real.</p>
           </div>
         </div>
-        <button type="button" onClick={onOpenAgenda} className="inline-flex min-h-11 items-center gap-1 self-start rounded-xl px-2.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-50 sm:self-auto">
+        <button type="button" onClick={onOpenAgenda} className="inline-flex min-h-11 items-center gap-1 self-start rounded-xl px-2.5 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/10 sm:self-auto">
           Abrir aba Agenda <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>

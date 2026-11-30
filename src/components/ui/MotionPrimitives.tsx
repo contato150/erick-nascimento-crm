@@ -1,0 +1,358 @@
+'use client';
+
+/**
+ * Primitivas de motion do tema Obsidian Studio.
+ * Tudo anima apenas transform/opacity (GPU) e respeita a preferência
+ * do sistema por menos movimento (useReducedMotion / MotionConfig).
+ */
+
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+  useSpring,
+  useTransform,
+  type PanInfo,
+  type Transition,
+  type Variants,
+} from 'framer-motion';
+import {
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+
+export const SPRING_INDICADOR: Transition = { type: 'spring', stiffness: 380, damping: 32 };
+export const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
+
+/* -------------------------------------------------------------------------- */
+/* 1. MotionConfig global                                                      */
+/* -------------------------------------------------------------------------- */
+
+export function ObsidianMotionProvider({ children }: { children: ReactNode }) {
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. AnimatedNumber / AnimatedCurrency                                        */
+/* -------------------------------------------------------------------------- */
+
+const formatadorMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+const formatadorMoedaCompacta = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  maximumFractionDigits: 0,
+});
+
+type AnimatedNumberProps = {
+  value: number;
+  /** Converte o número animado em texto. Padrão: inteiro pt-BR. */
+  format?: (valor: number) => string;
+  className?: string;
+  'aria-label'?: string;
+};
+
+export function AnimatedNumber({ value, format, className, ...rest }: AnimatedNumberProps) {
+  const reduzirMovimento = useReducedMotion();
+  const alvo = Number.isFinite(value) ? value : 0;
+  // Mola calibrada para assentar em ~300ms, sem "quicar".
+  const mola = useSpring(alvo, { stiffness: 210, damping: 30, mass: 0.6, restDelta: 0.005 });
+  const formatar = format ?? ((valor: number) => Math.round(valor).toLocaleString('pt-BR'));
+  const texto = useTransform(mola, (atual) => formatar(atual));
+
+  useEffect(() => {
+    if (reduzirMovimento) mola.jump(alvo);
+    else mola.set(alvo);
+  }, [alvo, mola, reduzirMovimento]);
+
+  return (
+    <motion.span
+      className={`tabular-nums ${className ?? ''}`}
+      aria-label={rest['aria-label'] ?? formatar(alvo)}
+    >
+      {texto}
+    </motion.span>
+  );
+}
+
+type AnimatedCurrencyProps = Omit<AnimatedNumberProps, 'format'> & {
+  /** Sem centavos (útil em cards compactos). */
+  compact?: boolean;
+};
+
+export function AnimatedCurrency({ compact, ...props }: AnimatedCurrencyProps) {
+  const formatador = compact ? formatadorMoedaCompacta : formatadorMoeda;
+  return <AnimatedNumber {...props} format={(valor) => formatador.format(valor)} />;
+}
+
+export function AnimatedPercent({ value, decimals = 0, ...props }: Omit<AnimatedNumberProps, 'format'> & { decimals?: number }) {
+  return (
+    <AnimatedNumber
+      {...props}
+      value={value}
+      format={(valor) => `${valor.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}%`}
+    />
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. SlidingTabIndicator                                                      */
+/* -------------------------------------------------------------------------- */
+
+type SlidingTabIndicatorProps = {
+  layoutId: string;
+  className?: string;
+  children?: ReactNode;
+};
+
+/** Pílula ativa que desliza fisicamente entre itens (renderize só no item ativo). */
+export function SlidingTabIndicator({ layoutId, className, children }: SlidingTabIndicatorProps) {
+  return (
+    <motion.span
+      layoutId={layoutId}
+      aria-hidden="true"
+      transition={SPRING_INDICADOR}
+      className={`pointer-events-none absolute inset-0 ${className ?? ''}`}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. StaggerGrid / StaggerCard                                                */
+/* -------------------------------------------------------------------------- */
+
+const variantesGrade: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.04 } },
+};
+
+const variantesCard: Variants = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.28, ease: EASE_OUT_EXPO } },
+};
+
+type MotionDivProps = ComponentPropsWithoutRef<typeof motion.div>;
+
+export function StaggerGrid({ children, ...props }: MotionDivProps) {
+  return (
+    <motion.div variants={variantesGrade} initial="hidden" animate="show" {...props}>
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerCard({ children, className, ...props }: MotionDivProps) {
+  return (
+    <motion.div
+      variants={variantesCard}
+      whileHover={{ y: -2 }}
+      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+      className={`transition-colors duration-150 hover:border-white/15 ${className ?? ''}`}
+      {...props}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. ObsidianModal (modal no desktop, bottom sheet arrastável no mobile)      */
+/* -------------------------------------------------------------------------- */
+
+const assinarNada = () => () => {};
+
+function useEhMobile() {
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const consulta = window.matchMedia('(max-width: 639px)');
+    const atualizar = () => setMobile(consulta.matches);
+    atualizar();
+    consulta.addEventListener('change', atualizar);
+    return () => consulta.removeEventListener('change', atualizar);
+  }, []);
+  return mobile;
+}
+
+type ObsidianModalProps = {
+  open: boolean;
+  onClose: () => void;
+  title?: ReactNode;
+  description?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+  /** Classe de largura no desktop. Padrão: sm:max-w-lg */
+  widthClassName?: string;
+  className?: string;
+};
+
+export function ObsidianModal({
+  open,
+  onClose,
+  title,
+  description,
+  children,
+  footer,
+  widthClassName = 'sm:max-w-lg',
+  className,
+}: ObsidianModalProps) {
+  const mobile = useEhMobile();
+  const tituloId = useId();
+  const montado = useSyncExternalStore(assinarNada, () => true, () => false);
+
+  // ESC + trava de scroll no body
+  useEffect(() => {
+    if (!open) return;
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') {
+        evento.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      window.removeEventListener('keydown', aoTeclar);
+    };
+  }, [open, onClose]);
+
+  const aoSoltar = (_evento: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (info.offset.y > 100 || info.velocity.y > 700) onClose();
+  };
+
+  if (!montado) return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="obsidian-modal"
+          className="obsidian fixed inset-0 z-[60] flex items-end justify-center bg-black/75 backdrop-blur-md sm:items-center sm:p-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          onMouseDown={(evento) => {
+            if (evento.target === evento.currentTarget) onClose();
+          }}
+        >
+          <motion.section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? tituloId : undefined}
+            className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-elevated text-zinc-100 shadow-2xl shadow-black/60 sm:rounded-3xl ${widthClassName} ${className ?? ''}`}
+            initial={mobile ? { y: '100%' } : { opacity: 0, scale: 0.96 }}
+            animate={mobile ? { y: 0 } : { opacity: 1, scale: 1 }}
+            exit={mobile ? { y: '100%' } : { opacity: 0, scale: 0.96 }}
+            transition={mobile ? { type: 'spring', stiffness: 380, damping: 36 } : { duration: 0.2, ease: EASE_OUT_EXPO }}
+            drag={mobile ? 'y' : false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.6 }}
+            onDragEnd={aoSoltar}
+          >
+            {mobile && (
+              <div className="flex shrink-0 justify-center pt-3 pb-1" aria-hidden="true">
+                <span className="h-1.5 w-10 rounded-full bg-white/20" />
+              </div>
+            )}
+            {(title || description) && (
+              <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4">
+                <div className="min-w-0">
+                  {title && <h2 id={tituloId} className="text-base font-semibold text-zinc-50">{title}</h2>}
+                  {description && <p className="mt-1 text-sm text-zinc-400">{description}</p>}
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Fechar"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </header>
+            )}
+            {!title && !description && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Fechar"
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+            {footer && (
+              <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                {footer}
+              </footer>
+            )}
+          </motion.section>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* 6. PageTransition                                                           */
+/* -------------------------------------------------------------------------- */
+
+export function PageTransition({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={id}
+        className={className}
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -4 }}
+        transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+      >
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Extras: barra de progresso fluida e pulso de etapa                          */
+/* -------------------------------------------------------------------------- */
+
+/** Barra que cresce de 0 até `percent` usando scaleX (GPU). */
+export function AnimatedProgressBar({ percent, className }: { percent: number; className?: string }) {
+  const largura = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
+  return (
+    <motion.div
+      className={`h-full origin-left rounded-full ${className ?? ''}`}
+      initial={{ scaleX: 0 }}
+      animate={{ scaleX: largura / 100 }}
+      transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+    />
+  );
+}
+
+/** Pulso sutil quando `trigger` muda (ex.: etapa avançou). */
+export function PulseOnChange({ trigger, children, className }: { trigger: unknown; children: ReactNode; className?: string }) {
+  return (
+    <motion.span
+      key={String(trigger)}
+      className={`inline-flex ${className ?? ''}`}
+      initial={{ scale: 1 }}
+      animate={{ scale: [1, 1.06, 1] }}
+      transition={{ duration: 0.45, ease: 'easeOut' }}
+    >
+      {children}
+    </motion.span>
+  );
+}

@@ -7,7 +7,7 @@ export default function AssinarContratoPage({
   params: Promise<{ token: string }>;
 }) {
   return (
-    <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-slate-100 p-6 text-sm font-medium text-slate-600">Abrindo o link de assinatura...</main>}>
+    <Suspense fallback={<main className="public-paper grid min-h-dvh place-items-center bg-[#FAF8F5] p-6 text-sm font-medium text-zinc-600">Abrindo o link de assinatura...</main>}>
       <RedirecionarParaFechar params={params} />
     </Suspense>
   );

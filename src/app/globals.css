@@ -1,9 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --background: #f4f7f9;
-  --foreground: #0f172a;
+  color-scheme: dark;
+  /* Obsidian Studio */
+  --background: #09090b;
+  --foreground: #fafafa;
+  --obs-app: #09090b;
+  --obs-sidebar: #0c0c0f;
+  --obs-card: #121216;
+  --obs-elevated: #18181d;
+  --obs-field: #0c0c0f;
+  --obs-border: rgb(255 255 255 / 0.08);
+  --obs-border-strong: rgb(255 255 255 / 0.12);
+  --obs-border-field: rgb(255 255 255 / 0.1);
+  --obs-emerald: #10b981;
+  --obs-emerald-hover: #059669;
+  --obs-emerald-glow: 0 0 24px -6px rgb(16 185 129 / 0.45);
+  --obs-gold: #d4af37;
+  --obs-gold-text: #e5c158;
+  --obs-gold-bg: rgb(212 175 55 / 0.12);
+  --obs-gold-border: rgb(212 175 55 / 0.28);
+  --obs-amber: #f59e0b;
+  --obs-coral: #f43f5e;
+  --obs-text: #fafafa;
+  --obs-text-2: #a1a1aa;
+  --obs-text-3: #71717a;
+  --obs-highlight: inset 0 1px 0 rgb(255 255 255 / 0.04);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
   --duration-micro: 160ms;
@@ -14,8 +36,42 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-obsidian: var(--obs-app);
+  --color-sidebar: var(--obs-sidebar);
+  --color-card: var(--obs-card);
+  --color-elevated: var(--obs-elevated);
+  --color-field: var(--obs-field);
+  --color-gold: var(--obs-gold);
+  --color-gold-text: var(--obs-gold-text);
+  --color-coral: var(--obs-coral);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Superfícies Obsidian Studio */
+@utility obs-card {
+  background-color: var(--obs-card);
+  border-color: var(--obs-border);
+  box-shadow: var(--obs-highlight);
+}
+
+@utility obs-elevated {
+  background-color: var(--obs-elevated);
+  border-color: var(--obs-border-strong);
+}
+
+@utility obs-glow {
+  box-shadow: var(--obs-emerald-glow);
+}
+
+@utility obs-gold-badge {
+  background-color: var(--obs-gold-bg);
+  border-color: var(--obs-gold-border);
+  color: var(--obs-gold-text);
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
 }
 
 body {
@@ -27,13 +83,38 @@ body {
 }
 
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #0d6e4f;
+  outline: 2px solid var(--obs-emerald);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgb(52 211 153 / 22%);
+  box-shadow: 0 0 0 4px rgb(16 185 129 / 22%);
+}
+
+/* Barras de rolagem finas em grafite */
+html {
+  scrollbar-color: #27272a var(--obs-app);
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--obs-app);
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid var(--obs-app);
+  border-radius: 999px;
+  background: #27272a;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
 }
 
 .scrollbar-subtle {
-  scrollbar-color: rgb(100 116 139 / 55%) transparent;
+  scrollbar-color: #27272a transparent;
   scrollbar-width: thin;
 }
 
@@ -43,12 +124,54 @@ body {
 }
 
 .scrollbar-subtle::-webkit-scrollbar-thumb {
+  border: 0;
   border-radius: 999px;
-  background: rgb(100 116 139 / 55%);
+  background: #27272a;
 }
 
 .scrollbar-subtle::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* Campos do painel interno (a página pública .public-paper fica de fora) */
+.obsidian :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):not([class*="bg-transparent"]):not(.public-paper *) {
+  background-color: var(--obs-field);
+  border-color: var(--obs-border-field);
+  color: var(--obs-text);
+}
+
+.obsidian :is(input, textarea):not(.public-paper *)::placeholder {
+  color: var(--obs-text-3);
+  opacity: 1;
+}
+
+.obsidian :is(input, select, textarea):not(.public-paper *):focus {
+  border-color: rgb(16 185 129 / 0.6);
+  box-shadow: 0 0 0 1px rgb(16 185 129 / 0.6);
+  outline: none;
+}
+
+.obsidian select:not(.public-paper *) option {
+  background-color: var(--obs-elevated);
+  color: var(--obs-text);
+}
+
+.obsidian :is(input[type="date"], input[type="time"], input[type="month"], input[type="datetime-local"]):not(.public-paper *) {
+  color-scheme: dark;
+}
+
+.obsidian :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--obs-emerald);
+}
+
+/* Valores numéricos (R$, %, datas, horários) sempre em tabular-nums */
+.obsidian :is(time, td, th, [class*="font-bold"], [class*="font-semibold"]) {
+  font-variant-numeric: tabular-nums;
+}
+
+.public-paper {
+  color-scheme: light;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 639px) {
@@ -166,8 +289,8 @@ body {
 }
 
 .crm-skeleton-block {
-  background-color: rgb(30 41 59 / 78%);
-  background-image: linear-gradient(100deg, transparent 20%, rgb(148 163 184 / 12%) 48%, transparent 76%);
+  background-color: var(--obs-card);
+  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 5%) 48%, transparent 76%);
   background-position: 100% 0;
   background-size: 220% 100%;
   animation: crm-skeleton-shimmer 1.4s var(--ease-snappy) infinite;
@@ -254,5 +377,16 @@ body {
     color: #0f172a !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .obsidian .contract-print-target,
+  .obsidian .contract-print-target * {
+    color: #18181b !important;
+    border-color: #e4e4e7 !important;
+    box-shadow: none !important;
+  }
+
+  .obsidian .contract-print-target :is([class*="bg-card"], [class*="bg-elevated"], [class*="bg-obsidian"], [class*="bg-white/"], [class*="obs-card"], [class*="obs-elevated"]) {
+    background: #fff !important;
   }
 }

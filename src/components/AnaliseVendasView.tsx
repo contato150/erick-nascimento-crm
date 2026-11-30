@@ -88,11 +88,11 @@ const FORMATADOR_MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', cur
 const FORMATADOR_NUMERO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const ORIGENS: OrigemLead[] = ['WhatsApp', 'Instagram', 'Google', 'Indicação', 'Outro'];
 const CORES_ORIGENS: Record<OrigemLead, string> = {
-  WhatsApp: '#0d6e4f',
-  Instagram: '#b04d82',
-  Google: '#4285f4',
-  'Indicação': '#d08a35',
-  Outro: '#718096',
+  WhatsApp: '#10B981',
+  Instagram: '#F472B6',
+  Google: '#38BDF8',
+  'Indicação': '#D4AF37',
+  Outro: '#A1A1AA',
 };
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const MOTIVOS_PERDA = [
@@ -669,15 +669,15 @@ export default function AnaliseVendasView({
   const recebidoPeriodo = rendaRecebidaPeriodo;
 
   return (
-    <div className="space-y-5 text-slate-900 sm:space-y-6">
-      <section className="rounded-3xl bg-gradient-to-b from-[#1a3444] via-[#2b4d60] to-[#1e3a4c] p-4 pb-7 sm:p-6 sm:pb-8">
+    <div className="space-y-5 text-zinc-50 sm:space-y-6">
+      <section className="rounded-3xl bg-gradient-to-b from-[#111a17] via-[#121216] to-[#09090B] p-4 pb-7 sm:p-6 sm:pb-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
               <BarChart3 className="h-4 w-4" /> Inteligência comercial
             </p>
             <h1 className="text-2xl font-extrabold tracking-wide text-white sm:text-3xl">ANÁLISE DE VENDAS</h1>
-            <p className="mt-2 text-sm text-slate-200">Funil, origem dos clientes, ticket médio e motivos de perda</p>
+            <p className="mt-2 text-sm text-zinc-200">Funil, origem dos clientes, ticket médio e motivos de perda</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
             <div role="group" aria-label="Período da análise de vendas" className="inline-flex min-h-11 rounded-xl border border-white/15 bg-white/10 p-1 backdrop-blur-md">
@@ -691,7 +691,7 @@ export default function AnaliseVendasView({
                   key={id}
                   aria-pressed={periodo === id}
                   onClick={() => setPeriodo(id)}
-                  className={`rounded-lg px-3 text-xs font-semibold transition sm:text-sm ${periodo === id ? 'bg-white text-[#1a3444] shadow-sm' : 'text-white/85 hover:bg-white/10 hover:text-white'}`}
+                  className={`rounded-lg px-3 text-xs font-semibold transition sm:text-sm ${periodo === id ? 'obs-card text-white ' : 'text-white/85 hover:bg-white/10 hover:text-white'}`}
                 >
                   {label}
                 </button>
@@ -761,21 +761,21 @@ export default function AnaliseVendasView({
           icon={Clock3}
           positivo={undefined}
         >
-          <button type="button" onClick={abrirMetas} className="mt-2 text-[11px] font-semibold text-emerald-800 hover:underline">Ajustar metas de vendas</button>
+          <button type="button" onClick={abrirMetas} className="mt-2 text-[11px] font-semibold text-emerald-300 hover:underline">Ajustar metas de vendas</button>
         </ResumoComercial>
       </section>
 
       <RaioXAtendimento leads={orcamentosLeads} contratos={contratos} hoje={hoje} />
 
-      <section className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Receita mês a mês</h2>
-            <p className="mt-1 text-xs text-slate-500">Vendas fechadas em {ano} · recebido em caixa usa os lançamentos pagos.</p>
+            <h2 className="text-lg font-bold text-zinc-50">Receita mês a mês</h2>
+            <p className="mt-1 text-xs text-zinc-400">Vendas fechadas em {ano} · recebido em caixa usa os lançamentos pagos.</p>
           </div>
-          <div className="flex flex-wrap gap-3 text-[10px] font-semibold text-slate-500">
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#0d6e4f]" /> Vendas fechadas</span>
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#b9daca]" /> Recebido em caixa: {moeda(recebidoPeriodo)}</span>
+          <div className="flex flex-wrap gap-3 text-[10px] font-semibold text-zinc-400">
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-600" /> Vendas fechadas</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-400" /> Recebido em caixa: {moeda(recebidoPeriodo)}</span>
           </div>
         </div>
         <div className="mt-4 overflow-x-auto">
@@ -785,14 +785,14 @@ export default function AnaliseVendasView({
               const valor = maiorReceita * nivel / 3;
               return (
                 <g key={nivel}>
-                  <line x1="38" x2="770" y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="4 5" />
-                  <text x="32" y={y + 3} textAnchor="end" fill="#94a3b8" fontSize="9">
+                  <line x1="38" x2="770" y1={y} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 5" />
+                  <text x="32" y={y + 3} textAnchor="end" fill="#71717A" fontSize="9">
                     {valor >= 1000 ? `${(valor / 1000).toFixed(1).replace('.', ',')}k` : Math.round(valor)}
                   </text>
                 </g>
               );
             })}
-            <line x1="38" x2="770" y1="192" y2="192" stroke="#cbd5e1" />
+            <line x1="38" x2="770" y1="192" y2="192" stroke="#3F3F46" />
             {barrasReceita.map((item, indice) => {
               const x = 56 + indice * 60;
               const alturaVendido = maiorReceita > 0 ? item.vendido / maiorReceita * 145 : 0;
@@ -817,7 +817,7 @@ export default function AnaliseVendasView({
                       width="12"
                       height={Math.max(3, alturaRecebido)}
                       rx="4"
-                      fill="#b9daca"
+                      fill="#10B981"
                     >
                       <title>{`${item.mes}: recebido em caixa ${moeda(item.recebido)}`}</title>
                     </rect>
@@ -826,7 +826,7 @@ export default function AnaliseVendasView({
                     {item.mes}
                   </text>
                   {item.vendido > 0 && alturaVendido > 18 && (
-                    <text x={x + 14} y={Math.max(37, 192 - alturaVendido - 6)} textAnchor="middle" fill="#334155" fontSize="7" fontWeight="600">
+                    <text x={x + 14} y={Math.max(37, 192 - alturaVendido - 6)} textAnchor="middle" fill="#A1A1AA" fontSize="7" fontWeight="600">
                       {formatarCompacto(item.vendido)}
                     </text>
                   )}
@@ -854,19 +854,19 @@ export default function AnaliseVendasView({
             })}
           </svg>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
-          <p className="font-bold text-slate-700">{mesAtivo === null ? 'No ano' : `${MESES[mesAtivo]} ${ano}`}: {moeda(mesAtivo === null ? receitaAnual : barrasReceita[mesAtivo]?.vendido || 0)}</p>
-          <p className="text-slate-500">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-elevated px-3 py-2 text-xs">
+          <p className="font-bold text-zinc-300">{mesAtivo === null ? 'No ano' : `${MESES[mesAtivo]} ${ano}`}: {moeda(mesAtivo === null ? receitaAnual : barrasReceita[mesAtivo]?.vendido || 0)}</p>
+          <p className="text-zinc-400">
             {mesAtivo === null ? 'Toque ou passe sobre um mês para detalhar.' : `Recebido em caixa: ${moeda(barrasReceita[mesAtivo]?.recebido || 0)}`}
           </p>
         </div>
       </section>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+        <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
           <div className="mb-4">
-            <h2 className="text-lg font-bold text-slate-900">Origem dos Clientes</h2>
-            <p className="mt-1 text-xs text-slate-500">Distribuição de leads e contratos no período selecionado.</p>
+            <h2 className="text-lg font-bold text-zinc-50">Origem dos Clientes</h2>
+            <p className="mt-1 text-xs text-zinc-400">Distribuição de leads e contratos no período selecionado.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-[minmax(190px,0.8fr)_minmax(0,1.2fr)] sm:items-center">
             <OrigemDonut
@@ -876,28 +876,28 @@ export default function AnaliseVendasView({
               onAtivar={setOrigemAtiva}
             />
             <div>
-              <h3 className="mb-2 text-sm font-bold text-slate-800">Performance por origem</h3>
-              <div className="overflow-x-auto rounded-xl border border-slate-100">
+              <h3 className="mb-2 text-sm font-bold text-zinc-100">Performance por origem</h3>
+              <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
                 <table className="w-full min-w-[470px] border-collapse text-left text-xs">
                   <thead>
-                    <tr className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                    <tr className="bg-elevated text-[10px] uppercase tracking-wide text-zinc-400">
                       <th className="px-3 py-2.5 font-bold">Origem</th>
                       <th className="px-3 py-2.5 font-bold">Leads/Contratos</th>
                       <th className="px-3 py-2.5 font-bold">Conversão %</th>
                       <th className="px-3 py-2.5 text-right font-bold">Receita (R$)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {origemPerformance.map((item) => (
-                      <tr key={item.origem} className={origemAtiva === item.origem ? 'bg-emerald-50/70' : ''}>
+                      <tr key={item.origem} className={origemAtiva === item.origem ? 'bg-emerald-500/10' : ''}>
                         <td className="px-3 py-2.5">
-                          <span className="flex items-center gap-2 font-semibold text-slate-700">
+                          <span className="flex items-center gap-2 font-semibold text-zinc-300">
                             <i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.cor }} /> {item.origem}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-slate-600">{item.leads} / {item.contratos}</td>
-                        <td className="px-3 py-2.5 text-slate-600">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'}</td>
-                        <td className="px-3 py-2.5 text-right font-semibold text-slate-800">{moeda(item.receita)}</td>
+                        <td className="px-3 py-2.5 text-zinc-400">{item.leads} / {item.contratos}</td>
+                        <td className="px-3 py-2.5 text-zinc-400">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'}</td>
+                        <td className="px-3 py-2.5 text-right font-semibold text-zinc-100">{moeda(item.receita)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -907,27 +907,27 @@ export default function AnaliseVendasView({
           </div>
         </article>
 
-        <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+        <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Por que perdemos</h2>
-              <p className="mt-1 text-xs text-slate-500">{totalPerdas} orçamento(s) perdido(s) no período.</p>
+              <h2 className="text-lg font-bold text-zinc-50">Por que perdemos</h2>
+              <p className="mt-1 text-xs text-zinc-400">{totalPerdas} orçamento(s) perdido(s) no período.</p>
             </div>
-            <span className="rounded-xl bg-rose-50 p-2.5 text-rose-700"><TrendingDown className="h-5 w-5" /></span>
+            <span className="rounded-xl bg-rose-500/10 p-2.5 text-rose-300"><TrendingDown className="h-5 w-5" /></span>
           </div>
           <div className="space-y-3">
             {motivosPerda.map((item) => (
               <div key={item.motivo}>
                 <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-                  <span className="font-medium text-slate-600">{item.motivo}</span>
-                  <span className="shrink-0 font-semibold text-slate-700">{item.total} · {item.percentual.toFixed(0)}%</span>
+                  <span className="font-medium text-zinc-400">{item.motivo}</span>
+                  <span className="shrink-0 font-semibold text-zinc-300">{item.total} · {item.percentual.toFixed(0)}%</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div className="h-full rounded-full bg-[#ca765b] transition-[width]" style={{ width: `${item.largura}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div className="h-full rounded-full bg-amber-500 transition-[width]" style={{ width: `${item.largura}%` }} />
                 </div>
               </div>
             ))}
-            {!totalPerdas && <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">As perdas registradas aparecerão aqui.</p>}
+            {!totalPerdas && <p className="rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-xs text-zinc-400">As perdas registradas aparecerão aqui.</p>}
           </div>
         </article>
       </section>
@@ -937,24 +937,24 @@ export default function AnaliseVendasView({
         <RankingCard titulo="Trabalhos por tipo" itens={rankingTipos} maior={maxRankingTipos} />
       </section>
 
-      <section className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+      <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Em negociação / Follow-up</h2>
-            <p className="mt-1 text-xs text-slate-500">Atualize o resultado de cada oportunidade para manter o funil em dia.</p>
+            <h2 className="text-lg font-bold text-zinc-50">Em negociação / Follow-up</h2>
+            <p className="mt-1 text-xs text-zinc-400">Atualize o resultado de cada oportunidade para manter o funil em dia.</p>
           </div>
-          <span className="w-fit rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800">{leadsAbertos.length} em aberto</span>
+          <span className="w-fit rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-300">{leadsAbertos.length} em aberto</span>
         </div>
         {leadsAbertos.length ? (
           <div className="grid gap-3 xl:grid-cols-2">
             {leadsAbertos.slice(0, 8).map((lead) => (
-              <article key={lead.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <article key={lead.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-white/[0.06] bg-elevated/70 p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-emerald-800 shadow-sm"><UserRound className="h-4 w-4" /></span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full obs-card text-emerald-300 "><UserRound className="h-4 w-4" /></span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-800">{lead.cliente_nome}</p>
-                    <p className="mt-0.5 truncate text-xs text-slate-500">{lead.tipo_trabalho}{lead.pacote_interesse ? ` · ${lead.pacote_interesse}` : ''}</p>
-                    <p className="mt-1 text-[10px] text-slate-400">{lead.origem} · {moeda(Number(lead.valor_estimado) || 0)}</p>
+                    <p className="truncate text-sm font-bold text-zinc-100">{lead.cliente_nome}</p>
+                    <p className="mt-0.5 truncate text-xs text-zinc-400">{lead.tipo_trabalho}{lead.pacote_interesse ? ` · ${lead.pacote_interesse}` : ''}</p>
+                    <p className="mt-1 text-[10px] text-zinc-400">{lead.origem} · {moeda(Number(lead.valor_estimado) || 0)}</p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 sm:justify-end">
@@ -962,7 +962,7 @@ export default function AnaliseVendasView({
                     type="button"
                     disabled={leadEmAcao === lead.id}
                     onClick={() => void marcarFechado(lead)}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-100 px-2.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-200 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
                   >
                     {leadEmAcao === lead.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Fechado
                   </button>
@@ -970,7 +970,7 @@ export default function AnaliseVendasView({
                     type="button"
                     disabled={leadEmAcao === lead.id}
                     onClick={() => abrirRegistroPerda(lead)}
-                    className="min-h-9 rounded-lg bg-rose-50 px-2.5 text-[10px] font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                    className="min-h-9 rounded-lg bg-rose-500/10 px-2.5 text-[10px] font-bold text-rose-300 hover:bg-rose-500/15 disabled:opacity-50"
                   >
                     Perdido
                   </button>
@@ -980,7 +980,7 @@ export default function AnaliseVendasView({
                     onClick={() => void removerLead(lead)}
                     aria-label={`Excluir orçamento de ${lead.cliente_nome}`}
                     title="Excluir orçamento"
-                    className="flex h-9 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                    className="flex h-9 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -989,9 +989,9 @@ export default function AnaliseVendasView({
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center">
-            <MessageCircle className="mx-auto mb-2 h-6 w-6 text-slate-300" />
-            <p className="text-sm font-semibold text-slate-600">Nenhum orçamento aguardando follow-up</p>
+          <div className="rounded-xl border border-dashed border-white/[0.08] p-6 text-center">
+            <MessageCircle className="mx-auto mb-2 h-6 w-6 text-zinc-300" />
+            <p className="text-sm font-semibold text-zinc-400">Nenhum orçamento aguardando follow-up</p>
             <button type="button" onClick={abrirNovaLead} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
               <Plus className="h-3.5 w-3.5" /> Novo Orçamento
             </button>
@@ -1026,9 +1026,9 @@ export default function AnaliseVendasView({
                 </CampoModal>
               </div>
             </div>
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
-              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50">
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
+              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
                 {salvandoFormulario && <Loader2 className="h-4 w-4 animate-spin" />} Salvar orçamento
               </button>
             </div>
@@ -1040,7 +1040,7 @@ export default function AnaliseVendasView({
         <ModalShell title="Registrar perda" onClose={fecharModal}>
           <form onSubmit={(event) => void registrarPerda(event)} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-              <p className="text-sm text-slate-300">Registre o motivo de perda de <span className="font-bold text-white">{leadEdicao.cliente_nome}</span>.</p>
+              <p className="text-sm text-zinc-300">Registre o motivo de perda de <span className="font-bold text-white">{leadEdicao.cliente_nome}</span>.</p>
               <CampoModal label="Motivo da perda">
                 <select value={motivoDraft} onChange={(event) => setMotivoDraft(event.target.value)} className={CLASS_INPUT_MODAL}>
                   {MOTIVOS_PERDA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
@@ -1052,8 +1052,8 @@ export default function AnaliseVendasView({
                 </select>
               </CampoModal>
             </div>
-            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
               <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">
                 {salvandoFormulario && <Loader2 className="h-4 w-4 animate-spin" />} Registrar perda
               </button>
@@ -1066,7 +1066,7 @@ export default function AnaliseVendasView({
         <ModalShell title="Metas comerciais mensais" onClose={fecharModal}>
           <form onSubmit={salvarMetas} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-              <p className="text-xs leading-relaxed text-slate-400">As metas de volume e ticket ficam salvas neste navegador. A meta de faturamento cadastrada no Financeiro serve como referência inicial do ticket médio.</p>
+              <p className="text-xs leading-relaxed text-zinc-400">As metas de volume e ticket ficam salvas neste navegador. A meta de faturamento cadastrada no Financeiro serve como referência inicial do ticket médio.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <CampoModal label="Orçamentos por mês">
                   <input type="number" min="1" step="1" value={metasDraft.orcamentos} onChange={(event) => setMetasDraft((atual) => ({ ...atual, orcamentos: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
@@ -1083,9 +1083,9 @@ export default function AnaliseVendasView({
               </div>
               {erroMetas && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroMetas}</p>}
             </div>
-            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
-              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400">
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
                 <Check className="h-4 w-4" /> Salvar metas
               </button>
             </div>
@@ -1096,7 +1096,7 @@ export default function AnaliseVendasView({
   );
 }
 
-const CLASS_INPUT_MODAL = 'min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none placeholder:text-slate-500 focus:border-emerald-400 sm:text-sm';
+const CLASS_INPUT_MODAL = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-400 focus:border-emerald-400 sm:text-sm';
 
 function RaioXAtendimento({
   leads,
@@ -1363,15 +1363,15 @@ function RaioXAtendimento({
   const trechoExemplo = exemplosPorOrigem[0]?.trecho || ultimaConversa?.trecho;
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
-      <header className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <section className="overflow-hidden rounded-3xl border border-white/[0.08] obs-card ">
+      <header className="flex flex-col gap-3 border-b border-white/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
             <Lightbulb className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-slate-900">Raio-X do atendimento</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            <h2 className="text-lg font-bold text-zinc-50">Raio-X do atendimento</h2>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">
               Atualizado em {horarioAtualizacao} · últimos 90 dias · {FORMATADOR_NUMERO.format(atendimentos.length)} conversa(s)/atendimento(s) analisados
             </p>
           </div>
@@ -1381,7 +1381,7 @@ function RaioXAtendimento({
             type="button"
             disabled={atualizando}
             onClick={() => setAtualizando(true)}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] px-3 text-xs font-semibold text-zinc-300 transition-colors hover:bg-white/[0.05] disabled:cursor-wait disabled:opacity-60"
           >
             {atualizando ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
             {atualizando ? 'Atualizando...' : 'Atualizar agora'}
@@ -1390,9 +1390,9 @@ function RaioXAtendimento({
             type="button"
             aria-pressed={ativo}
             onClick={() => setAtivo((atual) => !atual)}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${ativo ? 'bg-slate-100 text-slate-700 hover:bg-slate-200' : 'bg-emerald-700 text-white hover:bg-emerald-800'}`}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${ativo ? 'bg-white/[0.06] text-zinc-300 hover:bg-white/10' : 'bg-emerald-700 text-white hover:bg-emerald-800'}`}
           >
-            <span className={`h-2 w-2 rounded-full ${ativo ? 'bg-emerald-500' : 'bg-white'}`} />
+            <span className={`h-2 w-2 rounded-full ${ativo ? 'bg-emerald-500' : 'obs-card'}`} />
             {ativo ? 'Desligar' : 'Ativo'}
           </button>
         </div>
@@ -1400,7 +1400,7 @@ function RaioXAtendimento({
 
       {ativo ? (
         <div className="space-y-4 p-4 sm:p-5">
-          {erroLocal && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">{erroLocal}</p>}
+          {erroLocal && <p role="status" className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">{erroLocal}</p>}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             <KpiRaioX
@@ -1435,18 +1435,18 @@ function RaioXAtendimento({
             />
           </div>
 
-          <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-4 text-white sm:p-5">
+          <div className="rounded-2xl bg-gradient-to-br from-[#121216] via-[#18181D] to-emerald-950 p-4 text-white sm:p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">Resumo executivo · dados do CRM e registros locais</p>
-            <p className="mt-2 text-sm leading-6 text-slate-100 sm:text-base">{resumo}</p>
+            <p className="mt-2 text-sm leading-6 text-zinc-100 sm:text-base">{resumo}</p>
           </div>
 
           <div className="grid gap-4 xl:grid-cols-2">
-            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-amber-50 p-2 text-amber-700"><Trophy className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-amber-500/10 p-2 text-amber-300"><Trophy className="h-5 w-5" /></span>
                 <div>
-                  <h3 className="font-bold text-slate-900">O que faz você fechar contrato</h3>
-                  <p className="mt-1 text-xs text-slate-500">Padrões observáveis nos registros disponíveis.</p>
+                  <h3 className="font-bold text-zinc-50">O que faz você fechar contrato</h3>
+                  <p className="mt-1 text-xs text-zinc-400">Padrões observáveis nos registros disponíveis.</p>
                 </div>
               </div>
               <div className="mt-4 space-y-3">
@@ -1476,40 +1476,40 @@ function RaioXAtendimento({
               </div>
             </article>
 
-            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-bold text-slate-900">Onde a venda se perde</h3>
-                  <p className="mt-1 text-xs text-slate-500">Motivos e etapa informados nos orçamentos e conversas perdidas.</p>
+                  <h3 className="font-bold text-zinc-50">Onde a venda se perde</h3>
+                  <p className="mt-1 text-xs text-zinc-400">Motivos e etapa informados nos orçamentos e conversas perdidas.</p>
                 </div>
-                <span className="rounded-xl bg-rose-50 p-2 text-rose-700"><TrendingDown className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-rose-500/10 p-2 text-rose-300"><TrendingDown className="h-5 w-5" /></span>
               </div>
               {motivos.length ? (
                 <div className="mt-4 space-y-3">
                   {motivos.slice(0, 4).map(({ motivo, total }) => (
                     <div key={motivo}>
                       <div className="mb-1.5 flex justify-between gap-3 text-xs">
-                        <span className="font-semibold text-slate-700">{motivo}</span>
-                        <span className="tabular-nums text-slate-500">{total} · {totalPerdasRegistradas ? Math.round(total / totalPerdasRegistradas * 100) : 0}%</span>
+                        <span className="font-semibold text-zinc-300">{motivo}</span>
+                        <span className="tabular-nums text-zinc-400">{total} · {totalPerdasRegistradas ? Math.round(total / totalPerdasRegistradas * 100) : 0}%</span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
                         <div className="h-full rounded-full bg-rose-400" style={{ width: `${Math.min(100, total / Math.max(1, totalPerdasRegistradas) * 100)}%` }} />
                       </div>
                     </div>
                   ))}
-                  {etapas[0] && <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">Etapa mais frequente: <strong>{etapas[0][0]}</strong> ({etapas[0][1]} perda(s)).</p>}
+                  {etapas[0] && <p className="rounded-xl bg-elevated px-3 py-2 text-xs text-zinc-400">Etapa mais frequente: <strong>{etapas[0][0]}</strong> ({etapas[0][1]} perda(s)).</p>}
                 </div>
               ) : (
                 <EmptyRaioX texto={localStorageCarregado ? 'Nenhuma perda registrada no período. Quando houver, os motivos e a etapa aparecerão aqui.' : 'Carregando os registros locais...'} />
               )}
             </article>
 
-            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-orange-50 p-2 text-orange-700"><MessageCircle className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-orange-500/10 p-2 text-orange-300"><MessageCircle className="h-5 w-5" /></span>
                 <div>
-                  <h3 className="font-bold text-slate-900">Objeções frequentes</h3>
-                  <p className="mt-1 text-xs text-slate-500">O CRM registra motivos de perda, não as respostas enviadas.</p>
+                  <h3 className="font-bold text-zinc-50">Objeções frequentes</h3>
+                  <p className="mt-1 text-xs text-zinc-400">O CRM registra motivos de perda, não as respostas enviadas.</p>
                 </div>
               </div>
               {motivos.length ? (
@@ -1519,14 +1519,14 @@ function RaioXAtendimento({
                       conversa.status === 'perdido' && conversa.motivoPerda === motivo
                     )?.trecho;
                     return (
-                      <div key={motivo} className="rounded-xl bg-slate-50 p-3">
-                        <p className="text-sm font-bold text-slate-800">{motivo} <span className="text-xs font-medium text-slate-500">· {total} ocorrência(s)</span></p>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                      <div key={motivo} className="rounded-xl bg-elevated p-3">
+                        <p className="text-sm font-bold text-zinc-100">{motivo} <span className="text-xs font-medium text-zinc-400">· {total} ocorrência(s)</span></p>
+                        <p className="mt-1 text-xs leading-relaxed text-zinc-400">
                           {exemplo
                             ? `Exemplo registrado: “${exemplo.slice(0, 140)}${exemplo.length > 140 ? '…' : ''}”`
                             : 'Resposta enviada não é armazenada no CRM; cole uma conversa e associe a objeção para registrar um exemplo.'}
                         </p>
-                        <p className="mt-1.5 text-xs leading-relaxed text-emerald-900"><strong>Abordagem recomendada:</strong> {recomendacaoMotivo(motivo)}</p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-emerald-200"><strong>Abordagem recomendada:</strong> {recomendacaoMotivo(motivo)}</p>
                       </div>
                     );
                   })}
@@ -1536,66 +1536,66 @@ function RaioXAtendimento({
               )}
             </article>
 
-            <article className="rounded-2xl border border-slate-200 p-4 sm:p-5">
+            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-sky-50 p-2 text-sky-700"><Target className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-sky-500/10 p-2 text-sky-300"><Target className="h-5 w-5" /></span>
                 <div>
-                  <h3 className="font-bold text-slate-900">Próximos passos</h3>
-                  <p className="mt-1 text-xs text-slate-500">Ações práticas baseadas nos dados atuais.</p>
+                  <h3 className="font-bold text-zinc-50">Próximos passos</h3>
+                  <p className="mt-1 text-xs text-zinc-400">Ações práticas baseadas nos dados atuais.</p>
                 </div>
               </div>
-              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-slate-600">
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />{abertos.length ? `Defina um próximo contato para as ${abertos.length} oportunidade(s) em aberto.` : 'Registre o próximo contato ao enviar cada orçamento, mesmo quando não houver pendências.'}</li>
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />{mediaRespostaFechados === null ? 'Comece a registrar o tempo até a primeira resposta para comparar conversas que fecharam e não fecharam.' : `Compare a primeira resposta média (${formatarMinutos(mediaRespostaFechados)}) com a das oportunidades que não fecharam.`}</li>
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />{etapas[0] ? `Revise o processo em “${etapas[0][0]}”, etapa com mais perdas registradas.` : 'Informe motivo e etapa sempre que marcar uma oportunidade como perdida.'}</li>
+              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-zinc-400">
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{abertos.length ? `Defina um próximo contato para as ${abertos.length} oportunidade(s) em aberto.` : 'Registre o próximo contato ao enviar cada orçamento, mesmo quando não houver pendências.'}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{mediaRespostaFechados === null ? 'Comece a registrar o tempo até a primeira resposta para comparar conversas que fecharam e não fecharam.' : `Compare a primeira resposta média (${formatarMinutos(mediaRespostaFechados)}) com a das oportunidades que não fecharam.`}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{etapas[0] ? `Revise o processo em “${etapas[0][0]}”, etapa com mais perdas registradas.` : 'Informe motivo e etapa sempre que marcar uma oportunidade como perdida.'}</li>
               </ul>
             </article>
           </div>
 
-          <article className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+          <article className="rounded-2xl border border-white/[0.08] bg-elevated/70 p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h3 className="font-bold text-slate-900">Seu jeito de atender</h3>
-                <p className="mt-1 text-xs text-slate-500">Leitura descritiva — sem inferir características que os dados não registram.</p>
+                <h3 className="font-bold text-zinc-50">Seu jeito de atender</h3>
+                <p className="mt-1 text-xs text-zinc-400">Leitura descritiva — sem inferir características que os dados não registram.</p>
               </div>
               <button
                 type="button"
                 onClick={() => { setErroFormulario(''); setModalAberto(true); }}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-bold text-emerald-900 transition-colors hover:bg-emerald-50"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-500/25 obs-card px-3 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/10"
               >
                 <Plus className="h-4 w-4" /> Registrar / Colar conversa
               </button>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl bg-white p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Canal mais recorrente</p>
-                <p className="mt-1 text-sm font-bold text-slate-800">{origemComMaisFechamentos?.total ? origemComMaisFechamentos.origem : 'Sem dados suficientes'}</p>
+              <div className="rounded-xl obs-card p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Canal mais recorrente</p>
+                <p className="mt-1 text-sm font-bold text-zinc-100">{origemComMaisFechamentos?.total ? origemComMaisFechamentos.origem : 'Sem dados suficientes'}</p>
               </div>
-              <div className="rounded-xl bg-white p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Registros locais</p>
-                <p className="mt-1 text-sm font-bold text-slate-800">{FORMATADOR_NUMERO.format(conversasLocais.length)} conversa(s)</p>
+              <div className="rounded-xl obs-card p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Registros locais</p>
+                <p className="mt-1 text-sm font-bold text-zinc-100">{FORMATADOR_NUMERO.format(conversasLocais.length)} conversa(s)</p>
               </div>
-              <div className="rounded-xl bg-white p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Mensagens nos fechamentos</p>
-                <p className="mt-1 text-sm font-bold text-slate-800">{mediaMensagens === null ? 'Ainda sem registro' : `Média de ${Math.round(mediaMensagens)}`}</p>
+              <div className="rounded-xl obs-card p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Mensagens nos fechamentos</p>
+                <p className="mt-1 text-sm font-bold text-zinc-100">{mediaMensagens === null ? 'Ainda sem registro' : `Média de ${Math.round(mediaMensagens)}`}</p>
               </div>
             </div>
             {ultimaConversa && (
-              <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Trecho mais recente registrado</p>
-                <p className="mt-1 whitespace-pre-wrap break-words text-xs italic leading-relaxed text-slate-600">
+              <div className="mt-3 rounded-xl border border-white/[0.08] obs-card p-3">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Trecho mais recente registrado</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs italic leading-relaxed text-zinc-400">
                   “{ultimaConversa.trecho.length > 240 ? `${ultimaConversa.trecho.slice(0, 240)}…` : ultimaConversa.trecho}”
                 </p>
               </div>
             )}
-            <p className="mt-3 text-[10px] leading-relaxed text-slate-400">
+            <p className="mt-3 text-[10px] leading-relaxed text-zinc-400">
               Conversas coladas ficam somente no armazenamento local deste navegador; não são enviadas ao servidor. Evite incluir dados pessoais ou sensíveis.
             </p>
           </article>
         </div>
       ) : (
         <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-600">O Raio-X está desligado. Os indicadores estão ocultos nesta tela.</p>
+          <p className="text-sm text-zinc-400">O Raio-X está desligado. Os indicadores estão ocultos nesta tela.</p>
           <button type="button" onClick={() => setAtivo(true)} className="min-h-11 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">Ativo</button>
         </div>
       )}
@@ -1604,7 +1604,7 @@ function RaioXAtendimento({
         <ModalShell title="Registrar / Colar conversa" onClose={fecharModal}>
           <form onSubmit={salvarConversa} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-              <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+              <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
                 O texto será salvo somente neste navegador. Remova nomes, telefones e qualquer dado sensível antes de colar.
               </p>
               <CampoModal label="Trecho da conversa">
@@ -1654,9 +1654,9 @@ function RaioXAtendimento({
               </div>
               {erroFormulario && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroFormulario}</p>}
             </div>
-            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
-              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400">
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
                 <Check className="h-4 w-4" /> Salvar conversa neste navegador
               </button>
             </div>
@@ -1681,19 +1681,19 @@ function KpiRaioX({
   tone: 'emerald' | 'blue' | 'amber' | 'violet';
 }) {
   const tones = {
-    emerald: 'bg-emerald-50 text-emerald-800',
-    blue: 'bg-sky-50 text-sky-800',
-    amber: 'bg-amber-50 text-amber-800',
-    violet: 'bg-violet-50 text-violet-800',
+    emerald: 'bg-emerald-500/10 text-emerald-300',
+    blue: 'bg-sky-500/10 text-sky-300',
+    amber: 'bg-amber-500/10 text-amber-300',
+    violet: 'bg-violet-500/10 text-violet-300',
   };
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4">
+    <article className="min-w-0 rounded-2xl border border-white/[0.08] obs-card p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-bold leading-relaxed tracking-[0.08em] text-slate-500">{label}</p>
+        <p className="text-[10px] font-bold leading-relaxed tracking-[0.08em] text-zinc-400">{label}</p>
         <span className={`rounded-lg p-2 ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
       </div>
-      <p className="mt-3 break-words text-xl font-extrabold tracking-tight text-slate-900 tabular-nums sm:text-2xl">{valor}</p>
-      <p className="mt-1 min-h-8 text-[11px] leading-relaxed text-slate-500">{detalhe}</p>
+      <p className="mt-3 break-words text-xl font-extrabold tracking-tight text-zinc-50 tabular-nums sm:text-2xl">{valor}</p>
+      <p className="mt-1 min-h-8 text-[11px] leading-relaxed text-zinc-400">{detalhe}</p>
     </article>
   );
 }
@@ -1708,10 +1708,10 @@ function InsightFechamento({
   exemplo?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-      <h4 className="text-sm font-bold text-slate-800">{titulo}</h4>
-      <p className="mt-1 text-xs leading-relaxed text-slate-600">{descricao}</p>
-      <p className="mt-2 border-l-2 border-emerald-300 pl-2 text-[11px] italic leading-relaxed text-slate-500">
+    <div className="rounded-xl border border-white/[0.06] bg-elevated/70 p-3">
+      <h4 className="text-sm font-bold text-zinc-100">{titulo}</h4>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-400">{descricao}</p>
+      <p className="mt-2 border-l-2 border-emerald-500/30 pl-2 text-[11px] italic leading-relaxed text-zinc-400">
         {exemplo ? `“${exemplo.slice(0, 160)}${exemplo.length > 160 ? '…' : ''}”` : 'Exemplo real: ainda não há conversa registrada para ilustrar este padrão.'}
       </p>
     </div>
@@ -1719,7 +1719,7 @@ function InsightFechamento({
 }
 
 function EmptyRaioX({ texto }: { texto: string }) {
-  return <p className="mt-4 rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs leading-relaxed text-slate-500">{texto}</p>;
+  return <p className="mt-4 rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-xs leading-relaxed text-zinc-400">{texto}</p>;
 }
 
 function ProgressoCard({
@@ -1758,7 +1758,7 @@ function ProgressoCard({
   const proporcao = meta > 0 ? Math.min(100, valor / meta * 100) : 0;
 
   return (
-    <article className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.12] p-4 text-white shadow-lg shadow-slate-950/10 backdrop-blur-md">
+    <article className="min-w-0 rounded-2xl border border-white/15 bg-white/[0.12] p-4 text-white shadow-lg shadow-black/40 backdrop-blur-md">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-white/85">{titulo}</p>
@@ -1799,15 +1799,15 @@ function ResumoComercial({
   children?: React.ReactNode;
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
+    <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-slate-500">{titulo}</p>
-          <p className="mt-2 truncate text-xl font-extrabold text-slate-900 sm:text-2xl">{valor}</p>
-          <p className={`mt-1 text-xs ${positivo === undefined ? 'text-slate-500' : positivo ? 'text-emerald-700' : 'text-rose-700'}`}>{detalhe}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-zinc-400">{titulo}</p>
+          <p className="mt-2 truncate text-xl font-extrabold text-zinc-50 sm:text-2xl">{valor}</p>
+          <p className={`mt-1 text-xs ${positivo === undefined ? 'text-zinc-400' : positivo ? 'text-emerald-300' : 'text-rose-300'}`}>{detalhe}</p>
           {children}
         </div>
-        <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-800"><Icone className="h-5 w-5" /></span>
+        <span className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-300"><Icone className="h-5 w-5" /></span>
       </div>
     </article>
   );
@@ -1836,7 +1836,7 @@ function OrigemDonut({
   return (
     <div>
       <svg viewBox="0 0 180 180" className="mx-auto w-full max-w-[210px]" role="img" aria-label={`Distribuição por origem: ${total} leads e contratos`}>
-        <circle cx="90" cy="90" r="58" fill="none" stroke="#e2e8f0" strokeWidth="24" />
+        <circle cx="90" cy="90" r="58" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="24" />
         {segmentos.map(({ item, offset, tamanho }) => (
           <circle
             key={item.origem}
@@ -1866,10 +1866,10 @@ function OrigemDonut({
             <title>{`${item.origem}: ${item.total} leads/contratos · conversão ${item.total ? (item.fechados / item.total * 100).toFixed(1) : '0'}% · ${moeda(item.receita)}`}</title>
           </circle>
         ))}
-        <circle cx="90" cy="90" r="42" fill="white" pointerEvents="none" />
-        <text x="90" y="82" textAnchor="middle" fill="#64748b" fontSize="9" fontWeight="700">{selecionada?.origem || 'TOTAL'}</text>
-        <text x="90" y="104" textAnchor="middle" fill="#0f172a" fontSize="20" fontWeight="800">{selecionada?.total ?? total}</text>
-        {selecionada && <text x="90" y="118" textAnchor="middle" fill="#64748b" fontSize="8">{moeda(selecionada.receita)}</text>}
+        <circle cx="90" cy="90" r="42" fill="#121216" pointerEvents="none" />
+        <text x="90" y="82" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="700">{selecionada?.origem || 'TOTAL'}</text>
+        <text x="90" y="104" textAnchor="middle" fill="#FAFAFA" fontSize="20" fontWeight="800">{selecionada?.total ?? total}</text>
+        {selecionada && <text x="90" y="118" textAnchor="middle" fill="#71717A" fontSize="8">{moeda(selecionada.receita)}</text>}
       </svg>
       <div className="mt-1 space-y-1">
         {dados.map((item) => (
@@ -1879,11 +1879,11 @@ function OrigemDonut({
             onMouseEnter={() => item.total && onAtivar(item.origem)}
             onFocus={() => item.total && onAtivar(item.origem)}
             onClick={() => item.total && onAtivar(item.origem)}
-            className={`flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left ${ativa === item.origem ? 'bg-slate-50' : 'hover:bg-slate-50'}`}
+            className={`flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left ${ativa === item.origem ? 'bg-elevated' : 'hover:bg-white/[0.05]'}`}
           >
             <i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.cor }} />
-            <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-slate-600">{item.origem}</span>
-            <span className="text-[10px] font-bold text-slate-700">{item.total}</span>
+            <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-zinc-400">{item.origem}</span>
+            <span className="text-[10px] font-bold text-zinc-300">{item.total}</span>
           </button>
         ))}
       </div>
@@ -1893,25 +1893,25 @@ function OrigemDonut({
 
 function RankingCard({ titulo, itens, maior }: { titulo: string; itens: ItemRanking[]; maior: number }) {
   return (
-    <article className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="text-lg font-bold text-slate-900">{titulo}</h2>
-      <p className="mt-1 text-xs text-slate-500">Ranking no período · volume e receita fechada.</p>
+    <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+      <h2 className="text-lg font-bold text-zinc-50">{titulo}</h2>
+      <p className="mt-1 text-xs text-zinc-400">Ranking no período · volume e receita fechada.</p>
       {itens.length ? (
         <div className="mt-4 space-y-3">
           {itens.map((item, indice) => (
             <div key={item.nome}>
               <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-                <span className="min-w-0 truncate font-semibold text-slate-700">{indice + 1}. {item.nome}</span>
-                <span className="shrink-0 text-right text-slate-500">{item.quantidade} · {moeda(item.receita)}</span>
+                <span className="min-w-0 truncate font-semibold text-zinc-300">{indice + 1}. {item.nome}</span>
+                <span className="shrink-0 text-right text-zinc-400">{item.quantidade} · {moeda(item.receita)}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-full bg-[#3b8290] transition-[width]" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                <div className="h-full rounded-full bg-[#D4AF37] transition-[width]" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-5 text-center text-xs text-slate-400">Sem vendas neste período.</div>
+        <div className="mt-4 rounded-xl border border-dashed border-white/[0.08] p-5 text-center text-xs text-zinc-400">Sem vendas neste período.</div>
       )}
     </article>
   );
@@ -1921,13 +1921,13 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <section role="dialog" aria-modal="true" aria-labelledby="vendas-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-xl sm:rounded-3xl">
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 px-4 py-4 sm:px-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="vendas-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-xl sm:rounded-3xl">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-6">
           <h2 id="vendas-modal-titulo" className="text-lg font-bold text-white">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated hover:text-white"><X className="h-5 w-5" /></button>
         </header>
         <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
       </section>
@@ -1936,5 +1936,5 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
 }
 
 function CampoModal({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-slate-300">{label}</span>{children}</label>;
+  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-zinc-300">{label}</span>{children}</label>;
 }

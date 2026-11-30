@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import {
   AlertCircle,
   ArrowDownLeft,
@@ -18,6 +18,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import AnaliseFinanceiraView from '@/components/AnaliseFinanceiraView';
 import GuiaCaixaAudiovisual from '@/components/GuiaCaixaAudiovisual';
@@ -40,7 +42,7 @@ import {
 type FiltroLancamento = 'todos' | 'sinais' | 'receitas' | 'despesas' | 'pendentes' | 'pagos';
 const subscribeNoop = () => () => {};
 const getServerToday = () => '';
-const classesInput = 'min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition placeholder:text-slate-500 focus:border-emerald-500 sm:text-sm';
+const classesInput = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none transition placeholder:text-zinc-400 focus:border-emerald-500 sm:text-sm';
 type VisaoFinanceiro = 'lancamentos' | 'analise' | 'planejamento' | 'guia';
 
 interface FinanceiroViewProps {
@@ -266,14 +268,14 @@ export default function FinanceiroView({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-slate-700/70 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/50 p-5 sm:p-7">
+      <section className="rounded-3xl border border-white/[0.12] bg-gradient-to-br from-[#121216] via-[#121216] to-emerald-950/50 p-5 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
               <CircleDollarSign className="h-4 w-4" /> Fluxo financeiro
             </p>
             <h1 className="text-2xl font-bold text-white sm:text-3xl">Financeiro</h1>
-            <p className="mt-2 text-sm text-slate-300">
+            <p className="mt-2 text-sm text-zinc-300">
               {visao === 'lancamentos'
                 ? 'Acompanhe recebimentos, despesas e vencimentos com clareza.'
                 : visao === 'analise'
@@ -291,17 +293,17 @@ export default function FinanceiroView({
                 aria-label="Período anterior"
                 disabled={!periodo}
                 onClick={() => setPeriodoEscolhido(periodoAnterior(todosPeriodos ? periodoAtual : periodo, -1))}
-                className="rounded-lg p-2 text-slate-300 hover:bg-white/10 disabled:opacity-40"
+                className="rounded-lg p-2 text-zinc-300 hover:bg-white/10 disabled:opacity-40"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="min-w-36 px-2 text-center text-xs font-semibold capitalize text-slate-100">{periodoLabel}</span>
+              <span className="min-w-36 px-2 text-center text-xs font-semibold capitalize text-zinc-100">{periodoLabel}</span>
               <button
                 type="button"
                 aria-label="Próximo período"
                 disabled={todosPeriodos || !periodo}
                 onClick={() => setPeriodoEscolhido(periodoAnterior(periodo, 1))}
-                className="rounded-lg p-2 text-slate-300 hover:bg-white/10 disabled:opacity-40"
+                className="rounded-lg p-2 text-zinc-300 hover:bg-white/10 disabled:opacity-40"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -309,7 +311,7 @@ export default function FinanceiroView({
             <button
               type="button"
               onClick={() => setPeriodoEscolhido(todosPeriodos ? periodoAtual : 'todos')}
-              className={`min-h-11 rounded-xl border px-3 text-xs font-semibold ${todosPeriodos ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' : 'border-slate-700 text-slate-300 hover:bg-slate-800'}`}
+              className={`min-h-11 rounded-xl border px-3 text-xs font-semibold ${todosPeriodos ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' : 'border-white/[0.12] text-zinc-300 hover:bg-elevated'}`}
             >
               {todosPeriodos ? 'Ver mês' : 'Todos os períodos'}
             </button>
@@ -325,42 +327,46 @@ export default function FinanceiroView({
         </div>
       </section>
 
-      <div role="tablist" aria-label="Seção financeira" className="scrollbar-subtle flex gap-2 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900 p-1.5">
+      <div role="tablist" aria-label="Seção financeira" className="scrollbar-subtle flex gap-2 overflow-x-auto rounded-2xl border border-white/[0.08] bg-card p-1.5">
         <button
           type="button"
           role="tab"
           aria-selected={visao === 'analise'}
           onClick={() => onVisaoChange('analise')}
-          className={`min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition sm:text-sm ${visao === 'analise' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
+          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'analise' ? 'text-zinc-950' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'}`}
         >
-          Análise Financeira
+          {visao === 'analise' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
+          <span className="relative">Análise Financeira</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={visao === 'lancamentos'}
           onClick={() => onVisaoChange('lancamentos')}
-          className={`min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition sm:text-sm ${visao === 'lancamentos' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
+          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'lancamentos' ? 'text-zinc-950' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'}`}
         >
-          Lançamentos
+          {visao === 'lancamentos' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
+          <span className="relative">Lançamentos</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={visao === 'planejamento'}
           onClick={() => onVisaoChange('planejamento')}
-          className={`min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition sm:text-sm ${visao === 'planejamento' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
+          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'planejamento' ? 'text-zinc-950' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'}`}
         >
-          Metas &amp; Caixa
+          {visao === 'planejamento' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
+          <span className="relative">Metas &amp; Caixa</span>
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={visao === 'guia'}
           onClick={() => onVisaoChange('guia')}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition sm:text-sm ${visao === 'guia' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}
+          className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'guia' ? 'text-zinc-950' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'}`}
         >
-          <PlayCircle className="h-4 w-4" /> Guia &amp; Vídeo
+          {visao === 'guia' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
+          <PlayCircle className="relative h-4 w-4" /> <span className="relative">Guia &amp; Vídeo</span>
         </button>
       </div>
 
@@ -385,30 +391,30 @@ export default function FinanceiroView({
                 className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition ${
                   filtro === id
                     ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'
-                    : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
+                    : 'border-white/[0.08] bg-card text-zinc-400 hover:text-white'
                 }`}
               >
-                {label}<span className="rounded-full bg-slate-950/70 px-2 py-0.5 text-[10px]">{contagens[id]}</span>
+                {label}<span className="rounded-full bg-obsidian/70 px-2 py-0.5 text-[10px]">{contagens[id]}</span>
               </button>
             ))}
           </div>
-          <label className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 lg:max-w-sm">
-            <Search className="h-4 w-4 shrink-0 text-slate-500" />
+          <label className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/[0.08] bg-card px-3 lg:max-w-sm">
+            <Search className="h-4 w-4 shrink-0 text-zinc-400" />
             <input
               value={busca}
               onChange={(event) => setBusca(event.target.value)}
               placeholder="Buscar descrição, cliente ou categoria..."
-              className="w-full bg-transparent text-base text-white outline-none placeholder:text-slate-500 sm:text-sm"
+              className="w-full bg-transparent text-base text-white outline-none placeholder:text-zinc-400 sm:text-sm"
             />
           </label>
         </div>
 
         {listaFiltrada.length ? (
           <>
-            <div className="hidden overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 lg:block">
+            <div className="hidden overflow-hidden rounded-2xl border border-white/[0.08] bg-card lg:block">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left">
-                  <thead className="bg-slate-950/70 text-[11px] uppercase tracking-wide text-slate-500">
+                  <thead className="bg-obsidian/70 text-[11px] uppercase tracking-wide text-zinc-400">
                     <tr>
                       <th className="px-5 py-4 font-semibold">Lançamento</th>
                       <th className="px-4 py-4 font-semibold">Vencimento</th>
@@ -417,13 +423,13 @@ export default function FinanceiroView({
                       <th className="px-5 py-4 text-right font-semibold">Ações</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-white/[0.08]">
                     {listaFiltrada.map((item) => (
                       <tr key={item.id} className="hover:bg-white/[0.02]">
                         <td className="px-5 py-4">
                           <LancamentoTitulo item={item} contratos={contratos} />
                         </td>
-                        <td className="px-4 py-4 text-sm text-slate-300">{formatarDataLocal(item.data_vencimento)}</td>
+                        <td className="px-4 py-4 text-sm text-zinc-300">{formatarDataLocal(item.data_vencimento)}</td>
                         <td className={`px-4 py-4 text-sm font-semibold ${item.tipo === 'receita' ? 'text-emerald-300' : 'text-rose-300'}`}>
                           {item.tipo === 'receita' ? '+' : '−'} {formatarMoeda(item.valor)}
                         </td>
@@ -446,15 +452,15 @@ export default function FinanceiroView({
             </div>
             <div className="space-y-3 lg:hidden">
               {listaFiltrada.map((item) => (
-                <article key={item.id} className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
+                <article key={item.id} className="rounded-2xl border border-white/[0.08] bg-card p-4">
                   <div className="flex items-start justify-between gap-3">
                     <LancamentoTitulo item={item} contratos={contratos} />
                     <StatusLancamento item={item} hoje={hoje} />
                   </div>
-                  <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-slate-800 pt-3">
+                  <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-white/[0.08] pt-3">
                     <div>
-                      <p className="text-[10px] uppercase tracking-wide text-slate-500">Vencimento</p>
-                      <p className="mt-1 text-xs text-slate-300">{formatarDataLocal(item.data_vencimento)}</p>
+                      <p className="text-[10px] uppercase tracking-wide text-zinc-400">Vencimento</p>
+                      <p className="mt-1 text-xs text-zinc-300">{formatarDataLocal(item.data_vencimento)}</p>
                       <p className={`mt-2 text-base font-bold ${item.tipo === 'receita' ? 'text-emerald-300' : 'text-rose-300'}`}>
                         {item.tipo === 'receita' ? '+' : '−'} {formatarMoeda(item.valor)}
                       </p>
@@ -473,10 +479,10 @@ export default function FinanceiroView({
             </div>
           </>
         ) : (
-          <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 p-8 text-center">
-            <Wallet className="mx-auto mb-3 h-7 w-7 text-slate-600" />
-            <p className="font-medium text-slate-200">Nenhum lançamento encontrado</p>
-            <p className="mt-1 text-sm text-slate-500">Tente mudar os filtros ou registre uma nova despesa.</p>
+          <div className="rounded-2xl border border-dashed border-white/[0.12] bg-card/60 p-8 text-center">
+            <Wallet className="mx-auto mb-3 h-7 w-7 text-zinc-400" />
+            <p className="font-medium text-zinc-200">Nenhum lançamento encontrado</p>
+            <p className="mt-1 text-sm text-zinc-400">Tente mudar os filtros ou registre uma nova despesa.</p>
           </div>
         )}
       </section>
@@ -516,7 +522,7 @@ export default function FinanceiroView({
       {editando && (
         <div
           role="presentation"
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharEdicao(); }}
         >
           <form
@@ -524,14 +530,14 @@ export default function FinanceiroView({
             aria-modal="true"
             aria-labelledby="editar-lancamento-titulo"
             onSubmit={(event) => void salvarEdicao(event)}
-            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-xl sm:rounded-3xl"
+            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-xl sm:rounded-3xl"
           >
-            <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-5 py-4 sm:px-6">
+            <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">Lançamento financeiro</p>
                 <h2 id="editar-lancamento-titulo" className="mt-1 text-lg font-bold text-white">Editar lançamento</h2>
               </div>
-              <button type="button" onClick={fecharEdicao} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={fecharEdicao} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button>
             </header>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
               <FormField label="Descrição">
@@ -562,9 +568,9 @@ export default function FinanceiroView({
                 </FormField>
               </div>
             </div>
-            <footer className="flex shrink-0 gap-3 border-t border-slate-800 bg-slate-900 px-5 py-4 sm:px-6">
-              <button type="button" onClick={fecharEdicao} className="min-h-11 flex-1 rounded-xl border border-slate-700 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
-              <button type="submit" disabled={salvando} className="min-h-11 flex-[1.5] rounded-xl bg-sky-500 px-4 text-sm font-bold text-slate-950 hover:bg-sky-400 disabled:opacity-60">
+            <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-5 py-4 sm:px-6">
+              <button type="button" onClick={fecharEdicao} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
+              <button type="submit" disabled={salvando} className="min-h-11 flex-[1.5] rounded-xl bg-sky-500 px-4 text-sm font-bold text-zinc-950 hover:bg-sky-400 disabled:opacity-60">
                 {salvando ? 'Salvando...' : 'Salvar alterações'}
               </button>
             </footer>
@@ -575,32 +581,32 @@ export default function FinanceiroView({
       {excluindo && (
         <div
           role="presentation"
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharExclusao(); }}
         >
           <section
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="excluir-lancamento-titulo"
-            className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6"
+            className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-white/[0.12] bg-card p-5 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-300"><Trash2 className="h-5 w-5" /></span>
               <div className="min-w-0">
                 <h2 id="excluir-lancamento-titulo" className="font-bold text-white">Excluir lançamento?</h2>
-                <p className="mt-2 break-words text-sm text-slate-300">{excluindo.descricao}</p>
+                <p className="mt-2 break-words text-sm text-zinc-300">{excluindo.descricao}</p>
                 <p className="mt-1 text-sm font-semibold text-white">{formatarMoeda(excluindo.valor)}</p>
               </div>
-              <button type="button" onClick={fecharExclusao} aria-label="Fechar" className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-slate-800"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={fecharExclusao} aria-label="Fechar" className="ml-auto rounded-lg p-2 text-zinc-400 hover:bg-elevated"><X className="h-4 w-4" /></button>
             </div>
             {excluindo.eh_sinal && (
               <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200">
                 Este lançamento é um sinal vinculado a um trabalho. Se estiver pago e não houver outro sinal pago, a pré-reserva correspondente voltará para a Agenda.
               </p>
             )}
-            <p className="mt-4 text-xs text-slate-500">Esta ação remove o lançamento financeiro definitivamente.</p>
+            <p className="mt-4 text-xs text-zinc-400">Esta ação remove o lançamento financeiro definitivamente.</p>
             <footer className="mt-5 flex gap-3">
-              <button type="button" onClick={fecharExclusao} className="min-h-11 flex-1 rounded-xl border border-slate-700 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+              <button type="button" onClick={fecharExclusao} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
               <button type="button" disabled={salvando} onClick={() => void confirmarExclusao()} className="min-h-11 flex-1 rounded-xl bg-rose-500 px-3 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-60">
                 {salvando ? 'Excluindo...' : 'Sim, excluir'}
               </button>
@@ -612,7 +618,7 @@ export default function FinanceiroView({
       {modalAberto && (
         <div
           role="presentation"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharModal(); }}
         >
           <form
@@ -620,14 +626,14 @@ export default function FinanceiroView({
             aria-modal="true"
             aria-labelledby="nova-despesa-titulo"
             onSubmit={(event) => void enviarDespesa(event)}
-            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-xl sm:rounded-3xl"
+            className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-xl sm:rounded-3xl"
           >
-            <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-5 py-4 sm:px-6">
+            <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-rose-300">Saída financeira</p>
                 <h2 id="nova-despesa-titulo" className="mt-1 text-lg font-bold text-white">Nova despesa</h2>
               </div>
-              <button type="button" onClick={fecharModal} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={fecharModal} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button>
             </header>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
               <FormField label="Descrição">
@@ -655,11 +661,11 @@ export default function FinanceiroView({
                     </option>
                   ))}
                 </select>
-                <span className="mt-1 block text-xs text-slate-500">A despesa aparecerá relacionada a esse trabalho.</span>
+                <span className="mt-1 block text-xs text-zinc-400">A despesa aparecerá relacionada a esse trabalho.</span>
               </FormField>
             </div>
-            <footer className="flex shrink-0 gap-3 border-t border-slate-800 bg-slate-900 px-5 py-4 sm:px-6">
-              <button type="button" onClick={fecharModal} className="min-h-11 flex-1 rounded-xl border border-slate-700 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+            <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-5 py-4 sm:px-6">
+              <button type="button" onClick={fecharModal} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
               <button type="submit" disabled={salvando} className="min-h-11 flex-[1.5] rounded-xl bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-400 disabled:cursor-wait disabled:opacity-60">
                 {salvando ? 'Registrando...' : 'Registrar despesa'}
               </button>
@@ -692,9 +698,9 @@ function ResumoCard({
     white: 'bg-white/5 text-white',
   };
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
+    <article className="min-w-0 rounded-2xl border border-white/[0.08] bg-card p-4 sm:p-5">
       <span className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl ${themes[color]}`}><Icon className="h-4 w-4" /></span>
-      <p className="truncate text-[11px] text-slate-400 sm:text-xs">{label}</p>
+      <p className="truncate text-[11px] text-zinc-400 sm:text-xs">{label}</p>
       <p className="mt-1 truncate text-base font-bold text-white sm:text-xl">{value}</p>
       {detail && <p className="mt-1 flex items-center gap-1 text-[10px] font-medium text-amber-300"><AlertCircle className="h-3 w-3" />{detail}</p>}
     </article>
@@ -705,12 +711,12 @@ function LancamentoTitulo({ item, contratos }: { item: LancamentoFinanceiroCRM; 
   const contrato = item.contrato_id ? contratos.find((row) => row.id === item.contrato_id) : undefined;
   return (
     <div className="min-w-0">
-      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-100">
+      <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-zinc-100">
         <span className="max-w-full truncate">{item.descricao}</span>
-        {item.eh_sinal && <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-300">Sinal</span>}
+        {item.eh_sinal && <span className="obs-gold-badge shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide">Sinal</span>}
       </p>
-      <p className="mt-1 text-xs text-slate-500">{item.categoria}{contrato?.clientes?.nome ? ` · ${contrato.clientes.nome}` : ''}</p>
-      {item.eh_sinal && <p className="mt-2 max-w-md text-[11px] leading-relaxed text-emerald-300/80">Ao dar baixa neste sinal, a pré-reserva correspondente é confirmada na Agenda.</p>}
+      <p className="mt-1 text-xs text-zinc-400">{item.categoria}{contrato?.clientes?.nome ? ` · ${contrato.clientes.nome}` : ''}</p>
+      {item.eh_sinal && <p className="mt-2 max-w-md text-[11px] leading-relaxed text-gold-text/80">Ao dar baixa neste sinal, a pré-reserva correspondente é confirmada na Agenda.</p>}
     </div>
   );
 }
@@ -750,20 +756,12 @@ function LancamentoAcoes({
           onClick={() => onEstornarBaixa(item)}
           aria-label={`Estornar baixa de ${item.descricao}`}
           title="Desfazer baixa"
-          className="inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+          className="inline-flex min-h-9 min-w-9 animate-[crm-view-enter_220ms_cubic-bezier(0.22,1,0.36,1)_both] items-center justify-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
         >
           <RotateCcw className="h-4 w-4" /><span>Estornar</span>
         </button>
       ) : (
-        <button
-          type="button"
-          disabled={salvando}
-          onClick={() => onDarBaixa(item)}
-          aria-label={`Dar baixa em ${item.descricao}`}
-          className="inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-500/15 px-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
-        >
-          <CheckCircle2 className="h-4 w-4" /><span>Dar baixa</span>
-        </button>
+        <BotaoDarBaixa item={item} salvando={salvando} onDarBaixa={onDarBaixa} />
       )}
       <button
         type="button"
@@ -771,7 +769,7 @@ function LancamentoAcoes({
         onClick={() => onEditar(item)}
         aria-label={`Editar ${item.descricao}`}
         title="Editar"
-        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 disabled:opacity-50"
+        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/[0.12] text-zinc-300 hover:bg-elevated disabled:opacity-50"
       >
         <Pencil className="h-4 w-4" />
       </button>
@@ -789,6 +787,57 @@ function LancamentoAcoes({
   );
 }
 
+function BotaoDarBaixa({
+  item,
+  salvando,
+  onDarBaixa,
+}: {
+  item: LancamentoFinanceiroCRM;
+  salvando: boolean;
+  onDarBaixa: (item: LancamentoFinanceiroCRM) => void;
+}) {
+  const [confirmado, setConfirmado] = useState(false);
+
+  useEffect(() => {
+    if (!confirmado) return;
+    // Se a baixa não se confirmar (erro), o botão volta ao estado normal.
+    const timer = window.setTimeout(() => setConfirmado(false), 2400);
+    return () => window.clearTimeout(timer);
+  }, [confirmado]);
+
+  return (
+    <motion.button
+      type="button"
+      disabled={salvando}
+      onClick={() => {
+        setConfirmado(true);
+        onDarBaixa(item);
+      }}
+      aria-label={`Dar baixa em ${item.descricao}`}
+      whileTap={{ scale: 0.92 }}
+      animate={confirmado
+        ? { scale: [1, 1.08, 1], backgroundColor: '#10B981', color: '#09090B' }
+        : { scale: 1, backgroundColor: 'rgba(16,185,129,0.15)', color: '#A7F3D0' }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs font-semibold disabled:opacity-50 ${confirmado ? 'shadow-[0_0_24px_-6px_rgba(16,185,129,0.6)]' : 'hover:brightness-125'}`}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={confirmado ? 'ok' : 'idle'}
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.4, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 520, damping: 26 }}
+          className="inline-flex"
+        >
+          <CheckCircle2 className="h-4 w-4" />
+        </motion.span>
+      </AnimatePresence>
+      <span>{confirmado ? 'Baixado' : 'Dar baixa'}</span>
+    </motion.button>
+  );
+}
+
 function FormField({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block space-y-1.5"><span className="text-xs font-medium text-slate-400">{label}</span>{children}</label>;
+  return <label className="block space-y-1.5"><span className="text-xs font-medium text-zinc-400">{label}</span>{children}</label>;
 }

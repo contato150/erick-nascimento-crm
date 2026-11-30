@@ -60,6 +60,7 @@ import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-type
 import type { ContratoTemplate } from '@/lib/contract-templates';
 import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug } from 'lucide-react';
 import { dataLocalHoje } from '@/lib/crm-format';
+import { PageTransition, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 
 const ABAS_VALIDAS = ['inicio', 'agenda', 'financeiro', 'contratos', 'vendas', 'integracoes'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
@@ -979,10 +980,10 @@ export default function CRMPage() {
 
   if (loading || !abaInicializada) {
     return (
-      <main role="status" aria-label="Carregando CRM" className="min-h-dvh bg-slate-950 p-4 text-slate-100 sm:p-6">
+      <main role="status" aria-label="Carregando CRM" className="min-h-dvh bg-obsidian p-4 text-zinc-100 sm:p-6">
         <span className="sr-only">Carregando painel e dados da produtora...</span>
         <div className="mx-auto grid min-h-[calc(100dvh-3rem)] max-w-7xl gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <aside aria-hidden="true" className="hidden rounded-2xl border border-slate-800 bg-slate-900 p-5 lg:block">
+          <aside aria-hidden="true" className="hidden rounded-2xl border border-white/[0.08] bg-card p-5 lg:block">
             <div className="mb-9 flex items-center gap-3">
               <div className="crm-skeleton-block h-10 w-10 rounded-xl" />
               <div className="space-y-2"><div className="crm-skeleton-block h-3 w-28 rounded" /><div className="crm-skeleton-block h-2.5 w-36 rounded" /></div>
@@ -990,19 +991,19 @@ export default function CRMPage() {
             <div className="space-y-3">{[0, 1, 2, 3, 4].map((item) => <div key={item} className="crm-skeleton-block h-11 rounded-xl" />)}</div>
           </aside>
           <section aria-hidden="true" className="space-y-5">
-            <div className="flex h-12 items-center justify-between border-b border-slate-800 pb-3 lg:hidden">
+            <div className="flex h-12 items-center justify-between border-b border-white/[0.08] pb-3 lg:hidden">
               <div className="crm-skeleton-block h-8 w-40 rounded-lg" /><div className="crm-skeleton-block h-10 w-10 rounded-xl" />
             </div>
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-5 sm:p-7">
+            <div className="rounded-3xl border border-white/[0.08] bg-card p-5 sm:p-7">
               <div className="crm-skeleton-block h-3 w-32 rounded" />
               <div className="crm-skeleton-block mt-4 h-8 max-w-sm rounded-lg" />
               <div className="crm-skeleton-block mt-3 h-3 max-w-md rounded" />
               <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-                {[0, 1, 2, 3, 4].map((item) => <div key={item} className="crm-skeleton-block h-28 rounded-2xl border border-slate-800" />)}
+                {[0, 1, 2, 3, 4].map((item) => <div key={item} className="crm-skeleton-block h-28 rounded-2xl border border-white/[0.08]" />)}
               </div>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              {[0, 1].map((item) => <div key={item} className="crm-skeleton-block h-64 rounded-2xl border border-slate-800" />)}
+              {[0, 1].map((item) => <div key={item} className="crm-skeleton-block h-64 rounded-2xl border border-white/[0.08]" />)}
             </div>
           </section>
         </div>
@@ -1011,8 +1012,8 @@ export default function CRMPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-slate-950 text-slate-100 lg:flex-row">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-slate-800 bg-slate-900 p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-obsidian text-zinc-100 lg:flex-row">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-sidebar p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh">
         <div>
           <div className="mb-8 flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
@@ -1020,7 +1021,7 @@ export default function CRMPage() {
             </div>
             <div>
               <h1 className="text-sm font-bold text-white">Erick Nascimento</h1>
-              <p className="text-xs text-slate-400">CRM Fotografia & Vídeo</p>
+              <p className="text-xs text-zinc-400">CRM Fotografia & Vídeo</p>
             </div>
           </div>
           <nav className="grid gap-2">
@@ -1030,9 +1031,14 @@ export default function CRMPage() {
               return (
                 <button key={item.id} type="button" onClick={() => selecionarAba(item.id)}
                   aria-current={ativo ? 'page' : undefined}
-                  className={`crm-interactive flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium active:scale-[0.98] ${ativo ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`}>
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
+                  className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors duration-150 active:scale-[0.98] ${ativo ? 'text-emerald-100' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'}`}>
+                  {ativo && (
+                    <SlidingTabIndicator layoutId="sidebar-active" className="rounded-xl border border-emerald-500/20 bg-emerald-500/10">
+                      <span className="absolute -left-5 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-400 shadow-[0_0_12px_2px_rgba(16,185,129,0.55)]" />
+                    </SlidingTabIndicator>
+                  )}
+                  <Icon className={`relative h-4 w-4 shrink-0 ${ativo ? 'text-emerald-300' : ''}`} />
+                  <span className="relative">{item.label}</span>
                 </button>
               );
             })}
@@ -1040,31 +1046,31 @@ export default function CRMPage() {
           <button
             type="button"
             onClick={abrirNovoContrato}
-            className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-400"
+            className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 text-sm font-bold text-zinc-950 transition-[background-color,box-shadow,transform] duration-150 hover:bg-emerald-400 hover:shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)] active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" /> Novo contrato
           </button>
         </div>
-        <button type="button" onClick={handleSair} className="mt-6 flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs text-slate-400 transition hover:text-rose-400">
+        <button type="button" onClick={handleSair} className="mt-6 flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs text-zinc-400 transition hover:text-rose-400">
           <LogOut className="h-4 w-4" /> Sair
         </button>
       </aside>
 
       <main className="mx-auto min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
-        <header className="flex items-center justify-between gap-3 border-b border-slate-800/80 pb-4 lg:hidden">
+        <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-4 lg:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"><Camera className="h-4 w-4" /></span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">Erick Nascimento</p>
-              <p className="text-[11px] capitalize text-slate-400">{aba === 'inicio' ? 'Painel CRM' : aba}</p>
+              <p className="text-[11px] capitalize text-zinc-400">{aba === 'inicio' ? 'Painel CRM' : aba}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={() => selecionarAba('integracoes')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[11px] font-semibold text-slate-200 transition-colors hover:bg-slate-800" aria-label="Abrir Integrações">
+            <button type="button" onClick={() => selecionarAba('integracoes')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[11px] font-semibold text-zinc-200 transition-colors hover:bg-elevated" aria-label="Abrir Integrações">
               <Plug className="h-4 w-4 shrink-0 text-emerald-300" />
               <span>Integrações</span>
             </button>
-            <button type="button" onClick={handleSair} aria-label="Sair da conta" className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-300 hover:bg-slate-800 hover:text-rose-200">
+            <button type="button" onClick={handleSair} aria-label="Sair da conta" className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-300 hover:bg-elevated hover:text-rose-200">
               <LogOut className="h-4 w-4" />
             </button>
           </div>
@@ -1081,7 +1087,7 @@ export default function CRMPage() {
           </div>
         )}
 
-        <div key={aba} className="crm-view-enter min-w-0 overflow-x-clip">
+        <PageTransition id={aba} className="min-w-0 overflow-x-clip">
         {aba === 'inicio' && (
           <DashboardInicio
             agendamentos={agendamentos}
@@ -1190,10 +1196,10 @@ export default function CRMPage() {
             onDesconectarGoogle={handleDesconectarGoogle}
           />
         )}
-        </div>
+        </PageTransition>
       </main>
 
-      <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto border-t border-slate-700/80 bg-slate-900/90 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+      <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto border-t border-white/[0.08] bg-card/90 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
         <div className="mx-auto grid min-w-full max-w-lg grid-cols-5 gap-1">
           {ITENS_NAVEGACAO.filter((item) => item.id !== 'integracoes').map((item) => {
             const Icon = item.icon;
@@ -1204,12 +1210,13 @@ export default function CRMPage() {
                 type="button"
                 onClick={() => selecionarAba(item.id)}
                 aria-current={ativo ? 'page' : undefined}
-                className={`crm-interactive flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-0 text-[10px] font-semibold active:scale-[0.98] ${
-                  ativo ? 'bg-emerald-500/15 text-emerald-300' : 'text-slate-400 hover:bg-white/5 hover:text-slate-100'
+                className={`relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-0 text-[10px] font-semibold transition-colors duration-150 active:scale-[0.96] ${
+                  ativo ? 'text-emerald-300' : 'text-zinc-400 hover:text-zinc-100'
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                {ativo && <SlidingTabIndicator layoutId="mobile-tab-active" className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.12]" />}
+                <Icon className="relative h-4 w-4" />
+                <span className="relative">{item.label}</span>
               </button>
             );
           })}

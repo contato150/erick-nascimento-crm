@@ -64,7 +64,7 @@ const clienteInicial: DadosCliente = {
   nome: '', cpf: '', rg: '', email: '', whatsapp: '', instagram: '', cep: '',
   rua: '', bairro: '', cidade: '', estado: '', numero_endereco: '', complemento: '',
 };
-const inputClass = 'min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 sm:text-sm';
+const inputClass = 'min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-[#18181B] outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 sm:text-sm';
 
 function somenteDigitos(valor: string) {
   return valor.replace(/\D/g, '');
@@ -365,7 +365,7 @@ function FecharContratoComToken() {
       <CenteredState>
         <div className="max-w-md text-center">
           <p role="alert" className="text-rose-700">{erro || 'Contrato não encontrado ou link inválido.'}</p>
-          <button type="button" disabled={carregando} onClick={() => void carregar()} className="mt-4 min-h-12 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50">
+          <button type="button" disabled={carregando} onClick={() => void carregar()} className="mt-4 min-h-12 rounded-xl bg-[#15803D] px-5 text-sm font-bold text-white transition-colors hover:bg-[#166534] disabled:opacity-50">
             Tentar novamente
           </button>
         </div>
@@ -378,7 +378,7 @@ function FecharContratoComToken() {
   const steps = ['Seus Dados', 'Contrato & Assinatura', 'Concluído'];
 
   return (
-    <main className="min-h-dvh bg-slate-100 px-4 py-6 text-slate-900 sm:py-10 print:bg-white print:p-0">
+    <main className="public-paper min-h-dvh bg-[#FAF8F5] px-4 py-6 text-[#18181B] sm:py-10 print:bg-white print:p-0">
       <div className="mx-auto max-w-3xl">
         <header className="mb-6 text-center print:hidden">
           <p className="text-sm font-bold text-emerald-700">{produtora?.nome_produtora || 'Contrato digital'}</p>
@@ -390,7 +390,7 @@ function FecharContratoComToken() {
               return (
                 <div key={label} aria-current={atual ? 'step' : undefined} className="relative flex flex-col items-center gap-2 text-xs">
                   {index > 0 && <span className={`absolute right-1/2 top-4 h-px w-full ${completo || atual ? 'bg-emerald-500' : 'bg-slate-300'}`} />}
-                  <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${atual || completo ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white text-slate-400'}`}>
+                  <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${atual || completo ? 'border-[#15803D] bg-[#15803D] text-white' : 'border-slate-300 bg-white text-slate-400'}`}>
                     {completo ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
                   </span>
                   <span className={atual || completo ? 'font-semibold text-slate-800' : 'text-slate-400'}>{label}</span>
@@ -465,7 +465,7 @@ function FecharContratoComToken() {
               <span>Estou ciente de que meus dados pessoais serão tratados para elaborar, formalizar e executar este contrato, conforme a legislação de proteção de dados (LGPD).</span>
             </label>
             {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
-            <button type="button" disabled={!cliente.nome.trim() || somenteDigitos(cliente.cpf).length !== 11 || !aceiteLgpd || salvandoDadosCliente} onClick={() => void continuarParaContrato()} className="min-h-12 w-full rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" disabled={!cliente.nome.trim() || somenteDigitos(cliente.cpf).length !== 11 || !aceiteLgpd || salvandoDadosCliente} onClick={() => void continuarParaContrato()} className="min-h-12 w-full rounded-xl bg-[#15803D] px-4 text-sm font-bold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:opacity-50">
               {salvandoDadosCliente ? 'Salvando seus dados...' : 'Continuar para o Contrato →'}
             </button>
           </section>
@@ -490,7 +490,7 @@ function FecharContratoComToken() {
                 </label>
               </div>
             )}
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#FAF8F5] p-4 text-sm text-slate-700">
               <input type="checkbox" checked={aceiteContrato} onChange={(event) => setAceiteContrato(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
               <span>Li e concordo com todas as cláusulas do contrato acima.</span>
             </label>
@@ -504,14 +504,14 @@ function FecharContratoComToken() {
                   <h3 className="text-sm font-semibold">Assinatura digital</h3>
                   <p className="text-xs text-slate-500">Use o dedo ou o mouse para assinar.</p>
                 </div>
-                <button type="button" onClick={limparAssinatura} className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50">Limpar assinatura</button>
+                <button type="button" onClick={limparAssinatura} className="min-h-10 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-[#FAF8F5]">Limpar assinatura</button>
               </div>
               <canvas ref={canvasRef} aria-label="Campo de assinatura digital" onPointerDown={iniciarAssinatura} onPointerMove={desenharAssinatura} onPointerUp={terminarAssinatura} onPointerCancel={terminarAssinatura} className="h-40 w-full rounded-xl border border-dashed border-slate-300 bg-white [touch-action:none]" />
             </div>
             {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
-              <button type="button" onClick={() => setEtapa(1)} className="min-h-12 flex-1 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 print:hidden">Voltar aos dados</button>
-              <button type="button" disabled={!aceiteContrato || !aceiteLgpd || (contrato.incluir_termo_imagem === true && !aceiteImagem) || !assinatura || salvando} onClick={() => void concluirAssinatura()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 print:hidden">
+              <button type="button" onClick={() => setEtapa(1)} className="min-h-12 flex-1 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-[#FAF8F5] print:hidden">Voltar aos dados</button>
+              <button type="button" disabled={!aceiteContrato || !aceiteLgpd || (contrato.incluir_termo_imagem === true && !aceiteImagem) || !assinatura || salvando} onClick={() => void concluirAssinatura()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-4 text-sm font-bold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:opacity-50 print:hidden">
                 {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileSignature className="h-4 w-4" />}
                 {salvando ? 'Registrando assinatura...' : 'Assinar e Concluir'}
               </button>
@@ -522,7 +522,7 @@ function FecharContratoComToken() {
         {etapa === 3 && (
           <section className="contract-print-target rounded-3xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 print:hidden"><CheckCircle2 className="h-8 w-8" /></div>
-            <h2 className="mt-4 text-2xl font-bold text-emerald-800 print:text-slate-900">Contrato Assinado com Sucesso!</h2>
+            <h2 className="mt-4 text-2xl font-bold text-emerald-800 print:text-[#18181B]">Contrato Assinado com Sucesso!</h2>
             <p className="mt-2 text-sm text-slate-500">{contrato.titulo_projeto} · {formatarMoeda(contrato.valor_total)}</p>
             <div className="mt-6 rounded-xl border border-slate-200 p-5 text-left">
               <h3 className="text-sm font-semibold">Resumo dos dados</h3>
@@ -546,7 +546,7 @@ function FecharContratoComToken() {
                 </p>
               </div>
             )}
-            <button type="button" onClick={() => window.print()} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700 print:hidden">
+            <button type="button" onClick={() => window.print()} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-5 text-sm font-bold text-white hover:bg-[#166534] print:hidden">
               <PenLine className="h-4 w-4" /> Imprimir / Salvar em PDF
             </button>
           </section>
@@ -557,7 +557,7 @@ function FecharContratoComToken() {
 }
 
 function CenteredState({ children }: { children: React.ReactNode }) {
-  return <main role="status" aria-live="polite" className="flex min-h-dvh items-center justify-center gap-3 bg-slate-100 px-6 text-slate-600">{children}</main>;
+  return <main role="status" aria-live="polite" className="public-paper flex min-h-dvh items-center justify-center gap-3 bg-[#FAF8F5] px-6 text-zinc-600">{children}</main>;
 }
 
 function Summary({ label, value }: { label: string; value: string }) {

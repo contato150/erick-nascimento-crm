@@ -52,7 +52,7 @@ interface IntegracoesViewProps {
   onDesconectarGoogle(): Promise<boolean>;
 }
 
-const INPUT_CLASS = 'min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none placeholder:text-slate-500 focus:border-emerald-400 sm:text-sm';
+const INPUT_CLASS = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-400 focus:border-emerald-400 sm:text-sm';
 
 function gerarTokenLocal() {
   if (!globalThis.crypto?.getRandomValues) throw new Error('Este navegador não oferece geração segura de tokens.');
@@ -79,7 +79,7 @@ function BotaoCopiar({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] obs-card px-3 text-xs font-semibold text-zinc-300 transition-colors hover:bg-white/[0.05]"
     >
       <Copy className="h-4 w-4" /> {children}
     </button>
@@ -301,29 +301,29 @@ export default function IntegracoesView({
   };
 
   return (
-    <div className="min-w-0 space-y-5 overflow-x-clip text-slate-900 sm:space-y-6">
-      <section className="rounded-3xl bg-gradient-to-br from-slate-950 via-[#123044] to-[#0b4b50] p-5 sm:p-7">
+    <div className="min-w-0 space-y-5 overflow-x-clip text-zinc-50 sm:space-y-6">
+      <section className="rounded-3xl bg-gradient-to-br from-[#09090B] via-[#0f1412] to-[#0c1a15] p-5 sm:p-7">
         <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-sky-200">
           <Plug className="h-4 w-4" /> Conectividade da produtora
         </p>
         <h1 className="text-2xl font-extrabold tracking-wide text-white sm:text-3xl">INTEGRAÇÕES</h1>
-        <p className="mt-2 text-sm text-slate-200">Conecte o sistema às suas ferramentas externas</p>
+        <p className="mt-2 text-sm text-zinc-200">Conecte o sistema às suas ferramentas externas</p>
       </section>
 
       {feedback && (
-        <div role="status" className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${feedback.erro ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+        <div role="status" className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${feedback.erro ? 'border-rose-500/25 bg-rose-500/10 text-rose-300' : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-200'}`}>
           {feedback.erro ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" />}
           <span>{feedback.texto}</span>
         </div>
       )}
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="rounded-xl bg-sky-50 p-2.5 text-sky-800"><Globe className="h-5 w-5" /></span>
+            <span className="rounded-xl bg-sky-500/10 p-2.5 text-sky-300"><Globe className="h-5 w-5" /></span>
             <div className="min-w-0">
-              <h2 className="text-lg font-bold text-slate-900">Formulários do site (webhook)</h2>
-              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
+              <h2 className="text-lg font-bold text-zinc-50">Formulários do site (webhook)</h2>
+              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">
                 Um endereço por formulário. Cada envio vira um lead novo em Orçamentos / Vendas, já com a origem configurada aqui; assim dá para acompanhar de onde cada lead veio.
               </p>
             </div>
@@ -338,7 +338,7 @@ export default function IntegracoesView({
             const aberto = expandedWebhook === webhook.id;
             const url = `${origin}/api/webhooks/formulario/${encodeURIComponent(webhook.token)}`;
             return (
-              <article key={webhook.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50/60">
+              <article key={webhook.id} className="overflow-hidden rounded-2xl border border-white/[0.08] bg-elevated/60">
                 <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
                   <button
                     type="button"
@@ -346,29 +346,29 @@ export default function IntegracoesView({
                     onClick={() => setExpandedWebhook(aberto ? null : webhook.id)}
                     className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${webhook.ativo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500'}`}><Globe className="h-4 w-4" /></span>
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${webhook.ativo ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/10 text-zinc-400'}`}><Globe className="h-4 w-4" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-sm font-bold text-slate-900">{webhook.nome}</span>
-                        <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-800">modo captura</span>
-                        {!webhook.ativo && <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">Pausado</span>}
+                        <span className="truncate text-sm font-bold text-zinc-50">{webhook.nome}</span>
+                        <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">modo captura</span>
+                        {!webhook.ativo && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-zinc-400">Pausado</span>}
                       </span>
-                      <span className="mt-1 block text-xs text-slate-500">Origem: {webhook.origem} · <span className="tabular-nums">{webhook.total_envios || 0}</span> envio(s)</span>
+                      <span className="mt-1 block text-xs text-zinc-400">Origem: {webhook.origem} · <span className="tabular-nums">{webhook.total_envios || 0}</span> envio(s)</span>
                     </span>
-                    {aberto ? <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" /> : <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />}
+                    {aberto ? <ChevronUp className="h-4 w-4 shrink-0 text-zinc-400" /> : <ChevronDown className="h-4 w-4 shrink-0 text-zinc-400" />}
                   </button>
                 </div>
                 {aberto && (
-                  <div className="space-y-4 border-t border-slate-200 bg-white p-3 sm:p-4">
+                  <div className="space-y-4 border-t border-white/[0.08] obs-card p-3 sm:p-4">
                     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                       <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">URL completa do webhook</p>
-                        <code className="mt-1 block break-all rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">{url || `/api/webhooks/formulario/${webhook.token}`}</code>
-                        <p className="mt-1 text-[10px] text-slate-500">Último envio: {formatarDataHora(webhook.ultimo_envio_em)}</p>
+                        <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">URL completa do webhook</p>
+                        <code className="mt-1 block break-all rounded-xl border border-white/[0.08] bg-elevated p-3 text-xs text-zinc-300">{url || `/api/webhooks/formulario/${webhook.token}`}</code>
+                        <p className="mt-1 text-[10px] text-zinc-400">Último envio: {formatarDataHora(webhook.ultimo_envio_em)}</p>
                       </div>
                       <BotaoCopiar onClick={() => void copiar(url || `/api/webhooks/formulario/${webhook.token}`, 'URL do webhook')}>Copiar URL</BotaoCopiar>
                     </div>
-                    <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                    <div className="flex flex-wrap gap-2 border-t border-white/[0.06] pt-3">
                       <button type="button" disabled={!webhook.ativo || busy === `teste-${webhook.id}`} onClick={() => void testarWebhook(webhook)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
                         {busy === `teste-${webhook.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Testar envio de lead
                       </button>
@@ -382,48 +382,48 @@ export default function IntegracoesView({
                         } finally {
                           setBusy('');
                         }
-                      }} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${webhook.ativo ? 'border-amber-200 text-amber-800 hover:bg-amber-50' : 'border-emerald-200 text-emerald-800 hover:bg-emerald-50'}`}>
+                      }} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${webhook.ativo ? 'border-amber-500/25 text-amber-300 hover:bg-amber-500/10' : 'border-emerald-500/25 text-emerald-300 hover:bg-emerald-500/10'}`}>
                         {webhook.ativo ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{webhook.ativo ? 'Pausar' : 'Ativar'}
                       </button>
-                      <button type="button" onClick={() => { setWebhookParaExcluir(webhook); setModal('excluir-webhook'); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                      <button type="button" onClick={() => { setWebhookParaExcluir(webhook); setModal('excluir-webhook'); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-500/25 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
                         <Trash2 className="h-4 w-4" /> Excluir
                       </button>
                     </div>
-                    <p className="text-[10px] leading-relaxed text-slate-400">O botão de teste cria um lead de teste real na aba Vendas para validar a captura de ponta a ponta.</p>
+                    <p className="text-[10px] leading-relaxed text-zinc-400">O botão de teste cria um lead de teste real na aba Vendas para validar a captura de ponta a ponta.</p>
                   </div>
                 )}
               </article>
             );
           }) : (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center">
-              <Globe className="mx-auto h-6 w-6 text-slate-400" />
-              <p className="mt-2 text-sm font-semibold text-slate-700">Nenhum formulário conectado</p>
-              <p className="mt-1 text-xs text-slate-500">Crie um webhook para começar a receber leads do site.</p>
+            <div className="rounded-2xl border border-dashed border-white/[0.12] p-6 text-center">
+              <Globe className="mx-auto h-6 w-6 text-zinc-400" />
+              <p className="mt-2 text-sm font-semibold text-zinc-300">Nenhum formulário conectado</p>
+              <p className="mt-1 text-xs text-zinc-400">Crie um webhook para começar a receber leads do site.</p>
             </div>
           )}
         </div>
       </section>
 
-      <section className={`rounded-3xl border p-4 shadow-sm transition-colors sm:p-6 ${whatsappConectado ? 'border-emerald-200 bg-emerald-50/70' : 'border-slate-200 bg-white'}`}>
+      <section className={`rounded-3xl border p-4 shadow-sm transition-colors sm:p-6 ${whatsappConectado ? 'border-emerald-500/25 bg-emerald-500/10' : 'border-white/[0.08] obs-card'}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className={`rounded-xl p-2.5 ${whatsappConectado ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}><MessageCircle className="h-5 w-5" /></span>
+            <span className={`rounded-xl p-2.5 ${whatsappConectado ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/[0.06] text-zinc-400'}`}><MessageCircle className="h-5 w-5" /></span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">WhatsApp</h2>
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${whatsappConectado ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}`}>
+                <h2 className="text-lg font-bold text-zinc-50">WhatsApp</h2>
+                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${whatsappConectado ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/[0.06] text-zinc-400'}`}>
                   {whatsappConectado ? 'WhatsApp Conectado' : 'Desconectado'}
                 </span>
               </div>
-              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-600">Conecte seu WhatsApp para receber mensagens de clientes e criar orçamentos/leads automaticamente.</p>
+              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">Conecte seu WhatsApp para receber mensagens de clientes e criar orçamentos/leads automaticamente.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy === 'verificando-whatsapp'} onClick={() => void verificarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+            <button type="button" disabled={busy === 'verificando-whatsapp'} onClick={() => void verificarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] obs-card px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60">
               {busy === 'verificando-whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Verificar Status
             </button>
             {whatsappConectado ? (
-              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void alternarWhatsapp({ whatsapp_conectado: false })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60">
+              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void alternarWhatsapp({ whatsapp_conectado: false })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-500/25 obs-card px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-60">
                 {busy === 'whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Desconectar
               </button>
             ) : (
@@ -433,10 +433,10 @@ export default function IntegracoesView({
             )}
           </div>
         </div>
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-white/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-emerald-500/20 bg-card/80 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-slate-800">Criar cards automaticamente</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">Cada mensagem recebida vira um card/lead na aba de Orçamentos / Vendas.</p>
+            <p className="text-sm font-bold text-zinc-100">Criar cards automaticamente</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Cada mensagem recebida vira um card/lead na aba de Orçamentos / Vendas.</p>
           </div>
           <button
             type="button"
@@ -444,37 +444,37 @@ export default function IntegracoesView({
             aria-checked={configuracoes.whatsapp_criar_cards_auto !== false}
             disabled={busy === 'whatsapp'}
             onClick={() => void alternarWhatsapp({ whatsapp_criar_cards_auto: configuracoes.whatsapp_criar_cards_auto === false })}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${configuracoes.whatsapp_criar_cards_auto !== false ? 'bg-emerald-600' : 'bg-slate-300'}`}
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${configuracoes.whatsapp_criar_cards_auto !== false ? 'bg-emerald-600' : 'bg-zinc-600'}`}
             aria-label="Criar cards de leads automaticamente a partir das mensagens do WhatsApp"
           >
-            <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${configuracoes.whatsapp_criar_cards_auto !== false ? 'translate-x-6' : 'translate-x-1'}`} />
+            <span className={`inline-block h-5 w-5 rounded-full obs-card shadow transition-transform ${configuracoes.whatsapp_criar_cards_auto !== false ? 'translate-x-6' : 'translate-x-1'}`} />
           </button>
         </div>
-        {configuracoes.whatsapp_instancia_nome && <p className="mt-3 text-xs text-slate-500">Instância: <span className="font-semibold text-slate-700">{configuracoes.whatsapp_instancia_nome}</span></p>}
+        {configuracoes.whatsapp_instancia_nome && <p className="mt-3 text-xs text-zinc-400">Instância: <span className="font-semibold text-zinc-300">{configuracoes.whatsapp_instancia_nome}</span></p>}
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="rounded-xl bg-slate-100 p-2.5 text-slate-700"><CalendarDays className="h-5 w-5" /></span>
+            <span className="rounded-xl bg-white/[0.06] p-2.5 text-zinc-300"><CalendarDays className="h-5 w-5" /></span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900">Integração Google Agenda</h2>
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${googleConnected ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-600'}`}>
+                <h2 className="text-lg font-bold text-zinc-50">Integração Google Agenda</h2>
+                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${googleConnected ? 'bg-emerald-500/15 text-emerald-200' : 'bg-white/[0.06] text-zinc-400'}`}>
                   {googleConnected ? 'Conectado ao Google Agenda' : statusGoogle === 'token_expirado' ? 'Token expirado' : 'Desconectado'}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">{googleConnected ? `Sincronização mais recente: ${formatarDataHora(ultimaSincronizacaoGoogle)}` : mensagemGoogle || 'Conecte a conta Google para sincronizar eventos da Agenda.'}</p>
-              {mensagemGoogle && googleConnected && <p className="mt-1 text-xs text-amber-700">{mensagemGoogle}</p>}
+              <p className="mt-1 text-xs text-zinc-400">{googleConnected ? `Sincronização mais recente: ${formatarDataHora(ultimaSincronizacaoGoogle)}` : mensagemGoogle || 'Conecte a conta Google para sincronizar eventos da Agenda.'}</p>
+              {mensagemGoogle && googleConnected && <p className="mt-1 text-xs text-amber-300">{mensagemGoogle}</p>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             {googleConnected ? (
               <>
-                <button type="button" disabled={sincronizandoGoogle} onClick={() => void onTestarGoogle()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-200 px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60">
+                <button type="button" disabled={sincronizandoGoogle} onClick={() => void onTestarGoogle()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-500/25 px-3 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-60">
                   {sincronizandoGoogle ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Testar Conexão
                 </button>
-                <button type="button" onClick={() => setModal('desconectar-google')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                <button type="button" onClick={() => setModal('desconectar-google')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-rose-500/25 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
                   <X className="h-4 w-4" /> Desconectar
                 </button>
               </>
@@ -483,7 +483,7 @@ export default function IntegracoesView({
                 <a href="/api/google/auth" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
                   <Plug className="h-4 w-4" /> Conectar Google
                 </a>
-                <button type="button" disabled={sincronizandoGoogle} onClick={() => void onTestarGoogle()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+                <button type="button" disabled={sincronizandoGoogle} onClick={() => void onTestarGoogle()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60">
                   <RefreshCw className="h-4 w-4" /> Testar Conexão
                 </button>
               </>
@@ -492,24 +492,24 @@ export default function IntegracoesView({
         </div>
       </section>
 
-      <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="rounded-xl bg-violet-50 p-2.5 text-violet-800"><Bot className="h-5 w-5" /></span>
+          <span className="rounded-xl bg-violet-500/10 p-2.5 text-violet-300"><Bot className="h-5 w-5" /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-bold text-slate-900">ChatGPT e Claude na sua conta</h2>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+            <h2 className="text-lg font-bold text-zinc-50">ChatGPT e Claude na sua conta</h2>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">
               Conecte o CRM ao ChatGPT ou ao Claude e peça em conversa: “quem me deve esta semana?”, “agenda um ensaio da Maria dia 20 às 15h”, “move o orçamento da Ana para fechado”. A API só acessa os dados da conta deste token; mudanças exigem confirmação e não existe ação de exclusão.
             </p>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-100 bg-violet-50/50 p-3">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-500/20 bg-violet-500/10 p-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-violet-950">Endpoint REST seguro</p>
-            <code className="mt-1 block break-all text-xs text-violet-900">{assistantUrl || '/api/assistente'}</code>
+            <p className="text-xs font-bold text-violet-200">Endpoint REST seguro</p>
+            <code className="mt-1 block break-all text-xs text-violet-200">{assistantUrl || '/api/assistente'}</code>
           </div>
           <div className="flex flex-wrap gap-2">
             <BotaoCopiar onClick={() => void copiar(assistantUrl || '/api/assistente', 'Endpoint do assistente')}>Copiar endpoint</BotaoCopiar>
-            <button type="button" onClick={() => setModal('rotacionar-token')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-900 hover:bg-violet-50">
+            <button type="button" onClick={() => setModal('rotacionar-token')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-500/25 obs-card px-3 text-xs font-semibold text-violet-200 hover:bg-violet-500/10">
               <RotateCcw className="h-4 w-4" /> {assistantToken ? 'Rotacionar token' : 'Gerar token'}
             </button>
           </div>
@@ -517,13 +517,13 @@ export default function IntegracoesView({
         {assistantToken && (
           <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Token da conta</p>
-              <code className="mt-1 block max-h-24 overflow-auto break-all rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">{assistantToken}</code>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Token da conta</p>
+              <code className="mt-1 block max-h-24 overflow-auto break-all rounded-xl border border-white/[0.08] bg-elevated p-3 text-xs text-zinc-300">{assistantToken}</code>
             </div>
             <BotaoCopiar onClick={() => void copiar(assistantToken, 'Token do assistente')}>Copiar token</BotaoCopiar>
           </div>
         )}
-        <p className="mt-3 flex items-start gap-2 text-[10px] leading-relaxed text-amber-800">
+        <p className="mt-3 flex items-start gap-2 text-[10px] leading-relaxed text-amber-300">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
           O token concede acesso aos dados desta conta. Guarde-o como uma senha, compartilhe apenas com a integração escolhida e rotacione-o se houver suspeita de exposição. Ações de escrita exigem <code>confirmado: true</code>; exclusões não são disponibilizadas.
         </p>
@@ -545,9 +545,9 @@ export default function IntegracoesView({
                 </Field>
                 {erroFormulario && <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-xs text-rose-200">{erroFormulario}</p>}
               </div>
-              <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-                <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
-                <button type="submit" disabled={busy === 'criando-webhook'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-60">
+              <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+                <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
+                <button type="submit" disabled={busy === 'criando-webhook'} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60">
                   {busy === 'criando-webhook' && <Loader2 className="h-4 w-4 animate-spin" />} Criar webhook
                 </button>
               </div>
@@ -555,13 +555,13 @@ export default function IntegracoesView({
           )}
           {modal === 'whatsapp' && (
             <div className="flex h-full min-h-0 flex-col">
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 text-sm text-slate-300">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 text-sm text-zinc-300">
                 <p>Configure este endereço no provedor de WhatsApp como destino dos eventos de mensagens recebidas. O endpoint aceita webhooks JSON e o formato de mensagens do WhatsApp Cloud API.</p>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">URL do webhook</p>
-                  <code className="mt-1 block break-all rounded-xl border border-slate-700 bg-slate-950 p-3 text-xs text-emerald-200">{whatsappUrl || `${origin}/api/webhooks/whatsapp`}</code>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">URL do webhook</p>
+                  <code className="mt-1 block break-all rounded-xl border border-white/[0.12] bg-obsidian p-3 text-xs text-emerald-200">{whatsappUrl || `${origin}/api/webhooks/whatsapp`}</code>
                 </div>
-                <ol className="list-decimal space-y-2 pl-5 text-xs leading-relaxed text-slate-400">
+                <ol className="list-decimal space-y-2 pl-5 text-xs leading-relaxed text-zinc-400">
                   <li>Cadastre a URL no provedor e selecione o evento de mensagens recebidas.</li>
                   <li>Para validação Meta, use o token presente na URL como verify token.</li>
                   <li>Envie uma mensagem de teste e use “Verificar Status” para conferir a configuração.</li>
@@ -569,9 +569,9 @@ export default function IntegracoesView({
                 </ol>
                 <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">Este endereço contém uma credencial privada. Não publique a URL nem a inclua em código do navegador.</p>
               </div>
-              <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-                <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Fechar</button>
-                <button type="button" onClick={() => void copiar(whatsappUrl, 'URL do WhatsApp')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-slate-950 hover:bg-emerald-400"><Copy className="h-4 w-4" /> Copiar URL</button>
+              <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+                <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Fechar</button>
+                <button type="button" onClick={() => void copiar(whatsappUrl, 'URL do WhatsApp')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400"><Copy className="h-4 w-4" /> Copiar URL</button>
               </div>
             </div>
           )}
@@ -620,11 +620,11 @@ function modalTitle(modal: Exclude<Modal, null>) {
 
 function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div role="presentation" className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="integracoes-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-xl sm:rounded-3xl">
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-800 px-4 py-4 sm:px-6">
+    <div role="presentation" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="integracoes-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-xl sm:rounded-3xl">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-6">
           <h2 id="integracoes-modal-titulo" className="text-lg font-bold text-white">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-5 w-5" /></button>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-elevated hover:text-white"><X className="h-5 w-5" /></button>
         </header>
         <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
       </section>
@@ -633,7 +633,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-slate-300">{label}</span>{children}</label>;
+  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-zinc-300">{label}</span>{children}</label>;
 }
 
 function Confirmacao({
@@ -653,9 +653,9 @@ function Confirmacao({
 }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <p className="min-h-0 flex-1 overflow-y-auto text-sm leading-relaxed text-slate-300">{texto}</p>
-      <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-800 pt-4 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-300 hover:bg-slate-800">Cancelar</button>
+      <p className="min-h-0 flex-1 overflow-y-auto text-sm leading-relaxed text-zinc-300">{texto}</p>
+      <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
+        <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
         <button type="button" disabled={busy} onClick={onConfirm} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white disabled:opacity-60 ${destructive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{confirmar}
         </button>
