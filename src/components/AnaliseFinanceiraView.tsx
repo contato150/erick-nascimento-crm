@@ -11,6 +11,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ConfiguracoesFinanceiras } from '@/lib/crm-service';
 import { chaveDataLocal, dataLocalHoje, formatarDataLocal, formatarMoeda, parseLocalDate } from '@/lib/crm-format';
@@ -171,8 +172,8 @@ function Sparkline({ valores, cor, id }: { valores: number[]; cor: string; id: s
           <stop offset="100%" stopColor={cor} stopOpacity="0" />
         </linearGradient>
       </defs>
-      {area && <path d={area} fill={`url(#${id})`} />}
-      {linha && <path d={linha} fill="none" stroke={cor} strokeWidth="2.5" strokeLinecap="round" />}
+      {area && <motion.path d={area} fill={`url(#${id})`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.3 }} />}
+      {linha && <motion.path d={linha} fill="none" stroke={cor} strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />}
     </svg>
   );
 }
@@ -548,10 +549,10 @@ export default function AnaliseFinanceiraView({
                 </g>
               );
             })}
-            <path d={chart.areaRecebido} fill="url(#analise-area-recebido)" />
-            <path d={chart.linhaRecebido} fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" />
-            <path d={chart.linhaGasto} fill="none" stroke="#F43F5E" strokeWidth="2.5" strokeLinecap="round" />
-            <path d={chart.linhaSobra} fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" />
+            <motion.path d={chart.areaRecebido} fill="url(#analise-area-recebido)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: 0.4 }} />
+            <motion.path d={chart.linhaRecebido} fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, delay: 0.0, ease: [0.22, 1, 0.36, 1] }} />
+            <motion.path d={chart.linhaGasto} fill="none" stroke="#F43F5E" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, delay: 0.12, ease: [0.22, 1, 0.36, 1] }} />
+            <motion.path d={chart.linhaSobra} fill="none" stroke="#D4AF37" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, delay: 0.24, ease: [0.22, 1, 0.36, 1] }} />
             {MESES.map((mes, indice) => {
               const atual = indice === mesAtual - 1;
               const pontos = [

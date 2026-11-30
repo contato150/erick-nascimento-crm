@@ -20,6 +20,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import type { AgendamentoCRM } from '@/components/AgendaCalendar';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { useModalBehavior } from '@/components/useModalBehavior';
@@ -775,7 +776,7 @@ export default function AnaliseVendasView({
           </div>
           <div className="flex flex-wrap gap-3 text-[10px] font-semibold text-zinc-400">
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-600" /> Vendas fechadas</span>
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-400" /> Recebido em caixa: {moeda(recebidoPeriodo)}</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#D4AF37]" /> Recebido em caixa: {moeda(recebidoPeriodo)}</span>
           </div>
         </div>
         <div className="mt-4 overflow-x-auto">
@@ -800,29 +801,37 @@ export default function AnaliseVendasView({
               const ehMesAtual = indice === mesAtual;
               return (
                 <g key={item.mes}>
-                  <rect
+                  <motion.rect
                     x={x}
                     y={192 - alturaVendido}
                     width="28"
                     height={alturaVendido}
                     rx="6"
-                    fill={ehMesAtual ? '#0d6e4f' : '#67b397'}
+                    fill={ehMesAtual ? '#10B981' : 'rgba(16,185,129,0.35)'}
+                    style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
+                    initial={{ scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{ duration: 0.6, delay: indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
                   >
                     <title>{`${item.mes}: vendas fechadas ${moeda(item.vendido)}`}</title>
-                  </rect>
+                  </motion.rect>
                   {item.recebido > 0 && (
-                    <rect
+                    <motion.rect
                       x={x + 8}
                       y={192 - alturaRecebido}
                       width="12"
                       height={Math.max(3, alturaRecebido)}
                       rx="4"
-                      fill="#10B981"
+                      fill="#D4AF37"
+                      style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
+                      initial={{ scaleY: 0 }}
+                      animate={{ scaleY: 1 }}
+                      transition={{ duration: 0.6, delay: 0.2 + indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
                     >
                       <title>{`${item.mes}: recebido em caixa ${moeda(item.recebido)}`}</title>
-                    </rect>
+                    </motion.rect>
                   )}
-                  <text x={x + 14} y="211" textAnchor="middle" fill={ehMesAtual ? '#0f513d' : '#64748b'} fontSize="9" fontWeight={ehMesAtual ? '700' : '500'}>
+                  <text x={x + 14} y="211" textAnchor="middle" fill={ehMesAtual ? '#FAFAFA' : '#71717A'} fontSize="9" fontWeight={ehMesAtual ? '700' : '500'}>
                     {item.mes}
                   </text>
                   {item.vendido > 0 && alturaVendido > 18 && (
@@ -1771,8 +1780,8 @@ function ProgressoCard({
       </div>
       <div className="mt-3 h-11">
         <svg viewBox="0 0 240 44" className="h-full w-full" aria-hidden="true">
-          <path d={area} fill={cor} fillOpacity=".15" />
-          <path d={linha} fill="none" stroke={cor} strokeWidth="2.5" strokeLinecap="round" />
+          <motion.path d={area} fill={cor} fillOpacity=".15" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.3 }} />
+          <motion.path d={linha} fill="none" stroke={cor} strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
         </svg>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">

@@ -19,7 +19,10 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
+import { AnimatedCurrency, SlidingTabIndicator, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
+import { AreaComparisonChart, Sparkline } from '@/components/ui/ObsidianCharts';
+
+const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import AnaliseFinanceiraView from '@/components/AnaliseFinanceiraView';
 import GuiaCaixaAudiovisual from '@/components/GuiaCaixaAudiovisual';
@@ -173,6 +176,30 @@ export default function FinanceiroView({
     };
   }, [hoje, linhasPeriodo]);
 
+  const anoFluxo = Number(hoje.slice(0, 4)) || new Date().getFullYear();
+  const mesFluxo = Number(hoje.slice(5, 7)) || 1;
+  const fluxoAnual = useMemo(() => {
+    const base = () => Array.from({ length: 12 }, () => 0);
+    const recebido = base();
+    const aReceber = base();
+    const despesas = base();
+    for (const item of lancamentos) {
+      if (String(item.status).toLowerCase().includes('cancel')) continue;
+      const data = String(item.data_pagamento || item.data_vencimento || '').slice(0, 10);
+      if (!data.startsWith(`${anoFluxo}-`)) continue;
+      const indice = Number(data.slice(5, 7)) - 1;
+      if (indice < 0 || indice > 11) continue;
+      const valor = Number(item.valor) || 0;
+      if (item.tipo === 'despesa') despesas[indice] += valor;
+      else if (item.status === 'pago') recebido[indice] += valor;
+      else aReceber[indice] += valor;
+    }
+    const saldo = recebido.map((valor, indice) => valor - despesas[indice]);
+    return { recebido, aReceber, despesas, saldo };
+  }, [anoFluxo, lancamentos]);
+  const inicioSerie = Math.max(0, mesFluxo - 7);
+  const recorte = (serie: number[], extra = 0) => serie.slice(inicioSerie, Math.min(12, mesFluxo + extra));
+
   const contagens = useMemo(() => ({
     todos: linhasPeriodo.length,
     sinais: linhasPeriodo.filter((item) => item.eh_sinal).length,
@@ -268,8 +295,10 @@ export default function FinanceiroView({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-3xl border border-white/[0.12] bg-gradient-to-br from-[#121216] via-[#121216] to-emerald-950/50 p-5 sm:p-7">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <section className="obs-card relative overflow-hidden rounded-3xl border p-5 sm:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-80 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-48 w-64 rounded-full bg-[#D4AF37]/[0.06] blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
               <CircleDollarSign className="h-4 w-4" /> Fluxo financeiro
@@ -318,7 +347,7 @@ export default function FinanceiroView({
             <button
               type="button"
               onClick={abrirModal}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-semibold text-white hover:bg-rose-400"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/15 px-4 text-sm font-semibold text-rose-100 transition-[background-color,box-shadow] hover:bg-rose-500/25 hover:shadow-[0_0_24px_-6px_rgba(244,63,94,0.5)]"
             >
               <Plus className="h-4 w-4" /> Nova despesa
             </button>
@@ -370,14 +399,42 @@ export default function FinanceiroView({
         </button>
       </div>
 
-      <div key={visao} className="crm-subview-enter min-w-0 overflow-x-clip">
+      <div key={visao} className="crm-subview-enter min-w-0 space-y-5 overflow-x-clip">
       {visao === 'lancamentos' ? (
       <>
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <ResumoCard label="Total recebido" value={formatarMoeda(resumo.recebido)} icon={ArrowDownLeft} color="emerald" />
-        <ResumoCard label="A receber" value={formatarMoeda(resumo.aReceber)} icon={ArrowUpRight} color={resumo.vencidos ? 'amber' : 'sky'} detail={resumo.vencidos ? `${resumo.vencidos} vencido(s) · ${formatarMoeda(resumo.valorVencido)}` : undefined} />
-        <ResumoCard label="Despesas" value={formatarMoeda(resumo.despesas)} icon={Wallet} color="rose" />
-        <ResumoCard label="Saldo do período" value={formatarMoeda(resumo.recebido - resumo.despesas)} icon={CircleDollarSign} color="white" />
+      <StaggerGrid className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ResumoCard label="Total recebido" valor={resumo.recebido} serie={recorte(fluxoAnual.recebido)} cor="#10B981" icon={ArrowDownLeft} />
+        <ResumoCard label="A receber" valor={resumo.aReceber} serie={recorte(fluxoAnual.aReceber, 2)} cor="#D4AF37" icon={ArrowUpRight} detail={resumo.vencidos ? `${resumo.vencidos} vencido(s) · ${formatarMoeda(resumo.valorVencido)}` : undefined} />
+        <ResumoCard label="Despesas" valor={resumo.despesas} serie={recorte(fluxoAnual.despesas)} cor="#F43F5E" icon={Wallet} />
+        <ResumoCard label="Saldo do período" valor={resumo.recebido - resumo.despesas} serie={recorte(fluxoAnual.saldo)} cor="#E5C158" icon={CircleDollarSign} />
+      </StaggerGrid>
+
+      <section className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-6">
+        <div className="pointer-events-none absolute -top-24 right-1/4 h-48 w-72 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-zinc-50">Fluxo de caixa {anoFluxo}</h2>
+            <p className="text-sm text-zinc-400">Recebido, a receber e despesas mês a mês. Passe o mouse para ver os valores.</p>
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" />Recebido</span>
+            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.9)]" />A receber</span>
+            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.9)]" />Despesas</span>
+          </div>
+        </div>
+        <div className="relative mt-4">
+          <AreaComparisonChart
+            rotulos={MESES_CURTOS}
+            destaqueIndice={mesFluxo - 1}
+            altura={300}
+            largura={1100}
+            series={[
+              { nome: 'Recebido', cor: '#10B981', valores: fluxoAnual.recebido },
+              { nome: 'A receber', cor: '#D4AF37', valores: fluxoAnual.aReceber },
+              { nome: 'Despesas', cor: '#F43F5E', valores: fluxoAnual.despesas },
+            ]}
+          />
+        </div>
       </section>
 
       <section className="space-y-4">
@@ -411,7 +468,7 @@ export default function FinanceiroView({
 
         {listaFiltrada.length ? (
           <>
-            <div className="hidden overflow-hidden rounded-2xl border border-white/[0.08] bg-card lg:block">
+            <div className="obs-card hidden overflow-hidden rounded-2xl border lg:block">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left">
                   <thead className="bg-obsidian/70 text-[11px] uppercase tracking-wide text-zinc-400">
@@ -679,31 +736,34 @@ export default function FinanceiroView({
 
 function ResumoCard({
   label,
-  value,
+  valor,
+  serie,
+  cor,
   icon: Icon,
-  color,
   detail,
 }: {
   label: string;
-  value: string;
+  valor: number;
+  serie: number[];
+  cor: string;
   icon: typeof Wallet;
-  color: 'emerald' | 'sky' | 'amber' | 'rose' | 'white';
   detail?: string;
 }) {
-  const themes = {
-    emerald: 'bg-emerald-500/10 text-emerald-300',
-    sky: 'bg-sky-500/10 text-sky-300',
-    amber: 'bg-amber-500/10 text-amber-300',
-    rose: 'bg-rose-500/10 text-rose-300',
-    white: 'bg-white/5 text-white',
-  };
   return (
-    <article className="min-w-0 rounded-2xl border border-white/[0.08] bg-card p-4 sm:p-5">
-      <span className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl ${themes[color]}`}><Icon className="h-4 w-4" /></span>
-      <p className="truncate text-[11px] text-zinc-400 sm:text-xs">{label}</p>
-      <p className="mt-1 truncate text-base font-bold text-white sm:text-xl">{value}</p>
-      {detail && <p className="mt-1 flex items-center gap-1 text-[10px] font-medium text-amber-300"><AlertCircle className="h-3 w-3" />{detail}</p>}
-    </article>
+    <StaggerCard className="obs-card group relative min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5">
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" style={{ backgroundColor: `${cor}26` }} aria-hidden="true" />
+      <div className="relative flex items-center justify-between gap-2">
+        <p className="truncate text-sm text-zinc-400">{label}</p>
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03]" style={{ color: cor }}><Icon className="h-4 w-4" /></span>
+      </div>
+      <p className="relative mt-2 truncate text-xl font-semibold tracking-tight text-zinc-50 tabular-nums sm:text-2xl"><AnimatedCurrency value={valor} /></p>
+      <div className="relative mt-3 flex items-end justify-between gap-3 border-t border-white/[0.06] pt-3">
+        {detail
+          ? <p className="flex min-w-0 items-center gap-1 truncate text-[11px] font-medium text-amber-300"><AlertCircle className="h-3 w-3 shrink-0" /><span className="truncate">{detail}</span></p>
+          : <p className="truncate text-[11px] text-zinc-500">últimos meses</p>}
+        <Sparkline data={serie} color={cor} className="h-9 w-24 shrink-0" />
+      </div>
+    </StaggerCard>
   );
 }
 

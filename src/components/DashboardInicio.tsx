@@ -3,13 +3,10 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight,
-  ArrowRight,
   BadgeCheck,
   BriefcaseBusiness,
-  ChevronDown,
   CircleDollarSign,
   FileSignature,
-  LayoutDashboard,
   Loader2,
   Plus,
   Trash2,
@@ -32,7 +29,9 @@ import {
   StaggerGrid,
 } from '@/components/ui/MotionPrimitives';
 import type { AgendamentoCRM, EventoGoogle } from '@/components/AgendaCalendar';
-import AgendaWorkspace, { buildAgendaWorkspaceItems } from '@/components/AgendaWorkspace';
+import { buildAgendaWorkspaceItems } from '@/components/AgendaWorkspace';
+import MiniAgenda from '@/components/ui/MiniAgenda';
+import { AreaComparisonChart, RadialProgress, Sparkline } from '@/components/ui/ObsidianCharts';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type {
   ConfiguracoesFinanceiras,
@@ -233,21 +232,6 @@ function mesesFinanceiros(
   });
 }
 
-function totalMesLancamentos(
-  lancamentos: LancamentoFinanceiroCRM[],
-  ano: number,
-  mes: number,
-  tipo: 'receita' | 'despesa',
-) {
-  const chave = chaveMes(ano, mes);
-  return lancamentos.reduce((total, item) => {
-    if (item.tipo !== tipo || statusCancelado(item.status)) return total;
-    return chaveDataLocal(dataDoLancamento(item)).startsWith(`${chave}-`)
-      ? total + (Number(item.valor) || 0)
-      : total;
-  }, 0);
-}
-
 export default function DashboardInicio({
   agendamentos,
   eventosGoogle,
@@ -288,7 +272,6 @@ export default function DashboardInicio({
   const [periodo, setPeriodo] = useState<PeriodoPainel>('mes_atual');
   const [diaSelecionado, setDiaSelecionado] = useState('');
   const [mesVisivel, setMesVisivel] = useState('');
-  const [barraAtiva, setBarraAtiva] = useState<string | null>(null);
   const [metaModalAberto, setMetaModalAberto] = useState(false);
   const [metaRascunho, setMetaRascunho] = useState(String(metaMensal));
   const [salvandoMeta, setSalvandoMeta] = useState(false);
@@ -467,16 +450,6 @@ export default function DashboardInicio({
     () => mesesFinanceiros(lancamentos, anoAtual, 'despesa'),
     [anoAtual, lancamentos],
   );
-  const receitasAnoAnterior = useMemo(
-    () => mesesFinanceiros(lancamentos, anoAtual - 1, 'receita').reduce((total, mes) => total + mes.recebido + mes.previsto, 0),
-    [anoAtual, lancamentos],
-  );
-  const despesasAnoAnterior = useMemo(
-    () => mesesFinanceiros(lancamentos, anoAtual - 1, 'despesa').reduce((total, mes) => total + mes.recebido + mes.previsto, 0),
-    [anoAtual, lancamentos],
-  );
-  const dataMesSelecionado = new Date(anoAtual, mesHoje - 1 + (periodo === 'mes_anterior' ? -1 : 0), 1, 12);
-  const dataMesComparado = new Date(dataMesSelecionado.getFullYear(), dataMesSelecionado.getMonth() - 1, 1, 12);
   const metaDoMes = Number(metaMensal) > 0 ? Number(metaMensal) : 0;
   const recebidoMesAtual = pagamentosReceita[mesHoje - 1]?.recebido || 0;
   const percentualMeta = metaDoMes > 0 ? Math.round(recebidoMesAtual / metaDoMes * 100) : 0;
@@ -498,18 +471,6 @@ export default function DashboardInicio({
   );
   const planilhaMesesReceitas = pagamentosReceita;
   const planilhaMesesDespesas = pagamentosDespesa;
-  const selecionadoMesReceitas = periodo === 'ano_atual'
-    ? pagamentosReceita.reduce((total, mes) => total + mes.recebido + mes.previsto, 0)
-    : totalMesLancamentos(lancamentos, dataMesSelecionado.getFullYear(), dataMesSelecionado.getMonth(), 'receita');
-  const selecionadoMesDespesas = periodo === 'ano_atual'
-    ? pagamentosDespesa.reduce((total, mes) => total + mes.recebido + mes.previsto, 0)
-    : totalMesLancamentos(lancamentos, dataMesSelecionado.getFullYear(), dataMesSelecionado.getMonth(), 'despesa');
-  const valorAnteriorReceita = periodo === 'ano_atual'
-    ? receitasAnoAnterior
-    : totalMesLancamentos(lancamentos, dataMesComparado.getFullYear(), dataMesComparado.getMonth(), 'receita');
-  const valorAnteriorDespesa = periodo === 'ano_atual'
-    ? despesasAnoAnterior
-    : totalMesLancamentos(lancamentos, dataMesComparado.getFullYear(), dataMesComparado.getMonth(), 'despesa');
 
   const moverMesCalendario = (delta: number) => {
     const [ano, mes] = mesCalendario.split('-').map(Number);
@@ -577,196 +538,368 @@ export default function DashboardInicio({
     }
   };
 
+  const vendasMensais = useMemo(() => {
+    const meses = Array.from({ length: 12 }, () => 0);
+    for (const contrato of contratos) {
+      if (!contrato.created_at || statusCancelado(contrato.status)) continue;
+      const data = chaveDataLocal(contrato.created_at);
+      if (!data.startsWith(`${anoAtual}-`)) continue;
+      const indice = Number(data.slice(5, 7)) - 1;
+      if (indice >= 0 && indice < 12) meses[indice] += Number(contrato.valor_total) || 0;
+    }
+    return meses;
+  }, [anoAtual, contratos]);
+  const inicioSpark = Math.max(0, mesHoje - 7);
+  const recebidoPeriodo = resultado.lancamentos
+    .filter((item) => item.tipo === 'receita' && item.status === 'pago')
+    .reduce((total, item) => total + (Number(item.valor) || 0), 0);
+  const aReceberPeriodo = resultado.lancamentos
+    .filter((item) => item.tipo === 'receita' && item.status !== 'pago')
+    .reduce((total, item) => total + (Number(item.valor) || 0), 0);
+  const faturamentoAno = planilhaMesesReceitas.map((mes) => mes.recebido + mes.previsto);
+  const despesasAno = planilhaMesesDespesas.map((mes) => mes.recebido + mes.previsto);
+  const totalFaturamentoAno = faturamentoAno.reduce((total, valor) => total + valor, 0);
+  const totalDespesasAno = despesasAno.reduce((total, valor) => total + valor, 0);
+
   return (
     <div className="space-y-5 text-zinc-50 sm:space-y-6">
-      <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-b from-[#111a17] via-[#121216] to-[#09090B] p-4 pb-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-6 sm:pb-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-emerald-100 backdrop-blur-md">
-              <LayoutDashboard className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-100/80">Painel executivo</p>
-              <h1 className="mt-0.5 text-2xl font-extrabold tracking-wide text-white sm:text-3xl">INÍCIO</h1>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div role="group" aria-label="Período do painel" className="inline-flex min-h-11 rounded-xl border border-white/[0.08] bg-black/30 p-1">
-              {([
-                ['mes_atual', 'Esse mês'],
-                ['mes_anterior', 'Mês anterior'],
-                ['ano_atual', 'Este ano'],
-              ] as const).map(([id, label]) => (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={periodo === id}
-                  onClick={() => setPeriodo(id)}
-                  className={`relative rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${periodo === id ? 'text-white' : 'text-zinc-400 hover:text-white'}`}
-                >
-                  {periodo === id && <SlidingTabIndicator layoutId="periodo-painel" className="rounded-lg border border-white/[0.12] bg-elevated shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" />}
-                  <span className="relative">{label}</span>
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={onNovoContrato}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-3.5 text-sm font-bold text-zinc-950 transition-[background-color,box-shadow] hover:bg-emerald-400 hover:shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]"
-            >
-              <Plus className="h-4 w-4" /> Novo contrato
-            </button>
-          </div>
+      {/* Cabeçalho */}
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-300/90">Painel executivo</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
+            Erick Nascimento <span className="font-light text-zinc-500">— CRM</span>
+          </h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            {saudacao}, Erick · <span className="capitalize">{dataPorExtenso(hoje)}</span>
+          </p>
         </div>
-
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="obs-gold-badge rounded-full border px-3 py-1.5 text-xs font-extrabold">
-              <AnimatedPercent value={percentualMeta} /> da meta
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setMetaRascunho(String(metaMensal));
-                setMetaModalAberto(true);
-              }}
-              className="rounded-lg px-2.5 py-2 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
-            >
-              Alterar Meta
-            </button>
-            <p className="text-xs font-medium tabular-nums text-zinc-300">
-              Meta do mês: R$ {formatarCompacto(recebidoMesAtual)} de R$ {formatarCompacto(metaDoMes)}
-            </p>
-            <div
-              role="progressbar"
-              aria-label="Progresso da meta mensal"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.min(100, percentualMeta)}
-              className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06] sm:w-56"
-            >
-              <motion.div
-                className="h-full w-full origin-left rounded-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-[#D4AF37] shadow-[0_0_16px_-4px_rgba(16,185,129,0.6)]"
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: Math.min(100, Math.max(0, percentualMeta)) / 100 }}
-                transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Período do painel" className="inline-flex min-h-11 rounded-xl border border-white/[0.08] bg-card p-1">
+            {([
+              ['mes_atual', 'Esse mês'],
+              ['mes_anterior', 'Mês anterior'],
+              ['ano_atual', 'Este ano'],
+            ] as const).map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={periodo === id}
+                onClick={() => setPeriodo(id)}
+                className={`relative rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${periodo === id ? 'text-white' : 'text-zinc-400 hover:text-white'}`}
+              >
+                {periodo === id && <SlidingTabIndicator layoutId="periodo-painel" className="rounded-lg border border-white/[0.12] bg-elevated shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" />}
+                <span className="relative">{label}</span>
+              </button>
+            ))}
           </div>
           <button
             type="button"
-            onClick={() => onNavegarAba('financeiro')}
-            className="inline-flex min-h-10 items-center gap-1.5 self-start rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white/90 backdrop-blur-md transition hover:bg-white/20 sm:self-auto"
+            onClick={onNovoContrato}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 transition-[background-color,box-shadow,transform] hover:bg-emerald-400 hover:shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)] active:scale-[0.98]"
           >
-            Ver Potes &amp; Logística <ArrowRight className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" /> Novo contrato
           </button>
         </div>
+      </header>
 
-        <div className="mt-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-5">
+          {/* KPIs */}
           <div>
-            <h2 className="text-xl font-bold text-white sm:text-2xl">{saudacao}, Erick!</h2>
-            <p className="mt-1 text-sm capitalize text-zinc-400">{dataPorExtenso(hoje)}</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">KPI</p>
+            <StaggerGrid className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <KpiSparkCard
+                label="Vendas do período"
+                valor={resultado.vendas}
+                serie={vendasMensais.slice(inicioSpark, mesHoje)}
+                cor="#10B981"
+                nota={`${percentual(resultado.vendas, resultado.vendasAnteriores)} ${periodoVariacao}`}
+                positivo={resultado.vendas >= resultado.vendasAnteriores}
+                icon={CircleDollarSign}
+              />
+              <KpiSparkCard
+                label="Recebido"
+                valor={recebidoPeriodo}
+                serie={planilhaMesesReceitas.slice(inicioSpark, mesHoje).map((mes) => mes.recebido)}
+                cor="#D4AF37"
+                nota="pagamentos confirmados"
+                icon={Wallet}
+              />
+              <KpiSparkCard
+                label="A receber"
+                valor={aReceberPeriodo}
+                serie={planilhaMesesReceitas.slice(inicioSpark, Math.min(12, mesHoje + 2)).map((mes) => mes.previsto)}
+                cor="#E5C158"
+                nota="parcelas e sinais em aberto"
+                icon={ArrowDownRight}
+              />
+            </StaggerGrid>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <MiniStat label="Contratos" valor={<AnimatedNumber value={resultado.contratos.length} />} icon={FileSignature} />
+              <MiniStat label="Conversão" valor={<AnimatedPercent value={resultado.conversao * 100} decimals={1} />} nota={deltaConversaoLabel} positivo={deltaConversao >= 0} icon={TrendingUp} />
+              <MiniStat label="Trabalhos" valor={<AnimatedNumber value={resultado.trabalhos} />} icon={BriefcaseBusiness} />
+              <MiniStat label="Clientes" valor={<AnimatedNumber value={resultado.clientes} />} icon={Users} />
+            </div>
           </div>
-          <p className="text-xs text-zinc-400">{periodoLabel}</p>
+
+          {/* Análise financeira */}
+          <section className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-6">
+            <div className="pointer-events-none absolute -top-24 left-1/3 h-48 w-72 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
+            <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-zinc-50">Análise Financeira</h2>
+                <p className="text-sm text-zinc-400">Faturamento vs. Despesas · {anoAtual}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex gap-4 text-xs text-zinc-400">
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" />Faturamento <b className="tabular-nums text-zinc-100">{formatarCompacto(totalFaturamentoAno)}</b></span>
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.9)]" />Despesas <b className="tabular-nums text-zinc-100">{formatarCompacto(totalDespesasAno)}</b></span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavegarAba('financeiro')}
+                  className="hidden items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/15 hover:text-white sm:inline-flex"
+                >
+                  <TrendingUp className="h-3.5 w-3.5" /> Financeiro
+                </button>
+              </div>
+            </div>
+            <div className="relative mt-4">
+              <AreaComparisonChart
+                rotulos={MESES}
+                destaqueIndice={mesHoje - 1}
+                series={[
+                  { nome: 'Faturamento', cor: '#10B981', valores: faturamentoAno },
+                  { nome: 'Despesas', cor: '#D4AF37', valores: despesasAno },
+                ]}
+              />
+            </div>
+          </section>
+
+          {/* Trabalhos em edição */}
+          <section className="obs-card rounded-2xl border p-4 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-lg font-semibold text-zinc-50">Trabalhos em Edição</h2>
+                <p className="mt-0.5 text-xs text-zinc-400">Clique na etapa atual para avançar o trabalho.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setRascunhoTrabalho({ contratoId: '', nome: '', tipo: '', prazo: '' });
+                  setFormTrabalhoAberto((aberto) => !aberto);
+                }}
+                className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/20 sm:self-auto"
+              >
+                {formTrabalhoAberto ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {formTrabalhoAberto ? 'Fechar' : 'Novo trabalho'}
+              </button>
+            </div>
+
+            {formTrabalhoAberto && (
+              <form onSubmit={(event) => void salvarTrabalho(event)} className="mt-4 grid gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:grid-cols-2 sm:p-4">
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold text-zinc-400">Vincular contrato (opcional)</span>
+                  <select
+                    value={rascunhoTrabalho.contratoId}
+                    onChange={(event) => {
+                      const contrato = contratosPorId.get(event.target.value);
+                      setRascunhoTrabalho((atual) => ({
+                        ...atual,
+                        contratoId: event.target.value,
+                        nome: contrato ? (contrato.clientes?.nome || contrato.titulo_projeto) : atual.nome,
+                        tipo: contrato ? contrato.tipo_trabalho : atual.tipo,
+                      }));
+                    }}
+                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none focus:border-emerald-500/30 sm:text-sm"
+                  >
+                    <option value="">Criar trabalho manualmente</option>
+                    {contratos.map((contrato) => (
+                      <option key={contrato.id} value={contrato.id}>
+                        {contrato.clientes?.nome || contrato.titulo_projeto} · {contrato.titulo_projeto}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold text-zinc-400">Nome do cliente / trabalho</span>
+                  <input
+                    required
+                    value={rascunhoTrabalho.nome}
+                    onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, nome: event.target.value }))}
+                    placeholder="Ex.: Casamento Ana e João"
+                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-500/30 sm:text-sm"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold text-zinc-400">Tipo de trabalho</span>
+                  <input
+                    required
+                    value={rascunhoTrabalho.tipo}
+                    onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, tipo: event.target.value }))}
+                    placeholder="Casamento, Ensaio, Evento..."
+                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-500/30 sm:text-sm"
+                  />
+                </label>
+                <label className="space-y-1.5">
+                  <span className="text-xs font-semibold text-zinc-400">Prazo de entrega (opcional)</span>
+                  <input
+                    type="date"
+                    value={rascunhoTrabalho.prazo}
+                    onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, prazo: event.target.value }))}
+                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none focus:border-emerald-500/30 sm:text-sm"
+                  />
+                </label>
+                <div className="flex justify-end gap-2 sm:col-span-2">
+                  <button type="button" onClick={() => setFormTrabalhoAberto(false)} className="min-h-10 rounded-lg px-3 text-xs font-semibold text-zinc-400 hover:bg-white/10">Cancelar</button>
+                  <button type="submit" disabled={salvandoTrabalho || !rascunhoTrabalho.nome.trim() || !rascunhoTrabalho.tipo.trim()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
+                    {salvandoTrabalho && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Adicionar à edição
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="mt-4 overflow-hidden rounded-xl border border-white/[0.06]">
+              <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_2rem] gap-3 border-b border-white/[0.06] bg-white/[0.02] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 md:grid">
+                <span>Projeto</span><span>Status</span><span />
+              </div>
+              {trabalhosEdicao.length ? (
+                <div className="divide-y divide-white/[0.05]">
+                  {trabalhosEdicao.map((trabalho, linha) => {
+                    const etapaIndice = Math.max(0, ETAPAS_EDICAO.findIndex((etapa) => etapa.value === normalizar(trabalho.etapa)));
+                    const contrato = trabalho.contrato_id ? contratosPorId.get(trabalho.contrato_id) : undefined;
+                    const nomePrincipal = contrato?.clientes?.nome || trabalho.nome || contrato?.titulo_projeto;
+                    const etapaEntregue = etapaIndice === ETAPAS_EDICAO.length - 1;
+                    const secundario = [
+                      trabalho.tipo,
+                      trabalho.prazo_entrega ? `Entrega ${formatarDataLocal(trabalho.prazo_entrega)}` : '',
+                    ].filter(Boolean).join(' · ');
+                    return (
+                      <motion.div
+                        key={trabalho.id}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: linha * 0.04, duration: 0.25 }}
+                        className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.02] md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_2rem]"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300"><UserRound className="h-4 w-4" /></span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-medium text-zinc-100">{nomePrincipal}</span>
+                            {secundario && <span className="mt-0.5 block truncate text-[11px] text-zinc-400">{secundario}</span>}
+                          </span>
+                        </div>
+                        <div className="col-span-2 row-start-2 flex flex-wrap items-center gap-1.5 md:col-span-1 md:row-start-auto">
+                          {ETAPAS_EDICAO.map((etapa, indice) => {
+                            const atual = indice === etapaIndice;
+                            const feito = indice < etapaIndice;
+                            const podeAvancar = atual && !etapaEntregue && trabalhoEmAcao !== trabalho.id;
+                            const classe = atual
+                              ? etapaEntregue
+                                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200 shadow-[0_0_16px_-4px_rgba(16,185,129,0.7)]'
+                                : 'border-[#D4AF37]/50 bg-[#D4AF37]/15 text-gold-text shadow-[0_0_16px_-4px_rgba(212,175,55,0.7)]'
+                              : feito
+                                ? 'border-[#D4AF37]/20 bg-[#D4AF37]/[0.06] text-gold-text/70'
+                                : 'border-white/[0.06] bg-white/[0.02] text-zinc-500';
+                            return (
+                              <button
+                                key={etapa.value}
+                                type="button"
+                                disabled={!podeAvancar}
+                                onClick={() => void avancarEtapa(trabalho)}
+                                title={podeAvancar ? `Avançar para ${ETAPAS_EDICAO[indice + 1]?.label}` : etapa.label}
+                                className={`${atual ? 'inline-flex' : 'hidden sm:inline-flex'} min-h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors disabled:cursor-default ${classe} ${podeAvancar ? 'hover:brightness-125' : ''}`}
+                              >
+                                {atual ? (
+                                  <PulseOnChange trigger={trabalho.etapa} className="items-center gap-1">
+                                    {trabalhoEmAcao === trabalho.id ? <Loader2 className="h-3 w-3 animate-spin" /> : etapaEntregue ? <BadgeCheck className="h-3.5 w-3.5" /> : <motion.i className="h-1.5 w-1.5 rounded-full bg-current" animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />}
+                                    {etapa.label}
+                                  </PulseOnChange>
+                                ) : etapa.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="col-start-2 row-start-1 flex justify-end md:col-start-auto md:row-start-auto">
+                          {etapaEntregue ? (
+                            <button
+                              type="button"
+                              disabled={trabalhoEmAcao === trabalho.id}
+                              onClick={() => void excluirTrabalho(trabalho)}
+                              aria-label={`Remover ${trabalho.nome} da pós-produção`}
+                              title="Remover trabalho entregue"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          ) : <span className="w-8" />}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="px-4 py-10 text-center">
+                  <BriefcaseBusiness className="mx-auto mb-2 h-6 w-6 text-zinc-600" />
+                  <p className="text-sm font-semibold text-zinc-300">Nenhum trabalho em edição</p>
+                  <p className="mt-1 text-xs text-zinc-400">Adicione um trabalho para acompanhar a pós-produção.</p>
+                </div>
+              )}
+            </div>
+          </section>
         </div>
 
-        <StaggerGrid className="mt-5 grid grid-cols-2 gap-3 text-white lg:grid-cols-5">
-          <KpiCard
-            label="Vendas do mês"
-            value={moeda(resultado.vendas)}
-            animated={<AnimatedCurrency value={resultado.vendas} />}
-            icon={CircleDollarSign}
-            note={`${percentual(resultado.vendas, resultado.vendasAnteriores)} ${periodoVariacao}`}
-            change={resultado.vendas >= resultado.vendasAnteriores}
-          />
-          <KpiCard
-            label="Contratos"
-            value={FORMATADOR_INTEIRO.format(resultado.contratos.length)}
-            animated={<AnimatedNumber value={resultado.contratos.length} />}
-            icon={FileSignature}
-            note="feitos no período"
-          />
-          <KpiCard
-            label="Conversão"
-            value={`${(resultado.conversao * 100).toFixed(1).replace('.', ',')}%`}
-            animated={<AnimatedPercent value={resultado.conversao * 100} decimals={1} />}
-            icon={TrendingUp}
-            note={deltaConversaoLabel}
-            change={deltaConversao >= 0}
-          />
-          <KpiCard
-            label="Trabalhos"
-            value={FORMATADOR_INTEIRO.format(resultado.trabalhos)}
-            animated={<AnimatedNumber value={resultado.trabalhos} />}
-            icon={BriefcaseBusiness}
-            note="fechados ou agendados"
-          />
-          <KpiCard
-            label="Clientes"
-            value={FORMATADOR_INTEIRO.format(resultado.clientes)}
-            animated={<AnimatedNumber value={resultado.clientes} />}
-            icon={Users}
-            note="únicos no período"
-          />
-        </StaggerGrid>
-      </section>
+        {/* Coluna direita */}
+        <aside className="min-w-0 space-y-5 xl:self-start">
+          <section className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-5">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#D4AF37]/10 blur-2xl" aria-hidden="true" />
+            <div className="relative flex items-center gap-4">
+              <RadialProgress percent={percentualMeta}>
+                <span className="text-xl font-bold tabular-nums text-zinc-50"><AnimatedPercent value={percentualMeta} /></span>
+                <span className="text-[10px] uppercase tracking-wider text-zinc-400">da meta</span>
+              </RadialProgress>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-gold-text">Meta mensal</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-zinc-50"><AnimatedCurrency value={recebidoMesAtual} compact /></p>
+                <p className="text-xs tabular-nums text-zinc-400">de R$ {formatarCompacto(metaDoMes)} recebidos</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMetaRascunho(String(metaMensal));
+                    setMetaModalAberto(true);
+                  }}
+                  className="mt-2 rounded-lg border border-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 transition-colors hover:border-[#D4AF37]/40 hover:text-gold-text"
+                >
+                  Alterar meta
+                </button>
+              </div>
+            </div>
+          </section>
 
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <PrevisaoCard
-          titulo="PREVISÃO DE FATURAMENTO"
-          total={selecionadoMesReceitas}
-          variacaoTexto={percentual(selecionadoMesReceitas, valorAnteriorReceita)}
-          periodLabel={periodoVariacao}
-          meses={planilhaMesesReceitas}
-          mesAtual={mesHoje - 1}
-          ano={anoAtual}
-          tom="verde"
-          pagoLabel="Recebido"
-          anoTotal={planilhaMesesReceitas.reduce((total, mes) => total + mes.recebido + mes.previsto, 0)}
-          barraAtiva={barraAtiva}
-          onAtivar={setBarraAtiva}
-        />
-        <PrevisaoCard
-          titulo="PREVISÃO DE DESPESAS"
-          total={selecionadoMesDespesas}
-          variacaoTexto={percentual(selecionadoMesDespesas, valorAnteriorDespesa)}
-          periodLabel={periodoVariacao}
-          meses={planilhaMesesDespesas}
-          mesAtual={mesHoje - 1}
-          ano={anoAtual}
-          tom="terracota"
-          pagoLabel="Pago"
-          anoTotal={planilhaMesesDespesas.reduce((total, mes) => total + mes.recebido + mes.previsto, 0)}
-          barraAtiva={barraAtiva}
-          onAtivar={setBarraAtiva}
-        />
-      </section>
+          <MiniAgenda
+            items={agendaItems}
+            today={hoje}
+            selectedDate={diaAtivo}
+            visibleMonth={mesCalendario}
+            loading={carregandoAgenda}
+            onSelectDate={selecionarDia}
+            onMoveMonth={moverMesCalendario}
+            onOpenAgenda={() => onNavegarAba('agenda')}
+            onEventClick={(evento) => onAbrirEventoAgenda(evento.id)}
+            onCreate={onSolicitarNovoAgendamento}
+          />
+        </aside>
+      </div>
 
-      <AgendaWorkspace
-        items={agendaItems}
-        selectedDate={diaAtivo}
-        visibleMonth={mesCalendario}
-        today={hoje}
-        loading={carregandoAgenda}
-        compact
-        onSelectDate={selecionarDia}
-        onMoveMonth={moverMesCalendario}
-        onToday={() => {
-          setDiaSelecionado(hoje);
-          setMesVisivel(hoje.slice(0, 7));
-        }}
-        onCreate={onSolicitarNovoAgendamento}
-        onEventClick={(event) => onAbrirEventoAgenda(event.id)}
-        onOpenAgenda={() => onNavegarAba('agenda')}
-      />
-
-      <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+      <section className="obs-card rounded-2xl border p-4 sm:p-5">
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-zinc-50">Composição do período</h2>
+            <h2 className="text-lg font-semibold text-zinc-50">Composição do período</h2>
             <p className="mt-1 text-xs text-zinc-400">Passe o mouse ou toque em um anel para ver cada fatia.</p>
           </div>
-          <span className="w-fit rounded-full bg-white/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+          <span className="w-fit rounded-full border border-white/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
             {regimes[configuracoes.regime_tributario]} · {periodoLabel}
           </span>
         </div>
@@ -774,156 +907,6 @@ export default function DashboardInicio({
           <DonutCard title="Status dos Contratos" slices={resultado.statusContratos} unit="contratos" />
           <DonutCard title="Tipos de Trabalho" slices={resultado.tiposTrabalho} unit="trabalhos" />
           <DonutCard title="Situação Financeira" slices={resultado.situacaoFinanceira} unit="lançamentos" />
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-white/[0.08] obs-card p-4 text-white sm:p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <span className="rounded-xl bg-white/10 p-2.5"><BriefcaseBusiness className="h-5 w-5" /></span>
-            <div>
-              <h2 className="text-lg font-bold">Trabalhos em Edição</h2>
-              <p className="mt-1 text-xs text-zinc-400">Acompanhe o fluxo da pós-produção até a entrega.</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setRascunhoTrabalho({ contratoId: '', nome: '', tipo: '', prazo: '' });
-              setFormTrabalhoAberto((aberto) => !aberto);
-            }}
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl bg-emerald-500 px-3.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 sm:self-auto"
-          >
-            {formTrabalhoAberto ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-            {formTrabalhoAberto ? 'Fechar' : 'Novo'}
-          </button>
-        </div>
-
-        {formTrabalhoAberto && (
-          <form onSubmit={(event) => void salvarTrabalho(event)} className="mt-4 grid gap-3 rounded-xl border border-white/10 bg-card/50 p-3 sm:grid-cols-2 sm:p-4">
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-zinc-400">Vincular contrato (opcional)</span>
-              <select
-                value={rascunhoTrabalho.contratoId}
-                onChange={(event) => {
-                  const contrato = contratosPorId.get(event.target.value);
-                  setRascunhoTrabalho((atual) => ({
-                    ...atual,
-                    contratoId: event.target.value,
-                    nome: contrato ? (contrato.clientes?.nome || contrato.titulo_projeto) : atual.nome,
-                    tipo: contrato ? contrato.tipo_trabalho : atual.tipo,
-                  }));
-                }}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none focus:border-emerald-500/30 sm:text-sm"
-              >
-                <option value="">Criar trabalho manualmente</option>
-                {contratos.map((contrato) => (
-                  <option key={contrato.id} value={contrato.id}>
-                    {contrato.clientes?.nome || contrato.titulo_projeto} · {contrato.titulo_projeto}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-zinc-400">Nome do cliente / trabalho</span>
-              <input
-                required
-                value={rascunhoTrabalho.nome}
-                onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, nome: event.target.value }))}
-                placeholder="Ex.: Casamento Ana e João"
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-500/30 sm:text-sm"
-              />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-zinc-400">Tipo de trabalho</span>
-              <input
-                required
-                value={rascunhoTrabalho.tipo}
-                onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, tipo: event.target.value }))}
-                placeholder="Casamento, Ensaio, Evento..."
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-500/30 sm:text-sm"
-              />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-xs font-semibold text-zinc-400">Prazo de entrega (opcional)</span>
-              <input
-                type="date"
-                value={rascunhoTrabalho.prazo}
-                onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, prazo: event.target.value }))}
-                className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none focus:border-emerald-500/30 sm:text-sm"
-              />
-            </label>
-            <div className="flex justify-end gap-2 sm:col-span-2">
-              <button type="button" onClick={() => setFormTrabalhoAberto(false)} className="min-h-10 rounded-lg px-3 text-xs font-semibold text-zinc-400 hover:bg-white/10">Cancelar</button>
-              <button type="submit" disabled={salvandoTrabalho || !rascunhoTrabalho.nome.trim() || !rascunhoTrabalho.tipo.trim()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-400 px-4 text-xs font-bold text-[#102d25] disabled:cursor-not-allowed disabled:opacity-50">
-                {salvandoTrabalho && <Loader2 className="h-4 w-4 animate-spin" />}
-                Adicionar à edição
-              </button>
-            </div>
-          </form>
-        )}
-
-        <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-white/[0.04]">
-          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-card px-3 py-3 text-[9px] font-bold uppercase tracking-[0.13em] text-zinc-400 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto] sm:gap-3 sm:px-4 sm:text-[10px]">
-            <span>Nome</span><span>Tipo</span><span>Etapa</span><span className="w-7" />
-          </div>
-          {trabalhosEdicao.length ? (
-            <div className="divide-y divide-white/10">
-              {trabalhosEdicao.map((trabalho) => {
-                const etapaIndice = ETAPAS_EDICAO.findIndex((etapa) => etapa.value === normalizar(trabalho.etapa));
-                const etapaAtual = ETAPAS_EDICAO[Math.max(0, etapaIndice)];
-                const contrato = trabalho.contrato_id ? contratosPorId.get(trabalho.contrato_id) : undefined;
-                const nomePrincipal = contrato?.clientes?.nome || trabalho.nome || contrato?.titulo_projeto;
-                const etapaEntregue = etapaIndice === ETAPAS_EDICAO.length - 1;
-                const informacoesSecundarias = [
-                  contrato?.titulo_projeto && contrato.titulo_projeto !== nomePrincipal ? contrato.titulo_projeto : '',
-                  trabalho.prazo_entrega ? `Entrega ${formatarDataLocal(trabalho.prazo_entrega)}` : '',
-                ].filter(Boolean).join(' · ');
-                return (
-                  <div key={trabalho.id} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto] items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-emerald-200"><UserRound className="h-4 w-4" /></span>
-                      <span className="min-w-0">
-                        <span className="block truncate text-xs font-semibold text-white sm:text-sm">{nomePrincipal}</span>
-                        {informacoesSecundarias && <span className="mt-0.5 block truncate text-[9px] text-zinc-400 sm:text-[10px]">{informacoesSecundarias}</span>}
-                      </span>
-                    </div>
-                    <span className="truncate text-[10px] text-zinc-400 sm:text-xs">{trabalho.tipo}</span>
-                    <button
-                      type="button"
-                      disabled={etapaEntregue || trabalhoEmAcao === trabalho.id}
-                      onClick={() => void avancarEtapa(trabalho)}
-                      title={etapaEntregue ? 'Trabalho entregue' : `Avançar para ${ETAPAS_EDICAO[Math.max(0, etapaIndice + 1)].label}`}
-                      className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1 rounded-full border px-2 text-[9px] font-bold transition-colors sm:px-3 sm:text-[10px] ${etapaEntregue ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 shadow-[0_0_18px_-4px_rgba(16,185,129,0.6)]' : 'border-white/10 bg-white/[0.06] text-zinc-100 hover:border-emerald-500/30 hover:bg-emerald-500/15 hover:text-emerald-100'} disabled:cursor-default`}
-                    >
-                      <PulseOnChange trigger={trabalho.etapa} className="min-w-0 items-center gap-1">
-                        {trabalhoEmAcao === trabalho.id ? <Loader2 className="h-3 w-3 animate-spin" /> : etapaEntregue ? <BadgeCheck className="h-3.5 w-3.5 shrink-0" /> : <ChevronDown className="h-3 w-3 shrink-0 -rotate-90" />}
-                        <span className="truncate">{etapaAtual?.label || trabalho.etapa}</span>
-                      </PulseOnChange>
-                    </button>
-                    {etapaEntregue ? (
-                      <button
-                        type="button"
-                        disabled={trabalhoEmAcao === trabalho.id}
-                        onClick={() => void excluirTrabalho(trabalho)}
-                        aria-label={`Remover ${trabalho.nome} da pós-produção`}
-                        title="Remover trabalho entregue"
-                        className="flex h-8 w-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-40"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    ) : <span className="w-7" />}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="px-4 py-8 text-center">
-              <BriefcaseBusiness className="mx-auto mb-2 h-6 w-6 text-zinc-600" />
-              <p className="text-sm font-semibold text-zinc-300">Nenhum trabalho em edição</p>
-              <p className="mt-1 text-xs text-zinc-400">Adicione um trabalho para acompanhar a pós-produção.</p>
-            </div>
-          )}
         </div>
       </section>
 
@@ -973,145 +956,70 @@ export default function DashboardInicio({
   );
 }
 
-function KpiCard({
+function KpiSparkCard({
   label,
-  value,
-  animated,
+  valor,
+  serie,
+  cor,
+  nota,
+  positivo,
   icon: Icon,
-  note,
-  change,
 }: {
   label: string;
-  value: string;
-  animated?: ReactNode;
+  valor: number;
+  serie: number[];
+  cor: string;
+  nota: string;
+  positivo?: boolean;
   icon: LucideIcon;
-  note: string;
-  change?: boolean;
 }) {
   return (
-    <StaggerCard className="min-w-0 rounded-2xl border border-white/[0.08] bg-card/80 p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
-          <Icon className="h-4 w-4" />
+    <StaggerCard className="obs-card group relative min-w-0 overflow-hidden rounded-2xl border p-4">
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" style={{ backgroundColor: `${cor}22` }} aria-hidden="true" />
+      <div className="relative flex items-center justify-between gap-2">
+        <p className="truncate text-sm text-zinc-400">{label}</p>
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03]" style={{ color: cor }}>
+          <Icon className="h-3.5 w-3.5" />
         </span>
-        <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-zinc-400 sm:text-[11px]">{label}</p>
       </div>
-      <p className="truncate text-base font-extrabold tracking-tight text-zinc-50 tabular-nums sm:text-xl" title={value}>{animated ?? value}</p>
-      <p className={`mt-1 flex items-center gap-1 truncate text-[10px] tabular-nums sm:text-[11px] ${change === undefined ? 'text-gold-text' : change ? 'text-emerald-300' : 'text-rose-300'}`}>
-        {change !== undefined && (change ? <TrendingUp className="h-3 w-3 shrink-0" /> : <TrendingDown className="h-3 w-3 shrink-0" />)}
-        <span className="truncate">{note}</span>
+      <p className="relative mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+        <AnimatedCurrency value={valor} />
       </p>
+      <div className="relative mt-3 flex items-end justify-between gap-3 border-t border-white/[0.06] pt-3">
+        <p className={`flex min-w-0 items-center gap-1 truncate text-[11px] tabular-nums ${positivo === undefined ? 'text-zinc-400' : positivo ? 'text-emerald-300' : 'text-rose-300'}`}>
+          {positivo !== undefined && (positivo ? <TrendingUp className="h-3 w-3 shrink-0" /> : <TrendingDown className="h-3 w-3 shrink-0" />)}
+          <span className="truncate">{nota}</span>
+        </p>
+        <Sparkline data={serie} color={cor} className="h-9 w-24 shrink-0" />
+      </div>
     </StaggerCard>
   );
 }
 
-function PrevisaoCard({
-  titulo,
-  total,
-  variacaoTexto,
-  periodLabel,
-  meses,
-  mesAtual,
-  ano,
-  tom,
-  pagoLabel,
-  anoTotal,
-  barraAtiva,
-  onAtivar,
+function MiniStat({
+  label,
+  valor,
+  nota,
+  positivo,
+  icon: Icon,
 }: {
-  titulo: string;
-  total: number;
-  variacaoTexto: string;
-  periodLabel: string;
-  meses: MesFinanceiro[];
-  mesAtual: number;
-  ano: number;
-  tom: 'verde' | 'terracota';
-  pagoLabel: string;
-  anoTotal: number;
-  barraAtiva: string | null;
-  onAtivar: (mes: string | null) => void;
+  label: string;
+  valor: ReactNode;
+  nota?: string;
+  positivo?: boolean;
+  icon: LucideIcon;
 }) {
-  const maior = Math.max(...meses.map((mes) => mes.recebido + mes.previsto), 0);
-  const paleta = tom === 'verde'
-    ? { pago: 'bg-emerald-400', pagoDemais: 'bg-emerald-500/50', previsto: 'bg-[#D4AF37]', previstoDemais: 'bg-[#D4AF37]/40', texto: 'text-emerald-300' }
-    : { pago: 'bg-coral', pagoDemais: 'bg-coral/50', previsto: 'bg-amber-500', previstoDemais: 'bg-amber-500/40', texto: 'text-rose-300' };
-  const mostrarComparacao = variacaoTexto.startsWith('-')
-    ? <TrendingDown className="h-3.5 w-3.5" />
-    : <TrendingUp className="h-3.5 w-3.5" />;
-  const totalPeriodoLabel = total === 0 ? 'Sem valores previstos neste período' : `${periodLabel}`;
-
   return (
-    <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-400">{titulo}</p>
-          <p className="mt-2 truncate text-2xl font-extrabold tracking-tight text-zinc-50 sm:text-3xl"><AnimatedCurrency value={total} /></p>
-          <div className={`mt-1.5 flex items-center gap-1.5 text-xs font-semibold ${paleta.texto}`}>
-            {mostrarComparacao}<span>{variacaoTexto} {periodLabel}</span>
-          </div>
-        </div>
-        <span className={`rounded-xl border p-2.5 ${tom === 'verde' ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300' : 'border-rose-500/20 bg-rose-500/10 text-rose-300'}`}>
-          {tom === 'verde' ? <ArrowDownRight className="h-5 w-5" /> : <Wallet className="h-5 w-5" />}
-        </span>
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5" title={nota}>
+      <Icon className="h-4 w-4 shrink-0 text-zinc-500" />
+      <div className="min-w-0">
+        <p className="truncate text-[10px] uppercase tracking-wider text-zinc-500">{label}</p>
+        <p className="flex items-baseline gap-1.5 text-sm font-semibold tabular-nums text-zinc-100">
+          {valor}
+          {nota && <span className={`hidden truncate text-[10px] font-medium lg:inline ${positivo ? 'text-emerald-300' : 'text-rose-300'}`}>{nota.split(' ')[0]} p.p.</span>}
+        </p>
       </div>
-
-      <div className="mt-4 space-y-1">
-        {meses.map((mes, indice) => {
-          const totalMesAtual = mes.recebido + mes.previsto;
-          const chave = `${ano}-${String(indice + 1).padStart(2, '0')}`;
-          const selecionado = barraAtiva === `${tom}-${chave}`;
-          const largura = maior > 0 ? totalMesAtual / maior * 100 : 0;
-          return (
-            <div key={chave}>
-              <button
-                type="button"
-                onMouseEnter={() => onAtivar(`${tom}-${chave}`)}
-                onFocus={() => onAtivar(`${tom}-${chave}`)}
-                onClick={() => onAtivar(`${tom}-${chave}`)}
-                aria-expanded={selecionado}
-                aria-label={`${MESES[indice]}: ${moeda(totalMesAtual)} total, ${moeda(mes.recebido)} ${pagoLabel.toLocaleLowerCase('pt-BR')} e ${moeda(mes.previsto)} previsto`}
-                className="grid min-h-6 w-full grid-cols-[2rem_minmax(0,1fr)_3.25rem] items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:grid-cols-[2.4rem_minmax(0,1fr)_3.75rem]"
-              >
-                <span className={`text-[10px] ${indice === mesAtual ? 'font-bold text-zinc-100' : 'text-zinc-400'}`}>{MESES[indice]}</span>
-                <span className="h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
-                  <motion.span
-                    className="flex h-full origin-left overflow-hidden rounded-full"
-                    style={{ width: `${totalMesAtual > 0 ? Math.max(2, largura) : 0}%` }}
-                    initial={{ scaleX: 0, opacity: 0 }}
-                    animate={{ scaleX: 1, opacity: 1 }}
-                    transition={{ duration: 0.45, delay: indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <span
-                      className={`h-full ${indice === mesAtual ? paleta.pago : paleta.pagoDemais}`}
-                      style={{ width: `${totalMesAtual > 0 ? mes.recebido / totalMesAtual * 100 : 0}%` }}
-                    />
-                    <span
-                      className={`h-full flex-1 ${indice === mesAtual ? paleta.previsto : paleta.previstoDemais}`}
-                    />
-                  </motion.span>
-                </span>
-                <span className={`text-right text-[10px] font-semibold tabular-nums ${totalMesAtual ? 'text-zinc-300' : 'text-zinc-400'}`}>
-                  {totalMesAtual ? formatarCompacto(totalMesAtual) : '—'}
-                </span>
-              </button>
-              {selecionado && (
-                <div className="ml-10 mt-1 flex flex-wrap gap-x-3 gap-y-1 rounded-lg border border-white/10 bg-elevated px-2.5 py-2 text-[10px] tabular-nums text-zinc-200 shadow-lg shadow-black/40">
-                  <span className="font-bold">{MESES[indice]} {ano}</span>
-                  <span className="flex items-center gap-1"><i className={`h-2 w-2 rounded-full ${paleta.pago}`} />{pagoLabel}: {moeda(mes.recebido)}</span>
-                  <span className="flex items-center gap-1"><i className={`h-2 w-2 rounded-full ${paleta.previsto}`} />{tom === 'verde' ? 'A receber' : 'A pagar'}: {moeda(mes.previsto)}</span>
-                  <span className="font-bold">Total: {moeda(totalMesAtual)}</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {!anoTotal && <p className="mt-2 text-[11px] text-zinc-400">{totalPeriodoLabel}</p>}
-      <p className="mt-4 border-t border-white/[0.06] pt-3 text-xs font-semibold text-zinc-400">
-        No ano: <span className="text-zinc-50">{moeda(anoTotal)}</span>
-      </p>
-    </article>
+    </div>
   );
 }
 
@@ -1130,11 +1038,14 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
     <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-elevated/70 p-4">
       <h3 className="text-sm font-bold text-zinc-100">{title}</h3>
       <div className="mx-auto mt-2 w-full max-w-[220px]">
-        <svg viewBox="0 0 180 180" className="w-full" role="img" aria-label={`${title}: ${total} ${unit}`}>
+        <motion.svg viewBox="0 0 180 180" className="w-full" role="img" aria-label={`${title}: ${total} ${unit}`} initial={{ rotate: -120, scale: 0.85, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
           <circle cx="90" cy="90" r="58" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="23" />
           {segmentos.map(({ slice, offset, length }) => (
-            <circle
+            <motion.circle
               key={slice.label}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.15 }}
               cx="90"
               cy="90"
               r="58"
@@ -1159,7 +1070,7 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
               }}
             >
               <title>{`${slice.label}: ${slice.count} ${unit} · ${moeda(slice.amount)}`}</title>
-            </circle>
+            </motion.circle>
           ))}
           <circle cx="90" cy="90" r="42" fill="#121216" pointerEvents="none" />
           <text x="90" y="81" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="700">
@@ -1169,7 +1080,7 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
             {FORMATADOR_INTEIRO.format(selecionado ? selecionado.count : total)}
           </text>
           {selecionado && <text x="90" y="116" textAnchor="middle" fill="#71717A" fontSize="8">{moeda(selecionado.amount)}</text>}
-        </svg>
+        </motion.svg>
       </div>
       <div className="mt-2 space-y-1">
         {slices.length ? slices.map((slice) => (
