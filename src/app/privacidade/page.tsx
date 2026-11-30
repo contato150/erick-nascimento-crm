@@ -1,0 +1,51 @@
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Política de Privacidade · Erick Nascimento',
+  description: 'Como a Erick Nascimento Produções trata os dados de clientes e contatos.',
+};
+
+const ATUALIZADA_EM = '30 de novembro de 2026';
+
+export default function PoliticaDePrivacidade() {
+  return (
+    <main className="public-paper min-h-dvh bg-[#FAF8F5] px-4 py-10 text-[#18181B]">
+      <article className="mx-auto max-w-2xl space-y-6 text-[15px] leading-relaxed">
+        <header className="space-y-1">
+          <h1 className="text-2xl font-bold">Política de Privacidade</h1>
+          <p className="text-sm text-zinc-500">Erick Nascimento · fotografia e vídeo · Maceió, AL · atualizada em {ATUALIZADA_EM}</p>
+        </header>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Quais dados coletamos</h2>
+          <p>Quando você entra em contato pelo WhatsApp, Instagram, site ou formulário, guardamos seu nome, telefone, e-mail (se informado), as mensagens trocadas e os detalhes do trabalho que você pediu, como data, local e tipo de evento.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Para que usamos</h2>
+          <p>Usamos esses dados só para responder seu contato, enviar orçamentos e propostas, preparar contratos, organizar a agenda e prestar o serviço contratado. Não vendemos nem compartilhamos seus dados para fins de publicidade de terceiros.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">WhatsApp</h2>
+          <p>As conversas pelo WhatsApp usam a plataforma oficial WhatsApp Business da Meta. As mensagens ficam guardadas no nosso sistema de atendimento para que possamos acompanhar seu orçamento.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Onde os dados ficam</h2>
+          <p>Os dados são armazenados em serviços de nuvem com acesso protegido por senha, usados apenas pela equipe da Erick Nascimento.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Seus direitos</h2>
+          <p>Conforme a Lei Geral de Proteção de Dados (LGPD), você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados. Basta escrever para <a className="font-semibold underline" href="mailto:contato@ericknascimento.com.br">contato@ericknascimento.com.br</a> ou mandar uma mensagem no nosso WhatsApp.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Exclusão de dados</h2>
+          <p>Para pedir a exclusão dos seus dados, envie um e-mail para <a className="font-semibold underline" href="mailto:contato@ericknascimento.com.br">contato@ericknascimento.com.br</a> com o assunto &quot;Excluir meus dados&quot;. Respondemos em até 15 dias.</p>
+        </section>
+      </article>
+    </main>
+  );
+}
