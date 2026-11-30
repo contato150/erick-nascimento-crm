@@ -101,15 +101,24 @@
 }
 
 body {
-  background:
-    radial-gradient(900px 600px at 12% -10%, rgb(16 185 129 / 0.07), transparent 60%),
-    radial-gradient(800px 600px at 100% 0%, rgb(212 175 55 / 0.04), transparent 55%),
-    var(--background);
-  background-attachment: fixed;
+  background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), sans-serif;
   font-variant-numeric: tabular-nums;
   overflow-x: clip;
+}
+
+/* Brilho do fundo numa camada fixa própria: a rolagem não precisa repintar o fundo */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 600px at 12% -10%, rgb(16 185 129 / 0.07), transparent 60%),
+    radial-gradient(800px 600px at 100% 0%, rgb(212 175 55 / 0.04), transparent 55%);
+  will-change: transform;
 }
 
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
@@ -418,5 +427,11 @@ html {
 
   .obsidian .contract-print-target :is([class*="bg-card"], [class*="bg-elevated"], [class*="bg-obsidian"], [class*="bg-white/"], [class*="obs-card"], [class*="obs-elevated"]) {
     background: #fff !important;
+  }
+}
+
+@media print {
+  body::before {
+    display: none;
   }
 }

@@ -781,7 +781,7 @@ export default function AnaliseVendasView({
           </div>
         </div>
         <div className="mt-4 overflow-x-auto">
-          <svg viewBox="0 0 780 250" className="h-auto min-w-[640px] w-full" role="img" aria-label={`Vendas mês a mês em ${ano}`}>
+          <svg viewBox="0 0 780 250" className="h-auto min-w-[640px] w-full sm:min-w-0" role="img" aria-label={`Vendas mês a mês em ${ano}`}>
             {[0, 1, 2, 3].map((nivel) => {
               const y = 192 - nivel * 50;
               const valor = maiorReceita * nivel / 3;
@@ -873,12 +873,12 @@ export default function AnaliseVendasView({
       </section>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+        <article className="@container rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
           <div className="mb-4">
             <h2 className="text-lg font-bold text-zinc-50">Origem dos Clientes</h2>
             <p className="mt-1 text-xs text-zinc-400">Distribuição de leads e contratos no período selecionado.</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-[minmax(190px,0.8fr)_minmax(0,1.2fr)] sm:items-center">
+          <div className="grid gap-4 @2xl:grid-cols-[minmax(190px,0.8fr)_minmax(0,1.2fr)] @2xl:items-center">
             <OrigemDonut
               dados={origemPerformance}
               selecionada={origemSelecionada}
@@ -887,27 +887,29 @@ export default function AnaliseVendasView({
             />
             <div>
               <h3 className="mb-2 text-sm font-bold text-zinc-100">Performance por origem</h3>
-              <div className="overflow-x-auto rounded-xl border border-white/[0.06]">
-                <table className="w-full min-w-[470px] border-collapse text-left text-xs">
+              {/* Sem rolagem lateral: no trackpad ela "prendia" a rolagem da página */}
+              <div className="overflow-hidden rounded-xl border border-white/[0.06]">
+                <table className="w-full table-fixed border-collapse text-left text-xs">
                   <thead>
                     <tr className="bg-elevated text-[10px] uppercase tracking-wide text-zinc-400">
-                      <th className="px-3 py-2.5 font-bold">Origem</th>
-                      <th className="px-3 py-2.5 font-bold">Leads/Contratos</th>
-                      <th className="px-3 py-2.5 font-bold">Conversão %</th>
-                      <th className="px-3 py-2.5 text-right font-bold">Receita (R$)</th>
+                      <th className="w-[38%] px-2.5 py-2.5 font-bold sm:px-3">Origem</th>
+                      <th className="px-2.5 py-2.5 font-bold sm:px-3">Leads / Contratos</th>
+                      <th className="w-[32%] px-2.5 py-2.5 text-right font-bold sm:px-3">Receita</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/[0.06]">
                     {origemPerformance.map((item) => (
                       <tr key={item.origem} className={origemAtiva === item.origem ? 'bg-emerald-500/10' : ''}>
-                        <td className="px-3 py-2.5">
-                          <span className="flex items-center gap-2 font-semibold text-zinc-300">
-                            <i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.cor }} /> {item.origem}
+                        <td className="px-2.5 py-2.5 sm:px-3">
+                          <span className="flex min-w-0 items-center gap-2 font-semibold text-zinc-300">
+                            <i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.cor }} /> <span className="truncate">{item.origem}</span>
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 text-zinc-400">{item.leads} / {item.contratos}</td>
-                        <td className="px-3 py-2.5 text-zinc-400">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'}</td>
-                        <td className="px-3 py-2.5 text-right font-semibold text-zinc-100">{moeda(item.receita)}</td>
+                        <td className="px-2.5 py-2.5 text-zinc-400 sm:px-3">
+                          <span className="block">{item.leads} / {item.contratos}</span>
+                          <span className="block text-[10px] text-zinc-500">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'} conversão</span>
+                        </td>
+                        <td className="px-2.5 py-2.5 text-right font-semibold text-zinc-100 sm:px-3">{moeda(item.receita)}</td>
                       </tr>
                     ))}
                   </tbody>
