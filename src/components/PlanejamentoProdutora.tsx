@@ -32,6 +32,7 @@ import {
   type RegimeTributario,
 } from '@/lib/crm-service';
 import { chaveDataLocal, chaveMesLocal, dataLocalHoje, formatarMoeda, formatarMesLocal } from '@/lib/crm-format';
+import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 
 const DAS_MEI_SERVICOS_2026 = 86.05;
 const TETO_MEI_ANUAL = 81000;
@@ -1514,7 +1515,7 @@ export default function PlanejamentoProdutora({
       )}
 
       {modalMeta && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharModalMeta(); }}
@@ -1555,11 +1556,11 @@ export default function PlanejamentoProdutora({
               </button>
             </footer>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {modalDistribuicao && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharModalDistribuicao(); }}
@@ -1644,11 +1645,11 @@ export default function PlanejamentoProdutora({
               </button>
             </footer>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {modalCustoFixo && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharModalCustoFixo(); }}
@@ -1715,11 +1716,11 @@ export default function PlanejamentoProdutora({
               </button>
             </footer>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {modalLogistica && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharModalLogistica(); }}
@@ -1777,7 +1778,7 @@ export default function PlanejamentoProdutora({
               </button>
             </footer>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
     </div>
   );

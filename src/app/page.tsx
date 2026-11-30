@@ -768,6 +768,14 @@ export default function CRMPage() {
     ));
   }, []);
 
+  const handleEventoGoogleAtualizado = useCallback((atualizado: EventoGoogle) => {
+    setEventosGoogle((atuais) => atuais.map((item) =>
+      item.id === atualizado.id && (item.calendarId || 'primary') === (atualizado.calendarId || 'primary')
+        ? { ...item, ...atualizado }
+        : item
+    ));
+  }, []);
+
   const handleEventoExcluido = useCallback((eventId: string, agendamentoId?: string, calendarId?: string) => {
     setEventosGoogle((atuais) => atuais.filter((item) =>
       item.id !== eventId || (item.calendarId || 'primary') !== (calendarId || 'primary')
@@ -1131,6 +1139,7 @@ export default function CRMPage() {
             onSincronizar={handleSincronizarManual}
             onEventoCriado={handleEventoCriado}
             onEventoAtualizado={handleEventoAtualizado}
+            onEventoGoogleAtualizado={handleEventoGoogleAtualizado}
             onEventoExcluido={handleEventoExcluido}
             acaoSolicitada={acaoAgendaSolicitada}
             onAcaoSolicitadaConcluida={concluirAcaoAgenda}

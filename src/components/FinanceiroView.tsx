@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AnimatedCurrency, SlidingTabIndicator, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
+import { AnimatedCurrency, JanelaNoTopo, SlidingTabIndicator, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { AreaComparisonChart, Sparkline } from '@/components/ui/ObsidianCharts';
 
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
@@ -519,7 +519,7 @@ export default function FinanceiroView({
       </div>
 
       {editando && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharEdicao(); }}
@@ -574,11 +574,11 @@ export default function FinanceiroView({
               </button>
             </footer>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {excluindo && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharExclusao(); }}
@@ -611,11 +611,11 @@ export default function FinanceiroView({
               </button>
             </footer>
           </section>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {modalAberto && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharModal(); }}
@@ -670,7 +670,7 @@ export default function FinanceiroView({
               </button>
             </footer>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
     </div>
   );

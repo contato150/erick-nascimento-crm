@@ -31,6 +31,7 @@ import type {
   OrcamentoLeadCRM,
 } from '@/lib/crm-service';
 import { chaveDataLocal, dataLocalHoje, parseLocalDate } from '@/lib/crm-format';
+import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 
 type PeriodoVendas = 'mes_atual' | 'mes_anterior' | 'ano_atual';
 type FaixaVendas = { inicio: string; fim: string };
@@ -1928,7 +1929,7 @@ function RankingCard({ titulo, itens, maior }: { titulo: string; itens: ItemRank
 
 function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div
+    <JanelaNoTopo><div
       role="presentation"
       className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
@@ -1940,7 +1941,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
         </header>
         <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
       </section>
-    </div>
+    </div></JanelaNoTopo>
   );
 }
 

@@ -37,6 +37,9 @@ import AgendaWorkspace, {
   calcularDisponibilidadeDia as disponibilidade,
   compararItensDoDia,
   corEventoAgenda as corEvento,
+  CORES_GOOGLE,
+  prioridadeAltaAgenda,
+  tipoEventoAgenda,
   dataPorExtensoAgenda as dataPorExtenso,
   statusBadgeAgenda as statusBadgeClass,
   statusTextoAgenda as statusTexto,
@@ -113,6 +116,8 @@ interface AgendaCalendarProps {
     optimisticId?: string
   ) => void;
   onEventoAtualizado?: (agendamento: AgendamentoCRM) => void;
+  /** Evento só do Google que foi editado/arrastado aqui. */
+  onEventoGoogleAtualizado?: (evento: EventoGoogle) => void;
   onEventoExcluido?: (eventId: string, agendamentoId?: string, calendarId?: string) => void;
   acaoSolicitada?: AcaoAgendaSolicitada | null;
   onAcaoSolicitadaConcluida?: (id: number) => void;
@@ -140,6 +145,12 @@ interface FormNovoEvento {
   equipe: MembroEquipe[];
   /** Quando preenchido, o formulário edita este agendamento em vez de criar. */
   edicaoId?: string;
+  prioridade: PrioridadeAgendamento;
+  /** Edição de um evento que existe só no Google Agenda. */
+  edicaoGoogle?: { id: string; calendarId: string; itemId: string };
+  diaInteiro?: boolean;
+  dataFim?: string;
+  corGoogle?: string;
 }
 
 const CATEGORIAS = [
@@ -204,6 +215,7 @@ function novoFormulario(data?: string, horaInicio?: string): FormNovoEvento {
     checklistEquipamentos: EQUIPAMENTOS_SUGERIDOS.Casamento,
     observacoesTecnicas: '',
     equipe: [],
+    prioridade: 'media',
   };
 }
 
@@ -301,6 +313,7 @@ export function AgendaCalendar({
   onSincronizar = () => undefined,
   onEventoCriado = () => undefined,
   onEventoAtualizado = () => undefined,
+  onEventoGoogleAtualizado = () => undefined,
   onEventoExcluido = () => undefined,
   acaoSolicitada = null,
   onAcaoSolicitadaConcluida = () => undefined,
@@ -376,6 +389,8 @@ export function AgendaCalendar({
   const [sincronizacaoConcluida, setSincronizacaoConcluida] = useState(false);
   const [toast, setToast] = useState<{ mensagem: string; erro: boolean; acao?: { rotulo: string; executar: () => void } } | null>(null);
   const [remarcacoes, setRemarcacoes] = useState<Record<string, { data_inicio: string; data_fim: string }>>({});
+  // Ajustes otimistas de eventos só do Google, enquanto o Google confirma.
+  const [ajustesGoogle, setAjustesGoogle] = useState<Record<string, Partial<EventoGoogle>>>({});
   const botaoNovoRef = useRef<HTMLButtonElement>(null);
   const botaoNovoVisivel = useInView(botaoNovoRef, { initial: true });
 
@@ -394,11 +409,14 @@ export function AgendaCalendar({
   const itens = useMemo(
     () => buildAgendaWorkspaceItems(
       (agendamentos || []).map((agendamento) => (remarcacoes[agendamento.id] ? { ...agendamento, ...remarcacoes[agendamento.id] } : agendamento)),
-      eventosGoogle || [],
+      (eventosGoogle || []).map((evento) => {
+        const ajuste = ajustesGoogle[`${evento.calendarId || 'primary'}|${evento.id}`];
+        return ajuste ? { ...evento, ...ajuste } : evento;
+      }),
       statusOptimista,
       eventosOcultosOptimistas,
     ),
-    [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista, remarcacoes],
+    [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista, remarcacoes, ajustesGoogle],
   );
 
   const itensFiltrados = useMemo(() => {
@@ -461,12 +479,14 @@ export function AgendaCalendar({
     const fimProtegido = fim + margemNova;
     return itens.filter((item) => {
       if (form.edicaoId && item.agendamentoId === form.edicaoId) return false;
+      if (form.edicaoGoogle && item.id === form.edicaoGoogle.itemId) return false;
+      if (item.allDay) return false; // lembretes de dia inteiro não bloqueiam horário
       const interval = intervaloItem(item);
       const margemExistente = Math.max(0, item.bufferMinutos) * 60_000;
       return interval.inicio - margemExistente < fimProtegido &&
         interval.fim + margemExistente > inicioProtegido;
     });
-  }, [itens, form.data, form.horaInicio, form.horaFim, form.bufferMinutos, form.edicaoId]);
+  }, [itens, form.data, form.horaInicio, form.horaFim, form.bufferMinutos, form.edicaoId, form.edicaoGoogle]);
   const faixaProtegida = useMemo(
     () => calcularFaixaProtegida(form.horaInicio, form.horaFim, form.bufferMinutos),
     [form.horaInicio, form.horaFim, form.bufferMinutos]
@@ -584,46 +604,127 @@ export function AgendaCalendar({
     return result.agendamento as AgendamentoCRM;
   }, []);
 
-  /** Move um agendamento com atualização otimista. Devolve true quando deu certo. */
-  const aplicarReagendamento = useCallback(async (agendamentoId: string, data: string, horaInicio: string, horaFim: string) => {
-    setRemarcacoes((atuais) => ({
-      ...atuais,
-      [agendamentoId]: {
-        data_inicio: new Date(`${data}T${horaInicio}:00`).toISOString(),
-        data_fim: new Date(`${data}T${horaFim}:00`).toISOString(),
-      },
-    }));
+  /** Edita um evento que existe só no Google. Devolve o evento atualizado no formato da agenda. */
+  const enviarEdicaoGoogle = useCallback(async (googleId: string, calendarId: string, campos: Record<string, unknown>) => {
+    const response = await fetch('/api/google/events', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        googleEventId: googleId,
+        calendarId,
+        ...campos,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Maceio',
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'Não foi possível atualizar o evento no Google.');
+    const evento = (result.evento || {}) as Partial<EventoGoogle> & { colorId?: string };
+    const atualizado: Partial<EventoGoogle> = {
+      ...(evento.summary !== undefined ? { summary: evento.summary } : {}),
+      ...(evento.location !== undefined ? { location: evento.location } : {}),
+      ...(evento.description !== undefined ? { description: evento.description } : {}),
+      ...(evento.start ? { start: evento.start } : {}),
+      ...(evento.end ? { end: evento.end } : {}),
+      colorId: typeof evento.colorId === 'string' ? evento.colorId : undefined,
+    };
+    return atualizado;
+  }, []);
+
+  /** Move um evento (CRM ou Google) com atualização otimista. Devolve true quando deu certo. */
+  const aplicarReagendamento = useCallback(async (item: ItemAgenda, data: string, horaInicio: string, horaFim: string) => {
     setDiaSelecionado(data);
+    if (item.agendamentoId && item.origem === 'crm') {
+      const agendamentoId = item.agendamentoId;
+      setRemarcacoes((atuais) => ({
+        ...atuais,
+        [agendamentoId]: {
+          data_inicio: new Date(`${data}T${horaInicio}:00`).toISOString(),
+          data_fim: new Date(`${data}T${horaFim}:00`).toISOString(),
+        },
+      }));
+      try {
+        const atualizado = await enviarEdicao(agendamentoId, { data, horaInicio, horaFim });
+        onEventoAtualizado(atualizado);
+        return true;
+      } catch (error) {
+        setToast({ mensagem: error instanceof Error ? error.message : 'Não foi possível reagendar.', erro: true });
+        return false;
+      } finally {
+        setRemarcacoes((atuais) => {
+          const copia = { ...atuais };
+          delete copia[agendamentoId];
+          return copia;
+        });
+      }
+    }
+    if (!item.googleId) return false;
+    const googleId = item.googleId;
+    const calendarId = item.calendarId || 'primary';
+    const chave = `${calendarId}|${googleId}`;
+    let campos: Record<string, unknown>;
+    let otimista: Partial<EventoGoogle>;
+    if (item.allDay) {
+      const inicioAntigo = parseLocalDate(item.dataChave);
+      const fimAntigo = parseLocalDate(item.endRaw || item.dataChave);
+      const dias = inicioAntigo && fimAntigo ? Math.max(1, Math.round((fimAntigo.getTime() - inicioAntigo.getTime()) / 86_400_000)) : 1;
+      const novoFim = parseLocalDate(data);
+      if (novoFim) novoFim.setDate(novoFim.getDate() + dias);
+      const dataFim = novoFim ? dataLocalKey(novoFim) : data;
+      campos = { diaInteiro: true, data, dataFim };
+      otimista = { start: { date: data }, end: { date: dataFim } };
+    } else {
+      campos = { data, horaInicio, horaFim };
+      otimista = {
+        start: { dateTime: new Date(`${data}T${horaInicio}:00`).toISOString() },
+        end: { dateTime: new Date(`${data}T${horaFim}:00`).toISOString() },
+      };
+    }
+    setAjustesGoogle((atuais) => ({ ...atuais, [chave]: { ...atuais[chave], ...otimista } }));
     try {
-      const atualizado = await enviarEdicao(agendamentoId, { data, horaInicio, horaFim });
-      onEventoAtualizado(atualizado);
+      const atualizado = await enviarEdicaoGoogle(googleId, calendarId, campos);
+      const base = (eventosGoogle || []).find((evento) => evento.id === googleId && (evento.calendarId || 'primary') === calendarId);
+      if (base) onEventoGoogleAtualizado({ ...base, ...atualizado });
       return true;
     } catch (error) {
-      setToast({ mensagem: error instanceof Error ? error.message : 'Não foi possível reagendar.', erro: true });
+      setToast({ mensagem: error instanceof Error ? error.message : 'Não foi possível mudar o evento.', erro: true });
       return false;
     } finally {
-      setRemarcacoes((atuais) => {
+      setAjustesGoogle((atuais) => {
         const copia = { ...atuais };
-        delete copia[agendamentoId];
+        delete copia[chave];
         return copia;
       });
     }
-  }, [enviarEdicao, onEventoAtualizado]);
+  }, [enviarEdicao, enviarEdicaoGoogle, eventosGoogle, onEventoAtualizado, onEventoGoogleAtualizado]);
 
   const reagendar = useCallback(async (item: ItemAgenda, data: string, horaInicio: string, horaFim: string) => {
-    const agendamentoId = item.agendamentoId;
-    if (!agendamentoId) return;
+    if (!item.agendamentoId && !item.googleId) return;
     const anterior = { data: item.dataChave, horaInicio: item.horarioInicio, horaFim: item.horarioFim };
-    const ok = await aplicarReagendamento(agendamentoId, data, horaInicio, horaFim);
+    const ok = await aplicarReagendamento(item, data, horaInicio, horaFim);
     if (!ok) return;
+    const itemMovido: ItemAgenda = item.allDay
+      ? item
+      : { ...item, dataChave: data, horarioInicio: horaInicio, horarioFim: horaFim };
+    const itemMovidoDiaInteiro: ItemAgenda = item.allDay
+      ? (() => {
+        const inicioAntigo = parseLocalDate(item.dataChave);
+        const fimAntigo = parseLocalDate(item.endRaw || item.dataChave);
+        const dias = inicioAntigo && fimAntigo ? Math.max(1, Math.round((fimAntigo.getTime() - inicioAntigo.getTime()) / 86_400_000)) : 1;
+        const fim = parseLocalDate(data);
+        if (fim) fim.setDate(fim.getDate() + dias);
+        return { ...item, dataChave: data, endRaw: fim ? dataLocalKey(fim) : data };
+      })()
+      : itemMovido;
     setToast({
-      mensagem: `${item.titulo} movido para ${dataFormatada(data)} às ${horaInicio}.`,
+      mensagem: item.allDay
+        ? `${item.titulo} movido para ${dataFormatada(data)}.`
+        : `${item.titulo} movido para ${dataFormatada(data)} às ${horaInicio}.`,
       erro: false,
       acao: {
         rotulo: 'Desfazer',
         executar: () => {
-          void aplicarReagendamento(agendamentoId, anterior.data, anterior.horaInicio, anterior.horaFim).then((desfeito) => {
-            if (desfeito) setToast({ mensagem: 'Reagendamento desfeito.', erro: false });
+          void aplicarReagendamento(itemMovidoDiaInteiro, anterior.data, anterior.horaInicio, anterior.horaFim).then((desfeito) => {
+            if (desfeito) setToast({ mensagem: 'Mudança desfeita.', erro: false });
           });
         },
       },
@@ -631,6 +732,28 @@ export function AgendaCalendar({
   }, [aplicarReagendamento]);
 
   const abrirEdicao = useCallback((item: ItemAgenda) => {
+    if (!item.agendamentoId && item.googleId) {
+      setForm({
+        ...novoFormulario(item.dataChave, item.horarioInicio || undefined),
+        titulo: item.titulo,
+        horaInicio: item.horarioInicio || '09:00',
+        horaFim: item.horarioFim || '10:00',
+        local: item.local,
+        descricao: item.descricao,
+        categoria: 'Pessoal',
+        checklistEquipamentos: [],
+        sincronizarGoogle: true,
+        edicaoGoogle: { id: item.googleId, calendarId: item.calendarId || 'primary', itemId: item.id },
+        diaInteiro: item.allDay,
+        dataFim: item.allDay ? item.endRaw : undefined,
+        corGoogle: item.corGoogle || '',
+      });
+      setItemChecklistNovo('');
+      setConflitoConfirmado(false);
+      setEventoDetalhe(null);
+      setModalNovo(true);
+      return;
+    }
     if (!item.agendamentoId) return;
     setForm({
       titulo: item.titulo,
@@ -647,6 +770,7 @@ export function AgendaCalendar({
       observacoesTecnicas: item.observacoesTecnicas,
       equipe: item.equipe,
       edicaoId: item.agendamentoId,
+      prioridade: item.prioridade === 'alta' || item.prioridade === 'baixa' ? item.prioridade : 'media',
     });
     setItemChecklistNovo('');
     setConflitoConfirmado(false);
@@ -658,6 +782,43 @@ export function AgendaCalendar({
     event.preventDefault();
     if (conflitos.length && !conflitoConfirmado) return;
     setSalvando(true);
+    if (form.edicaoGoogle) {
+      const { id, calendarId, itemId } = form.edicaoGoogle;
+      const itemAtual = itens.find((item) => item.id === itemId);
+      const campos: Record<string, unknown> = {
+        titulo: form.titulo,
+        local: form.local,
+        descricao: form.descricao,
+        colorId: form.corGoogle || '',
+      };
+      if (form.diaInteiro) {
+        const mudouDia = !itemAtual || itemAtual.dataChave !== form.data;
+        if (mudouDia) {
+          const inicioAntigo = itemAtual ? parseLocalDate(itemAtual.dataChave) : null;
+          const fimAntigo = itemAtual ? parseLocalDate(itemAtual.endRaw || itemAtual.dataChave) : null;
+          const dias = inicioAntigo && fimAntigo ? Math.max(1, Math.round((fimAntigo.getTime() - inicioAntigo.getTime()) / 86_400_000)) : 1;
+          const fim = parseLocalDate(form.data);
+          if (fim) fim.setDate(fim.getDate() + dias);
+          Object.assign(campos, { diaInteiro: true, data: form.data, dataFim: fim ? dataLocalKey(fim) : undefined });
+        }
+      } else {
+        Object.assign(campos, { data: form.data, horaInicio: form.horaInicio, horaFim: form.horaFim });
+      }
+      try {
+        const atualizado = await enviarEdicaoGoogle(id, calendarId, campos);
+        const base = (eventosGoogle || []).find((evento) => evento.id === id && (evento.calendarId || 'primary') === calendarId);
+        if (base) onEventoGoogleAtualizado({ ...base, ...atualizado });
+        navegarPara(form.data);
+        setModalNovo(false);
+        setForm(novoFormulario());
+        setToast({ mensagem: 'Evento atualizado no Google Agenda.', erro: false });
+      } catch (error) {
+        setToast({ mensagem: error instanceof Error ? error.message : 'Erro ao atualizar o evento.', erro: true });
+      } finally {
+        setSalvando(false);
+      }
+      return;
+    }
     if (form.edicaoId) {
       try {
         const atualizado = await enviarEdicao(form.edicaoId, {
@@ -669,6 +830,7 @@ export function AgendaCalendar({
           categoria: form.categoria,
           observacoesTecnicas: form.observacoesTecnicas,
           status: form.status,
+          prioridade: form.prioridade,
           bufferMinutos: form.bufferMinutos,
           checklistEquipamentos: form.checklistEquipamentos,
           equipe: form.equipe,
@@ -694,7 +856,7 @@ export function AgendaCalendar({
       data_fim: new Date(`${form.data}T${form.horaFim}:00`).toISOString(),
       localizacao: form.local,
       descricao: form.descricao,
-      prioridade: 'media',
+      prioridade: form.prioridade,
       status: form.status,
       checklist_equipamentos: form.checklistEquipamentos,
       equipe: form.equipe,
@@ -721,7 +883,7 @@ export function AgendaCalendar({
           descricao: form.descricao,
           observacoesTecnicas: form.observacoesTecnicas,
           sincronizarGoogle: form.sincronizarGoogle,
-          prioridade: 'media',
+          prioridade: form.prioridade,
           status: form.status,
           bufferMinutos: form.bufferMinutos,
           checklistEquipamentos: form.checklistEquipamentos,
@@ -757,10 +919,14 @@ export function AgendaCalendar({
     conflitoConfirmado,
     conflitos.length,
     enviarEdicao,
+    enviarEdicaoGoogle,
+    eventosGoogle,
     form,
+    itens,
     navegarPara,
     onEventoAtualizado,
     onEventoCriado,
+    onEventoGoogleAtualizado,
     setMesManual,
   ]);
 
@@ -1081,7 +1247,7 @@ export function AgendaCalendar({
                                 <span className="block truncate text-sm font-bold text-zinc-50">{item.titulo}</span>
                               </span>
                               <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400">
-                                <span className="font-semibold text-zinc-400">{item.origem === 'google' ? 'Pessoal / Google' : item.categoria}</span>
+                                <span className="font-semibold" style={{ color: corEvento(item) }}>{tipoEventoAgenda(item).rotulo}</span>
                                 {item.status && <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass(item.status)}`}>{statusTexto(item.status)}</span>}
                                 {item.local && <><span>·</span><span className="inline-flex min-w-0 items-center gap-1 truncate"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span></>}
                               </span>
@@ -1133,8 +1299,8 @@ export function AgendaCalendar({
           <>
             <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.08] obs-card px-4 py-4 sm:px-6">
               <div>
-                <h3 className="text-lg font-bold">{form.edicaoId ? 'Editar agendamento' : 'Novo agendamento'}</h3>
-                <p className="text-xs text-zinc-400">Organize horário, classificação e produção.</p>
+                <h3 className="text-lg font-bold">{form.edicaoGoogle ? 'Editar evento do Google' : form.edicaoId ? 'Editar agendamento' : 'Novo agendamento'}</h3>
+                <p className="text-xs text-zinc-400">{form.edicaoGoogle ? 'As mudanças vão direto para o seu Google Agenda.' : 'Organize horário, classificação e produção.'}</p>
               </div>
               <button type="button" onClick={(event) => { event.stopPropagation(); setModalNovo(false); }} aria-label="Fechar" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06]">
                 <X className="h-5 w-5" />
@@ -1151,21 +1317,21 @@ export function AgendaCalendar({
                   <span>Título</span>
                   <input required value={form.titulo} onChange={(event) => setForm({ ...form, titulo: event.target.value })} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                 </label>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className={`grid grid-cols-1 gap-3 ${form.diaInteiro ? '' : 'sm:grid-cols-3'}`}>
                   <label className="space-y-1 text-sm font-medium">
-                    <span>Data</span>
+                    <span>{form.diaInteiro ? 'Dia (lembrete de dia inteiro)' : 'Data'}</span>
                     <input required type="date" value={form.data} onChange={(event) => { setForm({ ...form, data: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                   </label>
-                  <label className="space-y-1 text-sm font-medium">
+                  {!form.diaInteiro && <label className="space-y-1 text-sm font-medium">
                     <span>Hora de início</span>
                     <input required type="time" value={form.horaInicio} onChange={(event) => { setForm({ ...form, horaInicio: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
-                  </label>
-                  <label className="space-y-1 text-sm font-medium">
+                  </label>}
+                  {!form.diaInteiro && <label className="space-y-1 text-sm font-medium">
                     <span>Hora de fim</span>
                     <input required type="time" value={form.horaFim} onChange={(event) => { setForm({ ...form, horaFim: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
-                  </label>
+                  </label>}
                 </div>
-                <p className="text-xs text-zinc-400">Inclua a margem de deslocamento e montagem para visualizar o tempo protegido antes e depois do evento.</p>
+                {!form.edicaoGoogle && <p className="text-xs text-zinc-400">Inclua a margem de deslocamento e montagem para visualizar o tempo protegido antes e depois do evento.</p>}
                 {conflitos.length > 0 && (
                   <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
                     <p className="flex items-center gap-2 font-bold">
@@ -1180,10 +1346,47 @@ export function AgendaCalendar({
                 )}
               </section>
 
+              {form.edicaoGoogle ? (
+                <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
+                  <div>
+                    <h4 className="text-sm font-bold text-zinc-50">2. Cor e destaque</h4>
+                    <p className="mt-0.5 text-xs text-zinc-400">A cor aparece aqui e no Google Agenda. Tomate (vermelho) marca prioridade alta.</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cor do evento">
+                    <button type="button" role="radio" aria-checked={!form.corGoogle} onClick={() => setForm({ ...form, corGoogle: '' })} className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${!form.corGoogle ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-white/[0.12] text-zinc-400 hover:text-zinc-100'}`}>Automática</button>
+                    {Object.entries(CORES_GOOGLE).map(([id, cor]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        aria-checked={form.corGoogle === id}
+                        aria-label={cor.nome}
+                        title={id === '11' ? `${cor.nome} (prioridade alta)` : cor.nome}
+                        onClick={() => setForm({ ...form, corGoogle: id })}
+                        className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${form.corGoogle === id ? 'ring-2 ring-white ring-offset-2 ring-offset-[#121216]' : 'hover:scale-110'}`}
+                        style={{ backgroundColor: cor.cor }}
+                      >
+                        {id === '11' && <span className="text-xs font-black text-white">!</span>}
+                        {form.corGoogle === id && id !== '11' && <Check className="h-4 w-4 text-zinc-950" />}
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              ) : (
               <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
                 <div>
                   <h4 className="text-sm font-bold text-zinc-50">2. Classificação</h4>
                   <p className="mt-0.5 text-xs text-zinc-400">Tipo e status ajudam a organizar sua agenda.</p>
+                </div>
+                <div className="space-y-1.5">
+                  <span className="text-sm font-medium">Prioridade</span>
+                  <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Prioridade">
+                    {([['alta', 'Alta', 'border-rose-400 bg-rose-500/15 text-rose-200'], ['media', 'Normal', 'border-emerald-400 bg-emerald-500/10 text-emerald-200'], ['baixa', 'Baixa', 'border-zinc-400 bg-white/[0.06] text-zinc-200']] as const).map(([valor, rotulo, ativo]) => (
+                      <button key={valor} type="button" role="radio" aria-checked={form.prioridade === valor} onClick={() => setForm({ ...form, prioridade: valor })} className={`min-h-10 rounded-xl border text-sm font-semibold transition ${form.prioridade === valor ? ativo : 'border-white/[0.12] text-zinc-400 hover:text-zinc-100'}`}>
+                        {valor === 'alta' && <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-black text-white">!</span>}{rotulo}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm font-medium">
@@ -1200,16 +1403,18 @@ export function AgendaCalendar({
                   </label>
                 </div>
               </section>
+              )}
 
               <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
                 <div>
-                  <h4 className="text-sm font-bold text-zinc-50">3. Logística audiovisual</h4>
-                  <p className="mt-0.5 text-xs text-zinc-400">Local, equipe, equipamentos e informações de produção.</p>
+                  <h4 className="text-sm font-bold text-zinc-50">{form.edicaoGoogle ? '3. Local e descrição' : '3. Logística audiovisual'}</h4>
+                  <p className="mt-0.5 text-xs text-zinc-400">{form.edicaoGoogle ? 'Onde vai ser e o que anotar.' : 'Local, equipe, equipamentos e informações de produção.'}</p>
                 </div>
                 <label className="block space-y-1 text-sm font-medium">
                   <span>Local</span>
                   <input value={form.local} onChange={(event) => setForm({ ...form, local: event.target.value })} placeholder="Endereço ou local" className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                 </label>
+                {!form.edicaoGoogle && <>
                 <div className="space-y-2">
                   <div>
                     <h5 className="text-sm font-semibold text-zinc-100">Tempo de deslocamento e montagem</h5>
@@ -1289,15 +1494,17 @@ export function AgendaCalendar({
                   )}
                 </div>
 
+                </>}
+
                 <label className="block space-y-1 text-sm font-medium">
                   <span>Descrição</span>
                   <textarea rows={2} value={form.descricao} onChange={(event) => setForm({ ...form, descricao: event.target.value })} className="w-full resize-y rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                 </label>
-                <label className="block space-y-1 text-sm font-medium">
+                {!form.edicaoGoogle && <label className="block space-y-1 text-sm font-medium">
                   <span>Observações técnicas / Call sheet</span>
                   <textarea rows={3} value={form.observacoesTecnicas} onChange={(event) => setForm({ ...form, observacoesTecnicas: event.target.value })} placeholder="Briefing, referências, cronograma, observações de produção..." className="w-full resize-y rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
-                </label>
-                {!form.edicaoId && <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm text-zinc-300">
+                </label>}
+                {!form.edicaoId && !form.edicaoGoogle && <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm text-zinc-300">
                   <input type="checkbox" checked={form.sincronizarGoogle} onChange={(event) => setForm({ ...form, sincronizarGoogle: event.target.checked })} className="h-4 w-4 accent-emerald-600" />
                   <span>Sincronizar com Google Agenda</span>
                 </label>}
@@ -1310,7 +1517,7 @@ export function AgendaCalendar({
                 Cancelar
               </button>
               <button type="submit" disabled={salvando || (conflitos.length > 0 && !conflitoConfirmado)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60">
-                {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{salvando ? 'Salvando...' : form.edicaoId ? 'Salvar alterações' : 'Salvar agendamento'}
+                {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{salvando ? 'Salvando...' : form.edicaoId || form.edicaoGoogle ? 'Salvar alterações' : 'Salvar agendamento'}
               </button>
             </footer>
           </>
@@ -1321,7 +1528,7 @@ export function AgendaCalendar({
         {eventoDetalhe && (
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-start justify-between gap-4">
-              <div><p className="text-xs font-bold uppercase tracking-widest text-emerald-300">{eventoDetalhe.origem === 'google' ? 'Pessoal / Google' : eventoDetalhe.categoria}</p><h3 className="mt-1 text-xl font-extrabold">{eventoDetalhe.titulo}</h3></div>
+              <div><p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: corEvento(eventoDetalhe) }}><i className="h-2 w-2 rounded-full" style={{ backgroundColor: corEvento(eventoDetalhe) }} />{tipoEventoAgenda(eventoDetalhe).rotulo}{prioridadeAltaAgenda(eventoDetalhe) && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] tracking-wide text-rose-300">Prioridade alta</span>}</p><h3 className="mt-1 text-xl font-extrabold">{eventoDetalhe.titulo}</h3></div>
               <button type="button" onClick={(event) => { event.stopPropagation(); setEventoDetalhe(null); }} aria-label="Fechar detalhes" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06]"><X className="h-5 w-5" /></button>
             </div>
             <div className="space-y-3 rounded-xl bg-elevated p-4 text-sm text-zinc-300">
@@ -1342,7 +1549,7 @@ export function AgendaCalendar({
             {eventoDetalhe.equipe.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-zinc-400">Equipe</h4><ul className="space-y-1 text-xs text-zinc-300">{eventoDetalhe.equipe.map((member, index) => <li key={`${member.nome}-${index}`} className="flex items-center gap-1.5"><Users className="h-3 w-3 text-zinc-400" />{member.nome} · {member.funcao}{member.email ? ` · ${member.email}` : ''}</li>)}</ul></div>}
             <div className="flex flex-wrap justify-between gap-2 border-t border-white/[0.08] pt-4">
               <div className="flex flex-wrap gap-2">
-                {eventoDetalhe.agendamentoId && (
+                {(eventoDetalhe.agendamentoId || eventoDetalhe.googleId) && (
                   <button type="button" onClick={() => abrirEdicao(eventoDetalhe)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20">
                     <Pencil className="h-4 w-4" />Editar / reagendar
                   </button>

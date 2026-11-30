@@ -27,6 +27,7 @@ import {
   SlidingTabIndicator,
   StaggerCard,
   StaggerGrid,
+  JanelaNoTopo,
 } from '@/components/ui/MotionPrimitives';
 import type { AgendamentoCRM, EventoGoogle } from '@/components/AgendaCalendar';
 import { buildAgendaWorkspaceItems } from '@/components/AgendaWorkspace';
@@ -911,7 +912,7 @@ export default function DashboardInicio({
       </section>
 
       {metaModalAberto && (
-        <div
+        <JanelaNoTopo><div
           role="presentation"
           className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharMetaModal(); }}
@@ -950,7 +951,7 @@ export default function DashboardInicio({
               </button>
             </div>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
     </div>
   );

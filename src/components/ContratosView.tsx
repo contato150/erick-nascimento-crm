@@ -5,7 +5,7 @@ import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
   CheckCircle2, Clock3, PenLine, Pencil, Plus, Search, Settings2, Trash2, Wallet, X,
 } from 'lucide-react';
-import { AnimatedCurrency, AnimatedNumber, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
+import { AnimatedCurrency, AnimatedNumber, JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { AnimatedBar } from '@/components/ui/ObsidianCharts';
 import Image from 'next/image';
 import type { AgendamentoCRM } from '@/components/AgendaCalendar';
@@ -593,7 +593,7 @@ export default function ContratosView({
       </section>
 
       {modalAberto && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
+        <JanelaNoTopo><div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
           <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className="flex h-[90dvh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-7xl sm:rounded-3xl">
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3 sm:px-6">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-white">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
@@ -680,11 +680,11 @@ export default function ContratosView({
               <button type="submit" disabled={salvando || salvandoEdicao} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-60">{salvando || salvandoEdicao ? (editandoContrato ? 'Salvando alterações...' : 'Criando contrato e pré-reserva...') : editandoContrato ? 'Salvar alterações' : 'Criar Contrato + Link'}</button>
             </footer>
           </form>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {templateModal && (
-        <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharTemplateModal(); }}>
+        <JanelaNoTopo><div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharTemplateModal(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="templates-contrato-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-5xl sm:rounded-3xl">
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-4">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Personalização</p><h2 id="templates-contrato-titulo" className="mt-1 text-lg font-bold text-white">Meus Templates & Dados da Produtora</h2></div>
@@ -722,7 +722,7 @@ export default function ContratosView({
             </div>
             <footer className="shrink-0 border-t border-white/[0.08] px-5 py-3 text-right"><button type="button" onClick={fecharTemplateModal} className="min-h-10 rounded-lg border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200">Fechar</button></footer>
           </section>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {termoContrato && (
@@ -734,7 +734,7 @@ export default function ContratosView({
       )}
 
       {imprimirContrato && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharImprimir(); }}>
+        <JanelaNoTopo><div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharImprimir(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="documento-contrato-titulo" className="contract-print-target flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-3xl sm:rounded-3xl print:fixed print:inset-0 print:block print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:obs-card print:p-8 print:shadow-none">
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-4 print:hidden"><div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Documento</p><h2 id="documento-contrato-titulo" className="mt-1 text-lg font-bold text-white">{imprimirContrato.titulo_projeto}</h2></div><button type="button" onClick={fecharImprimir} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button></header>
             <article className="min-h-0 flex-1 overflow-y-auto bg-white p-6 text-slate-900 sm:p-10 print:overflow-visible print:p-0">
@@ -744,11 +744,11 @@ export default function ContratosView({
             </article>
             <footer className="flex shrink-0 justify-end gap-3 border-t border-white/[0.08] px-5 py-4 print:hidden"><button type="button" onClick={fecharImprimir} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm text-zinc-300">Fechar</button><button type="button" onClick={() => window.print()} className="min-h-11 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950">Imprimir / Salvar PDF</button></footer>
           </section>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {detalheExibido && (
-        <div className="fixed inset-0 z-[55] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharDetalhe(); }}>
+        <JanelaNoTopo><div className="fixed inset-0 z-[55] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharDetalhe(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="detalhes-contrato-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-xl sm:rounded-3xl">
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">Detalhes do contrato</p><h2 id="detalhes-contrato-titulo" className="mt-1 max-w-[70vw] truncate text-lg font-bold text-white">{detalheExibido.titulo_projeto}</h2></div><button type="button" onClick={fecharDetalhe} aria-label="Fechar detalhes" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button></header>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
@@ -781,17 +781,17 @@ export default function ContratosView({
             </div>
             <footer className="flex shrink-0 justify-end border-t border-white/[0.08] px-5 py-4"><button type="button" disabled={salvando} onClick={() => { setExcluindo(detalheExibido); setDetalhe(null); }} className="mr-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/20 px-3 text-sm font-semibold text-rose-300"><Trash2 className="h-4 w-4" />Excluir contrato</button><button type="button" onClick={fecharDetalhe} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200">Fechar</button></footer>
           </section>
-        </div>
+        </div></JanelaNoTopo>
       )}
 
       {excluindo && (
-        <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharExclusao(); }}>
+        <JanelaNoTopo><div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharExclusao(); }}>
           <section role="alertdialog" aria-modal="true" aria-labelledby="excluir-contrato-titulo" className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-white/[0.12] bg-card p-5 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6">
             <div className="flex items-start gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-300"><Trash2 className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h2 id="excluir-contrato-titulo" className="font-bold text-white">Excluir contrato?</h2><p className="mt-2 text-sm font-semibold text-zinc-200">{excluindo.titulo_projeto}</p><p className="mt-1 text-xs text-zinc-400">{excluindo.clientes?.nome || 'Cliente não informado'}</p></div><button type="button" onClick={fecharExclusao} aria-label="Fechar" className="rounded-lg p-2 text-zinc-400 hover:bg-elevated"><X className="h-4 w-4" /></button></div>
             <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200">A exclusão também removerá a pré-reserva da Agenda e todos os lançamentos financeiros vinculados. Esta ação não pode ser desfeita.</p>
             <footer className="mt-5 flex gap-3"><button type="button" onClick={fecharExclusao} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300">Cancelar</button><button type="button" disabled={salvando} onClick={() => void confirmarExclusao()} className="min-h-11 flex-1 rounded-xl bg-rose-500 px-3 text-sm font-bold text-white disabled:opacity-60">{salvando ? 'Excluindo...' : 'Sim, excluir'}</button></footer>
           </section>
-        </div>
+        </div></JanelaNoTopo>
       )}
     </div>
   );
@@ -837,5 +837,5 @@ function ContactLink({ label, value, href }: { label: string; value?: string | n
 }
 
 function ModalShell({ title, onClose, zIndex, children }: { title: string; onClose: () => void; zIndex: string; children: ReactNode }) {
-  return <div className={`fixed inset-0 ${zIndex} flex items-end justify-center bg-obsidian/80 p-0 backdrop-blur-sm sm:items-center sm:p-4`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-white/[0.12] bg-card p-5 shadow-2xl sm:max-w-xl sm:rounded-3xl"><header className="sticky top-0 mb-4 flex items-center justify-between bg-card py-1"><h2 className="text-lg font-bold text-white">{title}</h2><button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button></header>{children}</section></div>;
+  return <JanelaNoTopo><div className={`fixed inset-0 ${zIndex} flex items-end justify-center bg-obsidian/80 p-0 backdrop-blur-sm sm:items-center sm:p-4`} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section role="dialog" aria-modal="true" aria-label={title} className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-white/[0.12] bg-card p-5 shadow-2xl sm:max-w-xl sm:rounded-3xl"><header className="sticky top-0 mb-4 flex items-center justify-between bg-card py-1"><h2 className="text-lg font-bold text-white">{title}</h2><button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated"><X className="h-5 w-5" /></button></header>{children}</section></div></JanelaNoTopo>;
 }

@@ -44,6 +44,10 @@ export interface AgendaWorkspaceEvent {
   agendamentoId?: string;
   link?: string;
   criadoEm?: string;
+  prioridade?: string;
+  /** colorId do evento no Google (1 a 11), quando o usuário escolheu uma cor lá. */
+  corGoogle?: string;
+  calendarCor?: string;
 }
 
 export type DisponibilidadeAgenda = 'livre' | 'ocupado' | 'lotado';
@@ -137,6 +141,7 @@ export function buildAgendaWorkspaceItems(
       allDay: false,
       agendamentoId: agendamento.id,
       criadoEm: agendamento.created_at,
+      prioridade: agendamento.prioridade || 'media',
       googleId: agendamento.google_event_id,
       link: eventoGoogleVinculado?.htmlLink,
       calendarId: eventoGoogleVinculado?.calendarId,
@@ -185,6 +190,9 @@ export function buildAgendaWorkspaceItems(
       calendarNome: evento.calendarNome || 'Google Calendar',
       agendamentoId: evento.agendamentoId,
       link: evento.htmlLink,
+      prioridade: evento.origem === 'crm' ? evento.prioridade : undefined,
+      corGoogle: evento.colorId,
+      calendarCor: evento.calendarCor,
     };
   });
 
@@ -193,62 +201,144 @@ export function buildAgendaWorkspaceItems(
     .sort((a, b) => a.dataChave.localeCompare(b.dataChave) || compararItensDoDia(a, b));
 }
 
-function intervaloItem(item: AgendaWorkspaceEvent) {
-  if (item.allDay) {
-    const inicioData = parseLocalDate(item.dataChave);
-    const inicio = inicioData?.getTime() ?? Number.NaN;
-    const fimData = item.endRaw ? parseLocalDate(item.endRaw) : null;
-    const fim = fimData?.getTime() ?? inicio + 24 * 60 * 60 * 1000;
-    return { inicio, fim: Number.isFinite(fim) && fim > inicio ? fim : inicio + 24 * 60 * 60 * 1000 };
+/** Jornada usada para dizer se o dia está lotado (8 horas de compromissos com horário). */
+export const JORNADA_MINUTOS = 8 * 60;
+
+export interface ResumoOcupacao {
+  estado: DisponibilidadeAgenda;
+  /** 0..1 da jornada de 8h */
+  fracao: number;
+  /** minutos ocupados por compromissos com horário (com margem de deslocamento) */
+  minutos: number;
+  /** faixas ocupadas do dia, em minutos desde 00:00, já unidas */
+  faixas: Array<{ inicio: number; fim: number }>;
+  /** quantos compromissos com horário caem no dia */
+  compromissos: number;
+}
+
+/**
+ * Ocupação do dia. Eventos de "dia inteiro" (lembretes, rotinas, aniversários)
+ * não bloqueiam horário, então não contam: só compromissos com hora marcada.
+ */
+export function resumoOcupacaoDia(items: AgendaWorkspaceEvent[], dia: string): ResumoOcupacao {
+  const vazio: ResumoOcupacao = { estado: 'livre', fracao: 0, minutos: 0, faixas: [], compromissos: 0 };
+  const data = parseLocalDate(dia);
+  if (!data) return vazio;
+  const inicioDia = data.getTime();
+  const fimDia = new Date(data.getFullYear(), data.getMonth(), data.getDate() + 1).getTime();
+  if (!Number.isFinite(inicioDia)) return vazio;
+  const brutos = items
+    .filter((item) => !item.allDay && item.startRaw && item.endRaw)
+    .map((item) => {
+      const inicio = new Date(item.startRaw).getTime();
+      const fim = new Date(item.endRaw).getTime();
+      const margem = Math.max(0, item.bufferMinutos) * 60_000;
+      return { inicio: Math.max(inicioDia, inicio - margem), fim: Math.min(fimDia, fim + margem), real: inicio < fimDia && fim > inicioDia };
+    })
+    .filter((faixa) => Number.isFinite(faixa.inicio) && Number.isFinite(faixa.fim) && faixa.fim > faixa.inicio)
+    .sort((x, y) => x.inicio - y.inicio);
+  const faixas: Array<{ inicio: number; fim: number }> = [];
+  for (const faixa of brutos) {
+    const ultima = faixas[faixas.length - 1];
+    if (ultima && faixa.inicio <= ultima.fim) ultima.fim = Math.max(ultima.fim, faixa.fim);
+    else faixas.push({ inicio: faixa.inicio, fim: faixa.fim });
   }
-  return { inicio: new Date(item.startRaw).getTime(), fim: new Date(item.endRaw).getTime() };
+  const minutos = Math.round(faixas.reduce((total, faixa) => total + (faixa.fim - faixa.inicio), 0) / 60_000);
+  const compromissos = brutos.filter((faixa) => faixa.real).length;
+  if (!faixas.length) return vazio;
+  return {
+    estado: minutos >= JORNADA_MINUTOS ? 'lotado' : 'ocupado',
+    fracao: Math.min(1, minutos / JORNADA_MINUTOS),
+    minutos,
+    faixas: faixas.map((faixa) => ({ inicio: Math.round((faixa.inicio - inicioDia) / 60_000), fim: Math.round((faixa.fim - inicioDia) / 60_000) })),
+    compromissos,
+  };
 }
 
 export function calcularDisponibilidadeDia(items: AgendaWorkspaceEvent[], dia: string): DisponibilidadeAgenda {
-  const data = parseLocalDate(dia);
-  if (!data) return 'livre';
-  const inicioDia = data.getTime();
-  const fim = new Date(data);
-  fim.setHours(23, 59, 59, 999);
-  const fimDia = fim.getTime();
-  if (!Number.isFinite(inicioDia) || !Number.isFinite(fimDia)) return 'livre';
-  if (items.some((item) => {
-    if (!item.allDay) return false;
-    const interval = intervaloItem(item);
-    return interval.inicio < fimDia && interval.fim > inicioDia;
-  })) return 'lotado';
+  return resumoOcupacaoDia(items, dia).estado;
+}
 
-  const intervals = items
-    .map((item) => {
-      const interval = intervaloItem(item);
-      const margin = Math.max(0, item.bufferMinutos) * 60_000;
-      return {
-        inicio: Math.max(inicioDia, interval.inicio - margin),
-        fim: Math.min(fimDia, interval.fim + margin),
-      };
-    })
-    .filter((interval) => interval.fim > interval.inicio)
-    .sort((a, b) => a.inicio - b.inicio);
+/** "5h", "1h30", "45min" */
+export function formatarDuracao(minutos: number) {
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  if (!h) return `${m}min`;
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+}
 
-  let occupied = 0;
-  let end = Number.NEGATIVE_INFINITY;
-  for (const interval of intervals) {
-    if (interval.inicio > end) occupied += interval.fim - interval.inicio;
-    else occupied += Math.max(0, interval.fim - end);
-    end = Math.max(end, interval.fim);
+/* ------------------------- tipo, cor e prioridade ------------------------- */
+
+/** Cores do Google Agenda, clareadas para o tema escuro. */
+export const CORES_GOOGLE: Record<string, { nome: string; cor: string }> = {
+  '1': { nome: 'Lavanda', cor: '#A5B4FC' },
+  '2': { nome: 'Sálvia', cor: '#6EE7B7' },
+  '3': { nome: 'Uva', cor: '#C084FC' },
+  '4': { nome: 'Flamingo', cor: '#FDA4AF' },
+  '5': { nome: 'Banana', cor: '#FCD34D' },
+  '6': { nome: 'Tangerina', cor: '#FB923C' },
+  '7': { nome: 'Pavão', cor: '#38BDF8' },
+  '8': { nome: 'Grafite', cor: '#A1A1AA' },
+  '9': { nome: 'Mirtilo', cor: '#818CF8' },
+  '10': { nome: 'Manjericão', cor: '#4ADE80' },
+  '11': { nome: 'Tomate', cor: '#F87171' },
+};
+
+const CORES_CATEGORIA_CRM: Record<string, string> = {
+  Casamento: '#F472B6', Gestante: '#C084FC', Aniversário: '#FB923C',
+  Eventos: '#38BDF8', '15 Anos': '#A78BFA', Corporativo: '#2DD4BF',
+  Ensaios: '#E879F9', Filmagem: '#60A5FA', Reunião: '#93C5FD', Pessoal: '#A1A1AA',
+};
+
+const TIPOS_GOOGLE: Array<{ chave: string; rotulo: string; cor: string; teste: RegExp }> = [
+  { chave: 'folga', rotulo: 'Folga', cor: '#F9A8D4', teste: /\b(day ?off|folga|f[eé]rias|descanso|feriado)\b/i },
+  { chave: 'reuniao', rotulo: 'Reunião / call', cor: '#60A5FA', teste: /(reuni|\bcall\b|\bmeet|alinhament|briefing|entrevista|apresenta|consultoria|mentoria|workshop)/i },
+  { chave: 'captacao', rotulo: 'Gravação / sessão', cor: '#2DD4BF', teste: /(grava|capta|filmag|ensaio|sess[aã]o|est[uú]dio|cobertura|evento|casamento|anivers|15 anos|shoot|fotos?\b|v[ií]deo)/i },
+  { chave: 'edicao', rotulo: 'Edição / entrega', cor: '#FB923C', teste: /(edi[cç]|entrega|prazo|render|tratament|deadline)/i },
+  { chave: 'conteudo', rotulo: 'Conteúdo / marketing', cor: '#C084FC', teste: /(\bpost|reels?\b|conte[uú]do|\bmkt\b|marketing|stor(y|ies)|instagram|roteiro|tr[aá]fego)/i },
+  { chave: 'rotina', rotulo: 'Rotina', cor: '#71717A', teste: /(leitura|academia|treino|rotina|h[aá]bito|medita|estudo|corrida)/i },
+];
+
+export interface TipoEventoAgenda {
+  chave: string;
+  rotulo: string;
+  cor: string;
+}
+
+/** O que o evento é: tipo de trabalho do CRM ou tipo deduzido pelo título no Google. */
+export function tipoEventoAgenda(item: AgendaWorkspaceEvent): TipoEventoAgenda {
+  if (item.origem === 'crm') {
+    return { chave: `crm-${item.categoria}`, rotulo: item.categoria || 'Trabalho', cor: CORES_CATEGORIA_CRM[item.categoria] || '#10B981' };
   }
-  if (occupied >= 8 * 60 * 60_000) return 'lotado';
-  return intervals.length > 0 ? 'ocupado' : 'livre';
+  const tipo = TIPOS_GOOGLE.find((candidato) => candidato.teste.test(item.titulo));
+  const corEscolhida = item.corGoogle ? CORES_GOOGLE[item.corGoogle] : undefined;
+  if (tipo) return { chave: tipo.chave, rotulo: tipo.rotulo, cor: corEscolhida?.cor || tipo.cor };
+  if (item.allDay) return { chave: 'rotina', rotulo: 'Rotina', cor: corEscolhida?.cor || '#71717A' };
+  if (corEscolhida) return { chave: `google-${item.corGoogle}`, rotulo: `Pessoal (${corEscolhida.nome})`, cor: corEscolhida.cor };
+  return { chave: 'pessoal', rotulo: 'Pessoal / Google', cor: '#A1A1AA' };
 }
 
 export function corEventoAgenda(item: AgendaWorkspaceEvent) {
-  if (item.origem === 'google') return '#A1A1AA';
-  const cores: Record<string, string> = {
-    Casamento: '#F472B6', Gestante: '#C084FC', Aniversário: '#FB923C',
-    Eventos: '#38BDF8', '15 Anos': '#A78BFA', Corporativo: '#2DD4BF',
-    Ensaios: '#A78BFA', Filmagem: '#60A5FA', Pessoal: '#A1A1AA',
-  };
-  return cores[item.categoria] || '#10B981';
+  return tipoEventoAgenda(item).cor;
+}
+
+/** Prioridade alta: marcada no CRM ou cor "Tomate" no Google. */
+export function prioridadeAltaAgenda(item: AgendaWorkspaceEvent) {
+  return item.prioridade === 'alta' || item.corGoogle === '11';
+}
+
+/** Lembretes de dia inteiro e rotinas ficam discretos no calendário. */
+export function eventoDiscretoAgenda(item: AgendaWorkspaceEvent) {
+  if (prioridadeAltaAgenda(item)) return false;
+  return item.origem === 'google' && (item.allDay || tipoEventoAgenda(item).chave === 'rotina');
+}
+
+/** Ordem de exibição na célula do mês: prioridade alta, compromissos com horário, depois lembretes. */
+function pesoExibicao(item: AgendaWorkspaceEvent) {
+  if (prioridadeAltaAgenda(item)) return 0;
+  if (eventoDiscretoAgenda(item)) return 3;
+  if (item.allDay) return 2;
+  return 1;
 }
 
 export function statusTextoAgenda(value?: string) {
@@ -291,39 +381,6 @@ function mesPorExtenso(chave: string) {
 
 function dataFormatada(chave: string) {
   return chave ? chave.split('-').reverse().join('/') : 'Data não informada';
-}
-
-/* -------------------------------------------------------------------------- */
-/* Ocupação do dia (usada pelos indicadores do calendário)                     */
-/* -------------------------------------------------------------------------- */
-
-const JORNADA_MS = 8 * 60 * 60_000;
-
-/** Estado + fração ocupada da jornada de 8h (0..1) para um dia. */
-export function ocupacaoDia(items: AgendaWorkspaceEvent[], dia: string): { estado: DisponibilidadeAgenda; fracao: number } {
-  const estado = calcularDisponibilidadeDia(items, dia);
-  if (estado === 'livre') return { estado, fracao: 0 };
-  if (estado === 'lotado') return { estado, fracao: 1 };
-  const data = parseLocalDate(dia);
-  if (!data) return { estado, fracao: 0 };
-  const inicioDia = data.getTime();
-  const fimDia = inicioDia + 24 * 60 * 60_000;
-  const intervalos = items
-    .map((item) => {
-      const intervalo = intervaloItem(item);
-      const margem = Math.max(0, item.bufferMinutos) * 60_000;
-      return { inicio: Math.max(inicioDia, intervalo.inicio - margem), fim: Math.min(fimDia, intervalo.fim + margem) };
-    })
-    .filter((intervalo) => intervalo.fim > intervalo.inicio)
-    .sort((a, b) => a.inicio - b.inicio);
-  let ocupado = 0;
-  let fim = Number.NEGATIVE_INFINITY;
-  for (const intervalo of intervalos) {
-    if (intervalo.inicio > fim) ocupado += intervalo.fim - intervalo.inicio;
-    else ocupado += Math.max(0, intervalo.fim - fim);
-    fim = Math.max(fim, intervalo.fim);
-  }
-  return { estado, fracao: Math.min(1, Math.max(0.12, ocupado / JORNADA_MS)) };
 }
 
 function somarDias(chave: string, dias: number) {
@@ -380,15 +437,10 @@ const assinarPonteiro = (aviso: () => void) => {
 const ponteiroGrosso = () => window.matchMedia('(pointer: coarse)').matches;
 const ponteiroServidor = () => false;
 
-function corStatusPonto(item: AgendaWorkspaceEvent) {
-  if (item.origem === 'google') return 'bg-zinc-300';
-  return item.status === 'pre_reserva'
-    ? 'bg-[#D4AF37] shadow-[0_0_6px_rgba(212,175,55,0.9)]'
-    : 'bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]';
-}
-
+/** Pode arrastar: trabalhos do CRM com horário e qualquer evento do Google que tenha id. */
 function podeArrastar(item: AgendaWorkspaceEvent) {
-  return item.origem === 'crm' && Boolean(item.agendamentoId) && !item.allDay && Boolean(item.horarioInicio && item.horarioFim);
+  if (item.origem === 'crm') return Boolean(item.agendamentoId) && !item.allDay && Boolean(item.horarioInicio && item.horarioFim);
+  return Boolean(item.googleId) && (item.allDay || Boolean(item.horarioInicio && item.horarioFim));
 }
 
 /** Distribui eventos sobrepostos em colunas (lanes) dentro do dia. */
@@ -518,7 +570,7 @@ export default function AgendaWorkspace({
 
   // Ocupação calculada uma vez por dia visível, olhando só os eventos do dia e dos vizinhos.
   const mapaOcupacao = useMemo(() => {
-    const mapa = new Map<string, { estado: DisponibilidadeAgenda; fracao: number }>();
+    const mapa = new Map<string, ResumoOcupacao>();
     const dias = new Set<string>([...celulasMes.map((celula) => celula.chave), ...diasSemana]);
     if (effectiveSelectedDate) dias.add(effectiveSelectedDate);
     for (const dia of dias) {
@@ -527,11 +579,11 @@ export default function AgendaWorkspace({
         ...(todosEventosPorDia.get(dia) || []),
         ...(todosEventosPorDia.get(somarDias(dia, 1)) || []),
       ]);
-      mapa.set(dia, ocupacaoDia([...vizinhos], dia));
+      mapa.set(dia, resumoOcupacaoDia([...vizinhos], dia));
     }
     return mapa;
   }, [celulasMes, diasSemana, effectiveSelectedDate, todosEventosPorDia]);
-  const ocupacao = (dia: string) => mapaOcupacao.get(dia) || { estado: 'livre' as DisponibilidadeAgenda, fracao: 0 };
+  const ocupacao = (dia: string): ResumoOcupacao => mapaOcupacao.get(dia) || { estado: 'livre', fracao: 0, minutos: 0, faixas: [], compromissos: 0 };
 
   const chavePeriodo = modo === 'mes' ? effectiveVisibleMonth : modo === 'semana' ? inicioSemana : effectiveSelectedDate;
   const [periodoAnterior, setPeriodoAnterior] = useState(chavePeriodo);
@@ -604,6 +656,11 @@ export default function AgendaWorkspace({
     setArrastando(null);
     setAlvoArraste(null);
     if (!item || !onReschedule || !podeArrastar(item)) return;
+    if (item.allDay) {
+      // Lembrete de dia inteiro: muda só o dia, mesmo se soltar num horário.
+      if (data !== item.dataChave) onReschedule(item, data, '', '');
+      return;
+    }
     const inicioAtual = minutosDoHorario(item.horarioInicio) ?? 0;
     const fimAtual = minutosDoHorario(item.horarioFim) ?? inicioAtual + 60;
     const duracao = Math.max(15, fimAtual - inicioAtual);
@@ -626,9 +683,13 @@ export default function AgendaWorkspace({
     }
     : {});
 
-  const eventsSelectedDate = eventosPorDia.get(effectiveSelectedDate) || [];
+  const eventsSelectedDate = useMemo(
+    () => [...(eventosPorDia.get(effectiveSelectedDate) || [])].sort((x, y) => pesoExibicao(x) - pesoExibicao(y) || compararItensDoDia(x, y)),
+    [eventosPorDia, effectiveSelectedDate],
+  );
   const allEventsSelectedDate = todosEventosPorDia.get(effectiveSelectedDate) || [];
-  const availability = effectiveSelectedDate ? ocupacao(effectiveSelectedDate).estado : 'livre';
+  const resumoDia = effectiveSelectedDate ? ocupacao(effectiveSelectedDate) : null;
+  const availability = resumoDia?.estado || 'livre';
   const upcoming = useMemo(
     () => effectiveToday ? items.filter((item) => item.dataChaves.some((dateKey) => dateKey >= effectiveToday)) : [],
     [items, effectiveToday],
@@ -637,6 +698,21 @@ export default function AgendaWorkspace({
   const noEventsForDate = allEventsSelectedDate.length === 0;
   const totalTrabalhos = allEventsSelectedDate.filter((item) => item.origem === 'crm').length;
   const totalPessoais = allEventsSelectedDate.filter((item) => item.origem === 'google').length;
+
+  // Legenda com os tipos que aparecem no período que está na tela.
+  const tiposVisiveis = useMemo(() => {
+    const dias = modo === 'mes' ? celulasMes.filter((celula) => !celula.foraDoMes).map((celula) => celula.chave) : modo === 'semana' ? diasSemana : [effectiveSelectedDate];
+    const mapa = new Map<string, TipoEventoAgenda & { total: number }>();
+    for (const dia of dias) {
+      for (const item of eventosPorDia.get(dia) || []) {
+        const tipo = tipoEventoAgenda(item);
+        const atual = mapa.get(tipo.rotulo);
+        if (atual) atual.total += 1;
+        else mapa.set(tipo.rotulo, { ...tipo, chave: tipo.rotulo, total: 1 });
+      }
+    }
+    return [...mapa.values()].sort((x, y) => y.total - x.total).slice(0, 8);
+  }, [modo, celulasMes, diasSemana, effectiveSelectedDate, eventosPorDia]);
 
   /* ------------------------------ visão Mês ------------------------------ */
   const visaoMes = (
@@ -651,7 +727,11 @@ export default function AgendaWorkspace({
           const selected = effectiveSelectedDate === dateKey;
           const ehHoje = dateKey === effectiveToday;
           const passado = Boolean(effectiveToday) && dateKey < effectiveToday;
-          const { estado, fracao } = ocupacao(dateKey);
+          const { estado, minutos: minutosOcupados } = ocupacao(dateKey);
+          const ordenados = [...dayItems].sort((x, y) => pesoExibicao(x) - pesoExibicao(y) || compararItensDoDia(x, y));
+          const principais = ordenados.filter((item) => !eventoDiscretoAgenda(item));
+          const visiveis = ordenados.slice(0, 3);
+          const restantes = ordenados.length - visiveis.length;
           const alvo = alvoArraste === dateKey && arrastando;
           const dateLabel = dataDaChave(dateKey)?.toLocaleDateString('pt-BR', { month: 'long' }) || '';
           return (
@@ -697,46 +777,70 @@ export default function AgendaWorkspace({
                 }`}>
                   {dia}
                 </span>
-                {estado === 'lotado' && !foraDoMes && (
-                  <span className="hidden rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-rose-300 lg:inline">Lotado</span>
+                {!foraDoMes && estado !== 'livre' && (
+                  <span
+                    title={estado === 'lotado'
+                      ? `Lotado: ${formatarDuracao(minutosOcupados)} de compromissos com horário (jornada de ${formatarDuracao(JORNADA_MINUTOS)})`
+                      : `${formatarDuracao(minutosOcupados)} ocupadas de ${formatarDuracao(JORNADA_MINUTOS)}`}
+                    className={`hidden items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-semibold tabular-nums sm:inline-flex ${
+                      estado === 'lotado' ? 'bg-rose-500/12 text-rose-300' : 'text-zinc-400'
+                    }`}
+                  >
+                    {estado === 'lotado' ? <span className="hidden lg:inline">Lotado</span> : <Clock3 className="h-2.5 w-2.5" />}
+                    {formatarDuracao(minutosOcupados)}
+                  </span>
                 )}
               </span>
               {!foraDoMes && (
                 <>
                   <span className={`relative z-10 flex h-2 items-center justify-center gap-0.5 sm:hidden ${passado && !selected ? 'opacity-50' : ''}`} aria-hidden="true">
-                    {dayItems.slice(0, 3).map((item) => <i key={item.id} className={`h-1.5 w-1.5 rounded-full ${corStatusPonto(item)}`} />)}
-                    {dayItems.length > 3 && <span className="text-[8px] font-bold text-zinc-400">+{dayItems.length - 3}</span>}
+                    {principais.slice(0, 3).map((item) => <i key={item.id} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />)}
+                    {principais.length > 3 && <span className="text-[8px] font-bold text-zinc-400">+{principais.length - 3}</span>}
+                    {estado === 'lotado' && <i className="ml-0.5 h-1.5 w-1.5 rounded-full ring-1 ring-rose-400" />}
                   </span>
                   <span className={`relative z-10 hidden w-full min-w-0 flex-1 flex-col items-stretch gap-1 overflow-hidden sm:flex ${passado && !selected ? 'opacity-55' : ''}`}>
-                    {dayItems.slice(0, 3).map((item) => (
-                      <button
-                        type="button"
-                        key={item.id}
-                        {...propsArrastavel(item)}
-                        onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
-                        aria-label={`Detalhes: ${item.horario} ${item.titulo}`}
-                        className={`block max-w-full truncate rounded-md px-1.5 py-0.5 text-left text-[9px] font-semibold leading-4 transition-[transform,opacity] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-400 sm:text-[10px] ${
-                          item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/70' : ''
-                        } ${arrastando?.id === item.id ? 'opacity-40' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''}`}
-                        style={{ backgroundColor: `${corEventoAgenda(item)}22`, color: corEventoAgenda(item), boxShadow: `inset 2px 0 0 ${corEventoAgenda(item)}` }}
-                        title={`${item.horario} ${item.titulo}${podeArrastar(item) ? ' (arraste para reagendar)' : ''}`}
-                      >
-                        <span className="mr-1 tabular-nums opacity-90">{item.horarioInicio || 'Dia todo'}</span>
-                        {item.titulo}
-                      </button>
-                    ))}
-                    {dayItems.length > 3 && <span className="pl-1 text-left text-[9px] font-bold text-zinc-400">+{dayItems.length - 3} mais</span>}
+                    {visiveis.map((item) => {
+                      const tipo = tipoEventoAgenda(item);
+                      const alta = prioridadeAltaAgenda(item);
+                      const discreto = eventoDiscretoAgenda(item);
+                      const arrastavel = podeArrastar(item) && onReschedule && !toque;
+                      if (discreto) {
+                        return (
+                          <button
+                            type="button"
+                            key={item.id}
+                            {...propsArrastavel(item)}
+                            onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
+                            aria-label={`Detalhes: ${item.titulo}`}
+                            title={`${item.titulo} (${tipo.rotulo})`}
+                            className={`flex max-w-full items-center gap-1 truncate px-1 text-left text-[9px] font-medium leading-4 text-zinc-500 hover:text-zinc-300 sm:text-[10px] ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                          >
+                            <i className="h-1 w-1 shrink-0 rounded-full" style={{ backgroundColor: tipo.cor }} />
+                            <span className="truncate">{item.titulo}</span>
+                          </button>
+                        );
+                      }
+                      return (
+                        <button
+                          type="button"
+                          key={item.id}
+                          {...propsArrastavel(item)}
+                          onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
+                          aria-label={`Detalhes: ${item.horario} ${item.titulo}${alta ? ', prioridade alta' : ''}`}
+                          className={`flex max-w-full items-center gap-1 rounded-md py-0.5 pl-1.5 pr-1 text-left text-[9px] font-semibold leading-4 text-zinc-100 transition-[transform,opacity,filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-400 sm:text-[10px] ${
+                            item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/80' : ''
+                          } ${alta ? 'ring-1 ring-rose-400/60' : ''} ${arrastando?.id === item.id ? 'opacity-40' : ''} ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                          style={{ backgroundColor: `${tipo.cor}${item.origem === 'crm' ? '33' : '24'}`, boxShadow: `inset 3px 0 0 ${tipo.cor}` }}
+                          title={`${item.horario} · ${item.titulo} · ${tipo.rotulo}${alta ? ' · prioridade alta' : ''}${arrastavel ? ' (arraste para mudar)' : ''}`}
+                        >
+                          {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black leading-none text-white">!</span>}
+                          <span className="shrink-0 tabular-nums" style={{ color: tipo.cor }}>{item.horarioInicio || 'Dia'}</span>
+                          <span className="min-w-0 truncate">{item.titulo}</span>
+                        </button>
+                      );
+                    })}
+                    {restantes > 0 && <span className="pl-1 text-left text-[9px] font-bold text-zinc-400">+{restantes} mais</span>}
                   </span>
-                  {estado !== 'livre' && (
-                    <span className="pointer-events-none absolute inset-x-2 bottom-1 z-10 h-[3px] overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
-                      <motion.span
-                        className={`block h-full rounded-full ${estado === 'lotado' ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]' : 'bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.7)]'}`}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${fracao * 100}%` }}
-                        transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
-                      />
-                    </span>
-                  )}
                 </>
               )}
             </div>
@@ -808,6 +912,7 @@ export default function AgendaWorkspace({
           const topo = Math.max(0, ((inicio - HORA_INICIO_GRADE * 60) / 60) * ALTURA_HORA);
           const altura = Math.max(22, ((fim - Math.max(inicio, HORA_INICIO_GRADE * 60)) / 60) * ALTURA_HORA - 2);
           const cor = corEventoAgenda(item);
+          const alta = prioridadeAltaAgenda(item);
           return (
             <button
               type="button"
@@ -815,30 +920,33 @@ export default function AgendaWorkspace({
               {...propsArrastavel(item)}
               onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
               className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg px-2 py-1 text-left text-[10px] leading-tight transition-[filter,opacity] hover:brightness-125 ${arrastando?.id === item.id ? 'opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-                item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/70' : ''
-              } ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/80' : ''
+              } ${alta ? 'ring-1 ring-rose-400/70' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''}`}
               style={{
                 top: topo,
                 height: altura,
                 left: `calc(${(coluna / total) * 100}% + 3px)`,
                 width: `calc(${100 / total}% - 6px)`,
-                backgroundColor: `${cor}24`,
-                color: cor,
+                backgroundColor: `${cor}${item.origem === 'crm' ? '38' : '2a'}`,
                 boxShadow: `inset 3px 0 0 ${cor}`,
                 animationDelay: `${indice * 30}ms`,
               }}
-              title={`${item.horario} ${item.titulo}`}
+              title={`${item.horario} · ${item.titulo} · ${tipoEventoAgenda(item).rotulo}${alta ? ' · prioridade alta' : ''}`}
             >
-              <span className="block truncate font-bold text-zinc-50">{item.titulo}</span>
-              <span className="block tabular-nums opacity-90">{item.horario}</span>
-              {largo && item.local && altura > 50 && <span className="mt-0.5 flex items-center gap-1 truncate text-zinc-400"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span>}
+              <span className="flex items-center gap-1 font-bold text-zinc-50">
+                {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black text-white">!</span>}
+                <span className="truncate">{item.titulo}</span>
+              </span>
+              <span className="block tabular-nums" style={{ color: cor }}>{item.horario}</span>
+              {largo && altura > 50 && <span className="mt-0.5 block truncate text-zinc-400">{tipoEventoAgenda(item).rotulo}</span>}
+              {largo && item.local && altura > 66 && <span className="mt-0.5 flex items-center gap-1 truncate text-zinc-400"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span>}
             </button>
           );
         })}
         {linhaAgora !== null && linhaAgora <= alturaGrade && (
           <span className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: linhaAgora }} aria-hidden="true">
-            <i className="-ml-1 h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.9)]" />
-            <span className="h-px flex-1 bg-rose-500/80" />
+            <i className="-ml-1 h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className="h-px flex-1 bg-emerald-400/45" />
           </span>
         )}
       </div>
@@ -876,10 +984,28 @@ export default function AgendaWorkspace({
           <div className="mt-1 grid border-y border-white/[0.06] py-1" style={{ gridTemplateColumns: `3rem repeat(${dias.length}, minmax(0, 1fr))` }}>
             <span className="self-center pr-2 text-right text-[9px] font-semibold uppercase text-zinc-500">Dia todo</span>
             {diaInteiro.map((lista, indice) => (
-              <div key={dias[indice]} className="flex min-w-0 flex-col gap-1 px-0.5">
+              <div
+                key={dias[indice]}
+                className={`flex min-w-0 flex-col gap-1 rounded-md px-0.5 ${alvoArraste === `todo-${dias[indice]}` && arrastando ? 'bg-[#D4AF37]/10' : ''}`}
+                onDragOver={(event) => {
+                  if (!arrastando) return;
+                  event.preventDefault();
+                  if (alvoArraste !== `todo-${dias[indice]}`) setAlvoArraste(`todo-${dias[indice]}`);
+                }}
+                onDrop={(event) => { event.preventDefault(); soltarEm(dias[indice]); }}
+              >
                 {lista.map((item) => (
-                  <button key={item.id} type="button" onClick={() => onEventClick(item)} className="truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-semibold" style={{ backgroundColor: `${corEventoAgenda(item)}22`, color: corEventoAgenda(item) }}>
-                    {item.titulo}
+                  <button
+                    key={item.id}
+                    type="button"
+                    {...propsArrastavel(item)}
+                    onClick={() => onEventClick(item)}
+                    title={`${item.titulo} · ${tipoEventoAgenda(item).rotulo}`}
+                    className={`flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium ${eventoDiscretoAgenda(item) ? 'text-zinc-500 hover:text-zinc-300' : 'text-zinc-100'} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                    style={eventoDiscretoAgenda(item) ? undefined : { backgroundColor: `${corEventoAgenda(item)}26`, boxShadow: `inset 3px 0 0 ${corEventoAgenda(item)}` }}
+                  >
+                    {eventoDiscretoAgenda(item) && <i className="h-1 w-1 shrink-0 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />}
+                    <span className="truncate">{item.titulo}</span>
                   </button>
                 ))}
               </div>
@@ -958,11 +1084,13 @@ export default function AgendaWorkspace({
         </div>
 
         <div className="scrollbar-subtle flex items-center gap-3 overflow-x-auto border-b border-white/[0.06] px-3 py-2 text-[10px] font-medium text-zinc-400 sm:gap-4 sm:px-4">
-          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]" />Confirmado</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#D4AF37] shadow-[0_0_6px_rgba(212,175,55,0.9)]" />Pré-reserva</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-zinc-300" />Pessoal / Google</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-[3px] w-3 rounded-full bg-[#D4AF37]" />Ocupação do dia</span>
-          <span className="ml-auto hidden shrink-0 text-zinc-500 lg:inline">Arraste um trabalho para reagendar · Atalhos: ← → T N M S D</span>
+          {tiposVisiveis.map((tipo) => (
+            <span key={tipo.chave} className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: tipo.cor }} />{tipo.rotulo}</span>
+          ))}
+          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-3 rounded-sm border border-dashed border-[#D4AF37]" />Pré-reserva</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5"><span className="flex h-3 w-3 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black text-white">!</span>Prioridade alta</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5" title="Conta só compromissos com horário marcado (lembretes de dia inteiro não contam)."><span className="rounded-full bg-rose-500/12 px-1.5 text-[9px] font-semibold text-rose-300">Lotado</span>= {formatarDuracao(JORNADA_MINUTOS)} ou mais de compromissos</span>
+          <span className="ml-auto hidden shrink-0 text-zinc-500 xl:inline">Arraste para mudar dia ou horário</span>
         </div>
 
         <motion.div
@@ -1015,15 +1143,52 @@ export default function AgendaWorkspace({
                 </p>
               </motion.div>
             </AnimatePresence>
-            <span className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-              loading ? 'bg-white/[0.06] text-zinc-400' : availability === 'livre' ? 'bg-emerald-500/15 text-emerald-300' :
-                availability === 'ocupado' ? 'bg-[#D4AF37]/15 text-gold-text' : 'bg-rose-500/15 text-rose-300'
-            }`}>
-              <i className={`h-2 w-2 rounded-full ${
-                loading ? 'bg-zinc-500' : availability === 'livre' ? 'bg-emerald-400' : availability === 'ocupado' ? 'bg-[#D4AF37]' : 'bg-rose-500'
-              }`} />
-              {loading ? 'Atualizando agenda' : availability === 'livre' ? 'Livre para novos trabalhos' : availability === 'ocupado' ? 'Parcialmente ocupado' : 'Dia lotado'}
-            </span>
+            <div className="mt-3 rounded-xl border border-white/[0.06] bg-black/20 p-3">
+              <p className="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span className={`inline-flex items-center gap-1.5 ${
+                  loading ? 'text-zinc-400' : availability === 'livre' ? 'text-emerald-300' : availability === 'ocupado' ? 'text-zinc-200' : 'text-rose-300'
+                }`}>
+                  <i className={`h-2 w-2 rounded-full ${
+                    loading ? 'bg-zinc-500' : availability === 'livre' ? 'bg-emerald-400' : availability === 'ocupado' ? 'bg-[#D4AF37]' : 'bg-rose-400'
+                  }`} />
+                  {loading ? 'Atualizando agenda' : availability === 'livre' ? 'Livre para novos trabalhos' : availability === 'ocupado' ? 'Parcialmente ocupado' : 'Dia lotado'}
+                </span>
+                {!loading && resumoDia && resumoDia.minutos > 0 && (
+                  <span className="tabular-nums text-zinc-400">{formatarDuracao(resumoDia.minutos)} de {formatarDuracao(JORNADA_MINUTOS)}</span>
+                )}
+              </p>
+              {!loading && resumoDia && (
+                <>
+                  <div className="relative mt-2.5 h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
+                    {resumoDia.faixas.map((faixa) => {
+                      const inicioGrade = 7 * 60;
+                      const totalGrade = 17 * 60;
+                      const esquerda = Math.max(0, (faixa.inicio - inicioGrade) / totalGrade);
+                      const largura = Math.max(0.01, Math.min(1, (faixa.fim - inicioGrade) / totalGrade) - esquerda);
+                      return (
+                        <motion.span
+                          key={`${faixa.inicio}-${faixa.fim}`}
+                          className={`absolute inset-y-0 rounded-full ${availability === 'lotado' ? 'bg-rose-400/80' : 'bg-[#D4AF37]/80'}`}
+                          style={{ left: `${esquerda * 100}%`, width: `${largura * 100}%`, originX: 0 }}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+                        />
+                      );
+                    })}
+                  </div>
+                  <div className="mt-1 flex justify-between text-[9px] tabular-nums text-zinc-600"><span>07h</span><span>12h</span><span>18h</span><span>24h</span></div>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">
+                    {resumoDia.minutos === 0
+                      ? 'Nenhum compromisso com horário neste dia.'
+                      : availability === 'lotado'
+                        ? `Lotado porque tem ${formatarDuracao(resumoDia.minutos)} de compromissos com horário (${plural(resumoDia.compromissos, 'compromisso', 'compromissos')}, contando deslocamento), e a jornada é de ${formatarDuracao(JORNADA_MINUTOS)}.`
+                        : `Ocupado: ${resumoDia.faixas.map((faixa) => `${horarioDosMinutos(faixa.inicio)}–${horarioDosMinutos(Math.min(faixa.fim, 24 * 60 - 1))}`).join(' · ')}. Ainda cabem ${formatarDuracao(Math.max(0, JORNADA_MINUTOS - resumoDia.minutos))}.`}
+                    {' '}<span className="text-zinc-500">Lembretes de dia inteiro não contam.</span>
+                  </p>
+                </>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => onCreate(effectiveSelectedDate)}
@@ -1083,7 +1248,7 @@ export default function AgendaWorkspace({
                           >
                             <span className="flex items-start justify-between gap-2">
                               <span className="min-w-0">
-                                <span className="block truncate text-sm font-bold text-zinc-50">{item.titulo}</span>
+                                <span className="flex items-center gap-1.5 text-sm font-bold text-zinc-50">{prioridadeAltaAgenda(item) && <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[10px] font-black text-white">!</span>}<span className="truncate">{item.titulo}</span></span>
                                 <span className="mt-1 block text-xs font-semibold tabular-nums text-emerald-300">
                                   {painelModo === 'proximos' ? `${dataFormatada(item.dataChave)} · ` : ''}
                                   {item.horario || 'Dia inteiro'}
@@ -1092,7 +1257,8 @@ export default function AgendaWorkspace({
                               <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
                             </span>
                             <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
-                              <span className="rounded-full bg-white/[0.06] px-2 py-1">{item.origem === 'google' ? 'Pessoal / Google' : item.categoria}</span>
+                              <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold" style={{ backgroundColor: `${corEventoAgenda(item)}1f`, color: corEventoAgenda(item) }}><i className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />{tipoEventoAgenda(item).rotulo}</span>
+                              {prioridadeAltaAgenda(item) && <span className="rounded-full bg-rose-500/15 px-2 py-1 font-semibold text-rose-300">Prioridade alta</span>}
                               {item.status && <span className={`rounded-full px-2 py-1 ${statusBadgeAgenda(item.status)}`}>{statusTextoAgenda(item.status)}</span>}
                               {item.local && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{item.local}</span></span>}
                             </span>

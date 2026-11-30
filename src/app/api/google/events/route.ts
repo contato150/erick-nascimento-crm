@@ -461,6 +461,105 @@ interface EdicaoAgendamentoBody {
   checklistEquipamentos?: unknown;
   equipe?: unknown;
   timeZone?: unknown;
+  /** Evento só do Google (sem agendamento no CRM). */
+  googleEventId?: unknown;
+  calendarId?: unknown;
+  diaInteiro?: unknown;
+  dataFim?: unknown;
+  descricao?: unknown;
+  colorId?: unknown;
+}
+
+function dataValida(data: unknown): data is string {
+  if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return false;
+  const [year, month, day] = data.split('-').map(Number);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day));
+  return calendarDate.getUTCFullYear() === year && calendarDate.getUTCMonth() === month - 1 && calendarDate.getUTCDate() === day;
+}
+
+/**
+ * Edita um evento que existe só no Google Calendar (não foi criado pelo CRM):
+ * data/horário (arrastar ou formulário), título, local, descrição e cor.
+ */
+async function atualizarEventoSoGoogle(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  input: EdicaoAgendamentoBody,
+) {
+  const eventId = isNonEmptyString(input.googleEventId) ? input.googleEventId.trim() : '';
+  const calendarId = isNonEmptyString(input.calendarId) ? input.calendarId.trim() : 'primary';
+  if (!eventId || eventId.length > 1024 || calendarId.length > 1024) {
+    return errorResponse('validacao', 'Evento do Google inválido.', 400);
+  }
+  const timeZone = typeof input.timeZone === 'string' ? input.timeZone : 'America/Maceio';
+  if (!validTimeZone(timeZone)) return errorResponse('validacao', 'Fuso horário inválido.', 400);
+
+  const corpo: Record<string, unknown> = {};
+  const editaHorario = input.data !== undefined || input.horaInicio !== undefined || input.horaFim !== undefined;
+  if (editaHorario) {
+    if (input.diaInteiro === true) {
+      if (!dataValida(input.data)) return errorResponse('validacao', 'Data inválida.', 400);
+      const [ano, mes, dia] = input.data.split('-').map(Number);
+      const diaSeguinte = new Date(Date.UTC(ano, mes - 1, dia + 1)).toISOString().slice(0, 10);
+      const fimExclusivo = dataValida(input.dataFim) && input.dataFim > input.data ? input.dataFim : diaSeguinte;
+      corpo.start = { date: input.data, dateTime: null };
+      corpo.end = { date: fimExclusivo, dateTime: null };
+    } else {
+      if (!isNonEmptyString(input.data) || !isNonEmptyString(input.horaInicio) || !isNonEmptyString(input.horaFim)) {
+        return errorResponse('validacao', 'Para mudar o horário, informe data, início e fim.', 400);
+      }
+      if (!dataHoraValida(input.data, input.horaInicio) || !dataHoraValida(input.data, input.horaFim)) {
+        return errorResponse('validacao', 'Data ou horário inválido.', 400);
+      }
+      if (input.horaFim <= input.horaInicio) {
+        return errorResponse('validacao', 'O horário de término deve ser posterior ao início.', 400);
+      }
+      corpo.start = { dateTime: `${input.data}T${input.horaInicio}:00`, timeZone, date: null };
+      corpo.end = { dateTime: `${input.data}T${input.horaFim}:00`, timeZone, date: null };
+    }
+  }
+  if (input.titulo !== undefined) {
+    if (!isNonEmptyString(input.titulo)) return errorResponse('validacao', 'O título não pode ficar vazio.', 400);
+    corpo.summary = input.titulo.trim();
+  }
+  if (input.local !== undefined) corpo.location = isNonEmptyString(input.local) ? input.local.trim() : '';
+  if (input.descricao !== undefined) corpo.description = isNonEmptyString(input.descricao) ? input.descricao : '';
+  if (input.colorId !== undefined) {
+    if (input.colorId === '' || input.colorId === null) corpo.colorId = null;
+    else if (typeof input.colorId === 'string' && /^(?:[1-9]|1[01])$/.test(input.colorId)) corpo.colorId = input.colorId;
+    else return errorResponse('validacao', 'Cor inválida.', 400);
+  }
+  if (!Object.keys(corpo).length) return errorResponse('validacao', 'Nada para atualizar.', 400);
+
+  try {
+    const response = await googleCalendarRequest(
+      supabase,
+      userId,
+      `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corpo),
+      }
+    );
+    if (!response) return errorResponse('google_auth', 'Conta Google não conectada.', 409);
+    const body = await readGoogleResponse(response);
+    if (!response.ok) {
+      return errorResponse(
+        'google_event_update',
+        googleErrorMessage(body, `HTTP ${response.status}`),
+        response.status,
+        body
+      );
+    }
+    return NextResponse.json({ evento: body });
+  } catch (error) {
+    return errorResponse(
+      'google_event_update',
+      error instanceof Error ? error.message : 'Erro ao atualizar evento no Google Calendar.',
+      502
+    );
+  }
 }
 
 function dataHoraValida(data: string, hora: string) {
@@ -497,6 +596,9 @@ export async function PATCH(request: NextRequest) {
     input = (await request.json()) as EdicaoAgendamentoBody;
   } catch {
     return errorResponse('validacao', 'Corpo JSON inválido.', 400);
+  }
+  if (!isNonEmptyString(input.agendamentoId) && isNonEmptyString(input.googleEventId)) {
+    return atualizarEventoSoGoogle(supabase, user.id, input);
   }
   if (!isNonEmptyString(input.agendamentoId)) {
     return errorResponse('validacao', 'Informe o agendamento.', 400);

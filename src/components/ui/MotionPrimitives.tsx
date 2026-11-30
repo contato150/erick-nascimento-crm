@@ -464,3 +464,23 @@ export function PulseOnChange({ trigger, children, className }: { trigger: unkno
     </motion.span>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* Janela no topo: tira o modal de dentro da página e trava a rolagem          */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Renderiza a janela direto no <body>. Assim ela sempre abre centralizada na
+ * tela visível (celular ou computador), não importa onde a página esteja
+ * rolada nem se algum bloco pai tem animação/transform.
+ */
+export function JanelaNoTopo({ children }: { children: ReactNode }) {
+  const montado = useSyncExternalStore(assinarNada, () => true, () => false);
+  useEffect(() => {
+    const anterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = anterior; };
+  }, []);
+  if (!montado) return null;
+  return createPortal(children, document.body);
+}

@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
+import { JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { useModalBehavior } from '@/components/useModalBehavior';
 import type {
   ConfiguracoesIntegracoesInput,
@@ -641,7 +641,7 @@ function modalTitle(modal: Exclude<Modal, null>) {
 
 function ModalShell({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div role="presentation" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <JanelaNoTopo><div role="presentation" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="integracoes-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-xl sm:rounded-3xl">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-6">
           <h2 id="integracoes-modal-titulo" className="text-lg font-bold text-white">{title}</h2>
@@ -649,7 +649,7 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
         </header>
         <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
       </section>
-    </div>
+    </div></JanelaNoTopo>
   );
 }
 
