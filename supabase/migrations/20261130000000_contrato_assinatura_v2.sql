@@ -63,7 +63,7 @@ begin
 
   select * into v_contrato
   from public.contratos
-  where token_assinatura = p_token;
+  where token_assinatura::text = p_token;
 
   if not found or v_contrato.status <> 'assinado' then
     raise exception 'Não foi possível confirmar a assinatura do contrato.';

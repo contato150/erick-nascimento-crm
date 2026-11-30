@@ -144,6 +144,7 @@ export default function CRMPage() {
   const sequenciaAcaoAgenda = useRef(0);
 
   const notificar = useCallback((mensagem: string, erro = false) => {
+    if (erro) console.warn('[diagnostico-contrato] aviso de erro', mensagem);
     setAviso({ mensagem, erro });
   }, []);
 

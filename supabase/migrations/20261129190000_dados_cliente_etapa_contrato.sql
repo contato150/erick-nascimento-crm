@@ -74,7 +74,7 @@ as $$
   from public.contratos c
   left join public.clientes cl on cl.id = c.cliente_id
   left join public.configuracoes_usuario cfg on cfg.user_id = c.user_id
-  where c.token_assinatura = p_token
+  where c.token_assinatura::text = p_token
   limit 1;
 $$;
 
@@ -99,7 +99,7 @@ begin
 
   select * into v_contrato
   from public.contratos
-  where token_assinatura = p_token
+  where token_assinatura::text = p_token
   for update;
 
   if not found then

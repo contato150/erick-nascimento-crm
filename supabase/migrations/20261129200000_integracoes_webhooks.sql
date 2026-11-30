@@ -73,6 +73,10 @@ create table if not exists public.webhooks_formularios (
   updated_at timestamptz not null default now()
 );
 
+-- A tabela pode já existir sem updated_at (estrutura antiga).
+alter table public.webhooks_formularios
+  add column if not exists updated_at timestamptz not null default now();
+
 alter table public.webhooks_formularios enable row level security;
 
 drop policy if exists webhooks_formularios_select_own on public.webhooks_formularios;
@@ -116,6 +120,37 @@ create table if not exists public.conversas_whatsapp (
   payload jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+
+-- A tabela pode já existir com uma estrutura antiga (contato_nome, mensagens...).
+-- Garante as colunas usadas pelo webhook e libera NOT NULL das colunas antigas.
+alter table public.conversas_whatsapp
+  add column if not exists lead_id uuid references public.orcamentos_leads(id) on delete set null,
+  add column if not exists provider_message_id text,
+  add column if not exists cliente_nome text,
+  add column if not exists cliente_telefone text,
+  add column if not exists mensagem text,
+  add column if not exists tipo_trabalho text,
+  add column if not exists pacote_interesse text,
+  add column if not exists data_evento date,
+  add column if not exists payload jsonb not null default '{}'::jsonb;
+
+do $$
+declare
+  r record;
+begin
+  for r in
+    select column_name
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'conversas_whatsapp'
+      and is_nullable = 'NO'
+      and column_default is null
+      and column_name not in ('id', 'user_id')
+  loop
+    execute format('alter table public.conversas_whatsapp alter column %I drop not null', r.column_name);
+  end loop;
+end
+$$;
 
 alter table public.conversas_whatsapp enable row level security;
 

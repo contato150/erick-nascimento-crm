@@ -21,6 +21,10 @@ create table if not exists public.trabalhos_edicao (
   updated_at timestamptz not null default now()
 );
 
+-- A tabela pode já existir sem updated_at (estrutura antiga).
+alter table public.trabalhos_edicao
+  add column if not exists updated_at timestamptz not null default now();
+
 create index if not exists trabalhos_edicao_user_idx
   on public.trabalhos_edicao (user_id, created_at desc);
 
@@ -131,7 +135,7 @@ begin
 
   select * into v_contrato
   from public.contratos
-  where token_assinatura = p_token
+  where token_assinatura::text = p_token
   for update;
 
   if not found then
@@ -220,7 +224,7 @@ begin
 
   select * into v_contrato
   from public.contratos
-  where token_assinatura = p_token
+  where token_assinatura::text = p_token
   for update;
 
   if not found then

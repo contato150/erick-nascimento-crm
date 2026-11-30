@@ -326,6 +326,7 @@ export default function ContratosView({
   async function enviarContrato(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const erroValidacao = validarFormularioContrato();
+    console.info('[diagnostico-contrato] envio do formulário', { erroValidacao, editando: Boolean(editandoContrato) });
     if (erroValidacao) {
       setAbaModal('configurar');
       onNotificar(erroValidacao, true);
@@ -590,7 +591,7 @@ export default function ContratosView({
 
       {modalAberto && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
-          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className="flex h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-7xl sm:rounded-3xl">
+          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className="flex h-[90dvh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:max-w-7xl sm:rounded-3xl">
             <header className="flex shrink-0 items-center justify-between border-b border-slate-800 px-4 py-3 sm:px-6">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-white">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
               <button type="button" onClick={fecharNovo} aria-label="Fechar" className="rounded-xl p-2 text-slate-400 hover:bg-slate-800 hover:text-white"><X className="h-5 w-5" /></button>
@@ -598,7 +599,7 @@ export default function ContratosView({
             <div className="grid shrink-0 grid-cols-2 border-b border-slate-800 lg:hidden">
               {([['configurar', '1. Configurar'], ['preview', '2. Ver Contrato']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setAbaModal(id)} className={`min-h-11 text-sm font-semibold ${abaModal === id ? 'border-b-2 border-emerald-400 text-emerald-300' : 'text-slate-400'}`}>{label}</button>)}
             </div>
-            <div className="grid min-h-0 flex-1 lg:grid-cols-12">
+            <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden lg:grid-cols-12">
               <div className={`${abaModal === 'configurar' ? 'flex' : 'hidden'} min-h-0 flex-col overflow-y-auto p-4 sm:p-6 lg:col-span-6 lg:flex`}>
                 <div className="mb-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
                   <p className="mb-3 text-sm font-semibold text-emerald-100">Como prefere coletar os dados cadastrais?</p>
