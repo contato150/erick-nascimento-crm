@@ -1,0 +1,128 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { CircleAlert, Loader2, X } from 'lucide-react';
+import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
+import { confirmarCodigo } from '@/lib/autenticador-cliente';
+
+// Janela de confirmação das ações perigosas sobre uma conta.
+// Pede motivo + código novo do autenticador (e o e-mail, para suspender).
+
+export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes';
+
+const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string; perigo: boolean }> = {
+  suspender: {
+    titulo: 'Suspender conta',
+    explica: 'O cliente sai na hora de todos os aparelhos e não consegue mais entrar. Os dados dele ficam guardados e você pode reativar quando quiser.',
+    botao: 'Suspender agora',
+    perigo: true,
+  },
+  reativar: {
+    titulo: 'Reativar conta',
+    explica: 'O cliente volta a entrar normalmente, com todos os dados como estavam.',
+    botao: 'Reativar',
+    perigo: false,
+  },
+  derrubar_sessoes: {
+    titulo: 'Derrubar todas as sessões',
+    explica: 'O cliente sai de todos os aparelhos (celular, computador) e precisa entrar de novo com a senha. Use se houver suspeita de invasão ou aparelho perdido.',
+    botao: 'Derrubar sessões',
+    perigo: true,
+  },
+};
+
+const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
+
+export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
+  acao: AcaoConta;
+  conta: { id: string; email: string; nome: string };
+  onFechar: () => void;
+  onFeito: (mensagem: string) => void;
+}) {
+  const textos = TEXTOS[acao];
+  const [motivo, setMotivo] = useState('');
+  const [confirmacao, setConfirmacao] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState('');
+
+  const pronto = motivo.trim().length >= 5 && codigo.length === 6
+    && (acao !== 'suspender' || confirmacao.trim().toLowerCase() === conta.email.toLowerCase());
+
+  async function enviar(evento: FormEvent) {
+    evento.preventDefault();
+    if (!pronto) return;
+    setErro('');
+    setOcupado(true);
+    try {
+      await confirmarCodigo(codigo);
+      const resposta = await fetch('/api/admin/contas/acao', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acao, user_id: conta.id, motivo, confirmacao }),
+      });
+      const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; error?: string; sessoesEncerradas?: number };
+      if (!resposta.ok || !dados.ok) throw new Error(dados.error || 'A ação não foi feita.');
+      onFeito(acao === 'suspender'
+        ? `${conta.nome} foi suspensa.`
+        : acao === 'reativar'
+          ? `${conta.nome} foi reativada.`
+          : `Sessões de ${conta.nome} derrubadas (${dados.sessoesEncerradas ?? 0}).`);
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'A ação não foi feita.');
+      setCodigo('');
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <JanelaNoTopo>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4" role="presentation" onClick={onFechar}>
+        <form
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="acao-conta-titulo"
+          onClick={(evento) => evento.stopPropagation()}
+          onSubmit={enviar}
+          className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.1] bg-card p-5 sm:rounded-3xl sm:p-6"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="acao-conta-titulo" className="text-lg font-bold text-white">{textos.titulo}</h2>
+              <p className="truncate text-xs text-zinc-400">{conta.nome} · {conta.email}</p>
+            </div>
+            <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.05]"><X className="h-4 w-4" /></button>
+          </div>
+          <p className="mt-3 text-sm text-zinc-300">{textos.explica}</p>
+
+          <label className="mt-4 block">
+            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo (fica no registro)</span>
+            <textarea value={motivo} onChange={(evento) => setMotivo(evento.target.value)} rows={2} maxLength={500} placeholder="Ex.: mensalidade de novembro em atraso" className={`${INPUT} py-2`} />
+          </label>
+
+          {acao === 'suspender' && (
+            <label className="mt-3 block">
+              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Para confirmar, digite o e-mail da conta</span>
+              <input value={confirmacao} onChange={(evento) => setConfirmacao(evento.target.value)} autoCapitalize="none" spellCheck={false} placeholder={conta.email} className={INPUT} />
+            </label>
+          )}
+
+          <label className="mt-3 block">
+            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Código do autenticador (6 números)</span>
+            <input value={codigo} onChange={(evento) => setCodigo(evento.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${INPUT} font-mono tracking-[0.3em]`} />
+          </label>
+
+          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05]">Cancelar</button>
+            <button type="submit" disabled={!pronto || ocupado} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${textos.perigo ? 'bg-rose-500 text-white hover:bg-rose-400' : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'}`}>
+              {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} {textos.botao}
+            </button>
+          </div>
+        </form>
+      </div>
+    </JanelaNoTopo>
+  );
+}

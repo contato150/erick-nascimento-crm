@@ -1,10 +1,70 @@
 'use client';
 
-import { ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Loader2, ScrollText, ShieldCheck, Users } from 'lucide-react';
 import ContasClientes from '@/components/integracoes/ContasClientes';
+import PortaoAutenticador from '@/components/admin/PortaoAutenticador';
+import RegistroAdmin from '@/components/admin/RegistroAdmin';
 
-// Administração geral do CRM: só o administrador (dono do CRM) vê esta aba.
+// Administração geral do CRM: só o administrador vê esta aba, e só depois
+// de passar pelo autenticador do celular.
+
+type Estado = 'carregando' | 'nao_admin' | 'sem_fator' | 'precisa_codigo' | 'ok' | 'erro';
+type Aba = 'contas' | 'registro';
+
+const INATIVIDADE_MS = 30 * 60 * 1000;
+
 export default function AdminView() {
+  const [estado, setEstado] = useState<Estado>('carregando');
+  const [motivoTrava, setMotivoTrava] = useState('');
+  const [alertas, setAlertas] = useState(0);
+  const [aba, setAba] = useState<Aba>('contas');
+  const ultimaAtividade = useRef(0);
+
+  const carregarStatus = useCallback(async () => {
+    try {
+      const resposta = await fetch('/api/admin/status', { cache: 'no-store' });
+      const dados = (await resposta.json()) as { admin?: boolean; autenticador?: string; alertasSemana?: number };
+      if (!dados.admin) return setEstado('nao_admin');
+      if (dados.autenticador === 'sem_fator') return setEstado('sem_fator');
+      if (dados.autenticador === 'precisa_codigo') return setEstado('precisa_codigo');
+      setAlertas(dados.alertasSemana || 0);
+      ultimaAtividade.current = Date.now();
+      setEstado('ok');
+    } catch {
+      setEstado('erro');
+    }
+  }, []);
+
+  useEffect(() => {
+    let ativo = true;
+    void (async () => { if (ativo) await carregarStatus(); })();
+    return () => { ativo = false; };
+  }, [carregarStatus]);
+
+  // Trava sozinha depois de 30 minutos parada.
+  useEffect(() => {
+    if (estado !== 'ok') return;
+    const marcar = () => { ultimaAtividade.current = Date.now(); };
+    const eventos = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    eventos.forEach((nome) => window.addEventListener(nome, marcar, { passive: true }));
+    const relogio = window.setInterval(() => {
+      if (Date.now() - ultimaAtividade.current > INATIVIDADE_MS) {
+        setMotivoTrava('A administração ficou 30 minutos parada e travou por segurança. Digite o código para voltar.');
+        setEstado('precisa_codigo');
+      }
+    }, 30_000);
+    return () => {
+      eventos.forEach((nome) => window.removeEventListener(nome, marcar));
+      window.clearInterval(relogio);
+    };
+  }, [estado]);
+
+  const pedirCodigo = useCallback((mensagem?: string) => {
+    setMotivoTrava(mensagem || 'Por segurança, digite o código do autenticador de novo.');
+    setEstado('precisa_codigo');
+  }, []);
+
   return (
     <div className="space-y-6">
       <section className="obs-hero rounded-3xl p-5 sm:p-7">
@@ -12,9 +72,45 @@ export default function AdminView() {
           <ShieldCheck className="h-4 w-4" /> Só você vê esta área
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Administração geral</h1>
-        <p className="mt-2 text-sm text-zinc-300">Crie e acompanhe as contas dos estúdios que usam o seu CRM.</p>
+        <p className="mt-2 text-sm text-zinc-300">Crie, acompanhe e controle as contas dos estúdios que usam o seu CRM. Tudo o que você faz aqui fica registrado.</p>
       </section>
-      <ContasClientes />
+
+      {estado === 'carregando' && (
+        <p className="flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o acesso...</p>
+      )}
+      {estado === 'erro' && <p className="text-sm text-rose-300">Não foi possível conferir o acesso. Recarregue a página.</p>}
+      {estado === 'nao_admin' && <p className="text-sm text-zinc-400">Esta área é só do administrador do CRM.</p>}
+
+      {(estado === 'sem_fator' || estado === 'precisa_codigo') && (
+        <PortaoAutenticador
+          modo={estado}
+          motivo={motivoTrava}
+          onLiberado={() => { setMotivoTrava(''); setEstado('carregando'); void carregarStatus(); }}
+        />
+      )}
+
+      {estado === 'ok' && (
+        <>
+          {alertas > 0 && (
+            <button type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left text-sm text-amber-100">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <span><strong>{alertas} alerta(s) de segurança nos últimos 7 dias</strong>, como entrada na administração por um aparelho novo. Toque para ver no registro.</span>
+            </button>
+          )}
+          <div className="flex gap-2" role="tablist" aria-label="Seções da administração">
+            {([
+              { id: 'contas', rotulo: 'Contas', icone: Users },
+              { id: 'registro', rotulo: 'Registro de ações', icone: ScrollText },
+            ] as const).map(({ id, rotulo, icone: Icone }) => (
+              <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors ${aba === id ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-100' : 'border border-white/[0.08] text-zinc-400 hover:text-zinc-100'}`}>
+                <Icone className="h-4 w-4" /> {rotulo}
+              </button>
+            ))}
+          </div>
+          {aba === 'contas' ? <ContasClientes onPrecisaCodigo={pedirCodigo} /> : <RegistroAdmin onPrecisaCodigo={pedirCodigo} />}
+        </>
+      )}
     </div>
   );
 }

@@ -26,7 +26,9 @@ export default function LoginPage() {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setErro('E-mail ou senha inválidos. Confira os dados e tente novamente.');
+        setErro(error.code === 'user_banned' || /banned/i.test(error.message)
+          ? 'Esta conta está suspensa. Fale com o suporte para reativar.'
+          : 'E-mail ou senha inválidos. Confira os dados e tente novamente.');
         return;
       }
       router.replace('/');

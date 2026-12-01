@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CircleAlert, Copy, KeyRound, Link2, Loader2, MessageCircle, UserPlus, Users } from 'lucide-react';
+import { Ban, CircleAlert, Copy, KeyRound, Link2, Loader2, LogOut, MessageCircle, RotateCcw, UserPlus, Users } from 'lucide-react';
+import AcaoContaModal, { type AcaoConta } from '@/components/admin/AcaoContaModal';
 
 // Contas de clientes do CRM (só aparece para o administrador).
 // Criar conta gera um link: o cliente abre, cria a senha e já usa o CRM.
@@ -17,6 +18,7 @@ interface Conta {
   whatsapp: string | null;
   administrador: boolean;
   voce: boolean;
+  statusConta?: 'ativa' | 'suspensa';
 }
 
 interface LinkGerado {
@@ -27,11 +29,11 @@ interface LinkGerado {
 
 const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
 
-async function buscarContas(): Promise<Conta[] | null> {
+async function buscarContas(): Promise<{ contas: Conta[] | null; codigo?: string; error?: string }> {
   const resposta = await fetch('/api/admin/contas', { cache: 'no-store' });
-  if (!resposta.ok) return null;
-  const dados = (await resposta.json().catch(() => ({}))) as { contas?: Conta[] };
-  return dados.contas ?? [];
+  const dados = (await resposta.json().catch(() => ({}))) as { contas?: Conta[]; codigo?: string; error?: string };
+  if (!resposta.ok) return { contas: null, codigo: dados.codigo, error: dados.error };
+  return { contas: dados.contas ?? [] };
 }
 
 function dataCurta(valor: string | null) {
@@ -40,7 +42,7 @@ function dataCurta(valor: string | null) {
   return Number.isFinite(data.getTime()) ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(data) : '';
 }
 
-export default function ContasClientes() {
+export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: (mensagem?: string) => void }) {
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [formAberto, setFormAberto] = useState(false);
   const [estudio, setEstudio] = useState('');
@@ -50,16 +52,23 @@ export default function ContasClientes() {
   const [erro, setErro] = useState('');
   const [linkGerado, setLinkGerado] = useState<LinkGerado | null>(null);
   const [copiado, setCopiado] = useState(false);
+  const [acaoAberta, setAcaoAberta] = useState<{ acao: AcaoConta; conta: Conta } | null>(null);
+  const [aviso, setAviso] = useState('');
+
+  const aplicar = useCallback((resultado: Awaited<ReturnType<typeof buscarContas>>) => {
+    if (resultado.codigo === 'precisa_autenticador') onPrecisaCodigo?.(resultado.error);
+    setContas(resultado.contas);
+  }, [onPrecisaCodigo]);
 
   const atualizar = useCallback(async () => {
-    setContas(await buscarContas());
-  }, []);
+    aplicar(await buscarContas());
+  }, [aplicar]);
 
   useEffect(() => {
     let ativo = true;
-    void buscarContas().then((lista) => { if (ativo) setContas(lista); });
+    void buscarContas().then((resultado) => { if (ativo) aplicar(resultado); });
     return () => { ativo = false; };
-  }, []);
+  }, [aplicar]);
 
   async function pedir(corpo: Record<string, string>) {
     const resposta = await fetch('/api/admin/contas', {
@@ -67,7 +76,8 @@ export default function ContasClientes() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corpo),
     });
-    const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; error?: string; link?: string };
+    const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; error?: string; link?: string; codigo?: string };
+    if (dados.codigo === 'precisa_autenticador') onPrecisaCodigo?.(dados.error);
     if (!resposta.ok || !dados.ok || !dados.link) throw new Error(dados.error || 'Não foi possível gerar o link.');
     return dados.link;
   }
@@ -164,6 +174,7 @@ export default function ContasClientes() {
         </form>
       )}
 
+      {aviso && <p role="status" className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-200">{aviso}</p>}
       {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
       {linkGerado && (
@@ -190,6 +201,7 @@ export default function ContasClientes() {
               <p className="truncate text-xs text-zinc-400">{conta.email}{conta.nomeResponsavel ? ` · ${conta.nomeResponsavel}` : ''}</p>
               <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
                 {conta.voce && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-200">Você</span>}
+                {conta.statusConta === 'suspensa' && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">Suspensa</span>}
                 {!conta.voce && (conta.ultimoAcesso
                   ? <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-300">Último acesso {dataCurta(conta.ultimoAcesso)}</span>
                   : <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-gold-text">Ainda não entrou</span>)}
@@ -199,13 +211,40 @@ export default function ContasClientes() {
               </div>
             </div>
             {!conta.voce && (
-              <button type="button" disabled={ocupado === conta.id} onClick={() => void novoLink(conta)} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60 sm:self-center">
-                {ocupado === conta.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Novo link de acesso
-              </button>
+              <div className="flex flex-wrap gap-2 self-start sm:justify-end sm:self-center">
+                <button type="button" disabled={ocupado === conta.id} onClick={() => void novoLink(conta)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60">
+                  {ocupado === conta.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Novo link
+                </button>
+                {!conta.administrador && (
+                  <>
+                    <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'derrubar_sessoes', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
+                      <LogOut className="h-4 w-4" /> Derrubar sessões
+                    </button>
+                    {conta.statusConta === 'suspensa' ? (
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'reativar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-500/30 px-3 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/10">
+                        <RotateCcw className="h-4 w-4" /> Reativar
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
+                        <Ban className="h-4 w-4" /> Suspender
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
             )}
           </li>
         ))}
       </ul>
+
+      {acaoAberta && (
+        <AcaoContaModal
+          acao={acaoAberta.acao}
+          conta={{ id: acaoAberta.conta.id, email: acaoAberta.conta.email, nome: acaoAberta.conta.nomeEstudio || acaoAberta.conta.email }}
+          onFechar={() => setAcaoAberta(null)}
+          onFeito={(mensagem) => { setAcaoAberta(null); setAviso(mensagem); void atualizar(); }}
+        />
+      )}
     </section>
   );
 }

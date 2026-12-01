@@ -1,27 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
-import { createAdminClient } from '@/lib/supabase/admin';
-import { ehAdministrador, gerarTokenWebhook } from '@/lib/whatsapp-conexao';
+import type { NextRequest } from 'next/server';
+import { gerarTokenWebhook } from '@/lib/whatsapp-conexao';
+import { exigirAdmin, registrarAuditoria, respostaJson } from '@/lib/admin-seguranca';
 
 // Contas de clientes do CRM. Só o administrador usa.
 // Criar conta gera um link de acesso que o administrador manda para o cliente
 // (pelo WhatsApp, por exemplo). No link o cliente cria a própria senha.
 
-const headersNoCache = { 'Cache-Control': 'no-store' };
-
 function json(body: Record<string, unknown>, status = 200) {
-  return NextResponse.json(body, { status, headers: headersNoCache });
-}
-
-async function administradorLogado() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { erro: json({ ok: false, error: 'Sessão expirada.' }, 401) };
-  const admin = createAdminClient();
-  if ((await ehAdministrador(admin, user.id)) !== true) {
-    return { erro: json({ ok: false, error: 'Só o administrador do CRM pode ver as contas.' }, 403) };
-  }
-  return { user, admin };
+  return respostaJson(body, status);
 }
 
 function texto(valor: unknown, limite: number) {
@@ -34,9 +20,10 @@ function enderecoDoSite(request: NextRequest) {
 }
 
 export async function GET() {
-  const sessao = await administradorLogado();
-  if (sessao.erro) return sessao.erro;
-  const { admin, user } = sessao;
+  const { sessao, erro } = await exigirAdmin();
+  if (erro) return erro;
+  const { admin } = sessao;
+  const user = { id: sessao.userId };
 
   const { data: lista, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
   if (error) return json({ ok: false, error: 'Não foi possível listar as contas.' }, 500);
@@ -44,7 +31,7 @@ export async function GET() {
   const ids = usuarios.map((item) => item.id);
 
   const [configs, conexoes, administradores] = await Promise.all([
-    admin.from('configuracoes_usuario').select('user_id, nome_produtora, nome_estudio, nome_responsavel, onboarding_concluido_em').in('user_id', ids),
+    admin.from('configuracoes_usuario').select('*').in('user_id', ids),
     admin.from('whatsapp_conexoes').select('user_id, numero_exibicao, status').in('user_id', ids),
     admin.from('crm_administradores').select('user_id'),
   ]);
@@ -66,6 +53,8 @@ export async function GET() {
         primeiroAcessoFeito: Boolean(config?.onboarding_concluido_em),
         whatsapp: conexao && conexao.status === 'ativo' ? (conexao.numero_exibicao as string) || 'Conectado' : null,
         administrador: admins.has(item.id),
+        statusConta: (config?.status_conta as string) === 'suspensa' ? 'suspensa' : 'ativa',
+        suspensaEm: (config?.suspensa_em as string) || null,
         voce: item.id === user.id,
       };
     })
@@ -75,8 +64,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const sessao = await administradorLogado();
-  if (sessao.erro) return sessao.erro;
+  const { sessao, erro } = await exigirAdmin();
+  if (erro) return erro;
   const { admin } = sessao;
 
   let body: Record<string, unknown>;
@@ -95,6 +84,7 @@ export async function POST(request: NextRequest) {
     if (error || !data.properties?.action_link) {
       return json({ ok: false, error: 'Não encontrei uma conta com esse e-mail.' }, 404);
     }
+    await registrarAuditoria(sessao, request, { acao: 'novo_link_acesso', contaAlvo: data.user?.id, contaAlvoEmail: email });
     return json({ ok: true, link: data.properties.action_link });
   }
 
@@ -131,5 +121,11 @@ export async function POST(request: NextRequest) {
   );
   if (erroConfig) console.error('Conta criada, mas os dados iniciais não foram salvos.', erroConfig.message);
 
+  await registrarAuditoria(sessao, request, {
+    acao: 'criar_conta',
+    contaAlvo: data.user.id,
+    contaAlvoEmail: email,
+    detalhes: { nome_estudio: nomeEstudio, nome_responsavel: nomeResponsavel || null },
+  });
   return json({ ok: true, link: data.properties.action_link, userId: data.user.id });
 }

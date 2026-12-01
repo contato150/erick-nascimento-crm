@@ -100,6 +100,7 @@ interface Config extends ConfiguracoesFinanceiras, ConfiguracoesProdutora {
   meta_mensal?: number;
   whatsapp_conectado?: boolean;
   whatsapp_criar_cards_auto?: boolean;
+  status_conta?: string | null;
   whatsapp_instancia_nome?: string;
   whatsapp_webhook_token?: string;
   assistente_api_token?: string | null;
@@ -121,11 +122,12 @@ export default function CRMPage() {
   const [ehAdmin, setEhAdmin] = useState(false);
   useEffect(() => {
     let ativo = true;
-    fetch('/api/admin/contas', { cache: 'no-store' })
-      .then((resposta) => {
+    fetch('/api/admin/status', { cache: 'no-store' })
+      .then((resposta) => resposta.json() as Promise<{ admin?: boolean }>)
+      .then((dados) => {
         if (!ativo) return;
-        setEhAdmin(resposta.ok);
-        if (!resposta.ok) setAba((atual) => (atual === 'admin' ? 'inicio' : atual));
+        setEhAdmin(Boolean(dados.admin));
+        if (!dados.admin) setAba((atual) => (atual === 'admin' ? 'inicio' : atual));
       })
       .catch(() => undefined);
     return () => { ativo = false; };
@@ -1127,6 +1129,21 @@ export default function CRMPage() {
   }
 
   const conta = dadosDaConta(config);
+
+  if (config.status_conta === 'suspensa') {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-obsidian p-4 text-zinc-100">
+        <section className="w-full max-w-md rounded-3xl border border-rose-500/25 obs-card p-6 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-300"><AlertCircle className="h-6 w-6" /></span>
+          <h1 className="mt-4 text-xl font-bold text-white">Conta suspensa</h1>
+          <p className="mt-2 text-sm text-zinc-400">O acesso de {conta.nomeEstudio} ao CRM está pausado. Seus dados continuam guardados. Fale com o suporte para reativar.</p>
+          <button type="button" onClick={handleSair} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200 hover:bg-white/[0.05]">
+            <LogOut className="h-4 w-4" /> Sair
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <ContaContext.Provider value={conta}>
