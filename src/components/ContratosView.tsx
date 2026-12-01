@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
   CheckCircle2, Clock3, PenLine, Pencil, Plus, Search, Settings2, Trash2, Wallet, X,
@@ -76,7 +76,7 @@ interface ContratosViewProps {
   onDadosAtualizados?: () => Promise<void>;
   onNovoContrato: () => void;
   onFecharNovo: () => void;
-  onCriarContrato: (input: NovoContratoInput) => Promise<boolean>;
+  onCriarContrato: (input: NovoContratoInput) => Promise<boolean | { token: string }>;
   onExcluirContrato: (contrato: ContratoCRM) => Promise<boolean>;
   onNotificar: (mensagem: string, erro?: boolean) => void;
   /** Dados vindos de um orçamento do funil para pré-preencher o novo contrato. */
@@ -220,6 +220,7 @@ export default function ContratosView({
   origensOrcamento,
   moeda = 'BRL',
 }: ContratosViewProps) {
+  const acaoEnvioRef = useRef<'registrar' | 'enviar'>('registrar');
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<StatusFiltro>('todos');
   const [detalhe, setDetalhe] = useState<ContratoCRM | null>(null);
@@ -611,8 +612,25 @@ export default function ContratosView({
       }
       return;
     }
+    const enviarAgora = acaoEnvioRef.current === 'enviar';
+    acaoEnvioRef.current = 'registrar';
     const sucesso = await onCriarContrato(dadosContrato);
-    if (sucesso) fecharNovo();
+    if (sucesso) {
+      fecharNovo();
+      if (enviarAgora && typeof sucesso === 'object') {
+        const telefone = dadosContrato.clienteWhatsapp.replace(/\D/g, '');
+        const link = linkFechamento(sucesso.token);
+        const mensagem = `Olá${dadosContrato.clienteNome ? `, ${dadosContrato.clienteNome}` : ''}! Segue o link seguro para confirmar seus dados, ler o contrato e assinar digitalmente: ${link}`;
+        if (telefone) {
+          const aberta = window.open(`https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`, '_blank', 'noopener');
+          if (!aberta) {
+            try { await navigator.clipboard.writeText(link); onNotificar('O navegador bloqueou a janela do WhatsApp. O link do contrato foi copiado: cole na conversa com o cliente.'); } catch { onNotificar('O navegador bloqueou a janela do WhatsApp. Use "Enviar no WhatsApp" na lista de contratos.', true); }
+          }
+        } else {
+          onNotificar('Sem WhatsApp do cliente. Use "Copiar link" na lista de contratos.', true);
+        }
+      }
+    }
   }
 
   async function copiarLink(token: string, id: string) {
@@ -1000,7 +1018,10 @@ export default function ContratosView({
             </div>
             <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-4 py-3 sm:px-6">
               <button type="button" onClick={fecharNovo} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" disabled={salvando || salvandoEdicao} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-60">{salvando || salvandoEdicao ? (editandoContrato ? 'Salvando alterações...' : 'Criando contrato e pré-reserva...') : editandoContrato ? 'Salvar alterações' : 'Criar Contrato + Link'}</button>
+              {!editandoContrato && (
+                <button type="submit" onClick={() => { acaoEnvioRef.current = 'registrar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-1 rounded-xl border border-emerald-500/40 px-3 text-sm font-bold text-emerald-200 hover:bg-emerald-500/10 disabled:cursor-wait disabled:opacity-60">Só registrar</button>
+              )}
+              <button type="submit" onClick={() => { acaoEnvioRef.current = 'enviar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-60">{salvando || salvandoEdicao ? (editandoContrato ? 'Salvando alterações...' : 'Criando contrato e pré-reserva...') : editandoContrato ? 'Salvar alterações' : 'Registrar e enviar ao cliente'}</button>
             </footer>
           </form>
         </div></JanelaNoTopo>

@@ -67,11 +67,12 @@ import ConfiguracoesView from '@/components/ConfiguracoesView';
 import FunilOrcamentos from '@/components/orcamentos/FunilOrcamentos';
 import AvisoWhatsApp from '@/components/orcamentos/AvisoWhatsApp';
 import PrimeiroAcesso from '@/components/PrimeiroAcesso';
+import ClientesView, { type ClienteAcervo } from '@/components/ClientesView';
 import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, UsersRound } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, UsersRound, ContactRound } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
@@ -80,7 +81,7 @@ import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from 
 import { useAviso } from '@/components/ui/Toast';
 import { etapaDoStatus } from '@/lib/funil-orcamentos';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
@@ -88,6 +89,7 @@ const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'agenda', label: 'Agenda', icon: Calendar, grupo: 'principal' },
   { id: 'orcamentos', label: 'Orçamentos', icon: Inbox, grupo: 'principal' },
   { id: 'contratos', label: 'Contratos', icon: FileText, grupo: 'negocio' },
+  { id: 'clientes', label: 'Clientes', icon: ContactRound, grupo: 'negocio' },
   { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'negocio' },
   { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'negocio' },
   { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'negocio' },
@@ -160,6 +162,7 @@ export default function CRMPage() {
   const [primeiroAcessoPendente, setPrimeiroAcessoPendente] = useState(false);
   const [visaoFinanceiro, setVisaoFinanceiro] = useState<'lancamentos' | 'analise'>('lancamentos');
   const [contratos, setContratos] = useState<ContratoCRM[]>([]);
+  const [clientes, setClientes] = useState<ClienteAcervo[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
   const [financeiro, setFinanceiro] = useState<LancamentoFinanceiroCRM[]>([]);
   const [trabalhosEdicao, setTrabalhosEdicao] = useState<TrabalhoEdicaoCRM[]>([]);
@@ -347,6 +350,7 @@ export default function CRMPage() {
     setTemplatesContrato(dados.templatesContrato);
     setPrimeiroAcessoPendente(dados.primeiroAcessoPendente);
     setContratos(dados.contratos as ContratoCRM[]);
+    setClientes(dados.clientes as ClienteAcervo[]);
     setAgendamentos((atuais) => {
       const agendamentosAtuais = new Map(atuais.map((item) => [item.id, item]));
       return (dados.agendamentos as Agendamento[]).filter((item) => (item.status as string) !== 'cancelado').map((item) => ({
@@ -415,7 +419,7 @@ export default function CRMPage() {
     };
   }, [notificar, recarregar, supabase]);
 
-  async function handleCriarContrato(input: NovoContratoInput): Promise<boolean> {
+  async function handleCriarContrato(input: NovoContratoInput): Promise<boolean | { token: string }> {
     setSalvando(true);
     try {
       const resultado = await criarContratoIntegrado(input);
@@ -447,7 +451,8 @@ export default function CRMPage() {
       } catch (error) {
         notificar(error instanceof Error ? `Contrato criado, mas não foi possível atualizar a lista: ${error.message}` : 'Contrato criado, mas não foi possível atualizar a lista.', true);
       }
-      return true;
+      const tokenNovo = (resultado.contrato as { token_assinatura?: string }).token_assinatura;
+      return tokenNovo ? { token: tokenNovo } : true;
     } catch (err) {
       notificar(err instanceof Error ? err.message : 'Erro ao criar contrato.', true);
       return false;
@@ -1303,6 +1308,15 @@ export default function CRMPage() {
             metaMensal={Number(config.meta_mensal || 10000)}
             onAtualizarConfiguracoes={handleAtualizarConfiguracoes}
             onAtualizarMeta={handleAtualizarMeta}
+          />
+        )}
+        {aba === 'clientes' && (
+          <ClientesView
+            clientes={clientes}
+            contratos={contratos}
+            origens={config.origens_orcamento}
+            onNotificar={notificar}
+            onRecarregar={recarregar}
           />
         )}
         {aba === 'contratos' && (
