@@ -172,6 +172,7 @@ export default function CRMPage() {
   const [contratoEmFoco, setContratoEmFoco] = useState<{ id: string; n: number } | null>(null);
   const [orcamentoEmFoco, setOrcamentoEmFoco] = useState<{ id: string; n: number } | null>(null);
   const [versaoDados, setVersaoDados] = useState(0);
+  const [naoLidasWhatsapp, setNaoLidasWhatsapp] = useState(0);
   const fecharModalContrato = useCallback(() => {
     setModalContrato(false);
     setRascunhoContrato(null);
@@ -279,8 +280,27 @@ export default function CRMPage() {
 
   const itensVisiveis = useMemo(() => ITENS_NAVEGACAO.filter((item) => item.id !== 'admin' || ehAdmin), [ehAdmin]);
   const contadoresNavegacao = useMemo<Partial<Record<Aba, number>>>(() => ({
-    orcamentos: orcamentosLeads.filter((lead) => etapaDoStatus(lead.status) === 'novo').length,
-  }), [orcamentosLeads]);
+    orcamentos: orcamentosLeads.filter((lead) => etapaDoStatus(lead.status) === 'novo').length + naoLidasWhatsapp,
+  }), [orcamentosLeads, naoLidasWhatsapp]);
+
+  // Mensagens de clientes ainda não lidas no WhatsApp (menu e título da aba)
+  useEffect(() => {
+    let ativo = true;
+    void createClient()
+      .from('conversas_whatsapp')
+      .select('id', { count: 'exact', head: true })
+      .neq('direcao', 'saida')
+      .is('lida_em', null)
+      .then(({ count, error }) => {
+        if (ativo && !error) setNaoLidasWhatsapp(count || 0);
+      });
+    return () => { ativo = false; };
+  }, [versaoDados]);
+
+  useEffect(() => {
+    const base = document.title.replace(/^\(\d+\)\s*/, '');
+    document.title = naoLidasWhatsapp > 0 ? `(${naoLidasWhatsapp}) ${base}` : base;
+  }, [naoLidasWhatsapp]);
 
   const solicitarNovoAgendamento = useCallback((data: string) => {
     setAcaoAgendaSolicitada({
