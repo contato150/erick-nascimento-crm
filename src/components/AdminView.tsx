@@ -1,16 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Loader2, ScrollText, ShieldCheck, Users } from 'lucide-react';
+import { AlertTriangle, LayoutDashboard, Loader2, ScrollText, ShieldCheck, Users } from 'lucide-react';
 import ContasClientes from '@/components/integracoes/ContasClientes';
 import PortaoAutenticador from '@/components/admin/PortaoAutenticador';
 import RegistroAdmin from '@/components/admin/RegistroAdmin';
+import VisaoGeralAdmin from '@/components/admin/VisaoGeralAdmin';
 
 // Administração geral do CRM: só o administrador vê esta aba, e só depois
 // de passar pelo autenticador do celular.
 
 type Estado = 'carregando' | 'nao_admin' | 'sem_fator' | 'precisa_codigo' | 'ok' | 'erro';
-type Aba = 'contas' | 'registro';
+type Aba = 'geral' | 'contas' | 'registro';
 
 const INATIVIDADE_MS = 30 * 60 * 1000;
 
@@ -18,7 +19,7 @@ export default function AdminView() {
   const [estado, setEstado] = useState<Estado>('carregando');
   const [motivoTrava, setMotivoTrava] = useState('');
   const [alertas, setAlertas] = useState(0);
-  const [aba, setAba] = useState<Aba>('contas');
+  const [aba, setAba] = useState<Aba>('geral');
   const ultimaAtividade = useRef(0);
 
   const carregarStatus = useCallback(async () => {
@@ -97,8 +98,9 @@ export default function AdminView() {
               <span><strong>{alertas} alerta(s) de segurança nos últimos 7 dias</strong>, como entrada na administração por um aparelho novo. Toque para ver no registro.</span>
             </button>
           )}
-          <div className="flex gap-2" role="tablist" aria-label="Seções da administração">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seções da administração">
             {([
+              { id: 'geral', rotulo: 'Visão geral', icone: LayoutDashboard },
               { id: 'contas', rotulo: 'Contas', icone: Users },
               { id: 'registro', rotulo: 'Registro de ações', icone: ScrollText },
             ] as const).map(({ id, rotulo, icone: Icone }) => (
@@ -108,7 +110,9 @@ export default function AdminView() {
               </button>
             ))}
           </div>
-          {aba === 'contas' ? <ContasClientes onPrecisaCodigo={pedirCodigo} /> : <RegistroAdmin onPrecisaCodigo={pedirCodigo} />}
+          {aba === 'geral' && <VisaoGeralAdmin onPrecisaCodigo={pedirCodigo} onIrParaContas={() => setAba('contas')} />}
+          {aba === 'contas' && <ContasClientes onPrecisaCodigo={pedirCodigo} />}
+          {aba === 'registro' && <RegistroAdmin onPrecisaCodigo={pedirCodigo} />}
         </>
       )}
     </div>

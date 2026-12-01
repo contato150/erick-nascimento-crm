@@ -8,7 +8,7 @@ import { confirmarCodigo } from '@/lib/autenticador-cliente';
 // Janela de confirmação das ações perigosas sobre uma conta.
 // Pede motivo + código novo do autenticador (e o e-mail, para suspender).
 
-export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes';
+export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura';
 
 const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string; perigo: boolean }> = {
   suspender: {
@@ -22,6 +22,12 @@ const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string
     explica: 'O cliente volta a entrar normalmente, com todos os dados como estavam.',
     botao: 'Reativar',
     perigo: false,
+  },
+  somente_leitura: {
+    titulo: 'Colocar em somente leitura',
+    explica: 'O cliente continua entrando e vendo tudo, mas não consegue criar nem alterar nada até você reativar. Bom para pagamento atrasado.',
+    botao: 'Ativar somente leitura',
+    perigo: true,
   },
   derrubar_sessoes: {
     titulo: 'Derrubar todas as sessões',
@@ -65,6 +71,8 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
       if (!resposta.ok || !dados.ok) throw new Error(dados.error || 'A ação não foi feita.');
       onFeito(acao === 'suspender'
         ? `${conta.nome} foi suspensa.`
+        : acao === 'somente_leitura'
+          ? `${conta.nome} agora está em somente leitura.`
         : acao === 'reativar'
           ? `${conta.nome} foi reativada.`
           : `Sessões de ${conta.nome} derrubadas (${dados.sessoesEncerradas ?? 0}).`);

@@ -7,23 +7,30 @@ import { exigirAdmin, registrarAuditoria, respostaJson } from '@/lib/admin-segur
 // e um motivo. Suspender também pede o e-mail da conta digitado.
 // A ação só roda depois de gravada no registro de auditoria.
 
-type Acao = 'suspender' | 'reativar' | 'derrubar_sessoes';
-const ACOES: Acao[] = ['suspender', 'reativar', 'derrubar_sessoes'];
+type Acao = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura' | 'definir_plano';
+const ACOES: Acao[] = ['suspender', 'reativar', 'derrubar_sessoes', 'somente_leitura', 'definir_plano'];
+const PLANOS = ['sem_plano', 'teste', 'basico', 'pro', 'personalizado', 'cortesia'];
+
+function dataOuNulo(valor: unknown) {
+  return typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : null;
+}
 const SUSPENSAO_LONGA = '876000h'; // ~100 anos: até alguém reativar.
 
 export async function POST(request: NextRequest) {
-  const { sessao, erro } = await exigirAdmin({ codigoNaHora: true });
-  if (erro) return erro;
-  const { admin } = sessao;
-
   let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
     return respostaJson({ ok: false, error: 'Pedido inválido.' }, 400);
   }
-
   const acao = ACOES.find((item) => item === body.acao);
+
+  // Mudar o plano é risco médio: pede só o autenticador da sessão.
+  // As outras ações pedem um código novo, digitado agora.
+  const { sessao, erro } = await exigirAdmin({ codigoNaHora: acao !== 'definir_plano' });
+  if (erro) return erro;
+  const { admin } = sessao;
+
   const alvo = typeof body.user_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.user_id) ? body.user_id : '';
   const motivo = typeof body.motivo === 'string' ? body.motivo.trim().slice(0, 500) : '';
   const confirmacao = typeof body.confirmacao === 'string' ? body.confirmacao.trim().toLowerCase() : '';
@@ -44,10 +51,33 @@ export async function POST(request: NextRequest) {
 
   const { data: configAntes } = await admin
     .from('configuracoes_usuario')
-    .select('status_conta, suspensa_em')
+    .select('status_conta, suspensa_em, plano, plano_valor, plano_vencimento, teste_ate, observacao_admin')
     .eq('user_id', alvo)
     .maybeSingle();
-  const antes = { status_conta: configAntes?.status_conta || 'ativa' };
+  const antes = acao === 'definir_plano'
+    ? {
+      plano: configAntes?.plano ?? null,
+      plano_valor: configAntes?.plano_valor ?? null,
+      plano_vencimento: configAntes?.plano_vencimento ?? null,
+      teste_ate: configAntes?.teste_ate ?? null,
+    }
+    : { status_conta: configAntes?.status_conta || 'ativa' };
+
+  let novoPlano: Record<string, unknown> | null = null;
+  if (acao === 'definir_plano') {
+    const plano = typeof body.plano === 'string' && PLANOS.includes(body.plano) ? body.plano : '';
+    const valor = typeof body.plano_valor === 'number' && Number.isFinite(body.plano_valor) && body.plano_valor >= 0 && body.plano_valor < 100000
+      ? Math.round(body.plano_valor * 100) / 100
+      : null;
+    if (!plano) return respostaJson({ ok: false, error: 'Escolha um plano.' }, 400);
+    novoPlano = {
+      plano,
+      plano_valor: valor,
+      plano_vencimento: dataOuNulo(body.plano_vencimento),
+      teste_ate: dataOuNulo(body.teste_ate),
+      observacao_admin: typeof body.observacao === 'string' ? body.observacao.trim().slice(0, 500) || null : null,
+    };
+  }
 
   // Primeiro o registro. Se não der para registrar, a ação não acontece.
   const registrado = await registrarAuditoria(sessao, request, {
@@ -55,7 +85,7 @@ export async function POST(request: NextRequest) {
     contaAlvo: alvo,
     contaAlvoEmail: emailAlvo,
     motivo,
-    detalhes: { antes },
+    detalhes: novoPlano ? { antes, depois: novoPlano } : { antes },
   });
   if (!registrado) {
     return respostaJson({ ok: false, error: 'Não consegui gravar o registro de auditoria, então nada foi feito. A atualização do banco já rodou?' }, 500);
@@ -83,6 +113,22 @@ export async function POST(request: NextRequest) {
     const { error: erroSessoes } = await admin.rpc('admin_encerrar_sessoes', { alvo });
     if (erroSessoes) return falhou('derrubar_sessoes', erroSessoes.message);
     return respostaJson({ ok: true, statusConta: 'suspensa' });
+  }
+
+  if (acao === 'definir_plano' && novoPlano) {
+    const { error: erroPlano } = await admin
+      .from('configuracoes_usuario')
+      .upsert({ user_id: alvo, ...novoPlano }, { onConflict: 'user_id' });
+    if (erroPlano) return falhou('salvar_plano', erroPlano.message);
+    return respostaJson({ ok: true });
+  }
+
+  if (acao === 'somente_leitura') {
+    const { error: erroConfig } = await admin
+      .from('configuracoes_usuario')
+      .upsert({ user_id: alvo, status_conta: 'somente_leitura' }, { onConflict: 'user_id' });
+    if (erroConfig) return falhou('marcar_somente_leitura', erroConfig.message);
+    return respostaJson({ ok: true, statusConta: 'somente_leitura' });
   }
 
   if (acao === 'reativar') {

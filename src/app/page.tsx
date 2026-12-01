@@ -1215,6 +1215,12 @@ export default function CRMPage() {
             </button>
           </div>
         </header>
+        {config.status_conta === 'somente_leitura' && (
+          <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+            <span><strong>Sua conta está em modo somente leitura.</strong> Você pode ver tudo, mas não consegue criar nem alterar nada. Fale com o suporte para regularizar.</span>
+          </div>
+        )}
 
         {aviso && (
           <div role="status" aria-live="polite" className={`fixed left-1/2 top-4 z-[70] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-2 rounded-xl border px-4 py-3 text-sm shadow-2xl ${

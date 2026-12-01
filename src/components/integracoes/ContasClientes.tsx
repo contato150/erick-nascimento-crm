@@ -1,25 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Ban, CircleAlert, Copy, KeyRound, Link2, Loader2, LogOut, MessageCircle, RotateCcw, UserPlus, Users } from 'lucide-react';
+import { Ban, CircleAlert, Copy, CreditCard, Eye, KeyRound, Link2, Loader2, LogOut, MessageCircle, RotateCcw, UserPlus, Users } from 'lucide-react';
 import AcaoContaModal, { type AcaoConta } from '@/components/admin/AcaoContaModal';
+import PlanoModal from '@/components/admin/PlanoModal';
+import { COR_SITUACAO, NOMES_PLANOS, situacaoPagamento, sugestaoParaAtraso, type Conta } from '@/components/admin/tipos';
 
 // Contas de clientes do CRM (só aparece para o administrador).
 // Criar conta gera um link: o cliente abre, cria a senha e já usa o CRM.
 
-interface Conta {
-  id: string;
-  email: string;
-  criadaEm: string;
-  ultimoAcesso: string | null;
-  nomeEstudio: string;
-  nomeResponsavel: string;
-  primeiroAcessoFeito: boolean;
-  whatsapp: string | null;
-  administrador: boolean;
-  voce: boolean;
-  statusConta?: 'ativa' | 'suspensa';
-}
 
 interface LinkGerado {
   link: string;
@@ -54,6 +43,7 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
   const [copiado, setCopiado] = useState(false);
   const [acaoAberta, setAcaoAberta] = useState<{ acao: AcaoConta; conta: Conta } | null>(null);
   const [aviso, setAviso] = useState('');
+  const [planoAberto, setPlanoAberto] = useState<Conta | null>(null);
 
   const aplicar = useCallback((resultado: Awaited<ReturnType<typeof buscarContas>>) => {
     if (resultado.codigo === 'precisa_autenticador') onPrecisaCodigo?.(resultado.error);
@@ -202,6 +192,15 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
               <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
                 {conta.voce && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-200">Você</span>}
                 {conta.statusConta === 'suspensa' && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">Suspensa</span>}
+                {conta.statusConta === 'somente_leitura' && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-200">Somente leitura</span>}
+                {!conta.voce && <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-gold-text">{NOMES_PLANOS[conta.plano || 'sem_plano']}{conta.planoValor ? ` · R$ ${conta.planoValor.toFixed(2).replace('.', ',')}` : ''}</span>}
+                {!conta.voce && (() => {
+                  const situacao = situacaoPagamento(conta);
+                  return situacao.texto && situacao.tipo !== 'neutro'
+                    ? <span className={`rounded-full px-2 py-0.5 ${COR_SITUACAO[situacao.tipo]}`}>{situacao.texto}</span>
+                    : null;
+                })()}
+                {conta.whatsappErro && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">WhatsApp com erro</span>}
                 {!conta.voce && (conta.ultimoAcesso
                   ? <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-300">Último acesso {dataCurta(conta.ultimoAcesso)}</span>
                   : <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-gold-text">Ainda não entrou</span>)}
@@ -209,6 +208,16 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
                   ? <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300">WhatsApp {conta.whatsapp}</span>
                   : !conta.voce && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-400">Sem WhatsApp</span>}
               </div>
+              {conta.numeros && (
+                <p className="mt-2 text-[11px] text-zinc-500">
+                  {conta.numeros.leads} orçamentos ({conta.numeros.leads30d} no mês) · {conta.numeros.contratos} contratos · {conta.numeros.clientes} clientes · {conta.numeros.mensagens30d} mensagens no mês{conta.googleConectado ? ' · Google Agenda ligado' : ''}
+                </p>
+              )}
+              {!conta.voce && (() => {
+                const sugestao = sugestaoParaAtraso(conta, situacaoPagamento(conta));
+                return sugestao ? <p className="mt-1 text-[11px] font-semibold text-amber-200">{sugestao}</p> : null;
+              })()}
+              {conta.observacao && <p className="mt-1 text-[11px] italic text-zinc-500">{conta.observacao}</p>}
             </div>
             {!conta.voce && (
               <div className="flex flex-wrap gap-2 self-start sm:justify-end sm:self-center">
@@ -217,14 +226,23 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
                 </button>
                 {!conta.administrador && (
                   <>
+                    <button type="button" onClick={() => { setAviso(''); setPlanoAberto(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
+                      <CreditCard className="h-4 w-4" /> Plano
+                    </button>
                     <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'derrubar_sessoes', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
                       <LogOut className="h-4 w-4" /> Derrubar sessões
                     </button>
-                    {conta.statusConta === 'suspensa' ? (
+                    {conta.statusConta === 'ativa' && (
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'somente_leitura', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-400/10">
+                        <Eye className="h-4 w-4" /> Somente leitura
+                      </button>
+                    )}
+                    {conta.statusConta && conta.statusConta !== 'ativa' && (
                       <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'reativar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-500/30 px-3 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/10">
                         <RotateCcw className="h-4 w-4" /> Reativar
                       </button>
-                    ) : (
+                    )}
+                    {conta.statusConta !== 'suspensa' && (
                       <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
                         <Ban className="h-4 w-4" /> Suspender
                       </button>
@@ -236,6 +254,15 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
           </li>
         ))}
       </ul>
+
+      {planoAberto && (
+        <PlanoModal
+          conta={planoAberto}
+          onFechar={() => setPlanoAberto(null)}
+          onFeito={(mensagem) => { setPlanoAberto(null); setAviso(mensagem); void atualizar(); }}
+          onPrecisaCodigo={onPrecisaCodigo}
+        />
+      )}
 
       {acaoAberta && (
         <AcaoContaModal

@@ -24,6 +24,8 @@ const NOMES_ACOES: Record<string, string> = {
   suspender: 'Suspendeu conta',
   reativar: 'Reativou conta',
   derrubar_sessoes: 'Derrubou as sessões',
+  somente_leitura: 'Colocou em somente leitura',
+  definir_plano: 'Mudou o plano',
   login_aparelho_novo: 'Entrou de um aparelho novo',
 };
 

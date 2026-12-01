@@ -30,11 +30,17 @@ export async function GET() {
   const usuarios = lista.users;
   const ids = usuarios.map((item) => item.id);
 
-  const [configs, conexoes, administradores] = await Promise.all([
+  const [configs, conexoes, administradores, resumo] = await Promise.all([
     admin.from('configuracoes_usuario').select('*').in('user_id', ids),
-    admin.from('whatsapp_conexoes').select('user_id, numero_exibicao, status').in('user_id', ids),
+    admin.from('whatsapp_conexoes').select('user_id, numero_exibicao, status, ultimo_erro, updated_at').in('user_id', ids),
     admin.from('crm_administradores').select('user_id'),
+    admin.rpc('admin_resumo_contas'),
   ]);
+  type Resumo = {
+    user_id: string; leads: number; leads_30d: number; contratos: number; contratos_30d: number;
+    clientes: number; agendamentos: number; mensagens_30d: number; ultima_mensagem: string | null; google_conectado: boolean;
+  };
+  const resumoPorId = new Map(((resumo.data || []) as Resumo[]).map((item) => [item.user_id, item]));
   const configPorId = new Map((configs.data || []).map((item) => [item.user_id as string, item]));
   const conexaoPorId = new Map((conexoes.data || []).map((item) => [item.user_id as string, item]));
   const admins = new Set((administradores.data || []).map((item) => item.user_id as string));
@@ -43,6 +49,7 @@ export async function GET() {
     .map((item) => {
       const config = configPorId.get(item.id);
       const conexao = conexaoPorId.get(item.id);
+      const numeros = resumoPorId.get(item.id);
       return {
         id: item.id,
         email: item.email || '',
@@ -53,7 +60,22 @@ export async function GET() {
         primeiroAcessoFeito: Boolean(config?.onboarding_concluido_em),
         whatsapp: conexao && conexao.status === 'ativo' ? (conexao.numero_exibicao as string) || 'Conectado' : null,
         administrador: admins.has(item.id),
-        statusConta: (config?.status_conta as string) === 'suspensa' ? 'suspensa' : 'ativa',
+        statusConta: ['suspensa', 'somente_leitura'].includes(config?.status_conta as string) ? config?.status_conta : 'ativa',
+        plano: (config?.plano as string) || 'sem_plano',
+        planoValor: config?.plano_valor === null || config?.plano_valor === undefined ? null : Number(config.plano_valor),
+        planoVencimento: (config?.plano_vencimento as string) || null,
+        testeAte: (config?.teste_ate as string) || null,
+        observacao: (config?.observacao_admin as string) || '',
+        whatsappStatus: conexao ? (conexao.status as string) : null,
+        whatsappErro: conexao && conexao.status !== 'ativo' ? ((conexao.ultimo_erro as string) || null) : null,
+        googleConectado: Boolean(numeros?.google_conectado),
+        numeros: numeros
+          ? {
+            leads: Number(numeros.leads), leads30d: Number(numeros.leads_30d), contratos: Number(numeros.contratos),
+            contratos30d: Number(numeros.contratos_30d), clientes: Number(numeros.clientes), agendamentos: Number(numeros.agendamentos),
+            mensagens30d: Number(numeros.mensagens_30d), ultimaMensagem: numeros.ultima_mensagem,
+          }
+          : null,
         suspensaEm: (config?.suspensa_em as string) || null,
         voce: item.id === user.id,
       };
