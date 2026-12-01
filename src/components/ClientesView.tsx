@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Building2, MessageCircle, Pencil, Plus, Search, Trash2, UserRound, UsersRound } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowUpDown, Download, Filter, Mail, MessageCircle, Pencil, Phone, Plus, Search, SlidersHorizontal, Trash2, Upload, UsersRound } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
 import { createClient } from '@/lib/supabase/client';
 import { formatarMoeda } from '@/lib/crm-format';
@@ -67,12 +67,30 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
   const [editando, setEditando] = useState<ClienteAcervo | 'novo' | null>(null);
   const [excluindo, setExcluindo] = useState<ClienteAcervo | null>(null);
   const [apagando, setApagando] = useState(false);
+  const [aba, setAba] = useState<'ativo' | 'lead' | 'inativo' | 'todos'>('todos');
+  const [filtroOrigem, setFiltroOrigem] = useState('');
+  const [ordem, setOrdem] = useState<{ campo: string; dir: 'asc' | 'desc' }>({ campo: 'nome', dir: 'asc' });
+  const [marcados, setMarcados] = useState<string[]>([]);
+  const [menuFiltro, setMenuFiltro] = useState(false);
+  const [menuColunas, setMenuColunas] = useState(false);
+  const [colunasOcultas, setColunasOcultas] = useState<string[]>([]);
+  const [importando, setImportando] = useState(false);
+  const arquivoRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try {
+      const c = window.localStorage.getItem('crm-clientes-colunas-ocultas');
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (c) { const l = JSON.parse(c); if (Array.isArray(l)) setColunasOcultas(l.filter((x) => typeof x === 'string')); }
+    } catch { /* ok */ }
+  }, []);
 
   const resumo = useMemo(() => {
-    const mapa = new Map<string, { qtd: number; total: number }>();
+    const mapa = new Map<string, { qtd: number; total: number; ultimo: number }>();
     for (const c of contratos) {
       if (!c.cliente_id || c.status === 'cancelado') continue;
-      const atual = mapa.get(c.cliente_id) || { qtd: 0, total: 0 };
+      const atual = mapa.get(c.cliente_id) || { qtd: 0, total: 0, ultimo: 0 };
+      const quando = Date.parse(`${(c.data_evento || c.created_at || '').slice(0, 10)}T12:00:00`);
+      if (Number.isFinite(quando) && quando > atual.ultimo) atual.ultimo = quando;
       atual.qtd += 1;
       atual.total += Number(c.valor_total) || 0;
       mapa.set(c.cliente_id, atual);
@@ -121,83 +139,236 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     }
   }
 
-  const chips: Array<[Filtro, string]> = [['todos', 'Todos'], ['pf', 'Pessoa física (CPF)'], ['pj', 'Empresa (CNPJ)'], ['sem', 'Sem documento']];
+  const [hoje] = useState(() => Date.now());
+  const COLUNAS: Array<[string, string]> = [['contato', 'Contato'], ['tags', 'Tags'], ['ultimo', 'Último trabalho'], ['contratos', 'Contratos'], ['valor', 'Valor total'], ['status', 'Status']];
+  const mostrar = (id: string) => !colunasOcultas.includes(id);
+  const alternarColuna = (id: string) => {
+    setColunasOcultas((atual) => {
+      const novo = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
+      try { window.localStorage.setItem('crm-clientes-colunas-ocultas', JSON.stringify(novo)); } catch { /* ok */ }
+      return novo;
+    });
+  };
+  const iniciais = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
+  const coresAvatar = ['bg-rose-500/15 text-rose-200', 'bg-amber-500/15 text-amber-200', 'bg-emerald-500/15 text-emerald-200', 'bg-sky-500/15 text-sky-200', 'bg-violet-500/15 text-violet-200', 'bg-zinc-500/20 text-zinc-200'];
+  const corAvatar = (nome: string) => coresAvatar[[...nome].reduce((t, ch) => t + ch.charCodeAt(0), 0) % coresAvatar.length];
+  const relativo = (ms: number | null) => {
+    if (!ms) return 'nunca comprou';
+    const dias = Math.max(0, Math.floor((hoje - ms) / 86400000));
+    if (dias < 1) return 'hoje';
+    if (dias < 30) return `há ${dias} ${dias === 1 ? 'dia' : 'dias'}`;
+    const meses = Math.floor(dias / 30);
+    if (meses < 12) return `há ${meses} ${meses === 1 ? 'mês' : 'meses'}`;
+    const anos = Math.floor(meses / 12);
+    return `há ${anos} ${anos === 1 ? 'ano' : 'anos'}`;
+  };
+  const statusDe = (c: ClienteAcervo): 'ativo' | 'lead' | 'inativo' => {
+    const r = resumo.get(c.id);
+    if (!r) return 'lead';
+    return r.ultimo && hoje - r.ultimo > 365 * 86400000 ? 'inativo' : 'ativo';
+  };
+  const contagemStatus = { ativo: 0, lead: 0, inativo: 0 };
+  for (const c of clientes) contagemStatus[statusDe(c)] += 1;
+  const abas: Array<['ativo' | 'lead' | 'inativo' | 'todos', string, number]> = [
+    ['ativo', 'Ativos', contagemStatus.ativo], ['lead', 'Leads', contagemStatus.lead], ['inativo', 'Inativos', contagemStatus.inativo], ['todos', 'Todos', clientes.length],
+  ];
+  const origensUsadas = [...new Set(clientes.map((c) => c.origem).filter((o): o is string => Boolean(o)))].sort();
+
+  const lista = filtrados
+    .filter((c) => (aba === 'todos' || statusDe(c) === aba) && (!filtroOrigem || c.origem === filtroOrigem))
+    .sort((x, y) => {
+      const rx = resumo.get(x.id); const ry = resumo.get(y.id);
+      const v = (c: ClienteAcervo, r: typeof rx): number | string => ordem.campo === 'contratos' ? (r?.qtd || 0) : ordem.campo === 'valor' ? (r?.total || 0) : ordem.campo === 'ultimo' ? (r?.ultimo || 0) : c.nome.toLowerCase();
+      const vx = v(x, rx); const vy = v(y, ry);
+      const cmp = typeof vx === 'string' ? vx.localeCompare(String(vy), 'pt-BR') : Number(vx) - Number(vy);
+      return ordem.dir === 'asc' ? cmp : -cmp;
+    });
+  const ordenar = (campo: string) => setOrdem((o) => (o.campo === campo ? { campo, dir: o.dir === 'asc' ? 'desc' : 'asc' } : { campo, dir: campo === 'nome' ? 'asc' : 'desc' }));
+  const todosMarcados = lista.length > 0 && lista.every((c) => marcados.includes(c.id));
+
+  function exportarCsv() {
+    const base = marcados.length ? lista.filter((c) => marcados.includes(c.id)) : lista;
+    const linhas = [['Nome', 'WhatsApp', 'E-mail', 'CPF/CNPJ', 'Origem', 'Cidade', 'UF', 'Contratos', 'Valor total', 'Status']];
+    for (const c of base) {
+      const r = resumo.get(c.id);
+      linhas.push([c.nome, c.whatsapp || '', c.email || '', c.cpf || '', c.origem || '', c.cidade || '', c.estado || '', String(r?.qtd || 0), String(r?.total || 0), statusDe(c)]);
+    }
+    const csv = linhas.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = `clientes-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    onNotificar(`${base.length} ${base.length === 1 ? 'cliente exportado' : 'clientes exportados'}.`);
+  }
+
+  async function importarCsv(arquivo: File) {
+    setImportando(true);
+    try {
+      const texto = (await arquivo.text()).replace(/^﻿/, '');
+      const linhas = texto.split(/\r?\n/).filter((l) => l.trim());
+      if (linhas.length < 2) { onNotificar('O arquivo está vazio. Use a 1ª linha com os títulos: nome;whatsapp;email;cpf;origem.', true); return; }
+      const sep = linhas[0].includes(';') ? ';' : ',';
+      const corta = (l: string) => l.split(sep).map((v) => v.trim().replace(/^"|"$/g, '').replace(/""/g, '"'));
+      const cab = corta(linhas[0]).map((h) => h.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''));
+      const idx = (...nomes: string[]) => cab.findIndex((h) => nomes.some((n) => h.includes(n)));
+      const iNome = idx('nome'); const iZap = idx('whatsapp', 'telefone', 'celular'); const iMail = idx('mail'); const iDoc = idx('cpf', 'cnpj', 'documento'); const iOrigem = idx('origem');
+      if (iNome < 0) { onNotificar('Não achei a coluna "nome" na 1ª linha do arquivo.', true); return; }
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { onNotificar('Sessão expirada. Entre novamente.', true); return; }
+      const jaTem = new Set(clientes.map((c) => somenteDigitos(c.whatsapp)).filter(Boolean));
+      const novos: Array<Record<string, string | null>> = [];
+      let ignorados = 0;
+      for (const linha of linhas.slice(1)) {
+        const col = corta(linha);
+        const nome = (col[iNome] || '').trim();
+        const zap = iZap >= 0 ? somenteDigitos(col[iZap]) : '';
+        const zapFinal = zap ? (zap.startsWith('55') ? zap : `55${zap}`) : '';
+        if (!nome || (zapFinal && jaTem.has(zapFinal))) { ignorados += 1; continue; }
+        if (zapFinal) jaTem.add(zapFinal);
+        novos.push({ user_id: user.id, nome, whatsapp: zapFinal || null, email: iMail >= 0 ? (col[iMail] || null) : null, cpf: iDoc >= 0 ? (col[iDoc] || null) : null, origem: iOrigem >= 0 ? (col[iOrigem] || null) : null });
+      }
+      if (!novos.length) { onNotificar(`Nada novo para importar (${ignorados} linhas repetidas ou sem nome).`, true); return; }
+      const { error } = await supabase.from('clientes').insert(novos);
+      if (error) { onNotificar('Não foi possível importar agora. Confira o arquivo e tente de novo.', true); return; }
+      onNotificar(`${novos.length} clientes importados${ignorados ? `, ${ignorados} ignorados (repetidos ou sem nome)` : ''}.`);
+      await onRecarregar();
+    } finally {
+      setImportando(false);
+      if (arquivoRef.current) arquivoRef.current.value = '';
+    }
+  }
+
+  const botaoTopo = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50';
+  const cabecalho = (campo: string, rotulo: string, extra = '') => (
+    <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-800 ${extra}`}>
+      {rotulo}<ArrowUpDown className={`h-3 w-3 ${ordem.campo === campo ? 'text-emerald-700' : 'text-slate-500'}`} />
+    </button>
+  );
 
   return (
-    <div className="space-y-5">
-      <section className="obs-hero rounded-3xl border border-white/[0.1] p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-300"><UsersRound className="h-3.5 w-3.5" /> Acervo</p>
-            <h1 className="mt-1 flex items-center gap-3 text-3xl font-extrabold text-white">Clientes <span className="rounded-full bg-[#d4af37]/15 px-2.5 py-0.5 text-sm text-gold-text">{clientes.length}</span></h1>
-            <p className="mt-1 text-sm text-zinc-300">Todos os clientes cadastrados, pessoa física ou empresa. Quem vira contrato entra aqui sozinho.</p>
+    <div className="space-y-4">
+      <section className="obs-hero rounded-3xl border border-white/[0.1] p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-3 text-xl font-extrabold uppercase tracking-wide text-white sm:text-2xl">
+            <UsersRound className="h-6 w-6 text-emerald-300" /> Clientes
+            <span className="rounded-full bg-emerald-600 px-3 py-0.5 text-sm font-bold normal-case tracking-normal text-white">{lista.length} de {clientes.length}</span>
+          </h1>
+        </div>
+        <div className="mt-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div role="tablist" aria-label="Situação do cliente" className="inline-flex w-full max-w-full overflow-x-auto rounded-full border border-white/[0.12] bg-white/[0.06] p-1 xl:w-auto">
+            {abas.map(([id, rotulo, qtd]) => (
+              <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
+                className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition ${aba === id ? 'bg-white/20 text-white shadow' : 'text-zinc-200 hover:text-white'}`}>
+                {rotulo} <span className="ml-1 text-xs opacity-70">{id === 'todos' ? '' : qtd}</span>
+              </button>
+            ))}
           </div>
-          <button type="button" onClick={() => setEditando('novo')} className={BOTAO}><Plus className="h-4 w-4" /> Novo cliente</button>
-        </div>
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-          <label className="relative flex-1">
-            <span className="sr-only">Buscar cliente</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, CPF/CNPJ, telefone, e-mail ou cidade" className={`${INPUT} pl-9`} />
-          </label>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {chips.map(([id, rotulo]) => (
-            <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id}
-              className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition ${filtro === id ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100' : 'border-white/[0.1] text-zinc-300 hover:border-white/25'}`}>
-              {rotulo} ({contagem[id]})
-            </button>
-          ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-[12rem] flex-1 xl:w-64 xl:flex-none">
+              <span className="sr-only">Buscar cliente</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar..." className={`${INPUT} border-white/[0.12] bg-white/[0.06] pl-9`} />
+            </label>
+            <div className="relative">
+              <button type="button" onClick={() => { setMenuFiltro((v) => !v); setMenuColunas(false); }} aria-expanded={menuFiltro} className={botaoTopo}><Filter className="h-4 w-4" /> Filtrar{(filtro !== 'todos' || filtroOrigem) && <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950">ativo</span>}</button>
+              {menuFiltro && (
+                <div className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-white/[0.12] bg-card p-3 shadow-2xl">
+                  <p className={ROTULO}>Tipo de documento</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {([['todos', 'Todos'], ['pf', 'CPF'], ['pj', 'CNPJ'], ['sem', 'Sem documento']] as Array<[Filtro, string]>).map(([id, rotulo]) => (
+                      <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filtro === id ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100' : 'border-white/[0.1] text-zinc-300'}`}>{rotulo} ({contagem[id]})</button>
+                    ))}
+                  </div>
+                  <p className={`${ROTULO} mt-3`}>Origem</p>
+                  <select value={filtroOrigem} onChange={(e) => setFiltroOrigem(e.target.value)} className={`${INPUT} mt-1.5`}>
+                    <option value="">Todas as origens</option>
+                    {origensUsadas.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                  <button type="button" onClick={() => { setFiltro('todos'); setFiltroOrigem(''); }} className="mt-3 text-xs font-semibold text-emerald-300 hover:underline">Limpar filtros</button>
+                </div>
+              )}
+            </div>
+            <div className="relative">
+              <button type="button" onClick={() => { setMenuColunas((v) => !v); setMenuFiltro(false); }} aria-expanded={menuColunas} className={botaoTopo}><SlidersHorizontal className="h-4 w-4" /> Colunas{colunasOcultas.length > 0 && <span className="rounded-full bg-white/15 px-1.5 text-[10px] font-bold">{colunasOcultas.length} ocultas</span>}</button>
+              {menuColunas && (
+                <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-white/[0.12] bg-card p-3 shadow-2xl">
+                  <p className={ROTULO}>Mostrar colunas</p>
+                  <ul className="mt-2 space-y-1">
+                    {COLUNAS.map(([id, rotulo]) => (
+                      <li key={id}><label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-zinc-200"><input type="checkbox" checked={mostrar(id)} onChange={() => alternarColuna(id)} className="h-4 w-4 accent-emerald-500" />{rotulo}</label></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={exportarCsv} className={botaoTopo}><Download className="h-4 w-4" /> Exportar{marcados.length > 0 && ` (${marcados.length})`}</button>
+            <button type="button" onClick={() => arquivoRef.current?.click()} disabled={importando} className={botaoTopo}><Upload className="h-4 w-4" /> {importando ? 'Importando...' : 'Importar'}</button>
+            <input ref={arquivoRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importarCsv(f); }} />
+            <button type="button" onClick={() => setEditando('novo')} className={BOTAO}><Plus className="h-4 w-4" /> Novo</button>
+          </div>
         </div>
       </section>
 
-      {filtrados.length === 0 ? (
+      {lista.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-white/[0.1] p-8 text-center text-sm text-zinc-400">
-          {clientes.length === 0 ? 'Nenhum cliente ainda. Clique em "Novo cliente" ou crie um contrato.' : 'Nenhum cliente com esse filtro.'}
+          {clientes.length === 0 ? 'Nenhum cliente ainda. Clique em "Novo", importe um arquivo CSV ou crie um contrato.' : 'Nenhum cliente com esses filtros.'}
         </p>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {filtrados.map((c) => {
-            const docs = separarDocumentos(c.cpf);
-            const tipo = tipoDe(c);
-            const r = resumo.get(c.id);
-            const zap = somenteDigitos(c.whatsapp);
-            return (
-              <li key={c.id} className="rounded-2xl border border-white/[0.1] bg-card/70 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${tipo === 'pj' ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'}`}>
-                      {tipo === 'pj' ? <Building2 className="h-5 w-5" /> : <UserRound className="h-5 w-5" />}
-                    </span>
-                    <div className="min-w-0">
-                      <h2 className="truncate font-bold text-white">{c.nome}</h2>
-                      <p className="truncate text-xs text-zinc-400">{[c.cidade, c.estado].filter(Boolean).join('/') || c.origem || 'Sem cidade'}</p>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 gap-1.5">
-                    <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-zinc-700/60 text-zinc-100 hover:bg-zinc-600"><Pencil className="h-4 w-4" /></button>
-                    <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"><Trash2 className="h-4 w-4" /></button>
-                  </div>
-                </div>
-                <dl className="mt-3 grid gap-1 text-xs text-zinc-300">
-                  <div className="flex gap-2"><dt className="w-16 shrink-0 text-zinc-500">CPF</dt><dd>{docs.cpf || '—'}</dd></div>
-                  <div className="flex gap-2"><dt className="w-16 shrink-0 text-zinc-500">CNPJ</dt><dd>{docs.cnpj || '—'}</dd></div>
-                  <div className="flex gap-2"><dt className="w-16 shrink-0 text-zinc-500">WhatsApp</dt><dd>{c.whatsapp ? mascararTelefone(c.whatsapp.replace(/^55/, '')) : '—'}</dd></div>
-                  <div className="flex gap-2"><dt className="w-16 shrink-0 text-zinc-500">E-mail</dt><dd className="truncate">{c.email || '—'}</dd></div>
-                </dl>
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.08] pt-3">
-                  <p className="text-xs text-zinc-400">
-                    {r ? <><strong className="text-white">{r.qtd}</strong> {r.qtd === 1 ? 'contrato' : 'contratos'} · <strong className="text-gold-text">{formatarMoeda(r.total)}</strong></> : 'Sem contratos'}
-                  </p>
-                  {zap && (
-                    <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white hover:bg-emerald-500"><MessageCircle className="h-4 w-4" /></a>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-white text-slate-800 shadow-xl">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[56rem] border-collapse text-sm">
+              <thead>
+                <tr className="bg-gradient-to-r from-lime-100 via-teal-100 to-sky-200 text-left">
+                  <th className="w-10 px-4 py-3"><input type="checkbox" aria-label="Selecionar todos" checked={todosMarcados} onChange={() => setMarcados(todosMarcados ? [] : lista.map((c) => c.id))} className="h-4 w-4 accent-emerald-600" /></th>
+                  <th className="px-3 py-3">{cabecalho('nome', 'Cliente')}</th>
+                  {mostrar('contato') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-800">Contato</th>}
+                  {mostrar('tags') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-800">Tags</th>}
+                  {mostrar('ultimo') && <th className="px-3 py-3">{cabecalho('ultimo', 'Último trabalho')}</th>}
+                  {mostrar('contratos') && <th className="px-3 py-3 text-center">{cabecalho('contratos', 'Contratos')}</th>}
+                  {mostrar('valor') && <th className="px-3 py-3 text-right">{cabecalho('valor', 'Valor total')}</th>}
+                  {mostrar('status') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-800">Status</th>}
+                  <th className="px-3 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lista.map((c) => {
+                  const r = resumo.get(c.id);
+                  const zap = somenteDigitos(c.whatsapp);
+                  const st = statusDe(c);
+                  return (
+                    <tr key={c.id} onClick={() => setEditando(c)} className="cursor-pointer border-t border-slate-200 transition hover:bg-slate-50">
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Selecionar ${c.nome}`} checked={marcados.includes(c.id)} onChange={() => setMarcados((m) => (m.includes(c.id) ? m.filter((x) => x !== c.id) : [...m, c.id]))} className="h-4 w-4 accent-emerald-600" /></td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-3">
+                          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-slate-700 ring-1 ring-black/5`}>{iniciais(c.nome)}</span>
+                          <div className="min-w-0">
+                            <p className="max-w-[14rem] break-words font-bold leading-tight text-slate-900">{c.nome}</p>
+                            <p className="text-xs text-emerald-800">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
+                          </div>
+                        </div>
+                      </td>
+                      {mostrar('contato') && <td className="px-3 py-3 text-xs text-slate-700">{c.email && <p className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{c.email}</span></p>}{c.whatsapp ? <p className="mt-1 flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 shrink-0" />{c.whatsapp}</p> : !c.email && '—'}</td>}
+                      {mostrar('tags') && <td className="px-3 py-3 text-xs">{c.origem ? <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">{c.origem}</span> : <span className="text-slate-400">-</span>}</td>}
+                      {mostrar('ultimo') && <td className="px-3 py-3 text-xs text-sky-800">{relativo(r?.ultimo ?? null)}</td>}
+                      {mostrar('contratos') && <td className="px-3 py-3 text-center text-lg font-extrabold text-slate-900">{r?.qtd || 0}</td>}
+                      {mostrar('valor') && <td className="px-3 py-3 text-right font-bold text-emerald-700">{formatarMoeda(r?.total || 0)}</td>}
+                      {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st === 'ativo' ? 'bg-emerald-100 text-emerald-800' : st === 'lead' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
+                      <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-600 hover:bg-emerald-50"><MessageCircle className="h-5 w-5" /></a>}
+                          <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-600 text-white hover:bg-slate-500"><Pencil className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500 text-white hover:bg-rose-400"><Trash2 className="h-4 w-4" /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
 
       {editando && (
