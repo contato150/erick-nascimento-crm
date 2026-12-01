@@ -63,12 +63,13 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator } from 'lucide-react';
+import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
+import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'vendas', 'integracoes'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'vendas', 'integracoes', 'admin'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: Array<{
@@ -86,6 +87,7 @@ const ITENS_NAVEGACAO: Array<{
   { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
   { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator },
   { id: 'integracoes', label: 'Integrações', icon: Plug },
+  { id: 'admin', label: 'Administração', curto: 'Admin', icon: ShieldCheck },
 ];
 
 function isAbaValida(value: string | null): value is Aba {
@@ -115,6 +117,19 @@ export default function CRMPage() {
   const [supabase] = useState(() => createClient());
   const [aba, setAba] = useState<Aba>('inicio');
   const [abaInicializada, setAbaInicializada] = useState(false);
+  // Só o administrador do CRM vê a aba Administração.
+  const [ehAdmin, setEhAdmin] = useState(false);
+  useEffect(() => {
+    let ativo = true;
+    fetch('/api/admin/contas', { cache: 'no-store' })
+      .then((resposta) => {
+        if (!ativo) return;
+        setEhAdmin(resposta.ok);
+        if (!resposta.ok) setAba((atual) => (atual === 'admin' ? 'inicio' : atual));
+      })
+      .catch(() => undefined);
+    return () => { ativo = false; };
+  }, []);
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -1128,7 +1143,7 @@ export default function CRMPage() {
             </div>
           </div>
           <nav className="grid gap-2">
-            {ITENS_NAVEGACAO.map((item) => {
+            {ITENS_NAVEGACAO.filter((item) => item.id !== 'admin' || ehAdmin).map((item) => {
               const Icon = item.icon;
               const ativo = aba === item.id;
               return (
@@ -1165,10 +1180,15 @@ export default function CRMPage() {
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"><Camera className="h-4 w-4" /></span>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-white">{conta.nomeEstudio}</p>
-              <p className="text-[11px] capitalize text-zinc-400">{aba === 'inicio' ? 'Painel CRM' : aba}</p>
+              <p className="text-[11px] text-zinc-400">{aba === 'inicio' ? 'Painel CRM' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            {ehAdmin && (
+              <button type="button" onClick={() => selecionarAba('admin')} className="flex h-11 w-11 items-center justify-center rounded-xl text-gold-text transition-colors hover:bg-elevated" aria-label="Abrir Administração">
+                <ShieldCheck className="h-4 w-4" />
+              </button>
+            )}
             <button type="button" onClick={() => selecionarAba('integracoes')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[11px] font-semibold text-zinc-200 transition-colors hover:bg-elevated" aria-label="Abrir Integrações">
               <Plug className="h-4 w-4 shrink-0 text-emerald-300" />
               <span>Integrações</span>
@@ -1326,6 +1346,7 @@ export default function CRMPage() {
             onExcluirOrcamentoLead={handleExcluirOrcamentoLead}
           />
         )}
+        {aba === 'admin' && ehAdmin && <AdminView />}
         {aba === 'integracoes' && (
           <IntegracoesView
             webhooksFormularios={webhooksFormularios}
@@ -1348,7 +1369,7 @@ export default function CRMPage() {
 
       <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto border-t border-white/[0.08] bg-card/90 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
         <div className="mx-auto grid min-w-full max-w-lg auto-cols-fr grid-flow-col gap-1">
-          {ITENS_NAVEGACAO.filter((item) => item.id !== 'integracoes').map((item) => {
+          {ITENS_NAVEGACAO.filter((item) => item.id !== 'integracoes' && item.id !== 'admin').map((item) => {
             const Icon = item.icon;
             const ativo = aba === item.id;
             return (

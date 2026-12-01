@@ -26,7 +26,6 @@ import {
 import { JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { useModalBehavior } from '@/components/useModalBehavior';
 import NumeroWhatsApp from '@/components/integracoes/NumeroWhatsApp';
-import ContasClientes from '@/components/integracoes/ContasClientes';
 import type {
   ConfiguracoesIntegracoesInput,
   NovoWebhookFormularioInput,
@@ -632,7 +631,6 @@ export default function IntegracoesView({
         </ModalShell>
       )}
 
-      <ContasClientes />
     </div>
   );
 }

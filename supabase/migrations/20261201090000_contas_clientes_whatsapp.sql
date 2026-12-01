@@ -21,6 +21,8 @@ create policy crm_administradores_ver_proprio
 
 revoke all on public.crm_administradores from anon, authenticated;
 grant select on public.crm_administradores to authenticated;
+-- O servidor do CRM (service_role) precisa ler e gravar, mesmo em projetos que não liberam tabelas novas sozinhos.
+grant all on public.crm_administradores to service_role;
 
 -- A primeira conta criada (a do dono do CRM) vira administradora, só na primeira vez.
 insert into public.crm_administradores (user_id)
@@ -61,6 +63,7 @@ create policy whatsapp_conexoes_ver_propria
 
 -- O navegador nunca lê o token. Gravar e apagar só pelo servidor (service role).
 revoke all on public.whatsapp_conexoes from anon, authenticated;
+grant all on public.whatsapp_conexoes to service_role;
 grant select (
   id, user_id, phone_number_id, waba_id, numero_exibicao, nome_exibicao,
   origem, status, ultimo_erro, conectado_em, updated_at
