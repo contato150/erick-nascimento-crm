@@ -8,6 +8,7 @@ import {
   carregarDadosCRM,
   CONFIGURACOES_FINANCEIRAS_PADRAO,
   CONFIGURACOES_PRODUTORA_PADRAO,
+  CONFIGURACOES_USUARIO_PADRAO,
   listarWebhooksFormularios,
   criarWebhookFormulario,
   alternarAtivoWebhookFormulario,
@@ -15,6 +16,8 @@ import {
   atualizarConfigIntegracoes,
   rotacionarTokenAssistente,
   listarOrcamentosLeads,
+  listarConversasWhatsapp,
+  atualizarConversasWhatsapp,
   criarOrcamentoLead,
   atualizarStatusOrcamentoLead,
   excluirOrcamentoLead,
@@ -35,11 +38,14 @@ import {
   type NovaDespesaInput,
   type ConfiguracoesFinanceiras,
   type ConfiguracoesProdutora,
+  type ConfiguracoesUsuario,
   type LancamentoFinanceiroAtualizacao,
   type NovoTrabalhoEdicaoInput,
   type EtapaTrabalhoEdicao,
   type TrabalhoEdicaoCRM,
   type OrcamentoLeadCRM,
+  type ConversaWhatsappCRM,
+  type AtualizacaoConversaWhatsappInput,
   type NovoOrcamentoLeadInput,
   type AtualizacaoOrcamentoLeadInput,
   type WebhookFormularioCRM,
@@ -57,6 +63,7 @@ import ContratosView from '@/components/ContratosView';
 import FinanceiroView from '@/components/FinanceiroView';
 import AnaliseVendasView from '@/components/AnaliseVendasView';
 import IntegracoesView from '@/components/IntegracoesView';
+import ConfiguracoesView from '@/components/ConfiguracoesView';
 import FunilOrcamentos from '@/components/orcamentos/FunilOrcamentos';
 import AvisoWhatsApp from '@/components/orcamentos/AvisoWhatsApp';
 import PrimeiroAcesso from '@/components/PrimeiroAcesso';
@@ -64,7 +71,7 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, UsersRound } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
@@ -73,7 +80,7 @@ import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from 
 import { useAviso } from '@/components/ui/Toast';
 import { etapaDoStatus } from '@/lib/funil-orcamentos';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'vendas', 'integracoes', 'admin'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
@@ -85,6 +92,8 @@ const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'negocio' },
   { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'negocio' },
   { id: 'integracoes', label: 'Integrações', icon: Plug, grupo: 'sistema' },
+  { id: 'configuracoes', label: 'Configurações', icon: Settings2, grupo: 'sistema' },
+  { id: 'equipe', label: 'Equipe', icon: UsersRound, grupo: 'sistema' },
   { id: 'admin', label: 'Administração', curto: 'Admin', icon: ShieldCheck, grupo: 'sistema' },
 ];
 /** Barra do celular: 4 atalhos fixos + "Mais". */
@@ -94,7 +103,7 @@ function isAbaValida(value: string | null): value is Aba {
   return ABAS_VALIDAS.some((item) => item === value);
 }
 
-interface Config extends ConfiguracoesFinanceiras, ConfiguracoesProdutora {
+interface Config extends ConfiguracoesFinanceiras, ConfiguracoesProdutora, ConfiguracoesUsuario {
   nome_estudio?: string;
   nome_responsavel?: string | null;
   meta_mensal?: number;
@@ -140,6 +149,7 @@ export default function CRMPage() {
     meta_mensal: 10000,
     ...CONFIGURACOES_FINANCEIRAS_PADRAO,
     ...CONFIGURACOES_PRODUTORA_PADRAO,
+    ...CONFIGURACOES_USUARIO_PADRAO,
     whatsapp_conectado: false,
     whatsapp_criar_cards_auto: true,
     whatsapp_instancia_nome: '',
@@ -154,6 +164,7 @@ export default function CRMPage() {
   const [financeiro, setFinanceiro] = useState<LancamentoFinanceiroCRM[]>([]);
   const [trabalhosEdicao, setTrabalhosEdicao] = useState<TrabalhoEdicaoCRM[]>([]);
   const [orcamentosLeads, setOrcamentosLeads] = useState<OrcamentoLeadCRM[]>([]);
+  const [conversasWhatsapp, setConversasWhatsapp] = useState<ConversaWhatsappCRM[]>([]);
   const [webhooksFormularios, setWebhooksFormularios] = useState<WebhookFormularioCRM[]>([]);
 
   const [modalContrato, setModalContrato] = useState(false);
@@ -296,10 +307,11 @@ export default function CRMPage() {
   const recarregar = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace('/login'); return; }
-    const [dados, trabalhos, leads, webhooks] = await Promise.all([
+    const [dados, trabalhos, leads, conversas, webhooks] = await Promise.all([
       carregarDadosCRM(),
       listarTrabalhosEdicao(),
       listarOrcamentosLeads(),
+      listarConversasWhatsapp(),
       listarWebhooksFormularios(),
     ]);
     if (dados.config) {
@@ -326,6 +338,7 @@ export default function CRMPage() {
     setFinanceiro((dados.financeiro as LancamentoFinanceiroCRM[]).filter((item) => item.status !== 'cancelado'));
     setTrabalhosEdicao(trabalhos);
     setOrcamentosLeads(leads);
+    setConversasWhatsapp(conversas);
     setWebhooksFormularios(webhooks);
     setLoading(false);
   }, [router, supabase]);
@@ -369,6 +382,8 @@ export default function CRMPage() {
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'contratos' }, atualizarTudo)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'clientes' }, atualizarTudo)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orcamentos_leads' }, atualizarTudo)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversas_whatsapp' }, atualizarTudo)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'conversas_whatsapp' }, atualizarTudo)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'agendamentos' }, atualizarTudo)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'lancamentos_financeiros' }, atualizarTudo)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trabalhos_edicao' }, atualizarTudo)
@@ -406,6 +421,7 @@ export default function CRMPage() {
           ? 'Contrato, pré-reserva, parcelas e evento Google criados!'
           : 'Contrato, pré-reserva e parcelas criados. Google Calendar desconectado; evento mantido no CRM.'}${extras ? ` ${extras}` : ''}`);
       }
+
       try {
         await recarregar();
       } catch (error) {
@@ -419,6 +435,14 @@ export default function CRMPage() {
       setSalvando(false);
     }
   }
+
+  const handleAtualizarConversasWhatsapp = useCallback(async (
+    ids: string[],
+    atualizacao: AtualizacaoConversaWhatsappInput,
+  ) => {
+    await atualizarConversasWhatsapp(ids, atualizacao);
+    await recarregar();
+  }, [recarregar]);
 
   async function handleDarBaixa(item: LancamentoFinanceiroCRM) {
     const original = financeiro.find((lancamento) => lancamento.id === item.id);
@@ -1152,12 +1176,13 @@ export default function CRMPage() {
         aba={aba}
         onSelecionar={selecionarAba}
         nomeEstudio={conta.nomeEstudio}
+        avatarUrl={config.avatar_url}
         contadores={contadoresNavegacao}
         onNovoContrato={abrirNovoContrato}
         onSair={handleSair}
       />
 
-      <main className="mx-auto min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
+      <main className="mx-auto min-h-0 min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
         <CabecalhoCelular
           nomeEstudio={conta.nomeEstudio}
           titulo={aba === 'inicio' ? 'Painel' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label || ''}
@@ -1227,6 +1252,8 @@ export default function CRMPage() {
             contratos={contratos}
             financeiro={financeiro}
             onVerContrato={verContrato}
+            modoExibicaoContrato={config.modo_exibicao_contrato}
+            moeda={config.moeda}
           />
         )}
         {aba === 'financeiro' && (
@@ -1271,6 +1298,9 @@ export default function CRMPage() {
             onExcluirContrato={handleExcluirContrato}
             onNotificar={notificar}
             configuracoesProdutora={config}
+            tiposTrabalho={config.tipos_trabalho}
+            origensOrcamento={config.origens_orcamento}
+            moeda={config.moeda}
             templatesContrato={templatesContrato}
             onAtualizarTemplates={setTemplatesContrato}
             onDadosAtualizados={recarregar}
@@ -1304,11 +1334,14 @@ export default function CRMPage() {
             onVerContrato={verContrato}
             orcamentoEmFoco={orcamentoEmFoco}
             versaoDados={versaoDados}
+            origensOrcamento={config.origens_orcamento}
+            tiposTrabalho={config.tipos_trabalho}
           />
         )}
         {aba === 'vendas' && (
           <AnaliseVendasView
             orcamentosLeads={orcamentosLeads}
+            conversasWhatsapp={conversasWhatsapp}
             contratos={contratos}
             agendamentos={agendamentos}
             lancamentos={financeiro}
@@ -1316,6 +1349,8 @@ export default function CRMPage() {
             onCriarOrcamentoLead={handleCriarOrcamentoLead}
             onAtualizarOrcamentoLead={handleAtualizarOrcamentoLead}
             onExcluirOrcamentoLead={handleExcluirOrcamentoLead}
+            onAtualizarConversasWhatsapp={handleAtualizarConversasWhatsapp}
+            onRecarregar={recarregar}
           />
         )}
         {aba === 'admin' && ehAdmin && <AdminView />}
@@ -1334,6 +1369,15 @@ export default function CRMPage() {
             onRotacionarTokenAssistente={handleRotacionarTokenAssistant}
             onTestarGoogle={handleSincronizarManual}
             onDesconectarGoogle={handleDesconectarGoogle}
+          />
+        )}
+        {(aba === 'configuracoes' || aba === 'equipe') && (
+          <ConfiguracoesView
+            key={aba}
+            config={config}
+            abaInicial={aba === 'equipe' ? 'equipe' : 'geral'}
+            onDadosAtualizados={recarregar}
+            onNotificar={notificar}
           />
         )}
         </PageTransition>

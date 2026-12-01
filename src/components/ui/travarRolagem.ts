@@ -18,6 +18,6 @@ export function travarRolagem(): () => void {
     if (liberada) return;
     liberada = true;
     travasAtivas = Math.max(0, travasAtivas - 1);
-    if (travasAtivas === 0) document.body.style.removeProperty('overflow');
+    if (travasAtivas === 0) document.body.style.overflow = '';
   };
 }

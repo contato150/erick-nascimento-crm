@@ -472,9 +472,18 @@ export function PulseOnChange({ trigger, children, className }: { trigger: unkno
  * tela visível (celular ou computador), não importa onde a página esteja
  * rolada nem se algum bloco pai tem animação/transform.
  */
-export function JanelaNoTopo({ children }: { children: ReactNode }) {
+export function JanelaNoTopo({
+  children,
+  bloquearRolagem = true,
+}: {
+  children: ReactNode;
+  bloquearRolagem?: boolean;
+}) {
   const montado = useSyncExternalStore(assinarNada, () => true, () => false);
-  useEffect(() => travarRolagem(), []);
+  useEffect(() => {
+    if (!bloquearRolagem) return;
+    return travarRolagem();
+  }, [bloquearRolagem]);
   if (!montado) return null;
   return createPortal(children, document.body);
 }

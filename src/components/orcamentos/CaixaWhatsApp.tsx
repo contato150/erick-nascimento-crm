@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Ban, CheckCheck, Clock, ExternalLink, MessageCircle, Search, Send, UserX, Zap } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { formatarDataLocal, formatarHoraLocal } from '@/lib/crm-format';
@@ -247,7 +248,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                       {direcaoDe(c.ultima) === 'saida' && <CheckCheck className="mr-1 inline h-3 w-3 text-zinc-500" />}
                       {c.ultima.mensagem}
                     </span>
-                    {c.naoLidas > 0 && <span className="shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950">{c.naoLidas}</span>}
+                    <AnimatePresence>{c.naoLidas > 0 && <motion.span key="nl" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950 shadow-[0_0_10px_rgba(16,185,129,0.5)]">{c.naoLidas}</motion.span>}</AnimatePresence>
                   </span>
                   <span className="mt-1 flex flex-wrap gap-1 text-[10px]">
                     {etapa && <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-zinc-300">{rotuloEtapa(etapa)}</span>}
@@ -290,7 +291,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
 
             {orcamento && <PainelOrcamento orcamento={orcamento} onMover={onMover} compacto />}
 
-            <div className="flex-1 space-y-2 overflow-y-auto bg-black/20 px-3 py-4">
+            <motion.div key={conversa.chave} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="flex-1 space-y-2 overflow-y-auto bg-black/20 px-3 py-4">
               {conversa.mensagens.length === 0 && (
                 <p className="mx-auto max-w-sm rounded-xl border border-white/[0.06] bg-obsidian px-3 py-2 text-center text-xs text-zinc-400">
                   Ainda não há mensagens com este cliente. Pelo WhatsApp oficial, mensagem escrita só é entregue se o cliente tiver falado com você nas últimas 24 horas.
@@ -303,7 +304,14 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                 return (
                   <div key={m.id}>
                     {novoDia && <p className="my-3 text-center text-[11px] text-zinc-500">{formatarDataLocal(m.created_at)}</p>}
-                    <div className={`flex ${saida ? 'justify-end' : 'justify-start'}`}>
+                    <motion.div
+                      // Mensagens novas sobem de baixo; as antigas já carregadas não animam.
+                      initial={i >= conversa.mensagens.length - 1 ? { opacity: 0, y: 12, scale: 0.97 } : false}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      style={{ transformOrigin: saida ? 'bottom right' : 'bottom left' }}
+                      className={`flex ${saida ? 'justify-end' : 'justify-start'}`}
+                    >
                       <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${saida ? 'rounded-br-md bg-emerald-600/80 text-white' : 'rounded-bl-md bg-elevated text-zinc-100'}`}>
                         {m.mensagem}
                         <span className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${saida ? 'text-emerald-100/80' : 'text-zinc-500'}`}>
@@ -312,12 +320,12 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                           {saida && m.status_envio !== 'falhou' && <CheckCheck className="h-3 w-3" />}
                         </span>
                       </div>
-                    </div>
+                    </motion.div>
                   </div>
                 );
               })}
               <div ref={fimRef} />
-            </div>
+            </motion.div>
 
             <footer className="space-y-2 border-t border-white/[0.06] p-3">
               <div className="flex gap-1.5 overflow-x-auto pb-1">

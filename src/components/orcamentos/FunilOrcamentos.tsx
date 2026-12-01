@@ -29,7 +29,9 @@ import {
   Trash2,
   UserX,
 } from 'lucide-react';
-import { ObsidianModal } from '@/components/ui/MotionPrimitives';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { AnimatedNumber, ObsidianModal } from '@/components/ui/MotionPrimitives';
+import { CURVA, DURACAO, MOLA } from '@/components/ui/movimento';
 import CaixaWhatsApp from '@/components/orcamentos/CaixaWhatsApp';
 import { envioPeloCrmConfigurado, type PedidoConversa } from '@/lib/caixa-whatsapp';
 import FollowUpsHoje from '@/components/orcamentos/FollowUpsHoje';
@@ -52,6 +54,7 @@ import {
 } from '@/lib/funil-orcamentos';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { rascunhoDoOrcamento, situacaoContrato, type RascunhoContrato, type SituacaoContrato } from '@/lib/comunicacao-abas';
+import type { TipoTrabalhoConfigurado } from '@/lib/crm-service';
 
 type Props = {
   onNotificar: (mensagem: string, erro?: boolean) => void;
@@ -66,6 +69,8 @@ type Props = {
   orcamentoEmFoco?: { id: string; n: number } | null;
   /** Muda quando algo muda em outra aba ou dispositivo: o funil recarrega. */
   versaoDados?: number;
+  origensOrcamento?: string[];
+  tiposTrabalho?: TipoTrabalhoConfigurado[];
 };
 
 /** Situação do contrato ligado a cada orçamento (por id do orçamento). */
@@ -97,7 +102,7 @@ function rotuloEtapa(id: EtapaFunilId) {
 
 export default function FunilOrcamentos({
   onNotificar, onAbrirNovoContrato, onDadosAlterados, contratos = [], financeiro = [], onVerContrato,
-  orcamentoEmFoco = null, versaoDados = 0,
+  orcamentoEmFoco = null, versaoDados = 0, origensOrcamento = [], tiposTrabalho = [],
 }: Props) {
   const [orcamentos, setOrcamentos] = useState<OrcamentoFunil[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -224,10 +229,10 @@ export default function FunilOrcamentos({
   }, [onDadosAlterados]);
 
   const origens = useMemo(() => {
-    const conjunto = new Set<string>(ORIGENS_FUNIL);
+    const conjunto = new Set<string>(origensOrcamento.length ? origensOrcamento : ORIGENS_FUNIL);
     for (const item of orcamentos) if (item.origem) conjunto.add(item.origem);
     return Array.from(conjunto);
-  }, [orcamentos]);
+  }, [orcamentos, origensOrcamento]);
 
   const mover = useCallback(async (item: OrcamentoFunil, etapa: EtapaFunilId, motivoPerda?: string) => {
     const atual = etapaDoStatus(item.status);
@@ -382,7 +387,8 @@ export default function FunilOrcamentos({
 
       <SituacoesContext.Provider value={situacoes}>
       {visao === 'funil' && <DndContext sensors={sensores} onDragStart={aoComecarArrastar} onDragEnd={aoSoltar} onDragCancel={() => setArrastandoId(null)}>
-        <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <LayoutGroup id="funil">
+        <motion.div layoutScroll className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           <div className="flex min-w-max gap-3">
             {ETAPAS_FUNIL.map((etapa) => (
               <Coluna
@@ -399,7 +405,8 @@ export default function FunilOrcamentos({
               />
             ))}
           </div>
-        </div>
+        </motion.div>
+        </LayoutGroup>
         <DragOverlay dropAnimation={null}>
           {arrastando ? <Cartao item={arrastando} agora={agora} sobreposto /> : null}
         </DragOverlay>
@@ -480,6 +487,8 @@ export default function FunilOrcamentos({
       {novoAberto && <NovoOrcamentoModal
         aberto
         salvando={salvando}
+        origens={origens}
+        tiposTrabalho={tiposTrabalho.map((tipo) => tipo.nome)}
         onFechar={() => setNovoAberto(false)}
         onSalvar={async (dados) => {
           setSalvando(true);
@@ -530,7 +539,7 @@ function Coluna({
     <section
       ref={setNodeRef}
       aria-label={`${titulo}: ${itens.length} orçamentos`}
-      className={`flex w-[78vw] max-w-[300px] shrink-0 flex-col rounded-2xl border bg-card/60 transition-colors sm:w-[280px] ${estilo.coluna} ${isOver ? 'bg-emerald-500/[0.06] ring-1 ring-emerald-400/40' : ''}`}
+      className={`flex w-[78vw] max-w-[300px] shrink-0 flex-col rounded-2xl border bg-card/60 transition-[background-color,box-shadow,transform] duration-200 sm:w-[280px] ${estilo.coluna} ${isOver ? 'scale-[1.01] bg-emerald-500/[0.07] ring-2 ring-emerald-400/50 shadow-[0_0_32px_-8px_rgba(16,185,129,0.45)]' : ''}`}
     >
       <header className="border-b border-white/[0.06] px-3 pb-3 pt-3.5">
         <div className="flex items-center justify-between gap-2">
@@ -538,40 +547,55 @@ function Coluna({
             <span className={`h-2 w-2 rounded-full ${estilo.ponto}`} />
             {titulo}
           </h2>
-          <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-bold tabular-nums text-zinc-300">{itens.length}</span>
+          <AnimatedNumber value={itens.length} className="rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-bold text-zinc-300" aria-label={`${itens.length} orçamentos`} />
         </div>
         <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
           <span className="truncate">{descricao}</span>
-          {soma > 0 && <span className="shrink-0 font-semibold tabular-nums text-zinc-300">{formatarMoeda(soma)}</span>}
+          {soma > 0 && <AnimatedNumber value={soma} format={formatarMoeda} className="shrink-0 font-semibold text-zinc-300" />}
         </div>
       </header>
-      <div className="flex min-h-[180px] flex-1 flex-col gap-2 p-2 lg:max-h-[calc(100dvh-340px)] lg:overflow-y-auto">
-        {carregando && itens.length === 0 && [0, 1].map((n) => <div key={n} className="crm-skeleton-block h-24 rounded-xl" />)}
+      <motion.div layoutScroll className="flex min-h-[180px] flex-1 flex-col gap-2 p-2 lg:max-h-[calc(100dvh-340px)] lg:overflow-y-auto">
+        {carregando && itens.length === 0 && [0, 1].map((n) => <div key={n} className="obs-shimmer h-24 rounded-xl" />)}
         {!carregando && itens.length === 0 && (
-          <p className="m-auto px-4 py-6 text-center text-xs text-zinc-500">Arraste um orçamento para cá</p>
+          <p className={`m-auto rounded-xl border border-dashed px-4 py-6 text-center text-xs transition-colors ${isOver ? 'border-emerald-400/50 text-emerald-200' : 'border-white/[0.08] text-zinc-500'}`}>Arraste um orçamento para cá</p>
         )}
-        {itens.map((item) => (
-          <CartaoArrastavel key={item.id} item={item} etapa={id} agora={agora} onAbrir={onAbrir} onMover={onMover} />
-        ))}
-      </div>
+        <AnimatePresence initial={false}>
+          {itens.map((item, indice) => (
+            <CartaoArrastavel key={item.id} item={item} etapa={id} agora={agora} indice={indice} onAbrir={onAbrir} onMover={onMover} />
+          ))}
+        </AnimatePresence>
+      </motion.div>
     </section>
   );
 }
 
 function CartaoArrastavel({
-  item, etapa, agora, onAbrir, onMover,
+  item, etapa, agora, indice, onAbrir, onMover,
 }: {
   item: OrcamentoFunil;
   etapa: EtapaFunilId;
   agora: number;
+  indice: number;
   onAbrir: (item: OrcamentoFunil) => void;
   onMover: (item: OrcamentoFunil, etapa: EtapaFunilId) => void;
 }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: item.id });
   return (
-    <div ref={setNodeRef} {...attributes} {...listeners} className={`touch-manipulation ${isDragging ? 'opacity-30' : ''}`}>
+    // layoutId: quando o orçamento muda de coluna, o cartão desliza até o novo lugar.
+    <motion.div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      layoutId={`orcamento-${item.id}`}
+      layout="position"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: isDragging ? 0.3 : 1, y: 0, transition: { duration: DURACAO.entrada, ease: CURVA.saida, delay: Math.min(indice, 8) * 0.04 } }}
+      exit={{ opacity: 0, scale: 0.96, transition: { duration: DURACAO.saida } }}
+      transition={MOLA}
+      className="touch-manipulation"
+    >
       <Cartao item={item} etapa={etapa} agora={agora} onAbrir={onAbrir} onMover={onMover} />
-    </div>
+    </motion.div>
   );
 }
 
@@ -600,10 +624,14 @@ function Cartao({
   return (
     <article
       onClick={() => onAbrir?.(item)}
-      className={`group cursor-grab rounded-xl border bg-elevated p-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition hover:border-white/20 active:cursor-grabbing ${
-        sobreposto ? 'rotate-[1.5deg] border-emerald-400/50 shadow-2xl shadow-black/60' : 'border-white/[0.08]'
+      className={`group relative cursor-grab overflow-hidden rounded-xl border bg-elevated p-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition duration-150 hover:-translate-y-0.5 hover:border-white/20 hover:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.8)] active:cursor-grabbing ${
+        sobreposto ? 'rotate-[1.5deg] scale-[1.03] border-emerald-400/50 shadow-2xl shadow-emerald-950/60' : 'border-white/[0.08]'
       }`}
     >
+      {aberto && (followUpVencido || parado >= 3) && (
+        // Faixa de prioridade: âmbar = precisa de atenção hoje.
+        <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${followUpVencido ? 'bg-amber-400' : 'bg-amber-500/60'}`} />
+      )}
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 truncate text-sm font-semibold text-white">{item.cliente_nome || item.cliente_telefone}</h3>
         {Number(item.valor_estimado) > 0 && (
@@ -625,7 +653,7 @@ function Cartao({
         )}
         {aberto && !Number.isNaN(followUp) && (
           <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${followUpVencido ? 'bg-amber-500/15 font-semibold text-amber-200' : 'bg-white/[0.05] text-zinc-400'}`}>
-            <Send className="h-3 w-3" /> {followUpVencido ? 'Follow-up hoje' : `Follow-up ${formatarDataLocal(item.proximo_followup_em)}`}
+            {followUpVencido ? <span className="obs-pulse-dot h-1.5 w-1.5 rounded-full bg-amber-300" /> : <Send className="h-3 w-3" />} {followUpVencido ? 'Follow-up hoje' : `Follow-up ${formatarDataLocal(item.proximo_followup_em)}`}
           </span>
         )}
         {etapaAtual === 'perdido' && item.motivo_perda && (
@@ -778,10 +806,12 @@ function Info({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 function NovoOrcamentoModal({
-  aberto, salvando, onFechar, onSalvar,
+  aberto, salvando, origens, tiposTrabalho, onFechar, onSalvar,
 }: {
   aberto: boolean;
   salvando: boolean;
+  origens: string[];
+  tiposTrabalho: string[];
   onFechar: () => void;
   onSalvar: (dados: { cliente_nome: string; cliente_telefone: string; tipo_trabalho: string; origem: string; valor_estimado: number; data_evento?: string; observacoes?: string }) => Promise<void>;
 }) {
@@ -810,11 +840,16 @@ function NovoOrcamentoModal({
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="grid gap-1 text-xs font-semibold text-zinc-400">Tipo de trabalho
-            <input value={tipo} onChange={(e) => setTipo(e.target.value)} placeholder="Casamento, ensaio..." className={CLASS_INPUT} />
+            {tiposTrabalho.length ? (
+              <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={CLASS_INPUT}>
+                <option value="">Selecione um tipo</option>
+                {[...new Set([...tiposTrabalho, ...(tipo && !tiposTrabalho.includes(tipo) ? [tipo] : [])])].map((item) => <option key={item}>{item}</option>)}
+              </select>
+            ) : <input value={tipo} onChange={(e) => setTipo(e.target.value)} placeholder="Casamento, ensaio..." className={CLASS_INPUT} />}
           </label>
           <label className="grid gap-1 text-xs font-semibold text-zinc-400">Origem
             <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={CLASS_INPUT}>
-              {ORIGENS_FUNIL.map((o) => <option key={o} value={o}>{o}</option>)}
+              {[...new Set([...origens, ...(origem && !origens.includes(origem) ? [origem] : [])])].map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-xs font-semibold text-zinc-400">Valor estimado (R$)

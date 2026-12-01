@@ -42,13 +42,209 @@ export interface ConfiguracoesProdutora {
   endereco_produtora: string;
   cidade_foro: string;
   termo_imagem_padrao: string;
+  instagram_produtora: string;
+  site_produtora: string;
+  portfolio_produtora: string;
+  telefone_produtora: string;
+  email_produtora: string;
 }
+
+export type ModalidadeTrabalho = 'fotografia' | 'audiovisual' | 'foto_video';
+
+export interface TipoTrabalhoConfigurado {
+  id: string;
+  nome: string;
+  cor: string;
+  modalidade: ModalidadeTrabalho;
+}
+
+export interface CampoPersonalizadoCliente {
+  id: string;
+  nome: string;
+  tipo: 'texto' | 'numero' | 'data';
+  obrigatorio: boolean;
+}
+
+export interface TagCliente {
+  id: string;
+  nome: string;
+  cor: string;
+}
+
+export type PreferenciasAvisos = {
+  produtora: {
+    novo_lead: boolean;
+    contrato_assinado: boolean;
+    pagamento_confirmado: boolean;
+    parcela_vencendo: boolean;
+    lembrete_agenda: boolean;
+  };
+  cliente: {
+    link_contrato_assinatura: boolean;
+    lembrete_assinatura: boolean;
+    confirmacao_data_sinal: boolean;
+    lembrete_pre_evento: boolean;
+    lembrete_vencimento: boolean;
+  };
+};
+
+export interface ConfiguracoesUsuario {
+  avatar_url: string;
+  capa_url: string;
+  nome_completo: string;
+  email_contato: string;
+  telefone_contato: string;
+  fuso_horario: string;
+  cep_produtora: string;
+  logradouro_produtora: string;
+  numero_produtora: string;
+  cidade_produtora: string;
+  estado_produtora: string;
+  instagram_produtora: string;
+  site_produtora: string;
+  portfolio_produtora: string;
+  moeda: 'BRL' | 'USD' | 'EUR';
+  meta_contratos_mes: number;
+  meta_orcamentos_mes: number;
+  meta_taxa_conversao: number;
+  meta_ticket_medio: number;
+  categorias_despesa: string[];
+  tipos_trabalho: TipoTrabalhoConfigurado[];
+  origens_orcamento: string[];
+  campos_personalizados_cliente: CampoPersonalizadoCliente[];
+  tags_clientes: TagCliente[];
+  modo_exibicao_contrato: 'titulo_agendamento' | 'nome_cliente';
+  preferencias_avisos: PreferenciasAvisos;
+}
+
+export type PerfilUsuarioInput = Pick<
+  ConfiguracoesUsuario,
+  | 'avatar_url'
+  | 'capa_url'
+  | 'nome_completo'
+  | 'email_contato'
+  | 'telefone_contato'
+  | 'fuso_horario'
+  | 'cep_produtora'
+  | 'logradouro_produtora'
+  | 'numero_produtora'
+  | 'cidade_produtora'
+  | 'estado_produtora'
+  | 'instagram_produtora'
+  | 'site_produtora'
+  | 'portfolio_produtora'
+> & Pick<ConfiguracoesProdutora, 'nome_produtora' | 'documento_produtora'>;
+
+export interface ConfiguracoesDinheiroInput {
+  moeda: ConfiguracoesUsuario['moeda'];
+  meta_contratos_mes: number;
+  meta_orcamentos_mes: number;
+  meta_taxa_conversao: number;
+  meta_ticket_medio: number;
+  categorias_despesa: string[];
+  sincronizar_meta_mensal?: boolean;
+}
+
+export interface ComoVoceTrabalhaInput {
+  tipos_trabalho: TipoTrabalhoConfigurado[];
+  origens_orcamento: string[];
+  campos_personalizados_cliente: CampoPersonalizadoCliente[];
+  tags_clientes: TagCliente[];
+  modo_exibicao_contrato: ConfiguracoesUsuario['modo_exibicao_contrato'];
+}
+
+export type FuncaoEquipe =
+  | 'Fotógrafo'
+  | 'Filmmaker'
+  | 'Editor'
+  | 'Assistente'
+  | 'Comercial / Atendimento'
+  | 'Administrador';
+
+export type PermissaoEquipe =
+  | 'inicio'
+  | 'agenda'
+  | 'contratos'
+  | 'financeiro'
+  | 'vendas'
+  | 'producao'
+  | 'configuracoes';
+
+export interface EquipeMembroCRM {
+  id: string;
+  nome: string;
+  email: string;
+  funcao: FuncaoEquipe;
+  permissoes: PermissaoEquipe[];
+  ativo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EquipeMembroInput {
+  nome: string;
+  email: string;
+  funcao: FuncaoEquipe;
+  permissoes: PermissaoEquipe[];
+  ativo?: boolean;
+}
+
+export const PREFERENCIAS_AVISOS_PADRAO: PreferenciasAvisos = {
+  produtora: {
+    novo_lead: true,
+    contrato_assinado: true,
+    pagamento_confirmado: true,
+    parcela_vencendo: true,
+    lembrete_agenda: true,
+  },
+  cliente: {
+    link_contrato_assinatura: true,
+    lembrete_assinatura: true,
+    confirmacao_data_sinal: true,
+    lembrete_pre_evento: true,
+    lembrete_vencimento: true,
+  },
+};
+
+export const CONFIGURACOES_USUARIO_PADRAO: ConfiguracoesUsuario = {
+  avatar_url: '',
+  capa_url: '',
+  nome_completo: '',
+  email_contato: '',
+  telefone_contato: '',
+  fuso_horario: 'America/Sao_Paulo',
+  cep_produtora: '',
+  logradouro_produtora: '',
+  numero_produtora: '',
+  cidade_produtora: '',
+  estado_produtora: '',
+  instagram_produtora: '',
+  site_produtora: '',
+  portfolio_produtora: '',
+  moeda: 'BRL',
+  meta_contratos_mes: 5,
+  meta_orcamentos_mes: 20,
+  meta_taxa_conversao: 30,
+  meta_ticket_medio: 2000,
+  categorias_despesa: ['Equipamento', 'Freelancer / Equipe', 'Transporte', 'Software / Assinatura', 'Marketing', 'Outros'],
+  tipos_trabalho: [],
+  origens_orcamento: ['Instagram', 'Facebook', 'Google', 'Indicação', 'WhatsApp', 'Site', 'Outro'],
+  campos_personalizados_cliente: [],
+  tags_clientes: [],
+  modo_exibicao_contrato: 'titulo_agendamento',
+  preferencias_avisos: PREFERENCIAS_AVISOS_PADRAO,
+};
 
 export const CONFIGURACOES_PRODUTORA_PADRAO: ConfiguracoesProdutora = {
   nome_produtora: 'Erick Nascimento',
   documento_produtora: '',
   endereco_produtora: '',
   cidade_foro: '',
+  instagram_produtora: '',
+  site_produtora: '',
+  portfolio_produtora: '',
+  telefone_produtora: '',
+  email_produtora: '',
   termo_imagem_padrao: 'A CONTRATANTE autoriza, de forma gratuita e não exclusiva, o uso de sua imagem e voz captadas durante o serviço para divulgação do portfólio da CONTRATADA, em redes sociais, site e materiais institucionais. Esta autorização pode ser revogada por solicitação escrita para usos futuros, respeitados os materiais já publicados e a legislação aplicável.',
 };
 
@@ -191,6 +387,38 @@ export interface OrcamentoLeadCRM {
   updated_at?: string | null;
 }
 
+export interface ConversaWhatsappCRM {
+  id: string;
+  lead_id: string | null;
+  provider_message_id: string | null;
+  cliente_nome: string | null;
+  cliente_telefone: string;
+  mensagem: string;
+  direcao: 'entrada' | 'saida';
+  status_envio?: string | null;
+  created_at: string;
+  timestamp_mensagem?: string | null;
+  tempo_primeira_resposta_min?: number | null;
+  status_venda?: 'aberto' | 'fechado' | 'perdido' | 'follow_up' | null;
+  status_venda_em?: string | null;
+  valor_fechado?: number | null;
+  motivo_perda?: string | null;
+  etapa_venda?: string | null;
+  mensagens?: unknown;
+  total_mensagens?: number | null;
+  ultima_mensagem_em?: string | null;
+  tipo_trabalho?: string | null;
+  pacote_interesse?: string | null;
+  payload?: Record<string, unknown> | null;
+}
+
+export interface AtualizacaoConversaWhatsappInput {
+  status_venda: 'aberto' | 'fechado' | 'perdido' | 'follow_up';
+  valor_fechado?: number | null;
+  motivo_perda?: string | null;
+  etapa_venda?: string | null;
+}
+
 export interface WebhookFormularioCRM {
   id: string;
   nome: string;
@@ -295,12 +523,40 @@ export async function carregarDadosCRM() {
     config: {
       ...CONFIGURACOES_FINANCEIRAS_PADRAO,
       ...CONFIGURACOES_PRODUTORA_PADRAO,
+      ...CONFIGURACOES_USUARIO_PADRAO,
       ...(config.data || {}),
       nome_produtora: config.data?.nome_produtora || CONFIGURACOES_PRODUTORA_PADRAO.nome_produtora,
       documento_produtora: config.data?.documento_produtora || '',
       endereco_produtora: config.data?.endereco_produtora || '',
       cidade_foro: config.data?.cidade_foro || '',
+      telefone_produtora: config.data?.telefone_produtora || config.data?.telefone_contato || '',
+      email_produtora: config.data?.email_produtora || config.data?.email_contato || '',
       termo_imagem_padrao: config.data?.termo_imagem_padrao || CONFIGURACOES_PRODUTORA_PADRAO.termo_imagem_padrao,
+      moeda: config.data?.moeda === 'USD' || config.data?.moeda === 'EUR' ? config.data.moeda : 'BRL',
+      categorias_despesa: Array.isArray(config.data?.categorias_despesa)
+        ? config.data.categorias_despesa.filter((item: unknown): item is string => typeof item === 'string' && item.trim().length > 0)
+        : CONFIGURACOES_USUARIO_PADRAO.categorias_despesa,
+      tipos_trabalho: Array.isArray(config.data?.tipos_trabalho) ? config.data.tipos_trabalho : [],
+      origens_orcamento: Array.isArray(config.data?.origens_orcamento)
+        ? config.data.origens_orcamento.filter((item: unknown): item is string => typeof item === 'string' && item.trim().length > 0)
+        : CONFIGURACOES_USUARIO_PADRAO.origens_orcamento,
+      campos_personalizados_cliente: Array.isArray(config.data?.campos_personalizados_cliente)
+        ? config.data.campos_personalizados_cliente
+        : [],
+      tags_clientes: Array.isArray(config.data?.tags_clientes) ? config.data.tags_clientes : [],
+      preferencias_avisos: {
+        produtora: {
+          ...PREFERENCIAS_AVISOS_PADRAO.produtora,
+          ...(config.data?.preferencias_avisos?.produtora || {}),
+        },
+        cliente: {
+          ...PREFERENCIAS_AVISOS_PADRAO.cliente,
+          ...(config.data?.preferencias_avisos?.cliente || {}),
+        },
+      },
+      modo_exibicao_contrato: config.data?.modo_exibicao_contrato === 'nome_cliente'
+        ? 'nome_cliente'
+        : 'titulo_agendamento',
       pct_fixos_manual: percentualManualOuNulo(config.data?.pct_fixos_manual),
       custo_km_moto: numeroNaoNegativoOuPadrao(config.data?.custo_km_moto, 0.8),
       custo_km_carro: numeroNaoNegativoOuPadrao(config.data?.custo_km_carro, 1.6),
@@ -359,6 +615,55 @@ export async function listarOrcamentosLeads(): Promise<OrcamentoLeadCRM[]> {
   }
   assertTabelaOrcamentosLeads(error, 'Não foi possível carregar os orçamentos e leads');
   return (data || []) as OrcamentoLeadCRM[];
+}
+
+export async function listarConversasWhatsapp(): Promise<ConversaWhatsappCRM[]> {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const desde90Dias = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+  const tamanhoPagina = 1000;
+  const conversas: ConversaWhatsappCRM[] = [];
+  for (let inicio = 0; ; inicio += tamanhoPagina) {
+    const { data, error } = await supabase
+      .from('conversas_whatsapp')
+      .select('*')
+      .eq('user_id', user.id)
+      .or(`timestamp_mensagem.gte.${desde90Dias},mensagens.not.is.null`)
+      .order('timestamp_mensagem', { ascending: false })
+      .order('id', { ascending: true })
+      .range(inicio, inicio + tamanhoPagina - 1);
+    if (error && erroDeListagemOpcional(error)) {
+      avisarFalhaListagemOpcional('conversas_whatsapp', error);
+      return [];
+    }
+    assertNoSupabaseError(error, 'Não foi possível carregar as conversas do WhatsApp');
+    const pagina = (data || []) as ConversaWhatsappCRM[];
+    conversas.push(...pagina);
+    if (pagina.length < tamanhoPagina) break;
+  }
+  return conversas;
+}
+
+export async function atualizarConversasWhatsapp(
+  ids: string[],
+  atualizacao: AtualizacaoConversaWhatsappInput,
+): Promise<void> {
+  if (!ids.length) return;
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  for (let inicio = 0; inicio < ids.length; inicio += 100) {
+    const lote = ids.slice(inicio, inicio + 100);
+    const { data, error } = await supabase
+      .from('conversas_whatsapp')
+      .update(atualizacao)
+      .in('id', lote)
+      .eq('user_id', user.id)
+      .select('id');
+    assertNoSupabaseError(error, 'Não foi possível atualizar o resultado da conversa');
+    if ((data || []).length !== lote.length) {
+      throw new Error('Uma ou mais mensagens não foram atualizadas. Recarregue o Raio-X e tente novamente.');
+    }
+  }
 }
 
 export async function listarWebhooksFormularios(): Promise<WebhookFormularioCRM[]> {
@@ -854,6 +1159,237 @@ export async function atualizarConfiguracoesProdutora(dados: Partial<Configuraco
     { onConflict: 'user_id' },
   );
   assertNoSupabaseError(error, 'Não foi possível salvar os dados da produtora');
+}
+
+function listaTextoUnica(valores: string[], contexto: string) {
+  if (!Array.isArray(valores)) throw new Error(`${contexto} precisa ser uma lista.`);
+  const normalizados = valores.map((valor) => valor.trim()).filter(Boolean);
+  const unicos = new Set(normalizados.map((valor) => valor.toLocaleLowerCase('pt-BR')));
+  if (unicos.size !== normalizados.length) throw new Error(`${contexto} não pode conter itens repetidos.`);
+  return normalizados;
+}
+
+export async function salvarPerfilUsuario(dados: PerfilUsuarioInput) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const texto = (valor: string) => valor.trim();
+  const logradouroNumero = [texto(dados.logradouro_produtora), texto(dados.numero_produtora)]
+    .filter(Boolean)
+    .join(', ');
+  const cidadeUf = [texto(dados.cidade_produtora), texto(dados.estado_produtora)]
+    .filter(Boolean)
+    .join('/');
+  const cidadeCep = [cidadeUf, texto(dados.cep_produtora)].filter(Boolean).join(', ');
+  const endereco = [logradouroNumero, cidadeCep].filter(Boolean).join(' - ');
+  const cidadeForo = [texto(dados.cidade_produtora), texto(dados.estado_produtora)]
+    .filter(Boolean)
+    .join(' - ');
+  const atualizacao = {
+    avatar_url: texto(dados.avatar_url),
+    capa_url: texto(dados.capa_url),
+    nome_completo: texto(dados.nome_completo),
+    email_contato: texto(dados.email_contato),
+    telefone_contato: texto(dados.telefone_contato),
+    telefone_produtora: texto(dados.telefone_contato),
+    email_produtora: texto(dados.email_contato),
+    fuso_horario: texto(dados.fuso_horario),
+    nome_produtora: texto(dados.nome_produtora),
+    documento_produtora: texto(dados.documento_produtora),
+    cep_produtora: texto(dados.cep_produtora),
+    logradouro_produtora: texto(dados.logradouro_produtora),
+    numero_produtora: texto(dados.numero_produtora),
+    cidade_produtora: texto(dados.cidade_produtora),
+    estado_produtora: texto(dados.estado_produtora).toUpperCase(),
+    endereco_produtora: endereco,
+    cidade_foro: cidadeForo,
+    instagram_produtora: texto(dados.instagram_produtora),
+    site_produtora: texto(dados.site_produtora),
+    portfolio_produtora: texto(dados.portfolio_produtora),
+    updated_at: new Date().toISOString(),
+  };
+  if (!atualizacao.nome_completo) throw new Error('Informe seu nome completo.');
+  if (!atualizacao.nome_produtora) throw new Error('Informe o nome da empresa.');
+  const { error } = await supabase.from('configuracoes_usuario').upsert(
+    { user_id: user.id, ...atualizacao },
+    { onConflict: 'user_id' },
+  );
+  assertNoSupabaseError(error, 'Não foi possível salvar o perfil');
+}
+
+export async function salvarConfiguracoesDinheiro(dados: ConfiguracoesDinheiroInput) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  if (!['BRL', 'USD', 'EUR'].includes(dados.moeda)) throw new Error('Moeda inválida.');
+  const campos = [
+    ['Meta de contratos', dados.meta_contratos_mes],
+    ['Meta de orçamentos', dados.meta_orcamentos_mes],
+    ['Meta de taxa de conversão', dados.meta_taxa_conversao],
+    ['Meta de ticket médio', dados.meta_ticket_medio],
+  ] as const;
+  for (const [nome, valor] of campos) {
+    if (!Number.isFinite(valor) || valor < 0) throw new Error(`${nome} deve ser um valor maior ou igual a zero.`);
+  }
+  if (dados.meta_taxa_conversao > 100) throw new Error('A taxa de conversão deve estar entre 0 e 100%.');
+  const categorias = listaTextoUnica(dados.categorias_despesa, 'Categorias de despesa');
+  const atualizacao: Record<string, unknown> = {
+    moeda: dados.moeda,
+    meta_contratos_mes: Math.round(dados.meta_contratos_mes),
+    meta_orcamentos_mes: Math.round(dados.meta_orcamentos_mes),
+    meta_taxa_conversao: dados.meta_taxa_conversao,
+    meta_ticket_medio: dados.meta_ticket_medio,
+    categorias_despesa: categorias,
+    updated_at: new Date().toISOString(),
+  };
+  if (dados.sincronizar_meta_mensal) {
+    atualizacao.meta_mensal = Number((dados.meta_contratos_mes * dados.meta_ticket_medio).toFixed(2));
+  }
+  const { error } = await supabase.from('configuracoes_usuario').upsert(
+    { user_id: user.id, ...atualizacao },
+    { onConflict: 'user_id' },
+  );
+  assertNoSupabaseError(error, 'Não foi possível salvar as configurações de dinheiro');
+}
+
+export async function salvarComoVoceTrabalha(dados: ComoVoceTrabalhaInput) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const nomesTipos = new Set<string>();
+  const tipos = dados.tipos_trabalho.map((tipo) => {
+    const nome = tipo.nome.trim();
+    const id = tipo.id.trim();
+    if (!id || !nome) throw new Error('Cada tipo de trabalho precisa de nome e identificação.');
+    if (nomesTipos.has(nome.toLocaleLowerCase('pt-BR'))) throw new Error('Os tipos de trabalho não podem ter nomes repetidos.');
+    if (!['fotografia', 'audiovisual', 'foto_video'].includes(tipo.modalidade)) {
+      throw new Error(`A modalidade de "${nome}" é inválida.`);
+    }
+    if (!/^#[0-9a-f]{6}$/i.test(tipo.cor)) throw new Error(`A cor de "${nome}" é inválida.`);
+    nomesTipos.add(nome.toLocaleLowerCase('pt-BR'));
+    return { ...tipo, id, nome };
+  });
+  const campos = dados.campos_personalizados_cliente.map((campo) => {
+    const nome = campo.nome.trim();
+    if (!campo.id.trim() || !nome) throw new Error('Cada campo personalizado precisa de nome e identificação.');
+    if (!['texto', 'numero', 'data'].includes(campo.tipo)) throw new Error(`O tipo do campo "${nome}" é inválido.`);
+    return { ...campo, id: campo.id.trim(), nome };
+  });
+  const tags = dados.tags_clientes.map((tag) => {
+    const nome = tag.nome.trim();
+    if (!tag.id.trim() || !nome) throw new Error('Cada tag precisa de nome e identificação.');
+    if (!/^#[0-9a-f]{6}$/i.test(tag.cor)) throw new Error(`A cor da tag "${nome}" é inválida.`);
+    return { ...tag, id: tag.id.trim(), nome };
+  });
+  if (!['titulo_agendamento', 'nome_cliente'].includes(dados.modo_exibicao_contrato)) {
+    throw new Error('O modo de exibição do contrato é inválido.');
+  }
+  const atualizacao = {
+    tipos_trabalho: tipos,
+    origens_orcamento: listaTextoUnica(dados.origens_orcamento, 'Origens de orçamento'),
+    campos_personalizados_cliente: campos,
+    tags_clientes: tags,
+    modo_exibicao_contrato: dados.modo_exibicao_contrato,
+    updated_at: new Date().toISOString(),
+  };
+  const { error } = await supabase.from('configuracoes_usuario').upsert(
+    { user_id: user.id, ...atualizacao },
+    { onConflict: 'user_id' },
+  );
+  assertNoSupabaseError(error, 'Não foi possível salvar suas preferências de trabalho');
+}
+
+export async function salvarPreferenciasAvisos(preferencias_avisos: PreferenciasAvisos) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const grupos: (keyof PreferenciasAvisos)[] = ['produtora', 'cliente'];
+  for (const grupo of grupos) {
+    if (Object.values(preferencias_avisos[grupo]).some((valor) => typeof valor !== 'boolean')) {
+      throw new Error('As preferências de avisos precisam conter somente opções ativadas ou desativadas.');
+    }
+  }
+  const { error } = await supabase.from('configuracoes_usuario').upsert(
+    { user_id: user.id, preferencias_avisos, updated_at: new Date().toISOString() },
+    { onConflict: 'user_id' },
+  );
+  assertNoSupabaseError(error, 'Não foi possível salvar as preferências de avisos');
+}
+
+export async function listarEquipe(): Promise<EquipeMembroCRM[]> {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const { data, error } = await supabase
+    .from('equipe_membros')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: true });
+  assertNoSupabaseError(error, 'Não foi possível carregar a equipe');
+  return (data || []) as EquipeMembroCRM[];
+}
+
+export async function adicionarMembroEquipe(dados: EquipeMembroInput): Promise<EquipeMembroCRM> {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const nome = dados.nome.trim();
+  const email = dados.email.trim().toLocaleLowerCase('pt-BR');
+  if (!nome || !email) throw new Error('Informe o nome e o e-mail do membro.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Informe um e-mail válido.');
+  const permissoes = [...new Set(dados.permissoes)];
+  const { data, error } = await supabase
+    .from('equipe_membros')
+    .insert({
+      user_id: user.id,
+      nome,
+      email,
+      funcao: dados.funcao,
+      permissoes,
+      ativo: dados.ativo ?? true,
+    })
+    .select('*')
+    .single();
+  assertNoSupabaseError(error, 'Não foi possível adicionar o membro da equipe');
+  assertFound(data, 'Não foi possível adicionar o membro da equipe.');
+  return data as EquipeMembroCRM;
+}
+
+export async function atualizarMembroEquipe(
+  id: string,
+  dados: EquipeMembroInput,
+): Promise<EquipeMembroCRM> {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const nome = dados.nome.trim();
+  const email = dados.email.trim().toLocaleLowerCase('pt-BR');
+  if (!nome || !email) throw new Error('Informe o nome e o e-mail do membro.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Informe um e-mail válido.');
+  const { data, error } = await supabase
+    .from('equipe_membros')
+    .update({
+      nome,
+      email,
+      funcao: dados.funcao,
+      permissoes: [...new Set(dados.permissoes)],
+      ativo: dados.ativo ?? true,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .select('*')
+    .maybeSingle();
+  assertNoSupabaseError(error, 'Não foi possível atualizar o membro da equipe');
+  assertFound(data, 'Membro da equipe não encontrado.');
+  return data as EquipeMembroCRM;
+}
+
+export async function removerMembroEquipe(id: string) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const { data, error } = await supabase
+    .from('equipe_membros')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .select('id')
+    .maybeSingle();
+  assertNoSupabaseError(error, 'Não foi possível remover o membro da equipe');
+  assertFound(data, 'Membro da equipe não encontrado.');
 }
 
 export async function atualizarTermoImagemContrato(

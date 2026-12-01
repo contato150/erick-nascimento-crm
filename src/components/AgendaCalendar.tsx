@@ -32,7 +32,7 @@ import {
   X,
 } from 'lucide-react';
 import { EASE_OUT_EXPO, ObsidianSheet, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
-import { formatarMoeda, parseLocalDate } from '@/lib/crm-format';
+import { formatarMoeda, parseLocalDate, type CodigoMoeda } from '@/lib/crm-format';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { situacaoContrato } from '@/lib/comunicacao-abas';
 import AgendaWorkspace, {
@@ -129,6 +129,8 @@ interface AgendaCalendarProps {
   contratos?: ContratoCRM[];
   financeiro?: LancamentoFinanceiroCRM[];
   onVerContrato?: (contratoId: string) => void;
+  modoExibicaoContrato?: 'titulo_agendamento' | 'nome_cliente';
+  moeda?: CodigoMoeda;
 }
 
 export type AcaoAgendaSolicitada =
@@ -348,6 +350,8 @@ export function AgendaCalendar({
   contratos = [],
   financeiro = [],
   onVerContrato,
+  modoExibicaoContrato = 'titulo_agendamento',
+  moeda = 'BRL',
 }: AgendaCalendarProps) {
   const [busca, setBusca] = useState('');
   const [filtroOrigem, setFiltroOrigem] = useState<'todos' | 'trabalho' | 'pessoal'>('todos');
@@ -438,8 +442,8 @@ export function AgendaCalendar({
     return () => window.clearTimeout(timer);
   }, [sincronizacaoConcluida]);
 
-  const itens = useMemo(
-    () => buildAgendaWorkspaceItems(
+  const itens = useMemo(() => {
+    const items = buildAgendaWorkspaceItems(
       (agendamentos || []).map((agendamento) => (remarcacoes[agendamento.id] ? { ...agendamento, ...remarcacoes[agendamento.id] } : agendamento)),
       (eventosGoogle || []).map((evento) => {
         const ajuste = ajustesGoogle[`${evento.calendarId || 'primary'}|${evento.id}`];
@@ -447,9 +451,12 @@ export function AgendaCalendar({
       }),
       statusOptimista,
       eventosOcultosOptimistas,
-    ),
-    [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista, remarcacoes, ajustesGoogle],
-  );
+    );
+    if (modoExibicaoContrato !== 'nome_cliente') return items;
+    return items.map((item) => item.origem === 'crm' && item.cliente
+      ? { ...item, titulo: item.cliente }
+      : item);
+  }, [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista, remarcacoes, ajustesGoogle, modoExibicaoContrato]);
 
   const itensFiltrados = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase();
@@ -1820,7 +1827,7 @@ export function AgendaCalendar({
                     <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>
                   </div>
                   <p className="text-zinc-200"><span className="text-zinc-500">Cliente:</span> {contrato.clientes?.nome || 'Não informado'}</p>
-                  <p className="text-zinc-200"><span className="text-zinc-500">Valor:</span> {formatarMoeda(Number(contrato.valor_total) || 0)} · <span className="text-emerald-300">{formatarMoeda(recebido)} recebido</span> ({pagas.length} de {parcelas.length} {parcelas.length === 1 ? 'parcela' : 'parcelas'})</p>
+                  <p className="text-zinc-200"><span className="text-zinc-500">Valor:</span> {formatarMoeda(Number(contrato.valor_total) || 0, moeda)} · <span className="text-emerald-300">{formatarMoeda(recebido, moeda)} recebido</span> ({pagas.length} de {parcelas.length} {parcelas.length === 1 ? 'parcela' : 'parcelas'})</p>
                   {onVerContrato && (
                     <button type="button" onClick={() => { setEventoDetalhe(null); onVerContrato(contrato.id); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-100 hover:border-white/25">Ver contrato</button>
                   )}

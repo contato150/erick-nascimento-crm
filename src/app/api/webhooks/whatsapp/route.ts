@@ -9,6 +9,7 @@ import {
   WebhookPayloadError,
 } from '@/lib/integration-webhook-payload';
 import { contaDoNumero, phoneNumberIdDoAmbiente } from '@/lib/whatsapp-conexao';
+import { normalizarTelefone } from '@/lib/whatsapp-telefone';
 
 type WhatsAppConfig = {
   user_id: string;
@@ -22,10 +23,12 @@ type IncomingMessage = {
   cliente_nome: string;
   cliente_telefone: string;
   mensagem: string;
+  autor: 'cliente' | 'voce';
+  timestamp: string;
   tipo_trabalho: string;
   pacote_interesse: string;
   data_evento: string | null;
-  payload: Record<string, string>;
+  payload: Record<string, unknown>;
   /** Número do CRM que recebeu a mensagem (só no formato da Meta). */
   phone_number_id?: string;
 };
@@ -128,6 +131,8 @@ function metaMessages(payload: unknown): IncomingMessage[] {
           cliente_nome: boundedText(contacts.get(phone) || '', 160),
           cliente_telefone: phone,
           mensagem: boundedText(content, 10000),
+          autor: 'cliente',
+          timestamp: dataMetaTimestamp(messageValue.timestamp),
           tipo_trabalho: '',
           pacote_interesse: '',
           data_evento: null,
@@ -140,25 +145,56 @@ function metaMessages(payload: unknown): IncomingMessage[] {
   return messages;
 }
 
+function dataMetaTimestamp(value: unknown) {
+  const segundos = Number(value);
+  return Number.isFinite(segundos) && segundos > 0
+    ? new Date(segundos * 1000).toISOString()
+    : new Date().toISOString();
+}
+
+function dataGenericTimestamp(value: string) {
+  const numero = Number(value);
+  const data = Number.isFinite(numero) && numero > 0
+    ? new Date(numero < 10_000_000_000 ? numero * 1000 : numero)
+    : new Date(value);
+  return Number.isFinite(data.getTime()) ? data.toISOString() : new Date().toISOString();
+}
+
+function campoBooleano(fields: Array<{ key: string; value: string }>, aliases: string[]) {
+  const value = getPayloadField(fields, aliases).toLocaleLowerCase('pt-BR');
+  return ['true', '1', 'yes', 'sim'].includes(value);
+}
+
 function genericMessages(fields: Array<{ key: string; value: string }>): IncomingMessage[] {
-  const phone = boundedText(getPayloadField(fields, [
-    'telefone', 'whatsapp', 'phone', 'from', 'mobile', 'celular', 'phone number',
-  ]), 40);
+  const rawPhone = getPayloadField(fields, [
+    'telefone', 'whatsapp', 'phone', 'from', 'mobile', 'celular', 'phone number', 'remoteJid', 'chatId',
+  ]);
+  if (/@g\.us$|status@broadcast/i.test(rawPhone) ||
+      campoBooleano(fields, ['isGroup', 'group', 'is_group'])) return [];
+  const phone = boundedText(rawPhone.replace(/@s\.whatsapp\.net$/i, '').replace(/:\d+$/, ''), 40);
   const content = boundedText(getPayloadField(fields, [
-    'mensagem', 'message', 'text', 'body', 'message body',
+    'mensagem', 'message', 'text', 'body', 'message body', 'conversation', 'caption',
   ]), 10000);
-  if (!phone || !content) return [];
+  if (!phone || !normalizarTelefone(phone) || !content) return [];
+  const direcaoInformada = getPayloadField(fields, ['direcao', 'direction', 'author', 'sender']).toLocaleLowerCase('pt-BR');
+  const fromMe = campoBooleano(fields, ['fromMe', 'from_me', 'isFromMe', 'sentByMe', 'enviado por mim']) ||
+    ['saida', 'outgoing', 'outbound', 'sent', 'you', 'me'].includes(direcaoInformada);
+  const timestamp = getPayloadField(fields, ['messageTimestamp', 'message_timestamp', 'timestamp', 'date']);
+  const payload: Record<string, string | boolean> = { provider: 'generic-whatsapp-webhook' };
+  if (campoBooleano(fields, ['raio_x_test'])) payload.raio_x_test = true;
   const eventRaw = getPayloadField(fields, ['data do evento', 'data_evento', 'event date', 'date']);
   const eventDate = eventRaw ? parseWebhookDate(eventRaw) : null;
   return [{
     provider_message_id: boundedText(getPayloadField(fields, ['message id', 'message_id', 'wamid', 'id']), 200) || null,
-    cliente_nome: boundedText(getPayloadField(fields, ['nome', 'name', 'profile name', 'contact name']), 160),
+    cliente_nome: boundedText(getPayloadField(fields, ['nome', 'name', 'profile name', 'contact name', 'pushName']), 160),
     cliente_telefone: phone,
     mensagem: content,
+    autor: fromMe ? 'voce' : 'cliente',
+    timestamp: dataGenericTimestamp(timestamp),
     tipo_trabalho: boundedText(getPayloadField(fields, ['tipo de trabalho', 'tipo_trabalho', 'service', 'event type']), 120),
     pacote_interesse: boundedText(getPayloadField(fields, ['pacote', 'package', 'package interest']), 120),
     data_evento: eventDate,
-    payload: { provider: 'generic-whatsapp-webhook' },
+    payload,
   }];
 }
 
@@ -267,11 +303,24 @@ export async function POST(request: NextRequest) {
 
     // Avisos de entrega/leitura (sem mensagem nova): só confirma o recebimento para a Meta.
     if (eventoMeta && !messages.length) {
+      console.info('[whatsapp-webhook] evento ignorado', { motivo: 'status/ack sem mensagem nova' });
       return NextResponse.json({ ok: true, recebidas: 0, ignorado: 'sem mensagens novas' }, { headers: headersNoCache });
     }
 
     const incoming = messages.length ? messages : config ? genericMessages(fields) : [];
     if (!incoming.length) {
+      const evento = getPayloadField(fields, ['event', 'type', 'status', 'ack']).toLocaleLowerCase('pt-BR');
+      const eventoStatus = evento.includes('ack') || evento.includes('status') ||
+        evento.includes('receipt') || evento.includes('update') ||
+        fields.some(({ key }) => /(^|\.)(status|ack|receipt)$/i.test(key));
+      if (eventoStatus ||
+        fields.some(({ key, value }) =>
+        (/remotejid|chatid|jid/i.test(key) && /@g\.us$|status@broadcast/i.test(value))
+      )) {
+        const motivo = eventoStatus ? 'status/ack' : 'grupo';
+        console.info('[whatsapp-webhook] evento ignorado', { motivo });
+        return NextResponse.json({ ok: true, recebidas: 0, ignorado: motivo }, { headers: headersNoCache });
+      }
       return errorJson('Não foi possível identificar telefone e mensagem no webhook recebido.', 400);
     }
     if (incoming.length > 25) return errorJson('O lote excedeu o limite de 25 mensagens.', 413);
@@ -295,7 +344,11 @@ export async function POST(request: NextRequest) {
         p_mensagem: mensagem,
       });
       if (error) {
-        console.error('Falha ao registrar mensagem recebida do WhatsApp.', error.message);
+        console.error('[whatsapp-webhook] falha ao gravar mensagem', {
+          userId: destino.userId,
+          direcao: mensagem.autor === 'voce' ? 'saida' : 'entrada',
+          error: error.message,
+        });
         return errorJson('Não foi possível processar a mensagem recebida.', 500);
       }
       if (!isRecord(data)) {
@@ -307,7 +360,17 @@ export async function POST(request: NextRequest) {
         leadId: typeof data.leadId === 'string' ? data.leadId : null,
       });
     }
-    if (semDestino) console.warn(`${semDestino} mensagem(ns) do WhatsApp sem conta conectada para o número.`);
+    if (semDestino) console.warn('[whatsapp-webhook] mensagens sem conta conectada', { quantidade: semDestino });
+    console.info('[whatsapp-webhook] lote processado', {
+      recebidas: incoming.length,
+      gravadas: results.filter((item) => !item.duplicate).length,
+      duplicadas: results.filter((item) => item.duplicate).length,
+      semConta: semDestino,
+      direcoes: {
+        entrada: incoming.filter((item) => item.autor === 'cliente').length,
+        saida: incoming.filter((item) => item.autor === 'voce').length,
+      },
+    });
     return NextResponse.json({
       ok: true,
       recebidas: incoming.length,

@@ -766,9 +766,9 @@ export default function AgendaWorkspace({
               onDragLeave={() => { if (alvoArraste === dateKey) setAlvoArraste(null); }}
               onDrop={(event) => { event.preventDefault(); soltarEm(dateKey); }}
               aria-label={`${dia} de ${dateLabel}, ${plural(totalDayItems.length, 'evento', 'eventos')}, ${estado === 'livre' ? 'livre' : estado === 'ocupado' ? 'parcialmente ocupado' : 'lotado'}`}
-              className={`group relative flex min-h-14 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl p-1 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-emerald-500/70 sm:min-h-20 lg:min-h-[104px] lg:items-stretch lg:p-2 ${
+              className={`group relative flex min-h-14 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl p-1 outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:ring-2 focus-visible:ring-emerald-500/70 sm:min-h-20 lg:min-h-[104px] lg:items-stretch lg:p-2 ${
                 foraDoMes ? 'bg-transparent text-zinc-600 hover:bg-white/[0.03]' : totalDayItems.length ? 'border border-white/[0.06] bg-white/[0.055] text-zinc-50 hover:bg-white/[0.08]' : 'border border-white/[0.04] bg-white/[0.03] text-zinc-300 hover:bg-white/[0.06]'
-              } ${alvo ? 'ring-2 ring-[#D4AF37]/70 bg-[#D4AF37]/10' : ''}`}
+              } ${alvo ? 'z-10 scale-[1.03] ring-2 ring-[#D4AF37]/70 bg-[#D4AF37]/10 shadow-[0_0_28px_-6px_rgba(212,175,55,0.6)]' : ''}`}
             >
               {selected && (
                 <motion.span
@@ -836,7 +836,7 @@ export default function AgendaWorkspace({
                           aria-label={`Detalhes: ${item.horario} ${item.titulo}${alta ? ', prioridade alta' : ''}`}
                           className={`flex max-w-full items-center gap-1 rounded-md py-0.5 pl-1.5 pr-1 text-left text-[9px] font-semibold leading-4 text-zinc-100 transition-[transform,opacity,filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-400 sm:text-[10px] ${
                             item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/80' : ''
-                          } ${alta ? 'ring-1 ring-rose-400/60' : ''} ${arrastando?.id === item.id ? 'opacity-40' : ''} ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                          } ${alta ? 'ring-1 ring-rose-400/60' : ''} ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
                           style={{ backgroundColor: `${tipo.cor}${item.origem === 'crm' ? '33' : '24'}`, boxShadow: `inset 3px 0 0 ${tipo.cor}` }}
                           title={`${item.horario} · ${item.titulo} · ${tipo.rotulo}${alta ? ' · prioridade alta' : ''}${arrastavel ? ' (arraste para mudar)' : ''}`}
                         >
@@ -926,7 +926,7 @@ export default function AgendaWorkspace({
               key={item.id}
               {...propsArrastavel(item)}
               onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
-              className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg px-2 py-1 text-left text-[10px] leading-tight transition-[filter,opacity] hover:brightness-125 ${arrastando?.id === item.id ? 'opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
+              className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg px-2 py-1 text-left text-[10px] leading-tight transition-[filter,opacity] hover:brightness-125 ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
                 item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/80' : ''
               } ${alta ? 'ring-1 ring-rose-400/70' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''}`}
               style={{

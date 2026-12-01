@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type ComponentType } from 'react';
 import { Camera, LogOut, MoreHorizontal, Plus, X } from 'lucide-react';
+import Image from 'next/image';
 import { SlidingTabIndicator, JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import { travarRolagem } from '@/components/ui/travarRolagem';
 import { CURVA, DURACAO, MOLA } from '@/components/ui/movimento';
@@ -35,11 +36,12 @@ function Contador({ valor, pequeno }: { valor: number; pequeno?: boolean }) {
   );
 }
 
-export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEstudio, contadores, onNovoContrato, onSair }: {
+export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEstudio, avatarUrl, contadores, onNovoContrato, onSair }: {
   itens: ItemNavegacao<T>[];
   aba: T;
   onSelecionar: (id: T) => void;
   nomeEstudio: string;
+  avatarUrl?: string;
   contadores: Partial<Record<T, number>>;
   onNovoContrato: () => void;
   onSair: () => void;
@@ -48,8 +50,8 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.06] bg-sidebar p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:overscroll-contain scrollbar-subtle">
       <div className="mb-6 flex items-center gap-3 px-1">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-emerald-300 shadow-[var(--obs-emerald-glow)]">
-          <Camera className="h-5 w-5" />
+        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-emerald-300 shadow-[var(--obs-emerald-glow)]">
+          {avatarUrl ? <Image src={avatarUrl} alt={`Foto de ${nomeEstudio}`} fill sizes="40px" unoptimized className="object-cover" /> : <Camera className="h-5 w-5" />}
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold tracking-tight text-white">{nomeEstudio}</p>
@@ -182,7 +184,7 @@ export function BarraCelular<T extends string>({ principais, extras, aba, onSele
         </div>
       </nav>
 
-      <JanelaNoTopo>
+      <JanelaNoTopo bloquearRolagem={false}>
         <AnimatePresence>
           {maisAberto && (
             <motion.div

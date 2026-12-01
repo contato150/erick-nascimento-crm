@@ -30,6 +30,7 @@ import type {
   LancamentoFinanceiroAtualizacao,
   NovaDespesaInput,
 } from '@/lib/crm-service';
+import { CONFIGURACOES_USUARIO_PADRAO } from '@/lib/crm-service';
 import {
   chaveDataLocal,
   chaveMesLocal,
@@ -37,6 +38,7 @@ import {
   formatarDataLocal,
   formatarMesLocal,
   formatarMoeda,
+  type CodigoMoeda,
 } from '@/lib/crm-format';
 
 type FiltroLancamento = 'todos' | 'sinais' | 'receitas' | 'despesas' | 'pendentes' | 'pagos';
@@ -48,7 +50,11 @@ type VisaoFinanceiro = 'lancamentos' | 'analise';
 interface FinanceiroViewProps {
   lancamentos: LancamentoFinanceiroCRM[];
   contratos: ContratoCRM[];
-  configuracoes: ConfiguracoesFinanceiras;
+  configuracoes: ConfiguracoesFinanceiras & {
+    categorias_despesa?: string[];
+    modo_exibicao_contrato?: 'titulo_agendamento' | 'nome_cliente';
+    moeda?: CodigoMoeda;
+  };
   metaMensal: number;
   visao: VisaoFinanceiro;
   salvando: boolean;
@@ -109,6 +115,14 @@ export default function FinanceiroView({
   onExcluirLancamento,
   onCriarDespesa,
 }: FinanceiroViewProps) {
+  const categoriasDespesa = configuracoes.categorias_despesa?.length
+    ? configuracoes.categorias_despesa
+    : CONFIGURACOES_USUARIO_PADRAO.categorias_despesa;
+  const moedaAtiva = configuracoes.moeda || 'BRL';
+  const simboloMoeda = moedaAtiva === 'USD' ? 'US$' : moedaAtiva === 'EUR' ? '€' : 'R$';
+  const rotuloContrato = useCallback((contrato: ContratoCRM) => configuracoes.modo_exibicao_contrato === 'nome_cliente'
+    ? contrato.clientes?.nome || contrato.titulo_projeto
+    : contrato.titulo_projeto, [configuracoes.modo_exibicao_contrato]);
   const hoje = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
   const [periodoEscolhido, setPeriodoEscolhido] = useState('');
   const [filtro, setFiltro] = useState<FiltroLancamento>('todos');
@@ -212,17 +226,17 @@ export default function FinanceiroView({
           item.descricao,
           item.categoria,
           item.contratos?.titulo_projeto,
-          contrato?.titulo_projeto,
+          contrato ? rotuloContrato(contrato) : undefined,
           contrato?.clientes?.nome,
         ].some((campo) => campo?.toLocaleLowerCase('pt-BR').includes(termo));
       })
       .sort((a, b) => chaveDataLocal(a.data_vencimento).localeCompare(chaveDataLocal(b.data_vencimento)));
-  }, [busca, contratos, filtro, linhasPeriodo]);
+  }, [busca, contratos, filtro, linhasPeriodo, rotuloContrato]);
 
   function abrirModal() {
     setForm({
       descricao: '',
-      categoria: 'Equipamento',
+      categoria: categoriasDespesa[0] || 'Outros',
       valor: '',
       dataVencimento: dataLocalHoje(),
       contratoId: '',
@@ -368,7 +382,7 @@ export default function FinanceiroView({
       <>
       <StaggerGrid className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <ResumoCard label="Total recebido" valor={resumo.recebido} serie={recorte(fluxoAnual.recebido)} cor="#10B981" icon={ArrowDownLeft} />
-        <ResumoCard label="A receber" valor={resumo.aReceber} serie={recorte(fluxoAnual.aReceber, 2)} cor="#D4AF37" icon={ArrowUpRight} detail={resumo.vencidos ? `${resumo.vencidos} vencido(s) · ${formatarMoeda(resumo.valorVencido)}` : undefined} />
+        <ResumoCard label="A receber" valor={resumo.aReceber} serie={recorte(fluxoAnual.aReceber, 2)} cor="#D4AF37" icon={ArrowUpRight} detail={resumo.vencidos ? `${resumo.vencidos} vencido(s) · ${formatarMoeda(resumo.valorVencido, moedaAtiva)}` : undefined} />
         <ResumoCard label="Despesas" valor={resumo.despesas} serie={recorte(fluxoAnual.despesas)} cor="#F43F5E" icon={Wallet} />
         <ResumoCard label="Saldo do período" valor={resumo.recebido - resumo.despesas} serie={recorte(fluxoAnual.saldo)} cor="#E5C158" icon={CircleDollarSign} />
       </StaggerGrid>
@@ -452,7 +466,7 @@ export default function FinanceiroView({
                         </td>
                         <td className="px-4 py-4 text-sm text-zinc-300">{formatarDataLocal(item.data_vencimento)}</td>
                         <td className={`px-4 py-4 text-sm font-semibold ${item.tipo === 'receita' ? 'text-emerald-300' : 'text-rose-300'}`}>
-                          {item.tipo === 'receita' ? '+' : '−'} {formatarMoeda(item.valor)}
+                          {item.tipo === 'receita' ? '+' : '−'} {formatarMoeda(item.valor, moedaAtiva)}
                         </td>
                         <td className="px-4 py-4"><StatusLancamento item={item} hoje={hoje} /></td>
                         <td className="px-5 py-4 text-right">
@@ -483,7 +497,7 @@ export default function FinanceiroView({
                       <p className="text-[10px] uppercase tracking-wide text-zinc-400">Vencimento</p>
                       <p className="mt-1 text-xs text-zinc-300">{formatarDataLocal(item.data_vencimento)}</p>
                       <p className={`mt-2 text-base font-bold ${item.tipo === 'receita' ? 'text-emerald-300' : 'text-rose-300'}`}>
-                        {item.tipo === 'receita' ? '+' : '−'} {formatarMoeda(item.valor)}
+                        {item.tipo === 'receita' ? '+' : '−'} {formatarMoeda(item.valor, moedaAtiva)}
                       </p>
                     </div>
                     <LancamentoAcoes
@@ -560,7 +574,7 @@ export default function FinanceiroView({
                 <FormField label="Categoria">
                   <input required value={formEdicao.categoria} onChange={(event) => setFormEdicao((atual) => ({ ...atual, categoria: event.target.value }))} className={classesInput} />
                 </FormField>
-                <FormField label="Valor (R$)">
+                <FormField label={`Valor (${simboloMoeda})`}>
                   <input type="number" min="0.01" step="0.01" required value={formEdicao.valor} onChange={(event) => setFormEdicao((atual) => ({ ...atual, valor: event.target.value }))} className={classesInput} />
                 </FormField>
                 <FormField label="Data de vencimento">
@@ -595,7 +609,7 @@ export default function FinanceiroView({
               <div className="min-w-0">
                 <h2 id="excluir-lancamento-titulo" className="font-bold text-white">Excluir lançamento?</h2>
                 <p className="mt-2 break-words text-sm text-zinc-300">{excluindo.descricao}</p>
-                <p className="mt-1 text-sm font-semibold text-white">{formatarMoeda(excluindo.valor)}</p>
+                <p className="mt-1 text-sm font-semibold text-white">{formatarMoeda(excluindo.valor, moedaAtiva)}</p>
               </div>
               <button type="button" onClick={fecharExclusao} aria-label="Fechar" className="ml-auto rounded-lg p-2 text-zinc-400 hover:bg-elevated"><X className="h-4 w-4" /></button>
             </div>
@@ -642,10 +656,10 @@ export default function FinanceiroView({
               <div className="grid gap-3 sm:grid-cols-2">
                 <FormField label="Categoria">
                   <select value={form.categoria} onChange={(event) => setForm((atual) => ({ ...atual, categoria: event.target.value }))} className={classesInput}>
-                    {['Equipamento', 'Freelancer / Equipe', 'Transporte', 'Software / Assinatura', 'Marketing', 'Outros'].map((categoria) => <option key={categoria}>{categoria}</option>)}
+                    {[...new Set([...categoriasDespesa, ...(form.categoria && !categoriasDespesa.includes(form.categoria) ? [form.categoria] : [])])].map((categoria) => <option key={categoria}>{categoria}</option>)}
                   </select>
                 </FormField>
-                <FormField label="Valor (R$)">
+                <FormField label={`Valor (${simboloMoeda})`}>
                   <input type="number" min="0.01" step="0.01" required value={form.valor} onChange={(event) => setForm((atual) => ({ ...atual, valor: event.target.value }))} placeholder="0,00" className={classesInput} />
                 </FormField>
               </div>
@@ -657,7 +671,7 @@ export default function FinanceiroView({
                   <option value="">Despesa geral (não é de um trabalho)</option>
                   {contratos.filter((contrato) => contrato.status !== 'cancelado').map((contrato) => (
                     <option key={contrato.id} value={contrato.id}>
-                      {contrato.titulo_projeto} · {contrato.clientes?.nome || 'Cliente'}
+                      {rotuloContrato(contrato)} · {contrato.clientes?.nome || 'Cliente'}
                     </option>
                   ))}
                 </select>

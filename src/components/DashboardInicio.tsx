@@ -19,6 +19,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { CURVA } from '@/components/ui/movimento';
+
+// Cada bloco da tela Início surge suavemente quando entra na tela.
+const REVELAR = {
+  initial: { opacity: 0, y: 16 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.12 },
+  transition: { duration: 0.32, ease: CURVA.saida },
+} as const;
 import {
   AnimatedCurrency,
   AnimatedNumber,
@@ -647,7 +656,7 @@ export default function DashboardInicio({
           </div>
 
           {/* Análise financeira */}
-          <section className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-6">
+          <motion.section {...REVELAR} className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-6">
             <div className="pointer-events-none absolute -top-24 left-1/3 h-48 w-72 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
             <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -678,10 +687,10 @@ export default function DashboardInicio({
                 ]}
               />
             </div>
-          </section>
+          </motion.section>
 
           {/* Trabalhos em edição */}
-          <section className="obs-card rounded-2xl border p-4 sm:p-5">
+          <motion.section {...REVELAR} className="obs-card rounded-2xl border p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-zinc-50">Trabalhos em Edição</h2>
@@ -851,12 +860,12 @@ export default function DashboardInicio({
                 </div>
               )}
             </div>
-          </section>
+          </motion.section>
         </div>
 
         {/* Coluna direita */}
         <aside className="min-w-0 space-y-5 xl:self-start">
-          <section className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-5">
+          <motion.section {...REVELAR} className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-5">
             <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#D4AF37]/10 blur-2xl" aria-hidden="true" />
             <div className="relative flex items-center gap-4">
               <RadialProgress percent={percentualMeta}>
@@ -879,7 +888,7 @@ export default function DashboardInicio({
                 </button>
               </div>
             </div>
-          </section>
+          </motion.section>
 
           <MiniAgenda
             items={agendaItems}
@@ -896,7 +905,7 @@ export default function DashboardInicio({
         </aside>
       </div>
 
-      <section className="obs-card rounded-2xl border p-4 sm:p-5">
+      <motion.section {...REVELAR} className="obs-card rounded-2xl border p-4 sm:p-5">
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="text-lg font-semibold text-zinc-50">Composição do período</h2>
@@ -911,7 +920,7 @@ export default function DashboardInicio({
           <DonutCard title="Tipos de Trabalho" slices={resultado.tiposTrabalho} unit="trabalhos" />
           <DonutCard title="Situação Financeira" slices={resultado.situacaoFinanceira} unit="lançamentos" />
         </div>
-      </section>
+      </motion.section>
 
       {metaModalAberto && (
         <JanelaNoTopo><div

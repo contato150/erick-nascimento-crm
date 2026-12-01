@@ -24,21 +24,38 @@ import { motion } from 'framer-motion';
 import type { AgendamentoCRM } from '@/components/AgendaCalendar';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { useModalBehavior } from '@/components/useModalBehavior';
+import { CONFIGURACOES_USUARIO_PADRAO, salvarConfiguracoesDinheiro } from '@/lib/crm-service';
 import type {
   AtualizacaoOrcamentoLeadInput,
+  AtualizacaoConversaWhatsappInput,
   ConfiguracoesFinanceiras,
+  ConversaWhatsappCRM,
   NovoOrcamentoLeadInput,
   OrcamentoLeadCRM,
+  TipoTrabalhoConfigurado,
 } from '@/lib/crm-service';
-import { chaveDataLocal, dataLocalHoje, parseLocalDate } from '@/lib/crm-format';
+import { chaveDataLocal, dataLocalHoje, parseLocalDate, type CodigoMoeda } from '@/lib/crm-format';
+import { normalizarTelefone } from '@/lib/whatsapp-telefone';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 
 type PeriodoVendas = 'mes_atual' | 'mes_anterior' | 'ano_atual';
 type FaixaVendas = { inicio: string; fim: string };
-type OrigemLead = 'WhatsApp' | 'Instagram' | 'Google' | 'Indicação' | 'Outro';
+type OrigemLead = string;
 type TipoModal = 'novo_orcamento' | 'registrar_perda' | 'metas' | null;
 type AgendamentoVendas = AgendamentoCRM & { contrato_id?: string | null; tipo_trabalho?: string };
-type ConfiguracoesVendas = ConfiguracoesFinanceiras & { meta_mensal?: number };
+type ConfiguracoesVendas = ConfiguracoesFinanceiras & {
+  meta_mensal?: number;
+  whatsapp_conectado?: boolean;
+  whatsapp_webhook_token?: string;
+  moeda?: 'BRL' | 'USD' | 'EUR';
+  meta_contratos_mes?: number;
+  meta_orcamentos_mes?: number;
+  meta_taxa_conversao?: number;
+  meta_ticket_medio?: number;
+  categorias_despesa?: string[];
+  origens_orcamento?: string[];
+  tipos_trabalho?: TipoTrabalhoConfigurado[];
+};
 type MetasVendas = { orcamentos: number; contratos: number; ticket: number; conversao: number };
 type RegistroFunil = {
   chave: string;
@@ -83,13 +100,34 @@ type AtendimentoRaioX = {
   pacote: string;
   trecho?: string;
 };
+type MensagemRaioX = { autor: 'cliente' | 'voce'; texto: string; timestamp: string };
+type ConversaWhatsappRaioX = {
+  ids: string[];
+  telefone: string;
+  nome: string;
+  leadId: string | null;
+  origem: OrigemLead;
+  status: StatusConversaLocal | 'follow_up';
+  valor: number;
+  inicio: string;
+  dataFechamento: string;
+  ultimaAtividade: string;
+  statusAtualizadoEm: string;
+  tempoPrimeiraResposta: number | null;
+  totalMensagens: number;
+  mensagens: MensagemRaioX[];
+  trecho: string;
+  tipo: string;
+  contrato: ContratoCRM | null;
+  motivoPerda: string | null;
+  etapaPerda: string | null;
+};
 
 const subscribeNoop = () => () => {};
 const getServerToday = () => '';
-const FORMATADOR_MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const FORMATADOR_NUMERO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const ORIGENS: OrigemLead[] = ['WhatsApp', 'Instagram', 'Google', 'Indicação', 'Outro'];
-const CORES_ORIGENS: Record<OrigemLead, string> = {
+const CORES_ORIGENS: Record<string, string> = {
   WhatsApp: '#10B981',
   Instagram: '#F472B6',
   Google: '#38BDF8',
@@ -111,10 +149,12 @@ const ETAPAS_PERDA = [
   ['follow_up', 'Follow-up'],
   ['fechamento', 'Fechamento'],
 ] as const;
-const METAS_VENDAS_STORAGE_KEY = 'crm_metas_analise_vendas';
 const CONVERSAS_RAIO_X_STORAGE_KEY = 'crm_raio_x_conversas';
 
-const moeda = (valor: number) => FORMATADOR_MOEDA.format(Number.isFinite(valor) ? valor : 0);
+const moeda = (valor: number, codigo: CodigoMoeda = 'BRL') => new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: codigo,
+}).format(Number.isFinite(valor) ? valor : 0);
 
 function formatarCompacto(valor: number) {
   const numero = Number.isFinite(valor) ? valor : 0;
@@ -172,7 +212,7 @@ function origemCanonica(origem?: string | null): OrigemLead {
   if (valor.includes('insta')) return 'Instagram';
   if (valor.includes('google')) return 'Google';
   if (valor.includes('indic') || valor.includes('refer')) return 'Indicação';
-  return 'Outro';
+  return origem?.trim() || 'Outro';
 }
 
 function statusLead(status: string) {
@@ -328,6 +368,25 @@ function mediaValores(valores: Array<number | null | undefined>): number | null 
   return validos.length ? validos.reduce((total, valor) => total + valor, 0) / validos.length : null;
 }
 
+function limparTrecho(texto: string) {
+  return texto.replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, '[e-mail]')
+    .replace(/\+?\d[\d\s().-]{7,}\d/g, '[telefone]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 180);
+}
+
+function tempoRelativo(data: string, agora: number) {
+  const timestamp = Date.parse(data);
+  if (!Number.isFinite(timestamp)) return 'sem atividade registrada';
+  const minutos = Math.max(0, Math.floor((agora - timestamp) / 60_000));
+  if (minutos < 1) return 'agora';
+  if (minutos < 60) return `há ${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) return `há ${horas} h`;
+  return `há ${Math.floor(horas / 24)} d`;
+}
+
 function formatarMinutos(valor: number | null) {
   if (valor === null || !Number.isFinite(valor)) return '—';
   if (valor < 60) return `${Math.round(valor)} min`;
@@ -350,7 +409,7 @@ function validarConversaLocal(value: unknown): value is ConversaLocal {
   return typeof item.id === 'string' &&
     typeof item.trecho === 'string' &&
     (item.status === 'aberto' || item.status === 'fechado' || item.status === 'perdido') &&
-    ORIGENS.includes(item.origem as OrigemLead) &&
+    typeof item.origem === 'string' && item.origem.trim().length > 0 &&
     (item.motivoPerda === null || MOTIVOS_PERDA.includes(item.motivoPerda as (typeof MOTIVOS_PERDA)[number])) &&
     typeof item.createdAt === 'string' &&
     Number.isFinite(new Date(item.createdAt).getTime()) &&
@@ -367,6 +426,7 @@ function etapaPerdaTexto(etapa?: string | null) {
 
 export default function AnaliseVendasView({
   orcamentosLeads,
+  conversasWhatsapp,
   contratos,
   agendamentos,
   lancamentos,
@@ -374,8 +434,11 @@ export default function AnaliseVendasView({
   onCriarOrcamentoLead,
   onAtualizarOrcamentoLead,
   onExcluirOrcamentoLead,
+  onAtualizarConversasWhatsapp,
+  onRecarregar,
 }: {
   orcamentosLeads: OrcamentoLeadCRM[];
+  conversasWhatsapp: ConversaWhatsappCRM[];
   contratos: ContratoCRM[];
   agendamentos: AgendamentoVendas[];
   lancamentos: LancamentoFinanceiroCRM[];
@@ -383,14 +446,22 @@ export default function AnaliseVendasView({
   onCriarOrcamentoLead: (input: NovoOrcamentoLeadInput) => Promise<OrcamentoLeadCRM | null>;
   onAtualizarOrcamentoLead: (id: string, input: AtualizacaoOrcamentoLeadInput) => Promise<OrcamentoLeadCRM | null>;
   onExcluirOrcamentoLead: (id: string) => Promise<boolean>;
+  onAtualizarConversasWhatsapp: (
+    ids: string[],
+    atualizacao: AtualizacaoConversaWhatsappInput,
+  ) => Promise<void>;
+  onRecarregar: () => Promise<void>;
 }) {
   const hojeSnapshot = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
   const hoje = hojeSnapshot || dataLocalHoje();
+  const moedaAtiva = configuracoes.moeda || 'BRL';
+  const simboloMoeda = moedaAtiva === 'USD' ? 'US$' : moedaAtiva === 'EUR' ? '€' : 'R$';
   const [periodo, setPeriodo] = useState<PeriodoVendas>('mes_atual');
   const [modal, setModal] = useState<TipoModal>(null);
   const [leadEdicao, setLeadEdicao] = useState<OrcamentoLeadCRM | null>(null);
   const [leadEmAcao, setLeadEmAcao] = useState<string | null>(null);
   const [salvandoFormulario, setSalvandoFormulario] = useState(false);
+  const [salvandoMetas, setSalvandoMetas] = useState(false);
   const [origemAtiva, setOrigemAtiva] = useState<OrigemLead | null>(null);
   const [mesAtivo, setMesAtivo] = useState<number | null>(null);
   const [leadDraft, setLeadDraft] = useState({
@@ -404,10 +475,10 @@ export default function AnaliseVendasView({
   const [motivoDraft, setMotivoDraft] = useState<string>('Preço');
   const [etapaPerdaDraft, setEtapaPerdaDraft] = useState<string>('negociacao');
   const [metas, setMetas] = useState<MetasVendas>(() => ({
-    orcamentos: 20,
-    contratos: 5,
-    ticket: Math.max(100, Number(configuracoes.meta_mensal || 10000) / 5),
-    conversao: 30,
+    orcamentos: configuracoes.meta_orcamentos_mes ?? 20,
+    contratos: configuracoes.meta_contratos_mes ?? 5,
+    ticket: configuracoes.meta_ticket_medio ?? Math.max(100, Number(configuracoes.meta_mensal || 10000) / 5),
+    conversao: configuracoes.meta_taxa_conversao ?? 30,
   }));
   const [metasDraft, setMetasDraft] = useState<MetasVendas>(metas);
   const [erroMetas, setErroMetas] = useState('');
@@ -416,27 +487,20 @@ export default function AnaliseVendasView({
     setLeadEdicao(null);
   }, []);
   useModalBehavior(Boolean(modal), fecharModal);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const salvo = window.localStorage.getItem(METAS_VENDAS_STORAGE_KEY);
-        if (!salvo) return;
-        const parsed = JSON.parse(salvo) as Partial<MetasVendas>;
-        const restauradas: MetasVendas = {
-          orcamentos: Number(parsed.orcamentos) > 0 ? Number(parsed.orcamentos) : 20,
-          contratos: Number(parsed.contratos) > 0 ? Number(parsed.contratos) : 5,
-          ticket: Number(parsed.ticket) > 0 ? Number(parsed.ticket) : Math.max(100, Number(configuracoes.meta_mensal || 10000) / 5),
-          conversao: Number(parsed.conversao) > 0 ? Number(parsed.conversao) : 30,
-        };
-        setMetas(restauradas);
-        setMetasDraft(restauradas);
-      } catch {
-        setErroMetas('Não foi possível carregar as metas locais; os valores padrão estão ativos.');
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [configuracoes.meta_mensal]);
+  const origensDisponiveis = useMemo(
+    () => {
+      const origens = configuracoes.origens_orcamento?.filter((origem) => origem.trim()) || [];
+      return [...new Set(origens.length ? origens : ORIGENS)];
+    },
+    [configuracoes.origens_orcamento],
+  );
+  const tiposTrabalhoDisponiveis = useMemo(
+    () => {
+      const tipos = configuracoes.tipos_trabalho?.map((tipo) => tipo.nome).filter(Boolean) || [];
+      return tipos.length ? tipos : ['Casamento', 'Ensaio', 'Evento', 'Aniversário', 'Corporativo', 'Formatura', 'Outro'];
+    },
+    [configuracoes.tipos_trabalho],
+  );
 
   const faixas = useMemo(() => ({
     atual: faixaDoPeriodo(periodo, hoje),
@@ -484,17 +548,19 @@ export default function AnaliseVendasView({
   const ticketComparacao = metas.ticket > 0 ? ticketMedio / metas.ticket * 100 : 0;
 
   const origemPerformance = useMemo(() => {
-    const mapa = new Map<OrigemLead, FatiaOrigem>(ORIGENS.map((origem) => [origem, {
+    const origensNoPeriodo = [...new Set([...origensDisponiveis, ...registros.map((item) => item.origem)])];
+    const mapa = new Map<OrigemLead, FatiaOrigem>(origensNoPeriodo.map((origem) => [origem, {
       origem,
       total: 0,
       leads: 0,
       contratos: 0,
       fechados: 0,
       receita: 0,
-      cor: CORES_ORIGENS[origem],
+      cor: CORES_ORIGENS[origem] || '#A1A1AA',
     }]));
     for (const item of registros) {
-      const linha = mapa.get(item.origem)!;
+      const linha = mapa.get(item.origem);
+      if (!linha) continue;
       linha.total += 1;
       linha.leads += Number(item.temLead);
       linha.contratos += Number(item.temContrato);
@@ -503,8 +569,8 @@ export default function AnaliseVendasView({
         linha.receita += item.valor;
       }
     }
-    return ORIGENS.map((origem) => mapa.get(origem)!);
-  }, [faixas.atual, registros]);
+    return origensNoPeriodo.map((origem) => mapa.get(origem)!);
+  }, [faixas.atual, origensDisponiveis, registros]);
 
   const motivosPerda = useMemo(() => {
     const perdas = orcamentosLeads.filter((lead) =>
@@ -642,7 +708,7 @@ export default function AnaliseVendasView({
     }
   };
 
-  const salvarMetas = (event: FormEvent<HTMLFormElement>) => {
+  const salvarMetas = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const novasMetas = {
       orcamentos: Number(metasDraft.orcamentos),
@@ -654,13 +720,26 @@ export default function AnaliseVendasView({
       setErroMetas('Informe valores maiores que zero para todas as metas.');
       return;
     }
+    setSalvandoMetas(true);
     try {
-      window.localStorage.setItem(METAS_VENDAS_STORAGE_KEY, JSON.stringify(novasMetas));
+      await salvarConfiguracoesDinheiro({
+        moeda: configuracoes.moeda || 'BRL',
+        meta_contratos_mes: novasMetas.contratos,
+        meta_orcamentos_mes: novasMetas.orcamentos,
+        meta_taxa_conversao: novasMetas.conversao,
+        meta_ticket_medio: novasMetas.ticket,
+        categorias_despesa: configuracoes.categorias_despesa?.length
+          ? configuracoes.categorias_despesa
+          : [...CONFIGURACOES_USUARIO_PADRAO.categorias_despesa],
+      });
       setMetas(novasMetas);
       setErroMetas('');
+      await onRecarregar();
       fecharModal();
-    } catch {
-      setErroMetas('Não foi possível salvar as metas neste navegador.');
+    } catch (error) {
+      setErroMetas(error instanceof Error ? error.message : 'Não foi possível salvar as metas.');
+    } finally {
+      setSalvandoMetas(false);
     }
   };
 
@@ -748,15 +827,15 @@ export default function AnaliseVendasView({
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <ResumoComercial
           titulo="Total vendido no período"
-          valor={moeda(totalVendido)}
+          valor={moeda(totalVendido, moedaAtiva)}
           detalhe={`${variacaoVendas} ${periodoVariacao}`}
           icon={CircleDollarSign}
           positivo={!variacaoVendas.startsWith('-')}
         />
         <ResumoComercial
           titulo="Ticket médio"
-          valor={moeda(ticketMedio)}
-          detalhe={`${ticketComparacao.toFixed(0)}% da meta de ${moeda(metas.ticket)}`}
+          valor={moeda(ticketMedio, moedaAtiva)}
+          detalhe={`${ticketComparacao.toFixed(0)}% da meta de ${moeda(metas.ticket, moedaAtiva)}`}
           icon={Target}
           positivo={ticketMedio >= metas.ticket}
         />
@@ -771,7 +850,18 @@ export default function AnaliseVendasView({
         </ResumoComercial>
       </section>
 
-      <RaioXAtendimento leads={orcamentosLeads} contratos={contratos} hoje={hoje} />
+      <RaioXAtendimento
+        leads={orcamentosLeads}
+        contratos={contratos}
+        conversasWhatsapp={conversasWhatsapp}
+        origensDisponiveis={origensDisponiveis}
+        hoje={hoje}
+        codigoMoeda={moedaAtiva}
+        webhookToken={configuracoes.whatsapp_webhook_token || ''}
+        whatsappConectado={configuracoes.whatsapp_conectado === true}
+        onAtualizarConversasWhatsapp={onAtualizarConversasWhatsapp}
+        onRecarregar={onRecarregar}
+      />
 
       <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -781,7 +871,7 @@ export default function AnaliseVendasView({
           </div>
           <div className="flex flex-wrap gap-3 text-[10px] font-semibold text-zinc-400">
             <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-600" /> Vendas fechadas</span>
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#D4AF37]" /> Recebido em caixa: {moeda(recebidoPeriodo)}</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#D4AF37]" /> Recebido em caixa: {moeda(recebidoPeriodo, moedaAtiva)}</span>
           </div>
         </div>
         <div className="mt-4 overflow-x-auto">
@@ -818,7 +908,7 @@ export default function AnaliseVendasView({
                     animate={{ scaleY: 1 }}
                     transition={{ duration: 0.6, delay: indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
                   >
-                    <title>{`${item.mes}: vendas fechadas ${moeda(item.vendido)}`}</title>
+                    <title>{`${item.mes}: vendas fechadas ${moeda(item.vendido, moedaAtiva)}`}</title>
                   </motion.rect>
                   {item.recebido > 0 && (
                     <motion.rect
@@ -833,7 +923,7 @@ export default function AnaliseVendasView({
                       animate={{ scaleY: 1 }}
                       transition={{ duration: 0.6, delay: 0.2 + indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <title>{`${item.mes}: recebido em caixa ${moeda(item.recebido)}`}</title>
+                      <title>{`${item.mes}: recebido em caixa ${moeda(item.recebido, moedaAtiva)}`}</title>
                     </motion.rect>
                   )}
                   <text x={x + 14} y="211" textAnchor="middle" fill={ehMesAtual ? '#FAFAFA' : '#71717A'} fontSize="9" fontWeight={ehMesAtual ? '700' : '500'}>
@@ -852,7 +942,7 @@ export default function AnaliseVendasView({
                     fill="transparent"
                     role="button"
                     tabIndex={0}
-                    aria-label={`${item.mes}: vendas fechadas ${moeda(item.vendido)}; recebido ${moeda(item.recebido)}`}
+                    aria-label={`${item.mes}: vendas fechadas ${moeda(item.vendido, moedaAtiva)}; recebido ${moeda(item.recebido, moedaAtiva)}`}
                     onMouseEnter={() => setMesAtivo(indice)}
                     onFocus={() => setMesAtivo(indice)}
                     onClick={() => setMesAtivo(indice)}
@@ -869,9 +959,9 @@ export default function AnaliseVendasView({
           </svg>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-elevated px-3 py-2 text-xs">
-          <p className="font-bold text-zinc-300">{mesAtivo === null ? 'No ano' : `${MESES[mesAtivo]} ${ano}`}: {moeda(mesAtivo === null ? receitaAnual : barrasReceita[mesAtivo]?.vendido || 0)}</p>
+          <p className="font-bold text-zinc-300">{mesAtivo === null ? 'No ano' : `${MESES[mesAtivo]} ${ano}`}: {moeda(mesAtivo === null ? receitaAnual : barrasReceita[mesAtivo]?.vendido || 0, moedaAtiva)}</p>
           <p className="text-zinc-400">
-            {mesAtivo === null ? 'Toque ou passe sobre um mês para detalhar.' : `Recebido em caixa: ${moeda(barrasReceita[mesAtivo]?.recebido || 0)}`}
+            {mesAtivo === null ? 'Toque ou passe sobre um mês para detalhar.' : `Recebido em caixa: ${moeda(barrasReceita[mesAtivo]?.recebido || 0, moedaAtiva)}`}
           </p>
         </div>
       </section>
@@ -887,6 +977,7 @@ export default function AnaliseVendasView({
               dados={origemPerformance}
               selecionada={origemSelecionada}
               ativa={origemAtiva}
+              codigoMoeda={moedaAtiva}
               onAtivar={setOrigemAtiva}
             />
             <div>
@@ -913,7 +1004,7 @@ export default function AnaliseVendasView({
                           <span className="block">{item.leads} / {item.contratos}</span>
                           <span className="block text-[10px] text-zinc-500">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'} conversão</span>
                         </td>
-                        <td className="px-2.5 py-2.5 text-right font-semibold text-zinc-100 sm:px-3">{moeda(item.receita)}</td>
+                        <td className="px-2.5 py-2.5 text-right font-semibold text-zinc-100 sm:px-3">{moeda(item.receita, moedaAtiva)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -949,8 +1040,8 @@ export default function AnaliseVendasView({
       </section>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <RankingCard titulo="Pacotes mais vendidos" itens={rankingPacotes} maior={maxRankingPacotes} />
-        <RankingCard titulo="Trabalhos por tipo" itens={rankingTipos} maior={maxRankingTipos} />
+        <RankingCard titulo="Pacotes mais vendidos" itens={rankingPacotes} maior={maxRankingPacotes} codigoMoeda={moedaAtiva} />
+        <RankingCard titulo="Trabalhos por tipo" itens={rankingTipos} maior={maxRankingTipos} codigoMoeda={moedaAtiva} />
       </section>
 
       <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
@@ -970,7 +1061,7 @@ export default function AnaliseVendasView({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-bold text-zinc-100">{lead.cliente_nome}</p>
                     <p className="mt-0.5 truncate text-xs text-zinc-400">{lead.tipo_trabalho}{lead.pacote_interesse ? ` · ${lead.pacote_interesse}` : ''}</p>
-                    <p className="mt-1 text-[10px] text-zinc-400">{lead.origem} · {moeda(Number(lead.valor_estimado) || 0)}</p>
+                    <p className="mt-1 text-[10px] text-zinc-400">{lead.origem} · {moeda(Number(lead.valor_estimado) || 0, moedaAtiva)}</p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 sm:justify-end">
@@ -1027,17 +1118,20 @@ export default function AnaliseVendasView({
                   <input required type="tel" inputMode="tel" value={leadDraft.cliente_telefone} onChange={(event) => setLeadDraft((atual) => ({ ...atual, cliente_telefone: event.target.value }))} placeholder="(11) 99999-9999" className={CLASS_INPUT_MODAL} />
                 </CampoModal>
                 <CampoModal label="Tipo de trabalho">
-                  <input required value={leadDraft.tipo_trabalho} onChange={(event) => setLeadDraft((atual) => ({ ...atual, tipo_trabalho: event.target.value }))} placeholder="Casamento, Ensaio..." className={CLASS_INPUT_MODAL} />
+                  <select required value={leadDraft.tipo_trabalho} onChange={(event) => setLeadDraft((atual) => ({ ...atual, tipo_trabalho: event.target.value }))} className={CLASS_INPUT_MODAL}>
+                    <option value="">Selecione um tipo</option>
+                    {[...new Set([...tiposTrabalhoDisponiveis, ...(leadDraft.tipo_trabalho && !tiposTrabalhoDisponiveis.includes(leadDraft.tipo_trabalho) ? [leadDraft.tipo_trabalho] : [])])].map((tipo) => <option key={tipo}>{tipo}</option>)}
+                  </select>
                 </CampoModal>
                 <CampoModal label="Pacote de interesse">
                   <input value={leadDraft.pacote_interesse} onChange={(event) => setLeadDraft((atual) => ({ ...atual, pacote_interesse: event.target.value }))} placeholder="Ex.: Essencial" className={CLASS_INPUT_MODAL} />
                 </CampoModal>
                 <CampoModal label="Origem do cliente">
                   <select value={leadDraft.origem} onChange={(event) => setLeadDraft((atual) => ({ ...atual, origem: event.target.value as OrigemLead }))} className={CLASS_INPUT_MODAL}>
-                    {ORIGENS.map((origem) => <option key={origem} value={origem}>{origem}</option>)}
+                    {[...new Set([...origensDisponiveis, ...(leadDraft.origem && !origensDisponiveis.includes(leadDraft.origem) ? [leadDraft.origem] : [])])].map((origem) => <option key={origem} value={origem}>{origem}</option>)}
                   </select>
                 </CampoModal>
-                <CampoModal label="Valor estimado (R$)">
+                <CampoModal label={`Valor estimado (${simboloMoeda})`}>
                   <input type="number" min="0" step="0.01" inputMode="decimal" value={leadDraft.valor_estimado} onChange={(event) => setLeadDraft((atual) => ({ ...atual, valor_estimado: event.target.value }))} placeholder="0,00" className={CLASS_INPUT_MODAL} />
                 </CampoModal>
               </div>
@@ -1082,7 +1176,7 @@ export default function AnaliseVendasView({
         <ModalShell title="Metas comerciais mensais" onClose={fecharModal}>
           <form onSubmit={salvarMetas} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-              <p className="text-xs leading-relaxed text-zinc-400">As metas de volume e ticket ficam salvas neste navegador. A meta de faturamento cadastrada no Financeiro serve como referência inicial do ticket médio.</p>
+              <p className="text-xs leading-relaxed text-zinc-400">As metas ficam salvas nas Configurações da sua conta e são compartilhadas entre os dispositivos.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <CampoModal label="Orçamentos por mês">
                   <input type="number" min="1" step="1" value={metasDraft.orcamentos} onChange={(event) => setMetasDraft((atual) => ({ ...atual, orcamentos: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
@@ -1093,7 +1187,7 @@ export default function AnaliseVendasView({
                 <CampoModal label="Taxa de conversão desejada (%)">
                   <input type="number" min="1" max="100" step="1" value={metasDraft.conversao} onChange={(event) => setMetasDraft((atual) => ({ ...atual, conversao: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
                 </CampoModal>
-                <CampoModal label="Ticket médio desejado (R$)">
+                <CampoModal label={`Ticket médio desejado (${simboloMoeda})`}>
                   <input type="number" min="1" step="0.01" value={metasDraft.ticket} onChange={(event) => setMetasDraft((atual) => ({ ...atual, ticket: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
                 </CampoModal>
               </div>
@@ -1101,8 +1195,8 @@ export default function AnaliseVendasView({
             </div>
             <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
               <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
-                <Check className="h-4 w-4" /> Salvar metas
+              <button type="submit" disabled={salvandoMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
+                {salvandoMetas ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {salvandoMetas ? 'Salvando...' : 'Salvar metas'}
               </button>
             </div>
           </form>
@@ -1117,20 +1211,46 @@ const CLASS_INPUT_MODAL = 'min-h-11 w-full rounded-xl border border-white/[0.12]
 function RaioXAtendimento({
   leads,
   contratos,
+  conversasWhatsapp,
+  origensDisponiveis,
   hoje,
+  codigoMoeda,
+  webhookToken,
+  whatsappConectado,
+  onAtualizarConversasWhatsapp,
+  onRecarregar,
 }: {
   leads: OrcamentoLeadCRM[];
   contratos: ContratoCRM[];
+  conversasWhatsapp: ConversaWhatsappCRM[];
+  origensDisponiveis: string[];
   hoje: string;
+  codigoMoeda: CodigoMoeda;
+  webhookToken: string;
+  whatsappConectado: boolean;
+  onAtualizarConversasWhatsapp: (
+    ids: string[],
+    atualizacao: AtualizacaoConversaWhatsappInput,
+  ) => Promise<void>;
+  onRecarregar: () => Promise<void>;
 }) {
+  const simboloMoeda = codigoMoeda === 'USD' ? 'US$' : codigoMoeda === 'EUR' ? '€' : 'R$';
   const [conversasLocais, setConversasLocais] = useState<ConversaLocal[]>([]);
   const [localStorageCarregado, setLocalStorageCarregado] = useState(false);
   const [erroLocal, setErroLocal] = useState('');
   const [atualizadoEm, setAtualizadoEm] = useState('');
   const [atualizando, setAtualizando] = useState(false);
+  const [simulando, setSimulando] = useState(false);
+  const [erroSincronizacao, setErroSincronizacao] = useState('');
+  const [mensagemTeste, setMensagemTeste] = useState('');
+  const [valoresConversa, setValoresConversa] = useState<Record<string, string>>({});
+  const [motivosConversa, setMotivosConversa] = useState<Record<string, string>>({});
+  const [etapasConversa, setEtapasConversa] = useState<Record<string, string>>({});
+  const [acaoConversa, setAcaoConversa] = useState<string | null>(null);
   const [ativo, setAtivo] = useState(true);
   const [modalAberto, setModalAberto] = useState(false);
   const [erroFormulario, setErroFormulario] = useState('');
+  const [agora, setAgora] = useState(0);
   const [formulario, setFormulario] = useState({
     trecho: '',
     status: 'aberto' as StatusConversaLocal,
@@ -1146,6 +1266,13 @@ function RaioXAtendimento({
     setErroFormulario('');
   }, []);
   useModalBehavior(modalAberto, fecharModal);
+
+  useEffect(() => {
+    const atualizarAgora = () => setAgora(Date.now());
+    atualizarAgora();
+    const interval = window.setInterval(atualizarAgora, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -1166,27 +1293,169 @@ function RaioXAtendimento({
   }, []);
 
   useEffect(() => {
-    if (!atualizando) return;
-    const timer = window.setTimeout(() => {
-      setAtualizadoEm(new Date().toISOString());
-      setAtualizando(false);
-    }, 260);
-    return () => window.clearTimeout(timer);
-  }, [atualizando]);
-
-  useEffect(() => {
     if (!localStorageCarregado) return;
     const timer = window.setTimeout(() => setAtualizadoEm(new Date().toISOString()), 0);
     return () => window.clearTimeout(timer);
-  }, [contratos, conversasLocais, leads, localStorageCarregado]);
+  }, [contratos, conversasLocais, conversasWhatsapp, leads, localStorageCarregado]);
 
   const faixa90 = useMemo(() => faixaUltimos90Dias(hoje), [hoje]);
   const registrosCRM = useMemo(
     () => criarFunil(leads, contratos, faixa90),
     [contratos, faixa90, leads],
   );
+  const conversasAutomaticas = useMemo<ConversaWhatsappRaioX[]>(() => {
+    const grupos = new Map<string, {
+      ids: string[];
+      rows: ConversaWhatsappCRM[];
+      mensagens: MensagemRaioX[];
+    }>();
+    for (const row of conversasWhatsapp) {
+      const telefone = normalizarTelefone(row.cliente_telefone || '');
+      if (!telefone) continue;
+      const grupo = grupos.get(telefone) || { ids: [], rows: [], mensagens: [] };
+      grupo.ids.push(row.id);
+      grupo.rows.push(row);
+      const envioFalhou = row.direcao === 'saida' && row.status_envio === 'falhou';
+      const legado = Array.isArray(row.mensagens) ? row.mensagens : [];
+      if (legado.length) {
+        for (const item of legado) {
+          if (!item || typeof item !== 'object') continue;
+          const value = item as Record<string, unknown>;
+          const texto = typeof value.texto === 'string' ? value.texto : '';
+          const timestamp = typeof value.timestamp === 'string' ? value.timestamp : row.timestamp_mensagem || row.created_at;
+          const autor = value.autor === 'voce' ? 'voce' : 'cliente';
+          if (texto.trim()) grupo.mensagens.push({ autor, texto: texto.trim(), timestamp });
+        }
+      } else if (!envioFalhou && row.mensagem?.trim()) {
+        grupo.mensagens.push({
+          autor: row.direcao === 'saida' ? 'voce' : 'cliente',
+          texto: row.mensagem.trim(),
+          timestamp: row.timestamp_mensagem || row.created_at,
+        });
+      }
+      grupos.set(telefone, grupo);
+    }
+
+    return [...grupos.entries()].map(([telefone, grupo]) => {
+      const ordenadas = [...grupo.mensagens].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+      const mensagensUnicas = [...new Map(
+        ordenadas.map((item) => {
+          const instante = Date.parse(item.timestamp);
+          const timestamp = Number.isFinite(instante) ? String(instante) : item.timestamp;
+          return [`${timestamp}|${item.autor}|${item.texto}`, item];
+        }),
+      ).values()];
+      const ultimaLinha = [...grupo.rows].sort((a, b) =>
+        (b.timestamp_mensagem || b.created_at).localeCompare(a.timestamp_mensagem || a.created_at)
+      )[0];
+      const lead = leads.find((item) => item.id === ultimaLinha.lead_id) ||
+        leads.find((item) => normalizarTelefone(item.cliente_telefone || '') === telefone);
+      const contratosCorrespondentes = contratos.filter((item) =>
+        (lead && item.orcamento_id === lead.id) ||
+        normalizarTelefone(item.clientes?.whatsapp || '') === telefone
+      );
+      const contrato = contratosCorrespondentes.find((item) => normalizar(item.status) === 'assinado') ||
+        contratosCorrespondentes[0] ||
+        null;
+      const inicio = mensagensUnicas[0]?.timestamp ||
+        grupo.rows.map((item) => item.created_at).sort()[0] ||
+        ultimaLinha.created_at;
+      const ultimaAtividade = mensagensUnicas.at(-1)?.timestamp ||
+        ultimaLinha.timestamp_mensagem ||
+        ultimaLinha.created_at;
+      const primeiraCliente = mensagensUnicas.find((item) => item.autor === 'cliente');
+      const primeiraResposta = primeiraCliente
+        ? mensagensUnicas.find((item) => item.autor === 'voce' &&
+          new Date(item.timestamp).getTime() >= new Date(primeiraCliente.timestamp).getTime())
+        : undefined;
+      const tempoPersistido = grupo.rows
+        .map((item) => item.tempo_primeira_resposta_min == null
+          ? Number.NaN
+          : Number(item.tempo_primeira_resposta_min))
+        .find((item) => Number.isFinite(item) && item >= 0);
+      const tempoCalculado = primeiraCliente && primeiraResposta
+        ? (new Date(primeiraResposta.timestamp).getTime() - new Date(primeiraCliente.timestamp).getTime()) / 60_000
+        : null;
+      const leadStatus = lead ? statusLead(lead.status) : 'aberto';
+      const statusSalvo = grupo.rows.find((item) => item.status_venda)?.status_venda;
+      const contratoFechado = Boolean(contrato && normalizar(contrato.status) === 'assinado');
+      const status: ConversaWhatsappRaioX['status'] = contratoFechado || statusSalvo === 'fechado' || leadStatus === 'fechado'
+        ? 'fechado'
+        : statusSalvo === 'perdido' || leadStatus === 'perdido'
+          ? 'perdido'
+          : statusSalvo === 'follow_up' || normalizar(lead?.status) === 'follow_up'
+            ? 'follow_up'
+            : 'aberto';
+      const valorContrato = Number(contrato?.valor_total);
+      const valorSalvo = grupo.rows.map((item) => item.valor_fechado == null
+        ? Number.NaN
+        : Number(item.valor_fechado))
+        .find((item) => Number.isFinite(item) && item >= 0);
+      const valorLead = Number(lead?.valor_estimado);
+      const totalMensagensSalvo = grupo.rows
+        .map((item) => item.total_mensagens == null ? Number.NaN : Number(item.total_mensagens))
+        .find((item) => Number.isSafeInteger(item) && item >= 0);
+      const dataStatusFechado = grupo.rows
+        .filter((item) => item.status_venda === 'fechado' && item.status_venda_em)
+        .map((item) => item.status_venda_em as string)
+        .sort()
+        .at(-1) || '';
+      const statusAtualizadoEm = grupo.rows
+        .map((item) => item.status_venda_em || '')
+        .sort()
+        .at(-1) || '';
+      const trechoRaw = mensagensUnicas.find((item) => item.autor === 'cliente')?.texto || mensagensUnicas[0]?.texto || '';
+      const trecho = limparTrecho(trechoRaw);
+      const etapaPerda = grupo.rows.find((item) => item.etapa_venda)?.etapa_venda || lead?.etapa_perda || null;
+      return {
+        ids: grupo.ids,
+        telefone,
+        nome: ultimaLinha.cliente_nome || lead?.cliente_nome || contrato?.clientes?.nome || 'Contato WhatsApp',
+        leadId: lead?.id || ultimaLinha.lead_id,
+        origem: origemCanonica(lead?.origem || contrato?.clientes?.origem || 'WhatsApp'),
+        status,
+        valor: status === 'fechado'
+          ? (contratoFechado && Number.isFinite(valorContrato) && valorContrato > 0
+            ? valorContrato
+            : typeof valorSalvo === 'number' && Number.isFinite(valorSalvo)
+              ? valorSalvo
+              : Number.isFinite(valorLead) ? valorLead : 0)
+          : Number.isFinite(valorLead) ? valorLead : 0,
+        inicio,
+        dataFechamento: (contratoFechado ? contrato?.assinado_em : null) || dataStatusFechado || (
+          status === 'fechado' ? lead?.updated_at || ultimaAtividade : ''
+        ),
+        ultimaAtividade,
+        statusAtualizadoEm,
+        tempoPrimeiraResposta: tempoPersistido ?? (
+          tempoCalculado !== null && Number.isFinite(tempoCalculado) && tempoCalculado >= 0
+            ? tempoCalculado
+            : null
+        ),
+        totalMensagens: typeof totalMensagensSalvo === 'number' ? totalMensagensSalvo : mensagensUnicas.length,
+        mensagens: mensagensUnicas,
+        trecho,
+        tipo: lead?.pacote_interesse || lead?.tipo_trabalho || contrato?.tipo_trabalho || 'Tipo não informado',
+        contrato,
+        motivoPerda: grupo.rows.find((item) => item.motivo_perda)?.motivo_perda || lead?.motivo_perda || null,
+        etapaPerda,
+      };
+    });
+  }, [conversasWhatsapp, contratos, leads]);
+  const conversaNaFaixa90 = useCallback((conversa: ConversaWhatsappRaioX) =>
+    naFaixa(conversa.inicio, faixa90) ||
+    naFaixa(conversa.ultimaAtividade, faixa90) ||
+    naFaixa(conversa.statusAtualizadoEm, faixa90),
+  [faixa90]);
+
   const atendimentos = useMemo<AtendimentoRaioX[]>(() => {
-    const doCRM = registrosCRM.map((registro): AtendimentoRaioX => {
+    const telefonesWhatsapp = new Set(conversasAutomaticas.map((item) => item.telefone));
+    const doCRM = registrosCRM.filter((registro) => {
+      const telefone = normalizarTelefone(
+        registro.lead?.cliente_telefone || registro.contrato?.clientes?.whatsapp || '',
+      );
+      return !telefone || !telefonesWhatsapp.has(telefone);
+    }).map((registro): AtendimentoRaioX => {
       const inicio = registro.lead?.created_at ||
         registro.contrato?.created_at ||
         registro.dataFechamento ||
@@ -1209,6 +1478,25 @@ function RaioXAtendimento({
         pacote: registro.pacote || registro.tipo || 'Tipo não informado',
       };
     });
+    const doWhatsApp = conversasAutomaticas
+      .filter(conversaNaFaixa90)
+      .map((conversa): AtendimentoRaioX => ({
+        status: conversa.status === 'follow_up' ? 'aberto' : conversa.status,
+        origem: conversa.origem,
+        valor: Number.isFinite(conversa.valor) ? conversa.valor : 0,
+        dataInicio: conversa.inicio,
+        dataFechamento: conversa.status === 'fechado'
+          ? conversa.dataFechamento || conversa.inicio
+          : '',
+        primeiroRetornoMinutos: conversa.tempoPrimeiraResposta,
+        diasParaFechar: conversa.status === 'fechado'
+          ? diasEntre(conversa.inicio, conversa.dataFechamento || conversa.ultimaAtividade)
+          : null,
+        mensagens: conversa.totalMensagens,
+        contratoCRM: Boolean(conversa.contrato && normalizar(conversa.contrato.status) === 'assinado' && conversa.status === 'fechado'),
+        pacote: conversa.tipo,
+        trecho: conversa.trecho,
+      }));
     const locais = conversasLocais
       .filter((conversa) => naFaixa(conversa.createdAt, faixa90))
       .map((conversa): AtendimentoRaioX => ({
@@ -1221,11 +1509,11 @@ function RaioXAtendimento({
         diasParaFechar: conversa.diasParaFechar,
         mensagens: conversa.mensagens,
         contratoCRM: false,
-        pacote: 'Conversa registrada',
+        pacote: 'Registro local',
         trecho: conversa.trecho,
       }));
-    return [...doCRM, ...locais];
-  },   [conversasLocais, faixa90, registrosCRM]);
+    return [...doCRM, ...doWhatsApp, ...locais];
+  }, [conversasAutomaticas, conversaNaFaixa90, conversasLocais, faixa90, registrosCRM]);
 
   const fechados = atendimentos.filter((item) => item.status === 'fechado');
   const abertos = atendimentos.filter((item) => item.status === 'aberto');
@@ -1240,18 +1528,45 @@ function RaioXAtendimento({
   );
   const mediaDiasFechamento = mediaValores(fechados.map((item) => item.diasParaFechar));
   const mediaMensagens = mediaValores(fechados.map((item) => item.mensagens));
+  const conversasRecentes = useMemo(
+    () => conversasAutomaticas.filter(conversaNaFaixa90),
+    [conversaNaFaixa90, conversasAutomaticas],
+  );
+  const totalMensagensWhatsApp = conversasAutomaticas.reduce((total, conversa) =>
+    total + conversa.totalMensagens, 0,
+  );
+  const conversasSemOrcamentoResposta = useMemo(() => conversasRecentes.filter((conversa) => {
+    if (conversa.status !== 'aberto') return false;
+    const ultima = conversa.mensagens.at(-1);
+    const clienteMaisRecente = [...conversa.mensagens].reverse().find((item) => item.autor === 'cliente');
+    const data = Date.parse(ultima?.timestamp || '');
+    return ultima?.autor === 'voce' &&
+      /\b(orçamento|orcamento|pdf|valores?)\b/i.test(ultima.texto) &&
+      (!clienteMaisRecente || Date.parse(clienteMaisRecente.timestamp) < data) &&
+      Number.isFinite(data) &&
+      agora - data >= 48 * 60 * 60 * 1000;
+  }), [agora, conversasRecentes]);
 
   const perdasCRM = useMemo(
     () => leads.filter((lead) =>
       statusLead(lead.status) === 'perdido' &&
-      naFaixa(dataFechamentoLead(lead), faixa90)
+      naFaixa(dataFechamentoLead(lead), faixa90) &&
+      !conversasAutomaticas.some((conversa) =>
+        conversa.telefone === normalizarTelefone(lead.cliente_telefone || '')
+      )
     ),
-    [faixa90, leads],
+    [conversasAutomaticas, faixa90, leads],
   );
-  const perdasLocais = conversasLocais.filter((conversa) =>
+  const perdasWhatsApp = useMemo(
+    () => conversasAutomaticas.filter((conversa) =>
+      conversa.status === 'perdido' && conversaNaFaixa90(conversa)
+    ),
+    [conversaNaFaixa90, conversasAutomaticas],
+  );
+  const perdasLocais = useMemo(() => conversasLocais.filter((conversa) =>
     conversa.status === 'perdido' && naFaixa(conversa.createdAt, faixa90)
-  );
-  const totalPerdasRegistradas = perdasCRM.length + perdasLocais.length;
+  ), [conversasLocais, faixa90]);
+  const totalPerdasRegistradas = perdasCRM.length + perdasWhatsApp.length + perdasLocais.length + conversasSemOrcamentoResposta.length;
   const motivos = (() => {
     const counts = new Map<string, number>();
     for (const motivo of MOTIVOS_PERDA) counts.set(motivo, 0);
@@ -1259,9 +1574,18 @@ function RaioXAtendimento({
       const motivo = motivoCanonico(lead.motivo_perda);
       counts.set(motivo, (counts.get(motivo) || 0) + 1);
     }
+    for (const conversa of perdasWhatsApp) {
+      const motivo = motivoCanonico(conversa.motivoPerda || 'Parou de responder');
+      counts.set(motivo, (counts.get(motivo) || 0) + 1);
+    }
     for (const conversa of perdasLocais) {
       if (conversa.motivoPerda) {
         counts.set(conversa.motivoPerda, (counts.get(conversa.motivoPerda) || 0) + 1);
+      }
+    }
+    for (const conversa of conversasSemOrcamentoResposta) {
+      if (conversa.status !== 'perdido') {
+        counts.set('Parou de responder', (counts.get('Parou de responder') || 0) + 1);
       }
     }
     return [...counts.entries()]
@@ -1275,11 +1599,20 @@ function RaioXAtendimento({
       const etapa = etapaPerdaTexto(lead.etapa_perda);
       counts.set(etapa, (counts.get(etapa) || 0) + 1);
     }
+    for (const conversa of perdasWhatsApp) {
+      const etapa = etapaPerdaTexto(conversa.etapaPerda);
+      counts.set(etapa, (counts.get(etapa) || 0) + 1);
+    }
+    if (perdasLocais.length) {
+      const etapa = etapaPerdaTexto(null);
+      counts.set(etapa, (counts.get(etapa) || 0) + perdasLocais.length);
+    }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [perdasCRM]);
+  }, [perdasCRM, perdasWhatsApp, perdasLocais]);
   const origemComMaisFechamentos = useMemo(() => {
     const counts = new Map<OrigemLead, { total: number; fechados: number; receita: number }>(
-      ORIGENS.map((origem) => [origem, { total: 0, fechados: 0, receita: 0 }]),
+      [...new Set([...origensDisponiveis, ...atendimentos.map((item) => item.origem)])]
+        .map((origem) => [origem, { total: 0, fechados: 0, receita: 0 }]),
     );
     for (const item of atendimentos) {
       const atual = counts.get(item.origem);
@@ -1290,10 +1623,10 @@ function RaioXAtendimento({
         atual.receita += item.valor;
       }
     }
-    return ORIGENS
+    return [...counts.keys()]
       .map((origem) => ({ origem, ...counts.get(origem)! }))
       .sort((a, b) => b.fechados - a.fechados || b.total - a.total)[0];
-  }, [atendimentos]);
+  }, [atendimentos, origensDisponiveis]);
   const pacoteMaisFechado = (() => {
     const counts = new Map<string, number>();
     for (const item of fechados) {
@@ -1301,12 +1634,150 @@ function RaioXAtendimento({
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
   })();
-  const ultimaConversa = [...conversasLocais]
-    .filter((conversa) => naFaixa(conversa.createdAt, faixa90))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const conversasFechadasComData = conversasAutomaticas.filter((conversa) =>
+    conversa.status === 'fechado' && conversa.mensagens.some((mensagem) =>
+      mensagem.autor === 'voce' &&
+      /\b(?:\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?|segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo)\b/i.test(mensagem.texto)
+    )
+  );
+  const ultimaConversa = [...conversasAutomaticas]
+    .filter(conversaNaFaixa90)
+    .sort((a, b) => b.ultimaAtividade.localeCompare(a.ultimaAtividade))[0];
+  const conversasSemResposta24h = conversasRecentes.filter((conversa) => {
+    if (conversa.status !== 'aberto') return false;
+    const ultimaMensagem = conversa.mensagens.at(-1);
+    const instante = Date.parse(conversa.ultimaAtividade);
+    return ultimaMensagem?.autor === 'cliente' &&
+      Number.isFinite(instante) &&
+      agora - instante >= 24 * 60 * 60 * 1000;
+  });
+  const conversasPrimeiraRespostaDemorada = conversasRecentes.filter((conversa) =>
+    conversa.tempoPrimeiraResposta !== null && conversa.tempoPrimeiraResposta >= 60
+  );
+  const objecoesAutomaticas = [
+    {
+      nome: 'Preço / Orçamento',
+      padrao: /\b(caro|valor|desconto|parcela|orçamento|orcamento|preço|preco)\b/i,
+      sugestao: 'Apresente opções de escopo e parcelamento antes de oferecer desconto.',
+    },
+    {
+      nome: 'Decisão / Adiamento',
+      padrao: /\b(vou pensar|ver com meu|minha (?:esposa|marido)|depois te aviso|mais tarde)\b/i,
+      sugestao: 'Combine um dia específico para retomar e envie um resumo curto para facilitar a decisão.',
+    },
+    {
+      nome: 'Agenda / Data',
+      padrao: /\b(disponível|disponivel|data|horário|horario|agenda)\b/i,
+      sugestao: 'Confirme a disponibilidade cedo e ofereça datas ou horários alternativos.',
+    },
+    {
+      nome: 'Sumiço pós-orçamento',
+      padrao: null,
+      sugestao: 'Faça um follow-up breve, citando o orçamento enviado e oferecendo ajuda para decidir.',
+    },
+  ].map((categoria) => {
+    const conversas = conversasRecentes.filter((conversa) => {
+      if (!categoria.padrao) {
+        return conversasSemOrcamentoResposta.includes(conversa);
+      }
+      return conversa.mensagens.some((mensagem) =>
+        mensagem.autor === 'cliente' && categoria.padrao?.test(mensagem.texto)
+      );
+    });
+    const exemploRaw = conversas[0]?.mensagens.find((mensagem) =>
+      mensagem.autor === 'cliente' && (!categoria.padrao || categoria.padrao.test(mensagem.texto))
+    )?.texto || conversas[0]?.trecho;
+    const exemplo = exemploRaw ? limparTrecho(exemploRaw) : undefined;
+    return { nome: categoria.nome, total: conversas.length, exemplo, sugestao: categoria.sugestao };
+  }).filter((categoria) => categoria.total > 0);
   const horarioAtualizacao = atualizadoEm
     ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(atualizadoEm))
     : 'calculando';
+
+  const recarregarAgora = async () => {
+    setAtualizando(true);
+    setErroSincronizacao('');
+    try {
+      await onRecarregar();
+      setAtualizadoEm(new Date().toISOString());
+    } catch (error) {
+      setErroSincronizacao(error instanceof Error ? error.message : 'Falha ao buscar dados atualizados no Supabase.');
+    } finally {
+      setAtualizando(false);
+    }
+  };
+
+  const simularMensagem = async () => {
+    if (!webhookToken || !whatsappConectado) {
+      setErroSincronizacao('Conecte o WhatsApp e confirme o token do webhook antes de executar o teste.');
+      return;
+    }
+    setSimulando(true);
+    setErroSincronizacao('');
+    setMensagemTeste('');
+    try {
+      const telefone = `5511${Date.now().toString().slice(-9)}`;
+      const resposta = await fetch('/api/webhooks/whatsapp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-webhook-token': webhookToken,
+        },
+        body: JSON.stringify({
+          telefone,
+          nome: 'Teste integrado do Raio-X',
+          mensagem: `Mensagem de teste do Raio-X (${new Date().toLocaleString('pt-BR')}).`,
+          message_id: `raio-x-${crypto.randomUUID()}`,
+          fromMe: false,
+          raio_x_test: true,
+        }),
+      });
+      const resultado = await resposta.json() as { ok?: boolean; error?: string; recebidas?: number };
+      if (!resposta.ok || !resultado.ok) {
+        throw new Error(resultado.error || 'O webhook recusou a mensagem de teste.');
+      }
+      await onRecarregar();
+      setAtualizadoEm(new Date().toISOString());
+      setMensagemTeste(`Webhook validado: ${resultado.recebidas || 1} mensagem(ns) enviada(s) ao fluxo. O teste pode criar um lead de teste se a criação automática estiver ativa.`);
+    } catch (error) {
+      setErroSincronizacao(error instanceof Error ? error.message : 'Não foi possível concluir o teste integrado.');
+    } finally {
+      setSimulando(false);
+    }
+  };
+
+  const classificarConversa = async (
+    conversa: ConversaWhatsappRaioX,
+    status: AtualizacaoConversaWhatsappInput['status_venda'],
+  ) => {
+    if (acaoConversa) return;
+    const textoValor = valoresConversa[conversa.telefone] ?? '';
+    const valorInformado = Number(textoValor);
+    if (status === 'fechado' && (!textoValor.trim() || !Number.isFinite(valorInformado) || valorInformado < 0)) {
+      setErroSincronizacao('Informe um valor fechado válido antes de concluir.');
+      return;
+    }
+    const motivo = motivosConversa[conversa.telefone] || '';
+    if (status === 'perdido' && !motivo) {
+      setErroSincronizacao('Selecione o motivo antes de marcar a conversa como perdida.');
+      return;
+    }
+    setAcaoConversa(conversa.telefone);
+    setErroSincronizacao('');
+    try {
+      await onAtualizarConversasWhatsapp(conversa.ids, {
+        status_venda: status,
+        valor_fechado: status === 'fechado' ? valorInformado : null,
+        motivo_perda: status === 'perdido' ? motivo : null,
+        etapa_venda: status === 'perdido' ? etapasConversa[conversa.telefone] || 'negociacao' : null,
+      });
+      setAtualizadoEm(new Date().toISOString());
+    } catch (error) {
+      setErroSincronizacao(error instanceof Error ? error.message : 'Não foi possível atualizar o resultado da conversa.');
+    } finally {
+      setAcaoConversa(null);
+    }
+  };
 
   const salvarConversa = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1363,20 +1834,14 @@ function RaioXAtendimento({
   };
 
   const resumo = atendimentos.length
-    ? `Nos últimos 90 dias, ${fechados.length} de ${atendimentos.length} atendimentos registrados foram marcados como fechados (${taxaFechamento.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%), somando ${moeda(receitaFechada)} entre contratos do CRM e registros locais. Há ${abertos.length} oportunidade(s) em aberto e ${perdidos.length} marcada(s) como perdida(s).${motivos[0] ? ` O motivo mais recorrente de perda é “${motivos[0].motivo}”.` : ''}`
-    : 'Ainda não há atendimentos ou contratos registrados nos últimos 90 dias. Cadastre orçamentos no funil ou cole conversas para começar a identificar o que ajuda a fechar e onde a venda perde tração.';
+    ? `Nos últimos 90 dias, ${fechados.length} de ${atendimentos.length} atendimentos registrados foram marcados como fechados (${taxaFechamento.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%), somando ${moeda(receitaFechada, codigoMoeda)} em contratos, WhatsApp e registros locais. Há ${abertos.length} oportunidade(s) em aberto e ${perdidos.length} marcada(s) como perdida(s).${motivos[0] ? ` O motivo mais recorrente de perda é “${motivos[0].motivo}”.` : ''}`
+    : 'Ainda não há atendimentos, conversas do WhatsApp ou contratos nos últimos 90 dias. As conversas recebidas serão analisadas automaticamente quando o webhook começar a gravar eventos.';
 
-  const recomendacaoMotivo = (motivo: string) => {
-    if (motivo === 'Preço') return 'Reforce entregáveis e valor percebido; ofereça opções de escopo antes de reduzir preço.';
-    if (motivo === 'Data indisponível') return 'Confirme disponibilidade logo no primeiro contato e ofereça datas ou profissionais alternativos quando possível.';
-    if (motivo === 'Parou de responder') return 'Combine o próximo contato ao enviar o orçamento e faça follow-up curto, útil e respeitoso.';
-    if (motivo === 'Adiou o evento') return 'Peça autorização para retomar o contato na nova data provável e registre o lembrete.';
-    return 'Registre contexto e próximo passo no CRM para evitar que a oportunidade fique sem acompanhamento.';
-  };
-  const exemplosPorOrigem = conversasLocais
+  const trechoExemplo = conversasAutomaticas
     .filter((conversa) => conversa.status === 'fechado' && conversa.origem === origemComMaisFechamentos?.origem)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const trechoExemplo = exemplosPorOrigem[0]?.trecho || ultimaConversa?.trecho;
+    .sort((a, b) => b.ultimaAtividade.localeCompare(a.ultimaAtividade))[0]?.trecho ||
+    ultimaConversa?.trecho ||
+    conversasLocais.find((conversa) => conversa.status === 'fechado')?.trecho;
 
   return (
     <section className="overflow-hidden rounded-3xl border border-white/[0.08] obs-card ">
@@ -1388,7 +1853,7 @@ function RaioXAtendimento({
           <div className="min-w-0">
             <h2 className="text-lg font-bold text-zinc-50">Raio-X do atendimento</h2>
             <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-              Atualizado em {horarioAtualizacao} · últimos 90 dias · {FORMATADOR_NUMERO.format(atendimentos.length)} conversa(s)/atendimento(s) analisados
+              Atualizado em {horarioAtualizacao} · últimos 90 dias · {FORMATADOR_NUMERO.format(atendimentos.length)} atendimentos analisados
             </p>
           </div>
         </div>
@@ -1396,7 +1861,7 @@ function RaioXAtendimento({
           <button
             type="button"
             disabled={atualizando}
-            onClick={() => setAtualizando(true)}
+            onClick={() => void recarregarAgora()}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] px-3 text-xs font-semibold text-zinc-300 transition-colors hover:bg-white/[0.05] disabled:cursor-wait disabled:opacity-60"
           >
             {atualizando ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
@@ -1416,6 +1881,35 @@ function RaioXAtendimento({
 
       {ativo ? (
         <div className="space-y-4 p-4 sm:p-5">
+          <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 sm:p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-200">
+                  WhatsApp automático + CRM · {FORMATADOR_NUMERO.format(conversasRecentes.length)} conversas sincronizadas nos últimos 90 dias{conversasLocais.length ? ` · ${conversasLocais.length} registro(s) local(is)` : ''}
+                </p>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {whatsappConectado
+                    ? conversasWhatsapp.length
+                      ? `Webhook conectado · ${totalMensagensWhatsApp} mensagens armazenadas · última atividade ${tempoRelativo(ultimaConversa?.ultimaAtividade || '', agora)}`
+                      : 'Webhook conectado · aguardando a primeira mensagem'
+                    : 'Webhook não conectado · as conversas ainda não podem ser recebidas'}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={simulando || !whatsappConectado}
+                  onClick={() => void simularMensagem()}
+                  className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-emerald-500/25 px-3 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {simulando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5" />}
+                  {simulando ? 'Testando...' : 'Simular mensagem (Teste)'}
+                </button>
+              </div>
+            </div>
+          </div>
+          {erroSincronizacao && <p role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroSincronizacao}</p>}
+          {mensagemTeste && <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">{mensagemTeste}</p>}
           {erroLocal && <p role="status" className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">{erroLocal}</p>}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
@@ -1428,7 +1922,7 @@ function RaioXAtendimento({
             />
             <KpiRaioX
               label="VALOR FECHADO"
-              valor={moeda(receitaFechada)}
+              valor={moeda(receitaFechada, codigoMoeda)}
               detalhe={`${fechados.filter((item) => item.contratoCRM).length} contrato(s) no CRM${fechados.length > fechados.filter((item) => item.contratoCRM).length ? ' · inclui registros locais' : ''}`}
               icon={CircleDollarSign}
               tone="blue"
@@ -1452,7 +1946,7 @@ function RaioXAtendimento({
           </div>
 
           <div className="obs-hero rounded-2xl p-4 text-white sm:p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">Resumo executivo · dados do CRM e registros locais</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">Resumo executivo · WhatsApp automático + CRM</p>
             <p className="mt-2 text-sm leading-6 text-zinc-100 sm:text-base">{resumo}</p>
           </div>
 
@@ -1471,7 +1965,7 @@ function RaioXAtendimento({
                     ? `${origemComMaisFechamentos.origem} lidera em fechamentos`
                     : 'Registre a origem para encontrar padrões'}
                   descricao={origemComMaisFechamentos?.fechados
-                    ? `${origemComMaisFechamentos.fechados} fechamento(s) em ${origemComMaisFechamentos.total} oportunidade(s) dessa origem, com ${moeda(origemComMaisFechamentos.receita)} registrados.`
+                    ? `${origemComMaisFechamentos.fechados} fechamento(s) em ${origemComMaisFechamentos.total} oportunidade(s) dessa origem, com ${moeda(origemComMaisFechamentos.receita, codigoMoeda)} registrados.`
                     : 'A origem não está associada a um volume suficiente de fechamentos no período para indicar um canal vencedor.'}
                   exemplo={trechoExemplo}
                 />
@@ -1481,6 +1975,13 @@ function RaioXAtendimento({
                     ? 'O CRM permite estimar o intervalo entre cadastro e fechamento; para medir a primeira resposta e mensagens, registre esses dados junto a uma conversa.'
                     : `Com ${fechados.length} atendimento(s) marcado(s) como fechado. ${mediaRespostaFechados === null ? 'A primeira resposta ainda não foi informada.' : `A primeira resposta média nesses fechamentos foi ${formatarMinutos(mediaRespostaFechados)}.`}`}
                   exemplo={trechoExemplo}
+                />
+                <InsightFechamento
+                  titulo={conversasFechadasComData.length
+                    ? `${conversasFechadasComData.length} conversa(s) fechada(s) mencionam data concreta`
+                    : 'Datas concretas ainda sem padrão detectável'}
+                  descricao="Detecção heurística de datas e dias da semana nas mensagens enviadas antes do fechamento."
+                  exemplo={conversasFechadasComData[0]?.trecho || trechoExemplo}
                 />
                 <InsightFechamento
                   titulo={pacoteMaisFechado ? `${pacoteMaisFechado[0]} aparece mais entre os fechamentos` : 'Pacotes ainda sem padrão de fechamento'}
@@ -1514,9 +2015,19 @@ function RaioXAtendimento({
                     </div>
                   ))}
                   {etapas[0] && <p className="rounded-xl bg-elevated px-3 py-2 text-xs text-zinc-400">Etapa mais frequente: <strong>{etapas[0][0]}</strong> ({etapas[0][1]} perda(s)).</p>}
+                  {conversasSemOrcamentoResposta[0] && (
+                    <p className="rounded-xl bg-elevated px-3 py-2 text-xs text-zinc-400">
+                      {conversasSemOrcamentoResposta.length} conversa(s) sem retorno há mais de 48h após orçamento/PDF. Exemplo: “{conversasSemOrcamentoResposta[0].trecho}”
+                    </p>
+                  )}
+                  {conversasPrimeiraRespostaDemorada.length > 0 && (
+                    <p className="rounded-xl bg-elevated px-3 py-2 text-xs text-zinc-400">
+                      {conversasPrimeiraRespostaDemorada.length} conversa(s) tiveram primeira resposta acima de 1h.
+                    </p>
+                  )}
                 </div>
               ) : (
-                <EmptyRaioX texto={localStorageCarregado ? 'Nenhuma perda registrada no período. Quando houver, os motivos e a etapa aparecerão aqui.' : 'Carregando os registros locais...'} />
+                <EmptyRaioX texto={localStorageCarregado ? 'Nenhuma perda registrada no período. Quando houver, os motivos e a etapa aparecerão aqui.' : 'Carregando análise...'} />
               )}
             </article>
 
@@ -1525,30 +2036,27 @@ function RaioXAtendimento({
                 <span className="rounded-xl bg-orange-500/10 p-2 text-orange-300"><MessageCircle className="h-5 w-5" /></span>
                 <div>
                   <h3 className="font-bold text-zinc-50">Objeções frequentes</h3>
-                  <p className="mt-1 text-xs text-zinc-400">O CRM registra motivos de perda, não as respostas enviadas.</p>
+                  <p className="mt-1 text-xs text-zinc-400">Categorias detectadas automaticamente nas mensagens dos clientes.</p>
                 </div>
               </div>
-              {motivos.length ? (
+              {objecoesAutomaticas.length ? (
                 <div className="mt-4 space-y-3">
-                  {motivos.slice(0, 3).map(({ motivo, total }) => {
-                    const exemplo = conversasLocais.find((conversa) =>
-                      conversa.status === 'perdido' && conversa.motivoPerda === motivo
-                    )?.trecho;
+                  {objecoesAutomaticas.map(({ nome, total, exemplo, sugestao }) => {
                     return (
-                      <div key={motivo} className="rounded-xl bg-elevated p-3">
-                        <p className="text-sm font-bold text-zinc-100">{motivo} <span className="text-xs font-medium text-zinc-400">· {total} ocorrência(s)</span></p>
+                      <div key={nome} className="rounded-xl bg-elevated p-3">
+                        <p className="text-sm font-bold text-zinc-100">{nome} <span className="text-xs font-medium text-zinc-400">· {total} conversa(s)</span></p>
                         <p className="mt-1 text-xs leading-relaxed text-zinc-400">
                           {exemplo
-                            ? `Exemplo registrado: “${exemplo.slice(0, 140)}${exemplo.length > 140 ? '…' : ''}”`
-                            : 'Resposta enviada não é armazenada no CRM; cole uma conversa e associe a objeção para registrar um exemplo.'}
+                            ? `Exemplo real: “${exemplo.slice(0, 140)}${exemplo.length > 140 ? '…' : ''}”`
+                            : 'Não há trecho de mensagem disponível para esta conversa.'}
                         </p>
-                        <p className="mt-1.5 text-xs leading-relaxed text-emerald-200"><strong>Abordagem recomendada:</strong> {recomendacaoMotivo(motivo)}</p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-emerald-200"><strong>Abordagem recomendada:</strong> {sugestao}</p>
                       </div>
                     );
                   })}
                 </div>
               ) : (
-                <EmptyRaioX texto="Ainda sem objeções registradas. Use “Registrar / Colar conversa” para enriquecer os exemplos." />
+                <EmptyRaioX texto="Ainda não há mensagens suficientes para detectar objeções automaticamente." />
               )}
             </article>
 
@@ -1561,12 +2069,108 @@ function RaioXAtendimento({
                 </div>
               </div>
               <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-zinc-400">
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{abertos.length ? `Defina um próximo contato para as ${abertos.length} oportunidade(s) em aberto.` : 'Registre o próximo contato ao enviar cada orçamento, mesmo quando não houver pendências.'}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{conversasSemResposta24h.length ? `${conversasSemResposta24h.length} conversa(s) do WhatsApp estão sem resposta há mais de 24h — fazer follow-up.` : abertos.length ? `Defina o próximo contato para as ${abertos.length} oportunidade(s) em aberto.` : 'Nenhuma conversa do WhatsApp aguardando resposta há mais de 24h.'}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{conversasSemOrcamentoResposta.length ? `${conversasSemOrcamentoResposta.length} conversa(s) estão sem retorno há mais de 48h após envio de orçamento/PDF.` : conversasPrimeiraRespostaDemorada.length ? `Revise ${conversasPrimeiraRespostaDemorada.length} primeira(s) resposta(s) acima de uma hora.` : 'Nenhuma conversa com silêncio pós-orçamento ou primeira resposta acima de uma hora foi detectada.'}</li>
                 <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{mediaRespostaFechados === null ? 'Comece a registrar o tempo até a primeira resposta para comparar conversas que fecharam e não fecharam.' : `Compare a primeira resposta média (${formatarMinutos(mediaRespostaFechados)}) com a das oportunidades que não fecharam.`}</li>
                 <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{etapas[0] ? `Revise o processo em “${etapas[0][0]}”, etapa com mais perdas registradas.` : 'Informe motivo e etapa sempre que marcar uma oportunidade como perdida.'}</li>
               </ul>
             </article>
           </div>
+
+          <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
+            <div className="mb-4">
+              <h3 className="font-bold text-zinc-50">Conversas do WhatsApp · classificação rápida</h3>
+              <p className="mt-1 text-xs text-zinc-400">Status e valor são salvos no Supabase e atualizam os indicadores.</p>
+            </div>
+            {conversasAutomaticas.length ? (
+              <div className="space-y-3">
+                {[...conversasAutomaticas]
+                  .sort((a, b) => b.ultimaAtividade.localeCompare(a.ultimaAtividade))
+                  .slice(0, 20)
+                  .map((conversa) => (
+                    <div key={conversa.telefone} className="rounded-xl bg-elevated p-3">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-zinc-100">{conversa.nome}</p>
+                          <p className="mt-0.5 text-[11px] text-zinc-500">{tempoRelativo(conversa.ultimaAtividade, agora)} · {conversa.totalMensagens} mensagem(ns) · {conversa.status.replace('_', ' ')}</p>
+                          {conversa.trecho && <p className="mt-2 text-xs italic text-zinc-400">“{conversa.trecho}”</p>}
+                        </div>
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          {conversa.status !== 'fechado' && (
+                            <>
+                              <input
+                                aria-label={`Valor fechado para ${conversa.nome}`}
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                value={valoresConversa[conversa.telefone] ?? ''}
+                                onChange={(event) => setValoresConversa((atual) => ({
+                                  ...atual,
+                                  [conversa.telefone]: event.target.value,
+                                }))}
+                                placeholder={`Valor ${simboloMoeda}`}
+                                className="h-9 w-24 rounded-lg border border-white/10 bg-obsidian px-2 text-xs text-white"
+                              />
+                              <button
+                                type="button"
+                                disabled={Boolean(acaoConversa)}
+                                onClick={() => void classificarConversa(conversa, 'fechado')}
+                                className="h-9 rounded-lg bg-emerald-700 px-3 text-[11px] font-semibold text-white disabled:opacity-50"
+                              >
+                                Fechado
+                              </button>
+                              <select
+                                aria-label={`Motivo da perda para ${conversa.nome}`}
+                                value={motivosConversa[conversa.telefone] ?? ''}
+                                onChange={(event) => setMotivosConversa((atual) => ({
+                                  ...atual,
+                                  [conversa.telefone]: event.target.value,
+                                }))}
+                                className="h-9 max-w-36 rounded-lg border border-white/10 bg-obsidian px-2 text-[11px] text-zinc-300"
+                              >
+                                <option value="">Motivo da perda</option>
+                                {MOTIVOS_PERDA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
+                              </select>
+                              <select
+                                aria-label={`Etapa da perda para ${conversa.nome}`}
+                                value={etapasConversa[conversa.telefone] ?? 'negociacao'}
+                                onChange={(event) => setEtapasConversa((atual) => ({
+                                  ...atual,
+                                  [conversa.telefone]: event.target.value,
+                                }))}
+                                className="h-9 max-w-36 rounded-lg border border-white/10 bg-obsidian px-2 text-[11px] text-zinc-300"
+                              >
+                                {ETAPAS_PERDA.map(([etapa, label]) => <option key={etapa} value={etapa}>{label}</option>)}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={Boolean(acaoConversa)}
+                                onClick={() => void classificarConversa(conversa, 'perdido')}
+                                className="h-9 rounded-lg border border-rose-500/25 px-3 text-[11px] font-semibold text-rose-200 disabled:opacity-50"
+                              >
+                                Perdido
+                              </button>
+                            </>
+                          )}
+                          {conversa.status !== 'follow_up' && (
+                            <button
+                              type="button"
+                              disabled={Boolean(acaoConversa)}
+                              onClick={() => void classificarConversa(conversa, 'follow_up')}
+                              className="h-9 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-zinc-300 disabled:opacity-50"
+                            >
+                              Follow-up
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <EmptyRaioX texto="As conversas recebidas pelo webhook aparecerão aqui automaticamente." />
+            )}
+          </article>
 
           <article className="rounded-2xl border border-white/[0.08] bg-elevated/70 p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1589,7 +2193,7 @@ function RaioXAtendimento({
               </div>
               <div className="rounded-xl obs-card p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Registros locais</p>
-                <p className="mt-1 text-sm font-bold text-zinc-100">{FORMATADOR_NUMERO.format(conversasLocais.length)} conversa(s)</p>
+                <p className="mt-1 text-sm font-bold text-zinc-100">{FORMATADOR_NUMERO.format(conversasRecentes.length)} conversa(s)</p>
               </div>
               <div className="rounded-xl obs-card p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Mensagens nos fechamentos</p>
@@ -1605,7 +2209,7 @@ function RaioXAtendimento({
               </div>
             )}
             <p className="mt-3 text-[10px] leading-relaxed text-zinc-400">
-              Conversas coladas ficam somente no armazenamento local deste navegador; não são enviadas ao servidor. Evite incluir dados pessoais ou sensíveis.
+              A análise e a classificação rápida usam os dados sincronizados com o Supabase. Registros locais legados não são enviados ao servidor.
             </p>
           </article>
         </div>
@@ -1644,7 +2248,7 @@ function RaioXAtendimento({
                 </CampoModal>
                 <CampoModal label="Origem">
                   <select value={formulario.origem} onChange={(event) => setFormulario((atual) => ({ ...atual, origem: event.target.value as OrigemLead }))} className={CLASS_INPUT_MODAL}>
-                    {ORIGENS.map((origem) => <option key={origem} value={origem}>{origem}</option>)}
+                    {[...new Set([...origensDisponiveis, ...(formulario.origem && !origensDisponiveis.includes(formulario.origem) ? [formulario.origem] : [])])].map((origem) => <option key={origem} value={origem}>{origem}</option>)}
                   </select>
                 </CampoModal>
                 {formulario.status === 'perdido' && (
@@ -1655,7 +2259,7 @@ function RaioXAtendimento({
                     </select>
                   </CampoModal>
                 )}
-                <CampoModal label="Valor fechado / estimado (R$)">
+                <CampoModal label={`Valor fechado / estimado (${simboloMoeda})`}>
                   <input type="number" min="0" step="0.01" inputMode="decimal" value={formulario.valor} onChange={(event) => setFormulario((atual) => ({ ...atual, valor: event.target.value }))} placeholder="0,00" className={CLASS_INPUT_MODAL} />
                 </CampoModal>
                 <CampoModal label="1ª resposta (minutos)">
@@ -1833,11 +2437,13 @@ function OrigemDonut({
   dados,
   selecionada,
   ativa,
+  codigoMoeda,
   onAtivar,
 }: {
   dados: FatiaOrigem[];
   selecionada?: FatiaOrigem;
   ativa: OrigemLead | null;
+  codigoMoeda: CodigoMoeda;
   onAtivar: (origem: OrigemLead | null) => void;
 }) {
   const total = dados.reduce((soma, item) => soma + item.total, 0);
@@ -1868,7 +2474,7 @@ function OrigemDonut({
             className="cursor-pointer transition-all"
             role="button"
             tabIndex={item.total ? 0 : -1}
-            aria-label={`${item.origem}: ${item.total} oportunidades, ${moeda(item.receita)} em vendas`}
+            aria-label={`${item.origem}: ${item.total} oportunidades, ${moeda(item.receita, codigoMoeda)} em vendas`}
             onMouseEnter={() => item.total && onAtivar(item.origem)}
             onFocus={() => item.total && onAtivar(item.origem)}
             onClick={() => item.total && onAtivar(item.origem)}
@@ -1879,13 +2485,13 @@ function OrigemDonut({
               }
             }}
           >
-            <title>{`${item.origem}: ${item.total} leads/contratos · conversão ${item.total ? (item.fechados / item.total * 100).toFixed(1) : '0'}% · ${moeda(item.receita)}`}</title>
+            <title>{`${item.origem}: ${item.total} leads/contratos · conversão ${item.total ? (item.fechados / item.total * 100).toFixed(1) : '0'}% · ${moeda(item.receita, codigoMoeda)}`}</title>
           </circle>
         ))}
         <circle cx="90" cy="90" r="42" style={{ fill: 'var(--obs-card)' }} pointerEvents="none" />
         <text x="90" y="82" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="700">{selecionada?.origem || 'TOTAL'}</text>
         <text x="90" y="104" textAnchor="middle" fill="#FAFAFA" fontSize="20" fontWeight="800">{selecionada?.total ?? total}</text>
-        {selecionada && <text x="90" y="118" textAnchor="middle" fill="#71717A" fontSize="8">{moeda(selecionada.receita)}</text>}
+        {selecionada && <text x="90" y="118" textAnchor="middle" fill="#71717A" fontSize="8">{moeda(selecionada.receita, codigoMoeda)}</text>}
       </svg>
       <div className="mt-1 space-y-1">
         {dados.map((item) => (
@@ -1907,7 +2513,7 @@ function OrigemDonut({
   );
 }
 
-function RankingCard({ titulo, itens, maior }: { titulo: string; itens: ItemRanking[]; maior: number }) {
+function RankingCard({ titulo, itens, maior, codigoMoeda }: { titulo: string; itens: ItemRanking[]; maior: number; codigoMoeda: CodigoMoeda }) {
   return (
     <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
       <h2 className="text-lg font-bold text-zinc-50">{titulo}</h2>
@@ -1918,7 +2524,7 @@ function RankingCard({ titulo, itens, maior }: { titulo: string; itens: ItemRank
             <div key={item.nome}>
               <div className="mb-1 flex items-center justify-between gap-3 text-xs">
                 <span className="min-w-0 truncate font-semibold text-zinc-300">{indice + 1}. {item.nome}</span>
-                <span className="shrink-0 text-right text-zinc-400">{item.quantidade} · {moeda(item.receita)}</span>
+                <span className="shrink-0 text-right text-zinc-400">{item.quantidade} · {moeda(item.receita, codigoMoeda)}</span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
                 <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#D4AF37] shadow-[0_0_10px_rgba(16,185,129,0.4)] transition-[width] duration-700" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />

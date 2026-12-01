@@ -1,8 +1,11 @@
-export function formatarMoeda(valor: number | string | null | undefined) {
+export type CodigoMoeda = 'BRL' | 'USD' | 'EUR';
+
+export function formatarMoeda(valor: number | string | null | undefined, moeda: CodigoMoeda = 'BRL') {
+  const numero = Number(valor);
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
-    currency: 'BRL',
-  }).format(Number(valor) || 0);
+    currency: moeda,
+  }).format(Number.isFinite(numero) ? numero : 0);
 }
 
 function dataValida(valor: string | Date) {

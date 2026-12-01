@@ -37,6 +37,11 @@ export interface DadosContratoTemplate extends Record<string, string | number | 
   documento_produtora?: string;
   endereco_produtora?: string;
   cidade_foro?: string;
+  instagram_produtora?: string;
+  site_produtora?: string;
+  portfolio_produtora?: string;
+  telefone_produtora?: string;
+  email_produtora?: string;
   data_atual?: string;
 }
 
@@ -68,6 +73,11 @@ export const VARIAVEIS_CONTRATO = [
   { chave: 'documento_produtora', titulo: 'Documento da produtora' },
   { chave: 'endereco_produtora', titulo: 'Endereço da produtora' },
   { chave: 'cidade_foro', titulo: 'Cidade do foro' },
+  { chave: 'instagram_produtora', titulo: 'Instagram da produtora' },
+  { chave: 'site_produtora', titulo: 'Site da produtora' },
+  { chave: 'portfolio_produtora', titulo: 'Portfólio da produtora' },
+  { chave: 'telefone_produtora', titulo: 'Telefone da produtora' },
+  { chave: 'email_produtora', titulo: 'E-mail da produtora' },
   { chave: 'data_atual', titulo: 'Data atual' },
 ] as const;
 

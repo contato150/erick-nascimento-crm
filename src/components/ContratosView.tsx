@@ -19,6 +19,7 @@ import {
   excluirTemplateContrato,
   salvarTemplateContrato,
   type ConfiguracoesProdutora,
+  type TipoTrabalhoConfigurado,
   type AtualizacaoContratoPendenteInput,
   type NovoContratoInput,
 } from '@/lib/crm-service';
@@ -47,6 +48,7 @@ import {
   formatarDataLocal,
   formatarHoraLocal,
   formatarMoeda,
+  type CodigoMoeda,
   chaveDataLocal,
   parseLocalDate,
 } from '@/lib/crm-format';
@@ -82,6 +84,9 @@ interface ContratosViewProps {
   contratoEmFoco?: { id: string; n: number } | null;
   onVerOrcamento?: (orcamentoId: string) => void;
   onCancelarContrato?: (contrato: ContratoCRM) => Promise<boolean>;
+  tiposTrabalho?: TipoTrabalhoConfigurado[];
+  origensOrcamento?: string[];
+  moeda?: CodigoMoeda;
 }
 
 const TIPOS_TRABALHO = ['Casamento', 'Ensaio', 'Evento', 'Aniversário', 'Corporativo', 'Formatura', 'Outro'];
@@ -210,6 +215,9 @@ export default function ContratosView({
   contratoEmFoco = null,
   onVerOrcamento,
   onCancelarContrato,
+  tiposTrabalho,
+  origensOrcamento,
+  moeda = 'BRL',
 }: ContratosViewProps) {
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<StatusFiltro>('todos');
@@ -236,12 +244,21 @@ export default function ContratosView({
   const [focoAplicado, setFocoAplicado] = useState(0);
   const [cancelando, setCancelando] = useState<ContratoCRM | null>(null);
   const [salvandoCancelamento, setSalvandoCancelamento] = useState(false);
+  const tiposTrabalhoDisponiveis = tiposTrabalho?.length
+    ? tiposTrabalho.map((tipo) => tipo.nome)
+    : TIPOS_TRABALHO;
+  const origensDisponiveis = origensOrcamento?.length
+    ? origensOrcamento
+    : ['Instagram', 'Facebook', 'Google', 'Indicação', 'WhatsApp', 'Site', 'Outro'];
 
   // Orçamento → contrato: quando o funil manda um rascunho, o formulário já abre preenchido.
   if (modalAberto && rascunho && rascunhoAplicado?.orcamentoId !== rascunho.orcamentoId) {
     const existente = clienteComMesmoWhatsapp(contratos, rascunho.clienteWhatsapp);
     const documentos = separarDocumentos(existente?.cpf);
-    const tipo = TIPOS_TRABALHO.find((item) => item.toLowerCase() === rascunho.tipoTrabalho.toLowerCase()) || 'Outro';
+    const tipo = tiposTrabalhoDisponiveis.find((item) => item.toLowerCase() === rascunho.tipoTrabalho.toLowerCase())
+      || rascunho.tipoTrabalho
+      || tiposTrabalhoDisponiveis[0]
+      || 'Outro';
     setRascunhoAplicado(rascunho);
     setEditandoContrato(null);
     setTextoManualAtivo(false);
@@ -346,17 +363,22 @@ export default function ContratosView({
     data_evento: form.dataEvento ? formatarDataLocal(form.dataEvento) : '',
     horario_evento: form.horaInicio && form.horaFim ? `${form.horaInicio} às ${form.horaFim}` : form.horaInicio,
     local_evento: form.localizacao,
-    valor_total: formatarMoeda(valorTotal),
-    valor_sinal: formatarMoeda(valorSinal),
-    saldo_restante: formatarMoeda(restante),
+    valor_total: formatarMoeda(valorTotal, moeda),
+    valor_sinal: formatarMoeda(valorSinal, moeda),
+    saldo_restante: formatarMoeda(restante, moeda),
     quantidade_parcelas: quantidadeParcelas,
-    valor_parcela: formatarMoeda(valorParcela),
+    valor_parcela: formatarMoeda(valorParcela, moeda),
     vencimento_sinal: valorSinal > 0 ? formatarDataLocal(form.dataVencimentoSinal || hoje) : '',
     forma_pagamento: form.formaPagamento,
     nome_produtora: configuracoesProdutora.nome_produtora,
     documento_produtora: configuracoesProdutora.documento_produtora,
     endereco_produtora: configuracoesProdutora.endereco_produtora,
     cidade_foro: configuracoesProdutora.cidade_foro,
+    instagram_produtora: configuracoesProdutora.instagram_produtora || '',
+    site_produtora: configuracoesProdutora.site_produtora || '',
+    portfolio_produtora: configuracoesProdutora.portfolio_produtora || '',
+    telefone_produtora: configuracoesProdutora.telefone_produtora || '',
+    email_produtora: configuracoesProdutora.email_produtora || '',
     data_atual: parseLocalDate(hoje)?.toLocaleDateString('pt-BR') || '',
   }, true);
   const detalheExibido = detalhe
@@ -760,8 +782,8 @@ export default function ContratosView({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[0.08] pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
-                  <div><p className="text-[10px] uppercase tracking-wide text-zinc-400">Valor total</p><p className="mt-1 text-sm font-bold text-white">{formatarMoeda(contrato.valor_total)}</p></div>
-                  <div><p className="text-[10px] uppercase tracking-wide text-gold-text/80">Sinal</p><p className="mt-1 text-sm font-semibold tabular-nums text-gold-text">{formatarMoeda(sinal?.valor || contrato.valor_sinal || 0)}</p></div>
+                  <div><p className="text-[10px] uppercase tracking-wide text-zinc-400">Valor total</p><p className="mt-1 text-sm font-bold text-white">{formatarMoeda(contrato.valor_total, moeda)}</p></div>
+                  <div><p className="text-[10px] uppercase tracking-wide text-gold-text/80">Sinal</p><p className="mt-1 text-sm font-semibold tabular-nums text-gold-text">{formatarMoeda(sinal?.valor || contrato.valor_sinal || 0, moeda)}</p></div>
                 </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2 border-t border-white/[0.08] pt-3">
@@ -857,6 +879,11 @@ export default function ContratosView({
                       <FormField label="WhatsApp" className="sm:col-span-3">
                         <input type="tel" inputMode="tel" disabled={Boolean(editandoContrato)} value={form.clienteWhatsapp} onChange={(event) => atualizarCampo('clienteWhatsapp', mascararTelefone(event.target.value))} placeholder="(00) 00000-0000" className={`${classesInput} disabled:opacity-60`} />
                       </FormField>
+                      <FormField label="Origem do cliente" className="sm:col-span-3">
+                        <select value={form.clienteOrigem} onChange={(event) => atualizarCampo('clienteOrigem', event.target.value)} className={classesInput}>
+                          {[...new Set([...origensDisponiveis, ...(form.clienteOrigem && !origensDisponiveis.includes(form.clienteOrigem) ? [form.clienteOrigem] : [])])].map((origem) => <option key={origem}>{origem}</option>)}
+                        </select>
+                      </FormField>
                       {clienteExistente && !clienteExistenteJaUsado && (
                         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-3 py-2 text-xs text-emerald-100 sm:col-span-6">
                           <UserCheck className="h-4 w-4 shrink-0 text-emerald-300" />
@@ -919,7 +946,7 @@ export default function ContratosView({
                   <FormSection number="2" title="Dados do trabalho" description="A data cria uma pré-reserva na Agenda.">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <FormField label="Título do projeto" className="sm:col-span-2"><input required disabled={Boolean(editandoContrato)} value={form.tituloProjeto} onChange={(event) => atualizarCampo('tituloProjeto', event.target.value)} placeholder="Ex.: Casamento Ana e João" className={`${classesInput} disabled:opacity-60`} /></FormField>
-                      <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{TIPOS_TRABALHO.map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
+                      <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{[...new Set([...tiposTrabalhoDisponiveis, ...(form.tipoTrabalho && !tiposTrabalhoDisponiveis.includes(form.tipoTrabalho) ? [form.tipoTrabalho] : [])])].map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
                       <FormField label="Local"><input value={form.localizacao} onChange={(event) => atualizarCampo('localizacao', event.target.value)} placeholder="Local do evento" className={classesInput} /></FormField>
                       <FormField label="Data do evento"><input type="date" required min="2000-01-01" max="2100-12-31" value={form.dataEvento} onChange={(event) => atualizarCampo('dataEvento', event.target.value)} className={classesInput} /></FormField>
                       <div className="grid grid-cols-2 gap-3">
@@ -930,13 +957,13 @@ export default function ContratosView({
                   </FormSection>
                   <FormSection number="3" title="Valores e pagamentos" description="Mantém a integração com Agenda e Financeiro.">
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <FormField label="Valor total (R$)"><input type="number" min="0.01" step="0.01" required value={form.valorTotal} onChange={(event) => atualizarCampo('valorTotal', event.target.value)} className={classesInput} /></FormField>
-                      <FormField label="Valor do sinal (R$)"><input type="number" min="0" max={form.valorTotal} step="0.01" value={form.valorSinal} onChange={(event) => atualizarCampo('valorSinal', event.target.value)} className={classesInput} /></FormField>
+                      <FormField label={`Valor total (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0.01" step="0.01" required value={form.valorTotal} onChange={(event) => atualizarCampo('valorTotal', event.target.value)} className={classesInput} /></FormField>
+                      <FormField label={`Valor do sinal (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0" max={form.valorTotal} step="0.01" value={form.valorSinal} onChange={(event) => atualizarCampo('valorSinal', event.target.value)} className={classesInput} /></FormField>
                       {valorSinal > 0 && <FormField label="Vencimento do sinal"><input type="date" required value={form.dataVencimentoSinal || hoje} onChange={(event) => atualizarCampo('dataVencimentoSinal', event.target.value)} className={classesInput} /></FormField>}
                       <FormField label="Parcelas restantes"><input type="number" min="1" step="1" value={form.qtdParcelas} onChange={(event) => atualizarCampo('qtdParcelas', event.target.value)} className={classesInput} /></FormField>
                       <FormField label="Forma de pagamento"><input value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput} /></FormField>
                     </div>
-                    <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-zinc-300">1 pré-reserva na Agenda{valorSinal > 0 && ` + sinal de ${formatarMoeda(valorSinal)}`}{restante > 0 && ` + ${quantidadeParcelas} parcela(s) de ${formatarMoeda(valorParcela)}`}</div>
+                    <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-zinc-300">1 pré-reserva na Agenda{valorSinal > 0 && ` + sinal de ${formatarMoeda(valorSinal, moeda)}`}{restante > 0 && ` + ${quantidadeParcelas} parcela(s) de ${formatarMoeda(valorParcela, moeda)}`}</div>
                   </FormSection>
                   <section className="rounded-2xl border border-white/[0.08] bg-obsidian/40 p-4">
                     <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-white"><input type="checkbox" checked={form.incluirTermoImagem} onChange={(event) => atualizarCampo('incluirTermoImagem', event.target.checked)} className="h-4 w-4 accent-emerald-500" />Incluir Termo de Direito de Imagem</label>
@@ -1043,7 +1070,7 @@ export default function ContratosView({
               <DetailRow label={rotuloDocumentos(detalheExibido.clientes?.cpf)} value={detalheExibido.clientes?.cpf || 'Não informado'} />
               <DetailRow label="RG" value={detalheExibido.clientes?.rg || 'Não informado'} />
               <DetailRow label="Tipo de trabalho" value={detalheExibido.tipo_trabalho} />
-              <DetailRow label="Valor total" value={formatarMoeda(detalheExibido.valor_total)} />
+              <DetailRow label="Valor total" value={formatarMoeda(detalheExibido.valor_total, moeda)} />
               <DetailRow label="Status" value={nomeStatus(detalheExibido.status)} />
               {situacaoDetalhe && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -1059,10 +1086,10 @@ export default function ContratosView({
                 <div className="rounded-xl border border-white/[0.08] bg-obsidian p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Resultado deste trabalho</p>
                   <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                    <div><p className="text-[11px] text-zinc-500">Já recebido</p><p className="font-bold text-emerald-300">{formatarMoeda(resultadoDetalhe.recebido)}</p></div>
-                    <div><p className="text-[11px] text-zinc-500">A receber</p><p className="font-bold text-zinc-200">{formatarMoeda(resultadoDetalhe.aReceber)}</p></div>
-                    <div><p className="text-[11px] text-zinc-500">Despesas do trabalho</p><p className="font-bold text-rose-300">{formatarMoeda(resultadoDetalhe.despesas)}</p></div>
-                    <div><p className="text-[11px] text-zinc-500">Lucro até agora</p><p className={`font-bold ${resultadoDetalhe.lucro >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{formatarMoeda(resultadoDetalhe.lucro)}{resultadoDetalhe.margem !== null && <span className="ml-1 text-xs font-semibold text-zinc-400">({resultadoDetalhe.margem}%)</span>}</p></div>
+                    <div><p className="text-[11px] text-zinc-500">Já recebido</p><p className="font-bold text-emerald-300">{formatarMoeda(resultadoDetalhe.recebido, moeda)}</p></div>
+                    <div><p className="text-[11px] text-zinc-500">A receber</p><p className="font-bold text-zinc-200">{formatarMoeda(resultadoDetalhe.aReceber, moeda)}</p></div>
+                    <div><p className="text-[11px] text-zinc-500">Despesas do trabalho</p><p className="font-bold text-rose-300">{formatarMoeda(resultadoDetalhe.despesas, moeda)}</p></div>
+                    <div><p className="text-[11px] text-zinc-500">Lucro até agora</p><p className={`font-bold ${resultadoDetalhe.lucro >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{formatarMoeda(resultadoDetalhe.lucro, moeda)}{resultadoDetalhe.margem !== null && <span className="ml-1 text-xs font-semibold text-zinc-400">({resultadoDetalhe.margem}%)</span>}</p></div>
                   </div>
                   {resultadoDetalhe.despesas === 0 && <p className="mt-2 text-xs text-zinc-500">Para ver o lucro real, no Financeiro lance as despesas e escolha este trabalho em &quot;É de qual trabalho?&quot;.</p>}
                 </div>
