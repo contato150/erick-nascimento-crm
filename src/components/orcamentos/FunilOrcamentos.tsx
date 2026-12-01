@@ -860,7 +860,7 @@ function Coluna({
         <h2 className={`flex items-center gap-2 text-sm font-bold ${estilo.cabecalho}`}>
           <CaixaSelecao marcada={colunaMarcada} parcial={qtdSelecionada > 0 && !colunaMarcada} desabilitada={idsColuna.length === 0} rotulo={`Selecionar todos de ${titulo}`} onAlternar={() => onSelecionarColuna(idsColuna)} />
           <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} />
-          <span className="truncate">{titulo}</span>
+          <span className="min-w-0 break-words leading-tight">{titulo}</span>
         </h2>
         <p className="mt-1 flex items-center gap-1.5 pl-7 text-[11px] text-zinc-300">
           <span><AnimatedNumber value={itens.length} className="font-bold text-white" /> {itens.length === 1 ? 'orçamento' : 'orçamentos'}</span>
