@@ -1323,6 +1323,7 @@ export default function CRMPage() {
         )}
         {aba === 'contratos' && (
           <ContratosView
+            clientes={clientes}
             contratos={contratos}
             agendamentos={agendamentos}
             financeiro={financeiro}

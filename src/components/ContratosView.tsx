@@ -1,5 +1,6 @@
 'use client';
 
+import type { ClienteAcervo } from '@/components/ClientesView';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
@@ -66,6 +67,7 @@ type AgendamentoComContrato = AgendamentoCRM & { contrato_id?: string | null };
 type AbaModal = 'configurar' | 'preview';
 
 interface ContratosViewProps {
+  clientes?: ClienteAcervo[];
   contratos: ContratoCRM[];
   agendamentos: AgendamentoComContrato[];
   financeiro: LancamentoFinanceiroCRM[];
@@ -199,6 +201,7 @@ function novoNumeroContrato(total: number) {
 }
 
 export default function ContratosView({
+  clientes = [],
   contratos,
   agendamentos,
   financeiro,
@@ -458,6 +461,36 @@ export default function ContratosView({
     }));
     if (clienteExistente.cpf) setPreencherNoLink(false);
     onNotificar(`Dados de ${clienteExistente.nome || 'cliente'} preenchidos. Confira antes de salvar.`);
+  }
+
+  const [buscaCliente, setBuscaCliente] = useState('');
+  const [seletorCliente, setSeletorCliente] = useState(false);
+  function usarClienteDoAcervo(c: ClienteAcervo) {
+    const documentos = separarDocumentos(c.cpf);
+    const temPartes = Boolean(c.cep || c.numero_endereco || c.bairro || c.cidade);
+    setForm((atual) => ({
+      ...atual,
+      clienteNome: c.nome || atual.clienteNome,
+      clienteWhatsapp: c.whatsapp ? mascararTelefone(c.whatsapp) : atual.clienteWhatsapp,
+      clienteEmail: c.email || '',
+      clienteTipoDocumento: c.cpf ? documentos.tipo : atual.clienteTipoDocumento,
+      clienteCpf: c.cpf ? documentos.cpf : '',
+      clienteCnpj: c.cpf ? documentos.cnpj : '',
+      clienteRg: c.rg || '',
+      clienteEndereco: c.endereco || '',
+      clienteRua: temPartes ? (c.endereco || '').split(',')[0].trim() : (c.endereco || ''),
+      clienteCep: c.cep || '',
+      clienteNumero: c.numero_endereco || '',
+      clienteComplemento: c.complemento || '',
+      clienteBairro: c.bairro || '',
+      clienteCidade: c.cidade || '',
+      clienteUf: c.estado || '',
+      clienteOrigem: c.origem || atual.clienteOrigem,
+    }));
+    setPreencherNoLink(false);
+    setSeletorCliente(false);
+    setBuscaCliente('');
+    onNotificar(`Dados de ${c.nome} preenchidos. Confira antes de seguir.`);
   }
 
   async function confirmarCancelamento() {
@@ -1025,7 +1058,27 @@ export default function ContratosView({
                 </ol>
                 <div className="space-y-4">
                   
-                  <div className={etapa === 1 ? 'space-y-4' : 'hidden'}><FormSection
+                  <div className={etapa === 1 ? 'space-y-4' : 'hidden'}>
+                  {!editandoContrato && (
+                    <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-emerald-100">Cliente já cadastrado?</p>
+                        <button type="button" onClick={() => setSeletorCliente((v) => !v)} aria-expanded={seletorCliente} className="min-h-9 rounded-lg border border-emerald-500/40 px-3 text-xs font-bold text-emerald-200 hover:bg-emerald-500/10">{seletorCliente ? 'Fechar lista' : `Selecionar cliente existente${clientes.length ? ` (${clientes.length})` : ''}`}</button>
+                      </div>
+                      {seletorCliente && (
+                        <div className="mt-3">
+                          <input autoFocus value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Buscar por nome, WhatsApp ou documento" className={classesInput} />
+                          <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto">
+                            {clientes.filter((c) => { const q = buscaCliente.trim().toLowerCase(); return !q || [c.nome, c.whatsapp, c.cpf, c.email].some((v) => (v || '').toLowerCase().includes(q)); }).slice(0, 50).map((c) => (
+                              <li key={c.id}><button type="button" onClick={() => usarClienteDoAcervo(c)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm text-zinc-200 hover:bg-white/[0.06]"><span className="min-w-0 truncate font-semibold">{c.nome}</span><span className="shrink-0 text-xs text-zinc-400">{c.whatsapp || c.cpf || ''}</span></button></li>
+                            ))}
+                            {clientes.length === 0 && <li className="px-3 py-2 text-xs text-zinc-400">Nenhum cliente cadastrado ainda. Ao salvar este contrato, o cliente fica guardado na aba Clientes.</li>}
+                          </ul>
+                        </div>
+                      )}
+                      {!seletorCliente && <p className="mt-1 text-xs text-zinc-400">Ao salvar o contrato, o cliente é guardado na aba Clientes. Na próxima vez é só selecionar.</p>}
+                    </div>
+                  )}<FormSection
                     number="1"
                     title="Dados do cliente"
                     description={preencherNoLink ? 'Agora só nome e WhatsApp. O cliente completa CPF ou CNPJ e endereço pelo link.' : 'CPF, CNPJ ou os dois. Digite o CEP que o endereço se preenche sozinho.'}
