@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { CircleAlert, CircleCheck, Loader2, Phone, Plug, X } from 'lucide-react';
+import ConectarComMeta, { cadastroIncorporadoDisponivel } from '@/components/integracoes/ConectarComMeta';
 
 // Número de WhatsApp desta conta (envio e recebimento pelo CRM).
-// Por enquanto a conexão é feita colando os dados da Meta.
-// Na próxima etapa entra o botão "Conectar com o Facebook", com QR Code.
+// Com o app da Meta aprovado, a conexão é pelo botão oficial (QR Code ou número novo).
+// "Conectar manualmente" continua disponível colando os dados da Meta.
 
 interface Conexao {
   origem: 'manual' | 'cadastro_incorporado' | 'ambiente';
@@ -31,6 +32,8 @@ export default function NumeroWhatsApp() {
   const [conexao, setConexao] = useState<Conexao | null>(null);
   const [criptografia, setCriptografia] = useState(false);
   const [formAberto, setFormAberto] = useState(false);
+  const [manualAberto, setManualAberto] = useState(false);
+  const temBotaoMeta = cadastroIncorporadoDisponivel();
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   const [phoneNumberId, setPhoneNumberId] = useState('');
   const [wabaId, setWabaId] = useState('');
@@ -155,7 +158,19 @@ export default function NumeroWhatsApp() {
         </p>
       )}
 
-      {formAberto && (
+      {formAberto && temBotaoMeta && (
+        <div className="mt-5 space-y-3">
+          <ConectarComMeta
+            onConectado={(texto) => { setFormAberto(false); setMensagem({ texto, erro: false }); void atualizar(); }}
+            onErro={(texto) => setMensagem({ texto, erro: true })}
+          />
+          <button type="button" onClick={() => setManualAberto((atual) => !atual)} className="text-xs font-semibold text-zinc-400 underline-offset-4 hover:text-zinc-200 hover:underline">
+            {manualAberto ? 'Esconder conexão manual' : 'Prefiro colar os dados da Meta (conexão manual)'}
+          </button>
+        </div>
+      )}
+
+      {formAberto && (!temBotaoMeta || manualAberto) && (
         <form onSubmit={conectar} className="mt-5 space-y-4 rounded-2xl border border-white/[0.08] bg-card/80 p-4">
           <div className="rounded-xl border border-[#D4AF37]/20 bg-[var(--obs-gold-bg)] p-3 text-xs leading-relaxed text-zinc-300">
             <p className="font-semibold text-gold-text">Onde achar esses dados</p>
