@@ -43,20 +43,18 @@ alter table public.configuracoes_usuario
 
 create table if not exists public.equipe_membros (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  nome text not null,
-  email text not null,
-  funcao text not null check (funcao in (
-    'Fotógrafo', 'Filmmaker', 'Editor', 'Assistente',
-    'Comercial / Atendimento', 'Administrador'
-  )),
-  permissoes text[] not null default '{}'::text[],
-  ativo boolean not null default true,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint equipe_membros_nome_check check (length(trim(nome)) > 0),
-  constraint equipe_membros_email_check check (length(trim(email)) > 0)
+  user_id uuid not null references auth.users(id) on delete cascade
 );
+
+-- A tabela pode já existir numa versão antiga: garante cada coluna.
+alter table public.equipe_membros
+  add column if not exists nome text not null default '',
+  add column if not exists email text not null default '',
+  add column if not exists funcao text not null default 'Assistente',
+  add column if not exists permissoes text[] not null default '{}'::text[],
+  add column if not exists ativo boolean not null default true,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now();
 
 create unique index if not exists equipe_membros_user_email_idx
   on public.equipe_membros (user_id, lower(email));
