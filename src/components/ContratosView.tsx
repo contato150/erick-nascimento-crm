@@ -60,7 +60,8 @@ import {
   type RascunhoContrato,
 } from '@/lib/comunicacao-abas';
 
-type StatusFiltro = 'todos' | 'aguardando_assinatura' | 'assinado';
+type StatusFiltro = 'todos' | 'aguardando_assinatura' | 'assinado' | 'cancelado';
+type PeriodoFiltro = 'todos' | 'mes' | 'mes_passado' | 'ano' | 'personalizado';
 type AgendamentoComContrato = AgendamentoCRM & { contrato_id?: string | null };
 type AbaModal = 'configurar' | 'preview';
 
@@ -223,6 +224,11 @@ export default function ContratosView({
   const acaoEnvioRef = useRef<'registrar' | 'enviar'>('registrar');
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<StatusFiltro>('todos');
+  const [periodo, setPeriodo] = useState<PeriodoFiltro>('todos');
+  const [periodoDe, setPeriodoDe] = useState('');
+  const [periodoAte, setPeriodoAte] = useState('');
+  const [baseData, setBaseData] = useState<'criacao' | 'evento'>('criacao');
+  const [filtroTipo, setFiltroTipo] = useState('todos');
   const [detalhe, setDetalhe] = useState<ContratoCRM | null>(null);
   const [editandoContrato, setEditandoContrato] = useState<ContratoCRM | null>(null);
   const [excluindo, setExcluindo] = useState<ContratoCRM | null>(null);
@@ -325,19 +331,39 @@ export default function ContratosView({
     todos: contratos.length,
     aguardando_assinatura: contratos.filter((item) => aguardandoAssinatura(item.status)).length,
     assinado: contratos.filter((item) => item.status === 'assinado').length,
+    cancelado: contratos.filter((item) => item.status === 'cancelado').length,
   }), [contratos]);
+  const tiposExistentes = useMemo(() => [...new Set(contratos.map((item) => item.tipo_trabalho).filter(Boolean))].sort(), [contratos]);
   const volume = useMemo(() => contratos.reduce((total, item) => total + Number(item.valor_total || 0), 0), [contratos]);
   const contratosFiltrados = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase('pt-BR');
     return contratos.filter((contrato) => {
       if (filtro === 'assinado' && contrato.status !== 'assinado') return false;
       if (filtro === 'aguardando_assinatura' && !aguardandoAssinatura(contrato.status)) return false;
+      if (filtro === 'cancelado' && contrato.status !== 'cancelado') return false;
+      if (filtroTipo !== 'todos' && contrato.tipo_trabalho !== filtroTipo) return false;
+      if (periodo !== 'todos') {
+        const dia = String((baseData === 'evento' ? contrato.data_evento : contrato.created_at) || '').slice(0, 10);
+        const agora = new Date();
+        const ano = agora.getFullYear();
+        const mes = agora.getMonth();
+        const doisDigitos = (n: number) => String(n).padStart(2, '0');
+        let de = '';
+        let ate = '';
+        if (periodo === 'mes') { de = `${ano}-${doisDigitos(mes + 1)}-01`; ate = `${ano}-${doisDigitos(mes + 1)}-31`; }
+        else if (periodo === 'mes_passado') { const ref = new Date(ano, mes - 1, 1); de = `${ref.getFullYear()}-${doisDigitos(ref.getMonth() + 1)}-01`; ate = `${ref.getFullYear()}-${doisDigitos(ref.getMonth() + 1)}-31`; }
+        else if (periodo === 'ano') { de = `${ano}-01-01`; ate = `${ano}-12-31`; }
+        else { de = periodoDe; ate = periodoAte; }
+        if (!dia) return false;
+        if (de && dia < de) return false;
+        if (ate && dia > ate) return false;
+      }
       if (!termo) return true;
       const agendamento = agendamentos.find((item) => item.contrato_id === contrato.id);
       return [contrato.clientes?.nome, contrato.titulo_projeto, contrato.tipo_trabalho, agendamento?.localizacao]
         .some((campo) => campo?.toLocaleLowerCase('pt-BR').includes(termo));
     });
-  }, [agendamentos, busca, contratos, filtro]);
+  }, [agendamentos, busca, contratos, filtro, filtroTipo, periodo, periodoDe, periodoAte, baseData]);
 
   const templateSelecionado = templatesContrato.find((template) => template.id === form.templateId)
     || templatesContrato[0];
@@ -768,12 +794,50 @@ export default function ContratosView({
           <input value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por cliente, serviço ou local..." className="w-full bg-transparent text-base text-white outline-none placeholder:text-zinc-400 sm:text-sm" />
         </label>
         <div className="scrollbar-subtle flex gap-2 overflow-x-auto">
-          {([['todos', 'Todos'], ['aguardando_assinatura', 'Aguardando cliente'], ['assinado', 'Assinados']] as const).map(([id, label]) => (
+          {([['todos', 'Todos'], ['aguardando_assinatura', 'Aguardando cliente'], ['assinado', 'Assinados'], ['cancelado', 'Cancelados']] as const).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setFiltro(id)} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold ${filtro === id ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200' : 'border-white/[0.12] bg-card text-zinc-400 hover:text-white'}`}>
               {label}<span className="rounded-full bg-obsidian/70 px-2 py-0.5 text-[10px]">{contagens[id]}</span>
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="flex flex-wrap items-end gap-3 rounded-xl border border-white/[0.1] bg-card/60 p-3">
+        <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Data usada
+          <select value={baseData} onChange={(e) => setBaseData(e.target.value as 'criacao' | 'evento')} className="min-h-11 rounded-xl border border-white/[0.12] bg-obsidian px-3 text-sm font-normal normal-case tracking-normal text-white">
+            <option value="criacao">Criação do contrato</option>
+            <option value="evento">Data do evento</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Período
+          <select value={periodo} onChange={(e) => setPeriodo(e.target.value as PeriodoFiltro)} className="min-h-11 rounded-xl border border-white/[0.12] bg-obsidian px-3 text-sm font-normal normal-case tracking-normal text-white">
+            <option value="todos">Todo o período</option>
+            <option value="mes">Este mês</option>
+            <option value="mes_passado">Mês passado</option>
+            <option value="ano">Este ano</option>
+            <option value="personalizado">Personalizado</option>
+          </select>
+        </label>
+        {periodo === 'personalizado' && (
+          <>
+            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">De
+              <input type="date" value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} className="min-h-11 rounded-xl border border-white/[0.12] bg-obsidian px-3 text-sm font-normal normal-case tracking-normal text-white" />
+            </label>
+            <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Até
+              <input type="date" value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} className="min-h-11 rounded-xl border border-white/[0.12] bg-obsidian px-3 text-sm font-normal normal-case tracking-normal text-white" />
+            </label>
+          </>
+        )}
+        <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Tipo de serviço
+          <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="min-h-11 rounded-xl border border-white/[0.12] bg-obsidian px-3 text-sm font-normal normal-case tracking-normal text-white">
+            <option value="todos">Todos os tipos</option>
+            {tiposExistentes.map((tipo) => <option key={tipo} value={tipo}>{tipo}</option>)}
+          </select>
+        </label>
+        {(periodo !== 'todos' || filtroTipo !== 'todos' || filtro !== 'todos') && (
+          <button type="button" onClick={() => { setPeriodo('todos'); setPeriodoDe(''); setPeriodoAte(''); setFiltroTipo('todos'); setFiltro('todos'); }} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200 hover:bg-elevated">Limpar filtros</button>
+        )}
+        <p className="ml-auto text-xs text-zinc-400">{contratosFiltrados.length} de {contratos.length} contratos</p>
       </section>
 
       <section className="space-y-3">
