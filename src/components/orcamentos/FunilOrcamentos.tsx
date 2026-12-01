@@ -120,6 +120,12 @@ export default function FunilOrcamentos({
   const [erroCarga, setErroCarga] = useState<string | null>(null);
   const [busca, setBusca] = useState('');
   const [filtroOrigem, setFiltroOrigem] = useState('todas');
+  const [painelFiltro, setPainelFiltro] = useState<null | 'data' | 'filtros'>(null);
+  const [dataDe, setDataDe] = useState('');
+  const [dataAte, setDataAte] = useState('');
+  const [filtroTipo, setFiltroTipo] = useState('todos');
+  const [filtroResp, setFiltroResp] = useState('todos');
+  const [soBloqueados, setSoBloqueados] = useState(false);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [perdaPendente, setPerdaPendente] = useState<OrcamentoFunil | null>(null);
   const [motivo, setMotivo] = useState<string>(MOTIVOS_PERDA_FUNIL[0]);
@@ -210,6 +216,12 @@ export default function FunilOrcamentos({
     const digitos = termo.replace(/\D/g, '');
     return orcamentos.filter((item) => {
       if (filtroOrigem !== 'todas' && (item.origem || 'Outro') !== filtroOrigem) return false;
+      if (filtroTipo !== 'todos' && (item.tipo_trabalho || '') !== filtroTipo) return false;
+      if (filtroResp !== 'todos' && (item.responsavel || '') !== filtroResp) return false;
+      if (soBloqueados && !item.bloqueado) return false;
+      const criado = (item.created_at || '').slice(0, 10);
+      if (dataDe && criado < dataDe) return false;
+      if (dataAte && criado > dataAte) return false;
       if (!termo) return true;
       return (
         item.cliente_nome.toLowerCase().includes(termo) ||
@@ -217,7 +229,7 @@ export default function FunilOrcamentos({
         (digitos.length >= 3 && item.cliente_telefone.replace(/\D/g, '').includes(digitos))
       );
     });
-  }, [orcamentos, busca, filtroOrigem]);
+  }, [orcamentos, busca, filtroOrigem, filtroTipo, filtroResp, soBloqueados, dataDe, dataAte]);
 
   const colunas = useMemo(() => {
     const mapa = new Map<EtapaFunilId, OrcamentoFunil[]>(ETAPAS_FUNIL.map((etapa) => [etapa.id, []]));
@@ -451,6 +463,12 @@ export default function FunilOrcamentos({
               {origens.map((origem) => <option key={origem} value={origem}>{origem}</option>)}
             </select>
           </label>
+          <button type="button" onClick={() => setPainelFiltro((p) => (p === 'data' ? null : 'data'))} aria-expanded={painelFiltro === 'data'} className={`${CLASS_BOTAO_SECUNDARIO} ${dataDe || dataAte ? 'border-emerald-400/50 text-emerald-200' : ''}`}>
+            <CalendarDays className="h-4 w-4" /> Data
+          </button>
+          <button type="button" onClick={() => setPainelFiltro((p) => (p === 'filtros' ? null : 'filtros'))} aria-expanded={painelFiltro === 'filtros'} className={`${CLASS_BOTAO_SECUNDARIO} ${filtroTipo !== 'todos' || filtroResp !== 'todos' || soBloqueados ? 'border-emerald-400/50 text-emerald-200' : ''}`}>
+            <List className="h-4 w-4" /> Filtros
+          </button>
           <button type="button" onClick={carregar} className={CLASS_BOTAO_SECUNDARIO} aria-label="Atualizar orçamentos">
             <RefreshCw className={`h-4 w-4 ${carregando ? 'animate-spin' : ''}`} />
           </button>
@@ -458,6 +476,40 @@ export default function FunilOrcamentos({
             <Plus className="h-4 w-4" /> Novo orçamento
           </button>
         </div>
+        {painelFiltro && (
+          <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-white/[0.1] bg-black/25 p-3">
+            {painelFiltro === 'data' ? (
+              <>
+                <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">De
+                  <input type="date" value={dataDe} onChange={(e) => setDataDe(e.target.value)} className={CLASS_INPUT} />
+                </label>
+                <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Até
+                  <input type="date" value={dataAte} onChange={(e) => setDataAte(e.target.value)} className={CLASS_INPUT} />
+                </label>
+                <button type="button" onClick={() => { setDataDe(''); setDataAte(''); }} className={CLASS_BOTAO_SECUNDARIO}>Limpar datas</button>
+              </>
+            ) : (
+              <>
+                <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Tipo de trabalho
+                  <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className={CLASS_INPUT}>
+                    <option value="todos">Todos</option>
+                    {tiposTrabalho.map((t) => <option key={t.nome} value={t.nome}>{t.nome}</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Responsável
+                  <select value={filtroResp} onChange={(e) => setFiltroResp(e.target.value)} className={CLASS_INPUT}>
+                    <option value="todos">Todos</option>
+                    {equipeNomes.map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+                <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-200">
+                  <input type="checkbox" checked={soBloqueados} onChange={(e) => setSoBloqueados(e.target.checked)} className="h-4 w-4 accent-rose-400" /> Só bloqueados
+                </label>
+                <button type="button" onClick={() => { setFiltroTipo('todos'); setFiltroResp('todos'); setSoBloqueados(false); }} className={CLASS_BOTAO_SECUNDARIO}>Limpar filtros</button>
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       <div role="tablist" aria-label="Modo de visualização" className="inline-flex rounded-2xl border border-white/[0.08] bg-card p-1">
@@ -1291,7 +1343,7 @@ function NovoOrcamentoModal({
   origens: string[];
   tiposTrabalho: string[];
   onFechar: () => void;
-  onSalvar: (dados: { cliente_nome: string; cliente_telefone: string; tipo_trabalho: string; origem: string; valor_estimado: number; data_evento?: string; observacoes?: string; cliente_id?: string | null; cliente_email?: string | null }) => Promise<void>;
+  onSalvar: (dados: { cliente_nome: string; cliente_telefone: string; tipo_trabalho: string; origem: string; valor_estimado: number; data_evento?: string; observacoes?: string; cliente_id?: string | null; cliente_email?: string | null; produto?: string; criado_em?: string }) => Promise<void>;
 }) {
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
@@ -1301,6 +1353,9 @@ function NovoOrcamentoModal({
   const [valor, setValor] = useState('');
   const [data, setData] = useState('');
   const [obs, setObs] = useState('');
+  const [produto, setProduto] = useState('');
+  const [retroativo, setRetroativo] = useState(false);
+  const [dataRetro, setDataRetro] = useState('');
   const [modo, setModo] = useState<'novo' | 'existente'>('novo');
   const [busca, setBusca] = useState('');
   const [resultados, setResultados] = useState<ClienteBusca[]>([]);
@@ -1327,6 +1382,7 @@ function NovoOrcamentoModal({
     : !telefone.trim() ? 'Escreva o telefone do cliente'
     : !origem ? 'Escolha a origem do orçamento'
     : !tipo.trim() ? 'Escolha o tipo de trabalho'
+    : retroativo && !dataRetro ? 'Escolha a data do orçamento retroativo'
     : '';
 
   const enviar = async (evento: FormEvent) => {
@@ -1335,7 +1391,7 @@ function NovoOrcamentoModal({
     const numero = Number(valor.replace(/\./g, '').replace(',', '.')) || 0;
     await onSalvar({
       cliente_nome: nome, cliente_telefone: telefone, tipo_trabalho: tipo, origem, valor_estimado: numero,
-      data_evento: data || undefined, observacoes: obs,
+      data_evento: data || undefined, observacoes: obs, produto: produto.trim() || undefined, criado_em: retroativo ? dataRetro : undefined,
       cliente_id: clienteEscolhido?.id ?? null, cliente_email: (clienteEscolhido?.email || email) || null,
     });
   };
@@ -1429,6 +1485,23 @@ function NovoOrcamentoModal({
             </select>
           ) : <input value={tipo} onChange={(e) => setTipo(e.target.value)} placeholder="Casamento, ensaio…" className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />}
         </label>
+
+        <label className={`grid gap-1.5 ${ROTULO}`}>Produto
+          <input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="Ex.: Pacote 15 anos, Ensaio gestante…" className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />
+        </label>
+
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.1] bg-black/20 p-3">
+          <input type="checkbox" checked={retroativo} onChange={(e) => setRetroativo(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-400" />
+          <span className="grid gap-0.5 text-sm text-zinc-200">
+            <span className="font-semibold">Orçamento retroativo</span>
+            <span className="text-xs text-zinc-500">Marque para registrar um orçamento que você fez em uma data passada.</span>
+          </span>
+        </label>
+        {retroativo && (
+          <label className={`grid gap-1.5 ${ROTULO}`}><span>Data do orçamento <span className="text-rose-400">*</span></span>
+            <input type="date" value={dataRetro} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDataRetro(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />
+          </label>
+        )}
 
         <h3 className="mt-2 border-t border-white/[0.08] pt-4 text-sm font-extrabold uppercase tracking-wide text-white">Detalhes do orçamento</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

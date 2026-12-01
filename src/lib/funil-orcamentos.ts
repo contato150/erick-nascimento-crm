@@ -64,6 +64,9 @@ export interface NovoOrcamentoFunilInput {
   observacoes?: string;
   cliente_id?: string | null;
   cliente_email?: string | null;
+  produto?: string;
+  /** Orçamento retroativo: data (AAAA-MM-DD) em que ele de fato foi feito. */
+  criado_em?: string;
 }
 
 /** Converte qualquer status salvo (inclusive os antigos) em uma etapa do funil. */
@@ -122,12 +125,13 @@ export async function criarOrcamentoFunil(input: NovoOrcamentoFunilInput): Promi
       cliente_nome: nome,
       cliente_telefone: telefone,
       tipo_trabalho: input.tipo_trabalho.trim() || 'Não informado',
-      pacote_interesse: '',
+      pacote_interesse: input.produto?.trim() || '',
       origem: input.origem.trim() || 'Outro',
       valor_estimado: input.valor_estimado,
       status: 'novo',
       data_evento: input.data_evento || null,
       observacoes: input.observacoes?.trim() || null,
+      ...(input.criado_em ? { created_at: new Date(`${input.criado_em}T12:00:00`).toISOString() } : {}),
       ...(input.cliente_id ? { cliente_id: input.cliente_id } : {}),
       ...(input.cliente_email?.trim() ? { cliente_email: input.cliente_email.trim() } : {}),
     })
