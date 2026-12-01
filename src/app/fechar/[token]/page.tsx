@@ -394,7 +394,7 @@ function FecharContratoComToken() {
 
   return (
     <main className="public-paper min-h-dvh bg-[#FAF8F5] px-4 py-6 text-[#18181B] sm:py-10 print:bg-white print:p-0">
-      <div className="mx-auto max-w-3xl">
+      <div className="obs-entrar mx-auto max-w-3xl">
         <header className="mb-6 text-center print:hidden">
           <p className="text-sm font-bold text-emerald-700">{produtora?.nome_produtora || 'Contrato digital'}</p>
           <h1 className="mt-1 text-xl font-bold sm:text-2xl">Fechamento do contrato</h1>

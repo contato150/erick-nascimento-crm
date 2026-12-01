@@ -439,6 +439,14 @@ html {
   .obs-press:active:not(:disabled) { transform: none; }
 }
 
+/* Entrada de cartões em telas de acesso e páginas públicas (sobe 12px e surge) */
+@keyframes obs-entrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.obs-entrar { animation: obs-entrar 320ms var(--ease-snappy) backwards; }
+@media (prefers-reduced-motion: reduce) {
+  .obs-entrar { animation: obs-entrar-suave 120ms linear backwards; }
+}
+@keyframes obs-entrar-suave { from { opacity: 0; } to { opacity: 1; } }
+
 @media print {
   @page {
     margin: 12mm;

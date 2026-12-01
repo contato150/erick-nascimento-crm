@@ -41,7 +41,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-obsidian flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-card border border-white/[0.08] rounded-2xl p-8 shadow-2xl">
+      <div className="obs-entrar w-full max-w-sm bg-card border border-white/[0.08] rounded-2xl p-8 shadow-2xl">
         <div className="flex flex-col items-center mb-8">
           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
             <Camera className="w-6 h-6" />
@@ -64,7 +64,7 @@ export default function LoginPage() {
               placeholder="seuemail@exemplo.com"
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? 'login-error' : undefined}
-              className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white focus:border-emerald-500 sm:text-sm"
+              className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white obs-focus focus:border-emerald-500 sm:text-sm"
             />
           </div>
           <div>
@@ -79,14 +79,14 @@ export default function LoginPage() {
               placeholder="••••••••"
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? 'login-error' : undefined}
-              className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white focus:border-emerald-500 sm:text-sm"
+              className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white obs-focus focus:border-emerald-500 sm:text-sm"
             />
           </div>
-          {erro && <p id="login-error" role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
+          {erro && <p key={erro} id="login-error" role="alert" className="obs-shake rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
           <button
             type="submit"
             disabled={loading}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50"
+            className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50"
           >
             <Lock className="w-4 h-4" />
             {loading ? 'Entrando...' : 'Entrar no CRM'}
