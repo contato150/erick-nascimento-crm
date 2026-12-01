@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { PageTransition, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 import { AlertTriangle, LayoutDashboard, Loader2, Megaphone, ScrollText, ShieldCheck, Users, UsersRound } from 'lucide-react';
 import ContasClientes from '@/components/integracoes/ContasClientes';
 import PortaoAutenticador from '@/components/admin/PortaoAutenticador';
@@ -84,7 +86,7 @@ export default function AdminView() {
       </section>
 
       {estado === 'carregando' && (
-        <p className="flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o acesso...</p>
+        <div role="status" className="space-y-3"><p className="flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o acesso...</p><div className="obs-shimmer h-24 rounded-2xl" /></div>
       )}
       {estado === 'erro' && <p className="text-sm text-rose-300">Não foi possível conferir o acesso. Recarregue a página.</p>}
       {estado === 'nao_admin' && <p className="text-sm text-zinc-400">Esta área é só do administrador do CRM.</p>}
@@ -104,10 +106,10 @@ export default function AdminView() {
       {estado === 'ok' && !suporte && (
         <>
           {alertas > 0 && (
-            <button type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left text-sm text-amber-100">
+            <motion.button initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left text-sm text-amber-100">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
               <span><strong>{alertas} alerta(s) de segurança nos últimos 7 dias</strong>, como entrada na administração por um aparelho novo. Toque para ver no registro.</span>
-            </button>
+            </motion.button>
           )}
           {papel !== 'dono' && (
             <p className="rounded-2xl border border-white/[0.08] bg-card/60 p-3 text-xs text-zinc-400">Seu nível de acesso: <strong className="text-zinc-200">{NOMES_PAPEIS[papel].nome}</strong>. {NOMES_PAPEIS[papel].explica}</p>
@@ -121,16 +123,19 @@ export default function AdminView() {
               { id: 'registro', rotulo: 'Registro de ações', icone: ScrollText, mostra: true },
             ] as const).filter((item) => item.mostra).map(({ id, rotulo, icone: Icone }) => (
               <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors ${aba === id ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-100' : 'border border-white/[0.08] text-zinc-400 hover:text-zinc-100'}`}>
-                <Icone className="h-4 w-4" /> {rotulo}
+                className={`relative inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${aba === id ? 'border-emerald-500/30 text-emerald-100' : 'border-white/[0.08] text-zinc-400 hover:text-zinc-100'}`}>
+                {aba === id && <SlidingTabIndicator layoutId="admin-aba" className="rounded-xl bg-emerald-500/15" />}
+                <Icone className="relative h-4 w-4" /> <span className="relative">{rotulo}</span>
               </button>
             ))}
           </div>
+          <PageTransition id={aba}>
           {aba === 'geral' && <VisaoGeralAdmin onPrecisaCodigo={pedirCodigo} onIrParaContas={() => setAba('contas')} />}
           {aba === 'contas' && <ContasClientes papel={papel} onPrecisaCodigo={pedirCodigo} onAbrirSuporte={(sessaoId, nome) => setSuporte({ sessaoId, nome })} />}
           {aba === 'avisos' && pode(papel, 'avisos') && <AvisosGerais onPrecisaCodigo={pedirCodigo} />}
           {aba === 'equipe' && pode(papel, 'equipe') && <EquipeAdmin onPrecisaCodigo={pedirCodigo} />}
           {aba === 'registro' && <RegistroAdmin onPrecisaCodigo={pedirCodigo} />}
+          </PageTransition>
         </>
       )}
     </div>

@@ -6,6 +6,7 @@ import {
   CheckCircle2, Clock3, PenLine, Pencil, Plus, Search, Settings2, Trash2, Wallet, X,
   Ban, KanbanSquare, UserCheck,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AnimatedCurrency, AnimatedNumber, JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { AnimatedBar } from '@/components/ui/ObsidianCharts';
 import Image from 'next/image';
@@ -758,14 +759,21 @@ export default function ContratosView({
       </section>
 
       <section className="space-y-3">
-        {contratosFiltrados.length ? contratosFiltrados.map((contrato) => {
+        <AnimatePresence initial={false}>
+        {contratosFiltrados.length ? contratosFiltrados.map((contrato, indice) => {
           const agendamento = agendamentos.find((item) => item.contrato_id === contrato.id);
           const sinal = financeiro.find((item) => item.contrato_id === contrato.id && item.eh_sinal);
           const whatsapp = linkWhatsApp(contrato);
           const assinado = contrato.status === 'assinado';
           const editavel = aguardandoAssinatura(contrato.status);
           return (
-            <article key={contrato.id} className="obs-card group relative overflow-hidden rounded-2xl border p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-white/15 sm:p-5">
+            <motion.article
+              key={contrato.id}
+              layout="position"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: 0.26, ease: [0.22, 1, 0.36, 1], delay: Math.min(indice, 8) * 0.04 } }}
+              exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.16 } }}
+              className="obs-card group relative overflow-hidden rounded-2xl border p-4 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-white/15 sm:p-5">
               <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-[3px] ${assinado ? 'bg-emerald-400 shadow-[0_0_14px_rgba(16,185,129,0.8)]' : contrato.status === 'cancelado' ? 'bg-rose-500' : 'bg-[#D4AF37] shadow-[0_0_14px_rgba(212,175,55,0.8)]'}`} />
               <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0 flex-1">
@@ -797,7 +805,7 @@ export default function ContratosView({
                 <button type="button" onClick={() => setDetalhe(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-elevated">Detalhes</button>
                 <button type="button" disabled={salvando} onClick={() => setExcluindo(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-rose-500/20 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
               </div>
-            </article>
+            </motion.article>
           );
         }) : (
           <div className="rounded-2xl border border-dashed border-white/[0.12] bg-card/60 p-8 text-center">
@@ -807,6 +815,7 @@ export default function ContratosView({
             {!contratos.length && <button type="button" onClick={() => { setEditandoContrato(null); setTextoManualAtivo(false); setTextoManual(''); setForm({ ...formVazio, numeroContrato: novoNumeroContrato(contratos.length), dataVencimentoSinal: hoje, textoTermoImagem: configuracoesProdutora.termo_imagem_padrao }); onNovoContrato(); }} className="mt-4 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950">Criar primeiro contrato</button>}
           </div>
         )}
+        </AnimatePresence>
       </section>
 
       {modalAberto && (

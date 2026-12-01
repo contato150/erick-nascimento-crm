@@ -1,5 +1,6 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   Bot,
@@ -336,10 +337,10 @@ export default function IntegracoesView({
       </section>
 
       {feedback && (
-        <div role="status" className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${feedback.erro ? 'border-rose-500/25 bg-rose-500/10 text-rose-300' : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-200'}`}>
+        <motion.div role="status" initial={{ opacity: 0, y: -8 }} animate={feedback.erro ? { opacity: 1, y: 0, x: [0, -4, 4, -4, 4, 0] } : { opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${feedback.erro ? 'border-rose-500/25 bg-rose-500/10 text-rose-300' : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-200'}`}>
           {feedback.erro ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" />}
           <span>{feedback.texto}</span>
-        </div>
+        </motion.div>
       )}
 
       <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
