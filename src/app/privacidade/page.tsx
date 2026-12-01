@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   description: 'Como a Erick Nascimento Produções trata os dados de clientes e contatos.',
 };
 
-const ATUALIZADA_EM = '30 de novembro de 2026';
+const ATUALIZADA_EM = '1 de dezembro de 2026';
 
 export default function PoliticaDePrivacidade() {
   return (
@@ -29,6 +29,14 @@ export default function PoliticaDePrivacidade() {
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">WhatsApp</h2>
           <p>As conversas pelo WhatsApp usam a plataforma oficial WhatsApp Business da Meta. As mensagens ficam guardadas no nosso sistema de atendimento para que possamos acompanhar seu orçamento.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Integração com o Google Agenda</h2>
+          <p>Se você usa o CRM e escolhe conectar sua conta Google, pedimos acesso apenas para criar e atualizar eventos na sua agenda (calendar.events) e listar suas agendas para você escolher qual usar (calendar.calendarlist.readonly). Usamos esses dados somente para mostrar e sincronizar seus compromissos dentro do CRM.</p>
+          <p>Os dados do Google não são vendidos, não são usados para publicidade e não são compartilhados com terceiros. Os tokens de acesso ficam guardados em servidor, protegidos, e nunca no seu navegador. O uso e a transferência das informações recebidas das APIs do Google seguem a{' '}
+            <a className="font-semibold underline" href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Política de Dados de Usuário dos Serviços de API do Google</a>, incluindo os requisitos de Uso Limitado.</p>
+          <p>Você pode desconectar o Google a qualquer momento na própria aba Agenda do CRM ou em <a className="font-semibold underline" href="https://myaccount.google.com/permissions" target="_blank" rel="noreferrer">myaccount.google.com/permissions</a>. Ao desconectar, apagamos os tokens guardados.</p>
         </section>
 
         <section className="space-y-2">
