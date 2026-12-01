@@ -338,7 +338,7 @@ if (typeof window !== 'undefined') {
 }
 
 export function ObsidianSheet({ open, onClose, children, className, zClassName = 'z-[60]', as = 'section', onSubmit, labelledBy }: ObsidianSheetProps) {
-  const mobile = useEhMobile();
+  const mobile = false; // sempre centralizada, também no celular
   const montado = useSyncExternalStore(assinarNada, () => true, () => false);
   const arraste = useDragControls();
   const idJanela = useId();
@@ -373,7 +373,7 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
     role: as === 'form' ? undefined : 'dialog',
     'aria-modal': as === 'form' ? undefined : true,
     'aria-labelledby': labelledBy,
-    className: `relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.08] obs-card text-zinc-50 shadow-2xl shadow-black/60 sm:rounded-2xl ${className ?? ''}`,
+    className: `relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] obs-card text-zinc-50 shadow-2xl shadow-black/60 ${className ?? ''}`,
     initial: mobile ? { y: '100%' } : { opacity: 0, scale: 0.55, x: deslocamento.x, y: deslocamento.y },
     animate: mobile ? { y: 0 } : { opacity: 1, scale: 1, x: 0, y: 0 },
     exit: mobile ? { y: '100%' } : { opacity: 0, scale: 0.8, x: deslocamento.x * 0.5, y: deslocamento.y * 0.5, transition: { duration: 0.18, ease: EASE_OUT_EXPO } },
@@ -400,7 +400,7 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
         <motion.div
           key="obsidian-sheet"
           data-obsidian-sheet=""
-          className={`obsidian fixed inset-0 ${zClassName} flex items-end justify-center bg-black/75 backdrop-blur-md sm:items-center sm:p-4`}
+          className={`obsidian fixed inset-0 ${zClassName} flex items-center justify-center bg-black/75 p-3 backdrop-blur-md sm:p-4`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
