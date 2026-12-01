@@ -2,7 +2,7 @@ import { dataLocalHoje } from '@/lib/crm-format';
 
 // Tipos e regras compartilhadas da administração.
 
-export type StatusConta = 'ativa' | 'somente_leitura' | 'suspensa';
+export type StatusConta = 'ativa' | 'somente_leitura' | 'suspensa' | 'encerrada';
 export type Plano = 'sem_plano' | 'teste' | 'basico' | 'pro' | 'personalizado' | 'cortesia';
 
 export interface NumerosConta {
@@ -28,6 +28,8 @@ export interface Conta {
   administrador: boolean;
   voce: boolean;
   statusConta?: StatusConta;
+  apagarApos?: string | null;
+  podeApagar?: boolean;
   plano?: Plano;
   planoValor?: number | null;
   planoVencimento?: string | null;

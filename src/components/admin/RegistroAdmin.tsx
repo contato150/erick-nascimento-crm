@@ -29,6 +29,11 @@ const NOMES_ACOES: Record<string, string> = {
   suporte_iniciar: 'Abriu o modo suporte',
   suporte_encerrar: 'Encerrou o modo suporte',
   login_aparelho_novo: 'Entrou de um aparelho novo',
+  encerrar: 'Encerrou conta',
+  apagar: 'Apagou conta de vez',
+  exportar_dados: 'Exportou os dados da conta',
+  aviso_criar: 'Publicou aviso geral',
+  aviso_desativar: 'Tirou aviso geral',
 };
 
 const CORES: Record<Registro['resultado'], string> = {

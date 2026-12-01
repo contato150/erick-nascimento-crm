@@ -8,7 +8,8 @@ import { confirmarCodigo } from '@/lib/autenticador-cliente';
 // Janela de confirmação das ações perigosas sobre uma conta.
 // Pede motivo + código novo do autenticador (e o e-mail, para suspender).
 
-export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura' | 'suporte';
+export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura' | 'suporte' | 'encerrar' | 'apagar' | 'exportar';
+const PEDE_EMAIL: AcaoConta[] = ['suspender', 'encerrar', 'apagar'];
 
 const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string; perigo: boolean }> = {
   suspender: {
@@ -35,6 +36,24 @@ const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string
     botao: 'Ativar somente leitura',
     perigo: true,
   },
+  encerrar: {
+    titulo: 'Encerrar conta',
+    explica: 'O cliente sai na hora e não entra mais. Os dados ficam guardados por 30 dias: nesse prazo você ainda pode reativar. Depois dos 30 dias aparece o botão "Apagar de vez". Dica: antes de encerrar, use "Exportar dados" para entregar uma cópia ao cliente.',
+    botao: 'Encerrar conta',
+    perigo: true,
+  },
+  apagar: {
+    titulo: 'Apagar de vez',
+    explica: 'Apaga para sempre todos os dados deste cliente (clientes, contratos, agenda, financeiro, conversas) e o login dele. Não tem como desfazer. O registro de auditoria continua guardado.',
+    botao: 'Apagar para sempre',
+    perigo: true,
+  },
+  exportar: {
+    titulo: 'Exportar dados da conta',
+    explica: 'Baixa um arquivo com todos os dados deste cliente (sem senhas nem chaves). Use quando o cliente pedir uma cópia dos dados ou antes de encerrar a conta.',
+    botao: 'Baixar arquivo',
+    perigo: false,
+  },
   derrubar_sessoes: {
     titulo: 'Derrubar todas as sessões',
     explica: 'O cliente sai de todos os aparelhos (celular, computador) e precisa entrar de novo com a senha. Use se houver suspeita de invasão ou aparelho perdido.',
@@ -59,7 +78,7 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
   const [erro, setErro] = useState('');
 
   const pronto = motivo.trim().length >= 5 && codigo.length === 6
-    && (acao !== 'suspender' || confirmacao.trim().toLowerCase() === conta.email.toLowerCase());
+    && (!PEDE_EMAIL.includes(acao) || confirmacao.trim().toLowerCase() === conta.email.toLowerCase());
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
@@ -68,6 +87,21 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
     setOcupado(true);
     try {
       await confirmarCodigo(codigo);
+      if (acao === 'exportar') {
+        const arquivo = await fetch(`/api/admin/contas/exportar?user_id=${encodeURIComponent(conta.id)}&motivo=${encodeURIComponent(motivo)}`);
+        if (!arquivo.ok) {
+          const falha = (await arquivo.json().catch(() => ({}))) as { error?: string };
+          throw new Error(falha.error || 'Não foi possível exportar.');
+        }
+        const blob = await arquivo.blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `dados-${conta.email.replace(/[^a-z0-9]+/gi, '-')}-${new Date().toISOString().slice(0, 10)}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        onFeito(`Arquivo com os dados de ${conta.nome} baixado.`);
+        return;
+      }
       const resposta = acao === 'suporte'
         ? await fetch('/api/admin/suporte', {
           method: 'POST',
@@ -87,6 +121,10 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
       }
       onFeito(acao === 'suspender'
         ? `${conta.nome} foi suspensa.`
+        : acao === 'encerrar'
+          ? `${conta.nome} foi encerrada. Os dados ficam guardados por 30 dias.`
+        : acao === 'apagar'
+          ? `${conta.nome} foi apagada de vez.`
         : acao === 'somente_leitura'
           ? `${conta.nome} agora está em somente leitura.`
         : acao === 'reativar'
@@ -126,7 +164,7 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
             <textarea value={motivo} onChange={(evento) => setMotivo(evento.target.value)} rows={2} maxLength={500} placeholder="Ex.: mensalidade de novembro em atraso" className={`${INPUT} py-2`} />
           </label>
 
-          {acao === 'suspender' && (
+          {PEDE_EMAIL.includes(acao) && (
             <label className="mt-3 block">
               <span className="mb-1.5 block text-xs font-medium text-zinc-300">Para confirmar, digite o e-mail da conta <span className="text-rose-400" aria-hidden="true">*</span></span>
               <input value={confirmacao} onChange={(evento) => setConfirmacao(evento.target.value)} autoCapitalize="none" spellCheck={false} placeholder={conta.email} className={INPUT} />
@@ -139,7 +177,7 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
           </label>
 
           {!pronto && !erro && (
-            <p className="mt-3 text-xs text-amber-200">Para liberar o botão: escreva o motivo (pelo menos 5 letras){acao === 'suspender' ? ', digite o e-mail da conta' : ''} e o código de 6 números.</p>
+            <p className="mt-3 text-xs text-amber-200">Para liberar o botão: escreva o motivo (pelo menos 5 letras){PEDE_EMAIL.includes(acao) ? ', digite o e-mail da conta' : ''} e o código de 6 números.</p>
           )}
           {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 

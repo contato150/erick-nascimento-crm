@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import AvisoGeralFaixa from '@/components/ui/AvisoGeralFaixa';
 import { createClient } from '@/lib/supabase/client';
 import {
   carregarDadosCRM,
@@ -1130,12 +1131,12 @@ export default function CRMPage() {
 
   const conta = dadosDaConta(config);
 
-  if (config.status_conta === 'suspensa') {
+  if (config.status_conta === 'suspensa' || config.status_conta === 'encerrada') {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-obsidian p-4 text-zinc-100">
         <section className="w-full max-w-md rounded-3xl border border-rose-500/25 obs-card p-6 text-center">
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-300"><AlertCircle className="h-6 w-6" /></span>
-          <h1 className="mt-4 text-xl font-bold text-white">Conta suspensa</h1>
+          <h1 className="mt-4 text-xl font-bold text-white">{config.status_conta === 'encerrada' ? 'Conta encerrada' : 'Conta suspensa'}</h1>
           <p className="mt-2 text-sm text-zinc-400">O acesso de {conta.nomeEstudio} ao CRM está pausado. Seus dados continuam guardados. Fale com o suporte para reativar.</p>
           <button type="button" onClick={handleSair} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200 hover:bg-white/[0.05]">
             <LogOut className="h-4 w-4" /> Sair
@@ -1215,6 +1216,7 @@ export default function CRMPage() {
             </button>
           </div>
         </header>
+        <AvisoGeralFaixa />
         {config.status_conta === 'somente_leitura' && (
           <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />

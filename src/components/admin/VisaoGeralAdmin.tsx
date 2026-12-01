@@ -47,13 +47,19 @@ export default function VisaoGeralAdmin({ onPrecisaCodigo, onIrParaContas }: {
     const emTeste = clientes.filter((conta) => conta.plano === 'teste').length;
     const travadas = clientes.filter((conta) => conta.statusConta && conta.statusConta !== 'ativa').length;
     const receita = clientes
-      .filter((conta) => ehPlanoPago(conta.plano) && conta.statusConta !== 'suspensa')
+      .filter((conta) => ehPlanoPago(conta.plano) && conta.statusConta !== 'suspensa' && conta.statusConta !== 'encerrada')
       .reduce((soma, conta) => soma + (conta.planoValor || 0), 0);
     const mensagens = clientes.reduce((soma, conta) => soma + (conta.numeros?.mensagens30d || 0), 0);
 
     const atencao: Atencao[] = [];
     for (const conta of clientes) {
       const nome = conta.nomeEstudio || conta.email;
+      if (conta.statusConta === 'encerrada') {
+        if (conta.podeApagar) {
+          atencao.push({ id: `${conta.id}-apagar`, conta: nome, texto: 'Encerrada há 30 dias: já pode ser apagada de vez', grave: false });
+        }
+        continue;
+      }
       const situacao = situacaoPagamento(conta, hoje);
       if (situacao.tipo === 'atrasado' || situacao.tipo === 'teste_vencido') {
         const sugestao = sugestaoParaAtraso(conta, situacao);

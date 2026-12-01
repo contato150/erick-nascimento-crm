@@ -7,8 +7,9 @@ import { exigirAdmin, registrarAuditoria, respostaJson } from '@/lib/admin-segur
 // e um motivo. Suspender também pede o e-mail da conta digitado.
 // A ação só roda depois de gravada no registro de auditoria.
 
-type Acao = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura' | 'definir_plano';
-const ACOES: Acao[] = ['suspender', 'reativar', 'derrubar_sessoes', 'somente_leitura', 'definir_plano'];
+type Acao = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura' | 'definir_plano' | 'encerrar' | 'apagar';
+const ACOES: Acao[] = ['suspender', 'reativar', 'derrubar_sessoes', 'somente_leitura', 'definir_plano', 'encerrar', 'apagar'];
+const DIAS_PARA_APAGAR = 30;
 const PLANOS = ['sem_plano', 'teste', 'basico', 'pro', 'personalizado', 'cortesia'];
 
 function dataOuNulo(valor: unknown) {
@@ -45,13 +46,13 @@ export async function POST(request: NextRequest) {
   const { data: alvoDados, error: erroAlvo } = await admin.auth.admin.getUserById(alvo);
   const emailAlvo = (alvoDados?.user?.email || '').toLowerCase();
   if (erroAlvo || !alvoDados?.user) return respostaJson({ ok: false, error: 'Conta não encontrada.' }, 404);
-  if (acao === 'suspender' && confirmacao !== emailAlvo) {
-    return respostaJson({ ok: false, error: 'Para suspender, digite o e-mail da conta exatamente como aparece.' }, 400);
+  if ((acao === 'suspender' || acao === 'encerrar' || acao === 'apagar') && confirmacao !== emailAlvo) {
+    return respostaJson({ ok: false, error: 'Digite o e-mail da conta exatamente como aparece para confirmar.' }, 400);
   }
 
   const { data: configAntes } = await admin
     .from('configuracoes_usuario')
-    .select('status_conta, suspensa_em, plano, plano_valor, plano_vencimento, teste_ate, observacao_admin')
+    .select('status_conta, suspensa_em, encerrada_em, apagar_apos, plano, plano_valor, plano_vencimento, teste_ate, observacao_admin')
     .eq('user_id', alvo)
     .maybeSingle();
   const antes = acao === 'definir_plano'
@@ -61,7 +62,12 @@ export async function POST(request: NextRequest) {
       plano_vencimento: configAntes?.plano_vencimento ?? null,
       teste_ate: configAntes?.teste_ate ?? null,
     }
-    : { status_conta: configAntes?.status_conta || 'ativa' };
+    : { status_conta: configAntes?.status_conta || 'ativa', apagar_apos: configAntes?.apagar_apos ?? null };
+
+  if (acao === 'apagar') {
+    const liberado = configAntes?.status_conta === 'encerrada' && configAntes?.apagar_apos && new Date(configAntes.apagar_apos).getTime() <= Date.now();
+    if (!liberado) return respostaJson({ ok: false, error: `Só dá para apagar de vez uma conta encerrada há ${DIAS_PARA_APAGAR} dias.` }, 400);
+  }
 
   let novoPlano: Record<string, unknown> | null = null;
   if (acao === 'definir_plano') {
@@ -115,6 +121,32 @@ export async function POST(request: NextRequest) {
     return respostaJson({ ok: true, statusConta: 'suspensa' });
   }
 
+  if (acao === 'encerrar') {
+    const agora = new Date();
+    const apagarApos = new Date(agora.getTime() + DIAS_PARA_APAGAR * 86_400_000).toISOString();
+    const { error: erroBan } = await admin.auth.admin.updateUserById(alvo, { ban_duration: SUSPENSAO_LONGA });
+    if (erroBan) return falhou('bloquear_login', erroBan.message);
+    const { error: erroConfig } = await admin
+      .from('configuracoes_usuario')
+      .upsert({ user_id: alvo, status_conta: 'encerrada', encerrada_em: agora.toISOString(), apagar_apos: apagarApos }, { onConflict: 'user_id' });
+    if (erroConfig) return falhou('marcar_encerrada', erroConfig.message);
+    const { error: erroSessoes } = await admin.rpc('admin_encerrar_sessoes', { alvo });
+    if (erroSessoes) return falhou('derrubar_sessoes', erroSessoes.message);
+    return respostaJson({ ok: true, statusConta: 'encerrada', apagarApos });
+  }
+
+  if (acao === 'apagar') {
+    const { data: linhas, error: erroDados } = await admin.rpc('admin_apagar_dados_conta', { alvo });
+    if (erroDados) return falhou('apagar_dados', erroDados.message);
+    const { error: erroUsuario } = await admin.auth.admin.deleteUser(alvo);
+    if (erroUsuario) return falhou('apagar_login', erroUsuario.message);
+    await registrarAuditoria(sessao, request, {
+      acao, contaAlvo: alvo, contaAlvoEmail: emailAlvo, motivo, resultado: 'ok',
+      detalhes: { etapa: 'concluido', linhas_apagadas: typeof linhas === 'number' ? linhas : null },
+    });
+    return respostaJson({ ok: true, apagada: true });
+  }
+
   if (acao === 'definir_plano' && novoPlano) {
     const { error: erroPlano } = await admin
       .from('configuracoes_usuario')
@@ -136,7 +168,7 @@ export async function POST(request: NextRequest) {
     if (erroBan) return falhou('liberar_login', erroBan.message);
     const { error: erroConfig } = await admin
       .from('configuracoes_usuario')
-      .upsert({ user_id: alvo, status_conta: 'ativa', suspensa_em: null }, { onConflict: 'user_id' });
+      .upsert({ user_id: alvo, status_conta: 'ativa', suspensa_em: null, encerrada_em: null, apagar_apos: null }, { onConflict: 'user_id' });
     if (erroConfig) return falhou('marcar_ativa', erroConfig.message);
     return respostaJson({ ok: true, statusConta: 'ativa' });
   }

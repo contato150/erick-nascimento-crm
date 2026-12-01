@@ -26,6 +26,7 @@ import {
 import { JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { useModalBehavior } from '@/components/useModalBehavior';
 import AcessoSuporte from '@/components/integracoes/AcessoSuporte';
+import BaixarMeusDados from '@/components/integracoes/BaixarMeusDados';
 import NumeroWhatsApp from '@/components/integracoes/NumeroWhatsApp';
 import type {
   ConfiguracoesIntegracoesInput,
@@ -634,6 +635,7 @@ export default function IntegracoesView({
 
 
       <AcessoSuporte />
+      <BaixarMeusDados />
     </div>
   );
 }

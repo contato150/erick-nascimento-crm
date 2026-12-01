@@ -1,18 +1,19 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, LayoutDashboard, Loader2, ScrollText, ShieldCheck, Users } from 'lucide-react';
+import { AlertTriangle, LayoutDashboard, Loader2, Megaphone, ScrollText, ShieldCheck, Users } from 'lucide-react';
 import ContasClientes from '@/components/integracoes/ContasClientes';
 import PortaoAutenticador from '@/components/admin/PortaoAutenticador';
 import RegistroAdmin from '@/components/admin/RegistroAdmin';
 import VisaoGeralAdmin from '@/components/admin/VisaoGeralAdmin';
 import ModoSuporteView from '@/components/admin/ModoSuporteView';
+import AvisosGerais from '@/components/admin/AvisosGerais';
 
 // Administração geral do CRM: só o administrador vê esta aba, e só depois
 // de passar pelo autenticador do celular.
 
 type Estado = 'carregando' | 'nao_admin' | 'sem_fator' | 'precisa_codigo' | 'ok' | 'erro';
-type Aba = 'geral' | 'contas' | 'registro';
+type Aba = 'geral' | 'contas' | 'avisos' | 'registro';
 
 const INATIVIDADE_MS = 30 * 60 * 1000;
 
@@ -108,6 +109,7 @@ export default function AdminView() {
             {([
               { id: 'geral', rotulo: 'Visão geral', icone: LayoutDashboard },
               { id: 'contas', rotulo: 'Contas', icone: Users },
+              { id: 'avisos', rotulo: 'Avisos', icone: Megaphone },
               { id: 'registro', rotulo: 'Registro de ações', icone: ScrollText },
             ] as const).map(({ id, rotulo, icone: Icone }) => (
               <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
@@ -118,6 +120,7 @@ export default function AdminView() {
           </div>
           {aba === 'geral' && <VisaoGeralAdmin onPrecisaCodigo={pedirCodigo} onIrParaContas={() => setAba('contas')} />}
           {aba === 'contas' && <ContasClientes onPrecisaCodigo={pedirCodigo} onAbrirSuporte={(sessaoId, nome) => setSuporte({ sessaoId, nome })} />}
+          {aba === 'avisos' && <AvisosGerais onPrecisaCodigo={pedirCodigo} />}
           {aba === 'registro' && <RegistroAdmin onPrecisaCodigo={pedirCodigo} />}
         </>
       )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Ban, CircleAlert, Copy, CreditCard, Eye, KeyRound, LifeBuoy, Link2, Loader2, LogOut, MessageCircle, RotateCcw, UserPlus, Users } from 'lucide-react';
+import { Archive, Ban, CircleAlert, Copy, CreditCard, Download, Eye, KeyRound, LifeBuoy, Link2, Loader2, LogOut, MessageCircle, RotateCcw, Trash2, UserPlus, Users } from 'lucide-react';
 import AcaoContaModal, { type AcaoConta } from '@/components/admin/AcaoContaModal';
 import PlanoModal from '@/components/admin/PlanoModal';
 import { COR_SITUACAO, NOMES_PLANOS, situacaoPagamento, sugestaoParaAtraso, type Conta } from '@/components/admin/tipos';
@@ -196,6 +196,11 @@ export default function ContasClientes({ onPrecisaCodigo, onAbrirSuporte }: {
               <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
                 {conta.voce && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-200">Você</span>}
                 {conta.statusConta === 'suspensa' && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">Suspensa</span>}
+                {conta.statusConta === 'encerrada' && (
+                  <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">
+                    Encerrada{conta.apagarApos ? (conta.podeApagar ? ' · pronta para apagar' : ` · pode apagar a partir de ${dataCurta(conta.apagarApos ?? null)}`) : ''}
+                  </span>
+                )}
                 {conta.statusConta === 'somente_leitura' && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-200">Somente leitura</span>}
                 {!conta.voce && <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-gold-text">{NOMES_PLANOS[conta.plano || 'sem_plano']}{conta.planoValor ? ` · R$ ${conta.planoValor.toFixed(2).replace('.', ',')}` : ''}</span>}
                 {!conta.voce && (() => {
@@ -252,11 +257,27 @@ export default function ContasClientes({ onPrecisaCodigo, onAbrirSuporte }: {
                         <RotateCcw className="h-4 w-4" /> Reativar
                       </button>
                     )}
-                    {conta.statusConta !== 'suspensa' && (
+                    {conta.statusConta !== 'suspensa' && conta.statusConta !== 'encerrada' && (
                       <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
                         <Ban className="h-4 w-4" /> Suspender
                       </button>
                     )}
+                    <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'exportar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
+                      <Download className="h-4 w-4" /> Exportar dados
+                    </button>
+                    {conta.statusConta !== 'encerrada' && (
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'encerrar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
+                        <Archive className="h-4 w-4" /> Encerrar conta
+                      </button>
+                    )}
+                    {conta.statusConta === 'encerrada' && (() => {
+                      const liberado = Boolean(conta.podeApagar);
+                      return (
+                        <button type="button" disabled={!liberado} title={liberado ? 'Apagar todos os dados para sempre' : `Só depois de ${dataCurta(conta.apagarApos ?? null)} (30 dias após encerrar)`} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'apagar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40">
+                          <Trash2 className="h-4 w-4" /> {liberado ? 'Apagar de vez' : `Apagar de vez (a partir de ${dataCurta(conta.apagarApos ?? null)})`}
+                        </button>
+                      );
+                    })()}
                   </>
                 )}
               </div>
