@@ -143,9 +143,10 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
 
       {formAberto && (
         <form onSubmit={criar} className="mt-5 space-y-4 rounded-2xl border border-white/[0.08] bg-card/80 p-4">
+          <p className="text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Nome do estúdio ou produtora</span>
+              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Nome do estúdio ou produtora <span className="text-rose-400" aria-hidden="true">*</span></span>
               <input value={estudio} onChange={(e) => setEstudio(e.target.value)} required placeholder="Ex.: Studio Luz Fotografia" className={INPUT} />
             </label>
             <label className="block">
@@ -154,7 +155,7 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
             </label>
           </div>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">E-mail do cliente</span>
+            <span className="mb-1.5 block text-xs font-medium text-zinc-300">E-mail do cliente <span className="text-rose-400" aria-hidden="true">*</span></span>
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoCapitalize="none" spellCheck={false} placeholder="cliente@exemplo.com" className={INPUT} />
             <span className="mt-1 block text-[11px] text-zinc-500">É o e-mail que ele vai usar para entrar.</span>
           </label>

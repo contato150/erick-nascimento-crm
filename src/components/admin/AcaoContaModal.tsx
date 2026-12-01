@@ -104,20 +104,21 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
           </div>
           <p className="mt-3 text-sm text-zinc-300">{textos.explica}</p>
 
-          <label className="mt-4 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo (fica no registro)</span>
+          <p className="mt-3 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+          <label className="mt-2 block">
+            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo (fica no registro) <span className="text-rose-400" aria-hidden="true">*</span></span>
             <textarea value={motivo} onChange={(evento) => setMotivo(evento.target.value)} rows={2} maxLength={500} placeholder="Ex.: mensalidade de novembro em atraso" className={`${INPUT} py-2`} />
           </label>
 
           {acao === 'suspender' && (
             <label className="mt-3 block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Para confirmar, digite o e-mail da conta</span>
+              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Para confirmar, digite o e-mail da conta <span className="text-rose-400" aria-hidden="true">*</span></span>
               <input value={confirmacao} onChange={(evento) => setConfirmacao(evento.target.value)} autoCapitalize="none" spellCheck={false} placeholder={conta.email} className={INPUT} />
             </label>
           )}
 
           <label className="mt-3 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Código do autenticador (6 números)</span>
+            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Código do autenticador (6 números) <span className="text-rose-400" aria-hidden="true">*</span></span>
             <input value={codigo} onChange={(evento) => setCodigo(evento.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${INPUT} font-mono tracking-[0.3em]`} />
           </label>
 

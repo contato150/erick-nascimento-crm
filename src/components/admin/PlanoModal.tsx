@@ -80,8 +80,9 @@ export default function PlanoModal({ conta, onFechar, onFeito, onPrecisaCodigo }
             <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.05]"><X className="h-4 w-4" /></button>
           </div>
 
-          <label className="mt-4 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Plano</span>
+          <p className="mt-3 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+          <label className="mt-2 block">
+            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Plano <span className="text-rose-400" aria-hidden="true">*</span></span>
             <select value={plano} onChange={(evento) => setPlano(evento.target.value as Plano)} className={INPUT}>
               {PLANOS.map((item) => <option key={item} value={item}>{NOMES_PLANOS[item]}</option>)}
             </select>
@@ -126,7 +127,7 @@ export default function PlanoModal({ conta, onFechar, onFeito, onPrecisaCodigo }
             <textarea value={observacao} onChange={(evento) => setObservacao(evento.target.value)} rows={2} maxLength={500} placeholder="Ex.: paga por Pix todo dia 10" className={`${INPUT} py-2`} />
           </label>
           <label className="mt-3 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo da mudança (fica no registro)</span>
+            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo da mudança (fica no registro) <span className="text-rose-400" aria-hidden="true">*</span></span>
             <input value={motivo} onChange={(evento) => setMotivo(evento.target.value)} maxLength={500} placeholder="Ex.: pagou a mensalidade de dezembro" className={INPUT} />
           </label>
 
