@@ -1,12 +1,12 @@
 import { createClient } from '@/lib/supabase/client';
 
 export const ETAPAS_FUNIL = [
-  { id: 'novo', label: 'Novos orçamentos', descricao: 'Chegou e ainda não foi respondido', tom: 'zinc' },
+  { id: 'novo', label: 'Novos Orçamentos', descricao: 'Chegou e ainda não foi respondido', tom: 'zinc' },
   { id: 'em_atendimento', label: 'Em atendimento', descricao: 'Entendendo data, local e tipo', tom: 'sky' },
   { id: 'proposta_enviada', label: 'Proposta enviada', descricao: 'Valores enviados ao cliente', tom: 'gold' },
-  { id: 'follow_up', label: 'Follow-up', descricao: 'Cliente não respondeu', tom: 'amber' },
-  { id: 'fechado', label: 'Contrato fechado', descricao: 'Virou contrato', tom: 'emerald' },
-  { id: 'perdido', label: 'Não fechado', descricao: 'Perdido, com motivo', tom: 'coral' },
+  { id: 'follow_up', label: 'Follow Up', descricao: 'Cliente não respondeu', tom: 'amber' },
+  { id: 'fechado', label: 'Contratos Fechados', descricao: 'Virou contrato', tom: 'emerald' },
+  { id: 'perdido', label: 'Não Fechados', descricao: 'Perdido, com motivo', tom: 'coral' },
 ] as const;
 
 export type EtapaFunilId = (typeof ETAPAS_FUNIL)[number]['id'];

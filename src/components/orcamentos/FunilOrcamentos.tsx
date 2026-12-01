@@ -18,6 +18,9 @@ import {
   Ban,
   CalendarDays,
   Check,
+  ChevronDown,
+  Link2,
+  List,
   Clock,
   FileSignature,
   Inbox,
@@ -54,6 +57,7 @@ import {
   listarOrcamentosFunil,
   mensagemFollowUp,
   followUpVencido,
+  followUpsEnviados,
   moverOrcamentoFunil,
   type EtapaFunilId,
   type OrcamentoFunil,
@@ -83,13 +87,13 @@ type Props = {
 /** Situação do contrato ligado a cada orçamento (por id do orçamento). */
 const SituacoesContext = createContext<Map<string, SituacaoContrato>>(new Map());
 
-const TONS: Record<string, { ponto: string; cabecalho: string; coluna: string }> = {
-  zinc: { ponto: 'bg-zinc-400', cabecalho: 'text-zinc-200', coluna: 'border-white/[0.06]' },
-  sky: { ponto: 'bg-sky-400', cabecalho: 'text-sky-200', coluna: 'border-sky-400/10' },
-  gold: { ponto: 'bg-[var(--obs-gold)]', cabecalho: 'text-gold-text', coluna: 'border-[var(--obs-gold-border)]' },
-  amber: { ponto: 'bg-amber-400', cabecalho: 'text-amber-200', coluna: 'border-amber-400/15' },
-  emerald: { ponto: 'bg-emerald-400', cabecalho: 'text-emerald-200', coluna: 'border-emerald-400/20' },
-  coral: { ponto: 'bg-rose-400', cabecalho: 'text-rose-200', coluna: 'border-rose-400/15' },
+const TONS: Record<string, { ponto: string; cabecalho: string; coluna: string; faixa: string }> = {
+  zinc: { ponto: 'bg-zinc-400', cabecalho: 'text-zinc-100', coluna: 'border-white/[0.06]', faixa: 'bg-zinc-500/20' },
+  sky: { ponto: 'bg-sky-400', cabecalho: 'text-sky-100', coluna: 'border-sky-400/10', faixa: 'bg-sky-500/20' },
+  gold: { ponto: 'bg-[var(--obs-gold)]', cabecalho: 'text-gold-text', coluna: 'border-[var(--obs-gold-border)]', faixa: 'bg-[#d4af37]/15' },
+  amber: { ponto: 'bg-amber-400', cabecalho: 'text-amber-100', coluna: 'border-amber-400/15', faixa: 'bg-amber-500/20' },
+  emerald: { ponto: 'bg-emerald-400', cabecalho: 'text-emerald-100', coluna: 'border-emerald-400/20', faixa: 'bg-emerald-500/20' },
+  coral: { ponto: 'bg-rose-400', cabecalho: 'text-rose-100', coluna: 'border-rose-400/15', faixa: 'bg-rose-500/20' },
 };
 
 const CLASS_INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
@@ -122,7 +126,7 @@ export default function FunilOrcamentos({
   const [detalhe, setDetalhe] = useState<OrcamentoFunil | null>(null);
   const [novoAberto, setNovoAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [visao, setVisao] = useState<'funil' | 'whatsapp'>('funil');
+  const [visao, setVisao] = useState<'funil' | 'lista' | 'whatsapp'>('funil');
   const [naoLidas, setNaoLidas] = useState(0);
   const [pedidoConversa, setPedidoConversa] = useState<PedidoConversa | null>(null);
   const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
@@ -459,7 +463,11 @@ export default function FunilOrcamentos({
       <div role="tablist" aria-label="Modo de visualização" className="inline-flex rounded-2xl border border-white/[0.08] bg-card p-1">
         <button type="button" role="tab" aria-selected={visao === 'funil'} onClick={() => setVisao('funil')}
           className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'funil' ? 'bg-emerald-500/15 text-emerald-100' : 'text-zinc-400 hover:text-zinc-100'}`}>
-          <KanbanSquare className="h-4 w-4" /> Funil
+          <KanbanSquare className="h-4 w-4" /> Kanban
+        </button>
+        <button type="button" role="tab" aria-selected={visao === 'lista'} onClick={() => setVisao('lista')}
+          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'lista' ? 'bg-emerald-500/15 text-emerald-100' : 'text-zinc-400 hover:text-zinc-100'}`}>
+          <List className="h-4 w-4" /> Ver todos
         </button>
         <button type="button" role="tab" aria-selected={visao === 'whatsapp'} onClick={() => setVisao('whatsapp')}
           className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'whatsapp' ? 'bg-emerald-500/15 text-emerald-100' : 'text-zinc-400 hover:text-zinc-100'}`}>
@@ -499,6 +507,15 @@ export default function FunilOrcamentos({
       </div>
 
       <SituacoesContext.Provider value={situacoes}>
+      {visao === 'lista' && (
+        <ListaOrcamentos
+          itens={[...filtrados].sort((a, b) => (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0))}
+          selecionados={selecionados}
+          onSelecionar={alternarSelecao}
+          onSelecionarTodos={alternarColuna}
+          onAbrir={setDetalhe}
+        />
+      )}
       {visao === 'funil' && <DndContext sensors={sensores} onDragStart={aoComecarArrastar} onDragEnd={aoSoltar} onDragCancel={() => setArrastandoId(null)}>
         <LayoutGroup id="funil">
         <motion.div layoutScroll className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
@@ -531,7 +548,7 @@ export default function FunilOrcamentos({
 
       {/* Barra de ações em massa */}
       <AnimatePresence>
-        {visao === 'funil' && selecionadosItens.length > 0 && (
+        {(visao === 'funil' || visao === 'lista') && selecionadosItens.length > 0 && (
           <BarraAcoesEmMassa
             total={selecionadosItens.length}
             ocupado={trabalhandoEmMassa}
@@ -576,35 +593,35 @@ export default function FunilOrcamentos({
       <ObsidianModal
         open={excluirEmMassa}
         onClose={() => setExcluirEmMassa(false)}
-        title={`Excluir ${selecionadosItens.length} ${selecionadosItens.length === 1 ? 'orçamento' : 'orçamentos'}?`}
-        description="Isso não pode ser desfeito."
+        title="Confirmar ação"
         footer={(
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setExcluirEmMassa(false)} className={CLASS_BOTAO_SECUNDARIO}>Cancelar</button>
-            <button type="button" onClick={() => void confirmarExclusaoEmMassa()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-bold text-white transition hover:bg-rose-400">
-              <Trash2 className="h-4 w-4" /> Excluir de vez
-            </button>
+            <button type="button" onClick={() => void confirmarExclusaoEmMassa()} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-600 px-5 text-sm font-bold text-white transition hover:bg-rose-500">Confirmar</button>
           </div>
         )}
       >
-        <p className="text-sm text-zinc-300">Os cartões selecionados saem do funil. As conversas de WhatsApp continuam guardadas.</p>
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-300"><Trash2 className="h-5 w-5" /></span>
+          <p className="pt-1 text-sm text-zinc-200">Tem certeza que deseja excluir {selecionadosItens.length} orçamento(s)? Isso não pode ser desfeito. As conversas de WhatsApp continuam guardadas.</p>
+        </div>
       </ObsidianModal>
 
       <ObsidianModal
         open={bloquearEmMassa}
         onClose={() => setBloquearEmMassa(false)}
-        title={`Bloquear ${selecionadosItens.length} ${selecionadosItens.length === 1 ? 'contato' : 'contatos'}?`}
-        description="Vão para Não fechado, com o motivo Contato bloqueado."
+        title="Confirmar ação"
         footer={(
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setBloquearEmMassa(false)} className={CLASS_BOTAO_SECUNDARIO}>Cancelar</button>
-            <button type="button" onClick={() => void confirmarBloqueioEmMassa()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-bold text-white transition hover:bg-rose-400">
-              <Ban className="h-4 w-4" /> Bloquear
-            </button>
+            <button type="button" onClick={() => void confirmarBloqueioEmMassa()} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-600 px-5 text-sm font-bold text-white transition hover:bg-rose-500">Confirmar</button>
           </div>
         )}
       >
-        <p className="text-sm text-zinc-300">Os cartões ficam marcados como bloqueados e saem do seu funil em aberto. Você pode mover de volta quando quiser.</p>
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-300"><Ban className="h-5 w-5" /></span>
+          <p className="pt-1 text-sm text-zinc-200">Tem certeza que deseja bloquear {selecionadosItens.length} contato(s)? Os cartões vão para Não fechados, com o motivo Contato bloqueado. Você pode mover de volta quando quiser.</p>
+        </div>
       </ObsidianModal>
 
       {/* Motivo de perda */}
@@ -703,6 +720,49 @@ export default function FunilOrcamentos({
   );
 }
 
+function ListaOrcamentos({
+  itens, selecionados, onSelecionar, onSelecionarTodos, onAbrir,
+}: {
+  itens: OrcamentoFunil[];
+  selecionados: Set<string>;
+  onSelecionar: (id: string) => void;
+  onSelecionarTodos: (ids: string[]) => void;
+  onAbrir: (item: OrcamentoFunil) => void;
+}) {
+  const ids = itens.map((i) => i.id);
+  const marcados = ids.filter((id) => selecionados.has(id)).length;
+  if (!itens.length) {
+    return <p className="rounded-2xl border border-dashed border-white/[0.12] bg-card/60 p-8 text-center text-sm text-zinc-400">Nenhum orçamento encontrado.</p>;
+  }
+  return (
+    <div className="overflow-hidden rounded-2xl border border-white/[0.08] bg-card/60">
+      <div className="hidden grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_6rem] items-center gap-3 border-b border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-zinc-400 md:grid">
+        <CaixaSelecao marcada={marcados === ids.length} parcial={marcados > 0 && marcados < ids.length} rotulo="Selecionar todos" onAlternar={() => onSelecionarTodos(ids)} />
+        <span>Cliente</span><span>Tipo · Origem</span><span>Etapa</span><span>Responsável</span><span className="text-right">Valor</span>
+      </div>
+      <ul>
+        {itens.map((item) => {
+          const etapa = etapaDoStatus(item.status);
+          const tom = TONS[ETAPAS_FUNIL.find((e) => e.id === etapa)?.tom || 'zinc'] || TONS.zinc;
+          return (
+            <li key={item.id} className={`grid cursor-pointer grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-white/[0.05] px-4 py-3 text-sm transition last:border-0 hover:bg-white/[0.04] md:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_6rem] ${selecionados.has(item.id) ? 'bg-emerald-500/[0.07]' : ''}`} onClick={() => onAbrir(item)}>
+              <CaixaSelecao marcada={selecionados.has(item.id)} rotulo={`Selecionar ${item.cliente_nome}`} onAlternar={() => onSelecionar(item.id)} />
+              <span className="min-w-0">
+                <span className="block truncate font-bold text-white">{item.cliente_nome || item.cliente_telefone}</span>
+                <span className="block truncate text-xs text-zinc-400 md:hidden">{item.tipo_trabalho || 'Sem tipo'} · {item.origem || 'Outro'}</span>
+              </span>
+              <span className="hidden min-w-0 truncate text-xs text-zinc-400 md:block">{item.tipo_trabalho || 'Sem tipo'} · <span className="font-semibold text-sky-300">{item.origem || 'Outro'}</span></span>
+              <span className="hidden md:block"><span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${tom.faixa} ${tom.cabecalho}`}><span className={`h-1.5 w-1.5 rounded-full ${tom.ponto}`} />{rotuloEtapa(etapa)}</span></span>
+              <span className="hidden truncate text-xs text-zinc-300 md:block">{item.responsavel || '—'}</span>
+              <span className="text-right text-xs font-bold tabular-nums text-gold-text">{Number(item.valor_estimado) > 0 ? formatarMoeda(item.valor_estimado) : '—'}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function Indicador({ rotulo, valor, destaque, alerta }: { rotulo: string; valor: string; destaque?: boolean; alerta?: boolean }) {
   return (
     <div className="obs-card rounded-2xl border px-3 py-2.5 sm:px-4">
@@ -741,19 +801,19 @@ function Coluna({
       aria-label={`${titulo}: ${itens.length} orçamentos`}
       className={`flex w-[78vw] max-w-[300px] shrink-0 flex-col rounded-2xl border bg-card/60 transition-[background-color,box-shadow,transform] duration-200 sm:w-[280px] ${estilo.coluna} ${isOver ? 'scale-[1.01] bg-emerald-500/[0.07] ring-2 ring-emerald-400/50 shadow-[0_0_32px_-8px_rgba(16,185,129,0.45)]' : ''}`}
     >
-      <header className="border-b border-white/[0.06] px-3 pb-3 pt-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className={`flex items-center gap-2 text-sm font-bold ${estilo.cabecalho}`}>
-            <CaixaSelecao marcada={colunaMarcada} parcial={qtdSelecionada > 0 && !colunaMarcada} desabilitada={idsColuna.length === 0} rotulo={`Selecionar todos de ${titulo}`} onAlternar={() => onSelecionarColuna(idsColuna)} />
-            <span className={`h-2 w-2 rounded-full ${estilo.ponto}`} />
-            {titulo}
-          </h2>
-          <AnimatedNumber value={itens.length} className="rounded-full bg-white/[0.06] px-2 py-0.5 text-xs font-bold text-zinc-300" aria-label={`${itens.length} orçamentos`} />
-        </div>
-        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-zinc-500">
-          <span className="truncate">{descricao}</span>
-          {soma > 0 && <AnimatedNumber value={soma} format={formatarMoeda} className="shrink-0 font-semibold text-zinc-300" />}
-        </div>
+      <header
+        className={`px-3 pb-2.5 pt-3 pr-7 ${estilo.faixa}`}
+        style={{ clipPath: 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)' }}
+      >
+        <h2 className={`flex items-center gap-2 text-sm font-bold ${estilo.cabecalho}`}>
+          <CaixaSelecao marcada={colunaMarcada} parcial={qtdSelecionada > 0 && !colunaMarcada} desabilitada={idsColuna.length === 0} rotulo={`Selecionar todos de ${titulo}`} onAlternar={() => onSelecionarColuna(idsColuna)} />
+          <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} />
+          <span className="truncate">{titulo}</span>
+        </h2>
+        <p className="mt-1 flex items-center gap-1.5 pl-7 text-[11px] text-zinc-300">
+          <span><AnimatedNumber value={itens.length} className="font-bold text-white" /> {itens.length === 1 ? 'orçamento' : 'orçamentos'}</span>
+          {soma > 0 && <><span aria-hidden="true">·</span><AnimatedNumber value={soma} format={formatarMoeda} className="font-semibold text-white" /></>}
+        </p>
       </header>
       <motion.div layoutScroll className="flex min-h-[180px] flex-1 flex-col gap-2 p-2 lg:max-h-[calc(100dvh-340px)] lg:overflow-y-auto">
         {carregando && itens.length === 0 && [0, 1].map((n) => <div key={n} className="obs-shimmer h-24 rounded-xl" />)}
@@ -802,6 +862,12 @@ function CartaoArrastavel({
   );
 }
 
+function iniciais(nome?: string | null) {
+  const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return '';
+  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase();
+}
+
 function Cartao({
   item, etapa, agora, onAbrir, onMover, sobreposto, selecionado, onSelecionar,
 }: {
@@ -824,7 +890,19 @@ function Cartao({
     item.cliente_telefone,
     etapaAtual === 'follow_up' || etapaAtual === 'proposta_enviada' ? mensagemFollowUp(item) : undefined,
   );
+  const [copiado, setCopiado] = useState(false);
   const parar = (e: { stopPropagation: () => void }) => e.stopPropagation();
+  const copiarLink = async (e: { stopPropagation: () => void }) => {
+    parar(e);
+    const link = linkWhatsApp(item.cliente_telefone);
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 1600);
+    } catch { /* o navegador pode bloquear a cópia */ }
+  };
+  const dataCriacao = item.data_evento || item.created_at;
 
   return (
     <article
@@ -834,23 +912,20 @@ function Cartao({
       }`}
     >
       {aberto && (followUpVencido || parado >= 3) && (
-        // Faixa de prioridade: âmbar = precisa de atenção hoje.
         <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${followUpVencido ? 'bg-amber-400' : 'bg-amber-500/60'}`} />
       )}
       <div className="flex items-start justify-between gap-2">
-        <h3 className="min-w-0 truncate text-sm font-semibold text-white">{item.cliente_nome || item.cliente_telefone}</h3>
-        {Number(item.valor_estimado) > 0 && (
-          <span className="shrink-0 text-xs font-bold tabular-nums text-gold-text">{formatarMoeda(item.valor_estimado)}</span>
+        <h3 className="min-w-0 truncate text-sm font-bold text-white">{item.cliente_nome || item.cliente_telefone}</h3>
+        {item.responsavel && (
+          <span title={`Responsável: ${item.responsavel}`} className="shrink-0 rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">{iniciais(item.responsavel)}</span>
         )}
       </div>
-      <p className="mt-0.5 truncate text-xs text-zinc-400">{item.tipo_trabalho || 'Sem tipo'} · {item.origem || 'Outro'}</p>
+      <div className="mt-0.5 flex items-center justify-between gap-2 text-xs">
+        <p className="min-w-0 truncate text-zinc-400">{item.tipo_trabalho || 'Sem tipo'} · <span className="font-semibold text-sky-300">{item.origem || 'Outro'}</span></p>
+        {Number(item.valor_estimado) > 0 && <span className="shrink-0 font-bold tabular-nums text-gold-text">{formatarMoeda(item.valor_estimado)}</span>}
+      </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-        {item.data_evento && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-white/[0.05] px-1.5 py-0.5 text-zinc-300">
-            <CalendarDays className="h-3 w-3" /> {formatarDataLocal(item.data_evento)}
-          </span>
-        )}
         {aberto && parado > 0 && (
           <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${parado >= 3 ? 'bg-amber-500/10 text-amber-200' : 'bg-white/[0.05] text-zinc-400'}`}>
             <Clock className="h-3 w-3" /> {parado} {parado === 1 ? 'dia' : 'dias'} parado
@@ -864,9 +939,6 @@ function Cartao({
         {item.bloqueado && (
           <span className="inline-flex items-center gap-1 rounded-md bg-rose-500/15 px-1.5 py-0.5 font-semibold text-rose-300"><Ban className="h-3 w-3" /> Bloqueado</span>
         )}
-        {item.responsavel && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-1.5 py-0.5 text-sky-200"><UserRound className="h-3 w-3" /> {item.responsavel}</span>
-        )}
         {etapaAtual === 'perdido' && item.motivo_perda && (
           <span className="rounded-md bg-rose-500/10 px-1.5 py-0.5 font-semibold text-rose-300">{item.motivo_perda}</span>
         )}
@@ -879,50 +951,64 @@ function Cartao({
             <FileSignature className="h-3 w-3" /> Fechado · falta o contrato
           </span>
         )}
+        {!sobreposto && etapaAtual === 'proposta_enviada' && onMover && (
+          <button
+            type="button"
+            onPointerDown={parar}
+            onClick={(e) => { parar(e); onMover(item, 'follow_up'); }}
+            className="inline-flex items-center gap-1 rounded-md border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 font-semibold text-amber-200 transition hover:bg-amber-500/20"
+          >
+            <UserX className="h-3 w-3" /> Não respondeu
+          </button>
+        )}
       </div>
 
-      {!sobreposto && (
-        <div className="mt-2.5 flex items-center gap-1.5" onPointerDown={parar}>
-          {whatsapp && (
-            <a
-              href={whatsapp}
-              target="_blank"
-              rel="noreferrer"
-              onClick={parar}
-              aria-label={`Abrir WhatsApp de ${item.cliente_nome}`}
-              title={etapaAtual === 'follow_up' ? 'Enviar follow-up no WhatsApp' : 'Abrir WhatsApp'}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 transition hover:bg-emerald-500/20"
-            >
-              <MessageCircle className="h-4 w-4" />
-            </a>
-          )}
-          {etapaAtual === 'proposta_enviada' && onMover && (
-            <button
-              type="button"
-              onClick={(e) => { parar(e); onMover(item, 'follow_up'); }}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/20"
-            >
-              <UserX className="h-3.5 w-3.5" /> Não respondeu
-            </button>
-          )}
-          <div className="ml-auto flex items-center gap-1.5">
+      <div className="mt-2.5 flex items-center justify-between gap-2" onPointerDown={sobreposto ? undefined : parar}>
+        <span className="inline-flex min-w-0 items-center gap-1 text-[11px] font-semibold text-zinc-300">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+          <span className="truncate">{dataCriacao ? formatarDataLocal(dataCriacao) : 'Sem data'}</span>
+        </span>
+        {!sobreposto && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onSelecionar && <CaixaSelecao marcada={Boolean(selecionado)} rotulo={`Selecionar ${item.cliente_nome}`} onAlternar={() => onSelecionar(item.id)} />}
+            {whatsapp && (
+              <button
+                type="button"
+                onClick={copiarLink}
+                aria-label={`Copiar link do WhatsApp de ${item.cliente_nome}`}
+                title={copiado ? 'Link copiado' : 'Copiar link do WhatsApp'}
+                className="obs-press flex h-8 w-8 items-center justify-center rounded-full bg-zinc-700 text-zinc-100 transition hover:bg-zinc-600"
+              >
+                {copiado ? <Check className="h-4 w-4 text-emerald-300" /> : <Link2 className="h-4 w-4" />}
+              </button>
+            )}
             {aberto && onMover && (
               <button
                 type="button"
                 onClick={(e) => { parar(e); onMover(item, 'perdido'); }}
                 aria-label={`Marcar ${item.cliente_nome} como não fechado`}
                 title="Marcar como não fechado"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-rose-500/25 bg-rose-500/[0.06] text-rose-300 transition hover:bg-rose-500/15"
+                className="obs-press flex h-8 w-8 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-rose-300 transition hover:bg-rose-500/20"
               >
                 <Ban className="h-4 w-4" />
               </button>
             )}
-            {onSelecionar && (
-              <CaixaSelecao marcada={Boolean(selecionado)} rotulo={`Selecionar ${item.cliente_nome}`} onAlternar={() => onSelecionar(item.id)} />
+            {whatsapp && (
+              <a
+                href={whatsapp}
+                target="_blank"
+                rel="noreferrer"
+                onClick={parar}
+                aria-label={`Abrir WhatsApp de ${item.cliente_nome}`}
+                title={etapaAtual === 'follow_up' ? 'Enviar follow-up no WhatsApp' : 'Abrir WhatsApp'}
+                className="obs-press flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white transition hover:bg-emerald-500"
+              >
+                <MessageCircle className="h-4 w-4" />
+              </a>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </article>
   );
 }
@@ -946,21 +1032,58 @@ function CaixaSelecao({
   );
 }
 
-function SeletorAcao({
-  rotulo, opcoes, desabilitado, onEscolher, vazio,
-}: { rotulo: string; opcoes: string[]; desabilitado?: boolean; onEscolher: (valor: string) => void; vazio?: string }) {
+function MenuAcao({
+  titulo, opcoes, desabilitado, vazio, onEscolher,
+}: { titulo: string; opcoes: string[]; desabilitado?: boolean; vazio?: string; onEscolher: (valor: string) => void }) {
+  const [aberto, setAberto] = useState(false);
+  const raiz = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => { if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false); };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', tecla); };
+  }, [aberto]);
+  const escolher = (valor: string) => { setAberto(false); onEscolher(valor); };
   return (
-    <select
-      aria-label={rotulo}
-      disabled={desabilitado}
-      value=""
-      onChange={(e) => { if (e.target.value !== '') onEscolher(e.target.value === '__nenhum' ? '' : e.target.value); }}
-      className="min-h-10 shrink-0 rounded-lg border border-white/[0.12] bg-zinc-900 px-2.5 text-xs font-semibold text-zinc-100 outline-none hover:border-white/25 focus:border-emerald-400 disabled:opacity-50"
-    >
-      <option value="">{rotulo}</option>
-      {vazio && <option value="__nenhum">{vazio}</option>}
-      {opcoes.map((opcao) => <option key={opcao} value={opcao}>{opcao}</option>)}
-    </select>
+    <div ref={raiz} className="relative">
+      <button
+        type="button"
+        disabled={desabilitado}
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+        onClick={() => setAberto((v) => !v)}
+        className="obs-press inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.14] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-100 transition hover:bg-white/[0.08] disabled:opacity-50"
+      >
+        {titulo}
+        <ChevronDown className={`h-3.5 w-3.5 transition-transform ${aberto ? 'rotate-180' : ''}`} />
+      </button>
+      <AnimatePresence>
+        {aberto && (
+          <motion.div
+            role="menu"
+            initial={{ opacity: 0, y: 6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.16, ease: CURVA.saida } }}
+            exit={{ opacity: 0, y: 4, transition: { duration: 0.1 } }}
+            className="absolute bottom-full left-1/2 z-50 mb-2 max-h-72 w-52 max-w-[80vw] -translate-x-1/2 overflow-y-auto rounded-xl border border-white/[0.14] bg-zinc-900 shadow-2xl shadow-black/70"
+          >
+            <p className="sticky top-0 border-b border-white/[0.08] bg-zinc-800 px-3 py-2 text-xs font-bold text-white">{titulo}</p>
+            {opcoes.length === 0 && !vazio && <p className="px-3 py-3 text-xs text-zinc-400">Nada cadastrado ainda.</p>}
+            {opcoes.map((opcao) => (
+              <button key={opcao} type="button" role="menuitem" onClick={() => escolher(opcao)} className="block w-full border-b border-white/[0.05] px-3 py-2.5 text-left text-xs font-medium text-zinc-200 transition last:border-0 hover:bg-white/[0.07] hover:text-white">
+                {opcao}
+              </button>
+            ))}
+            {vazio && (
+              <button type="button" role="menuitem" onClick={() => escolher('')} className="block w-full px-3 py-2.5 text-left text-xs font-medium text-rose-300 transition hover:bg-rose-500/10">
+                {vazio}
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -987,16 +1110,16 @@ function BarraAcoesEmMassa({
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0, transition: { duration: DURACAO.entrada, ease: CURVA.saida } }}
       exit={{ opacity: 0, y: 16, transition: { duration: DURACAO.saida } }}
-      className="fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-fit items-center gap-2 overflow-x-auto rounded-2xl border border-white/[0.14] bg-zinc-950/95 p-2 shadow-2xl shadow-black/70 lg:bottom-6"
+      className="fixed inset-x-3 bottom-[4.75rem] z-40 mx-auto flex w-fit max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/[0.14] bg-zinc-950/95 p-2.5 shadow-2xl shadow-black/70 lg:bottom-6"
     >
-      <span className="shrink-0 whitespace-nowrap px-2 text-xs font-bold text-white">{total} {total === 1 ? 'selecionado' : 'selecionados'}</span>
-      <button type="button" onClick={onLimpar} className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-white/[0.06]">Limpar</button>
-      <button type="button" disabled={ocupado} onClick={onExcluir} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> Excluir</button>
-      <button type="button" disabled={ocupado} onClick={onBloquear} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-100 hover:bg-white/[0.06] disabled:opacity-50"><Ban className="h-3.5 w-3.5" /> Bloquear</button>
-      <SeletorAcao rotulo="Mover para" desabilitado={ocupado} opcoes={ETAPAS_FUNIL.map((e) => e.label)} onEscolher={(label) => { const etapa = ETAPAS_FUNIL.find((e) => e.label === label); if (etapa) onMover(etapa.id); }} />
-      <SeletorAcao rotulo="Responsável" desabilitado={ocupado} opcoes={equipe} vazio="Sem responsável" onEscolher={onResponsavel} />
-      <SeletorAcao rotulo="Origem" desabilitado={ocupado} opcoes={origens} onEscolher={onOrigem} />
-      <SeletorAcao rotulo="Tipo de trabalho" desabilitado={ocupado} opcoes={tipos} onEscolher={onTipo} />
+      <span className="whitespace-nowrap px-1.5 text-xs font-bold text-white">{total} {total === 1 ? 'selecionado' : 'selecionados'}</span>
+      <button type="button" onClick={onLimpar} className="obs-press inline-flex min-h-10 items-center rounded-lg border border-white/[0.14] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-100 hover:bg-white/[0.08]">Limpar</button>
+      <button type="button" disabled={ocupado} onClick={onExcluir} className="obs-press inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> Excluir</button>
+      <button type="button" disabled={ocupado} onClick={onBloquear} className="obs-press inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.14] bg-white/[0.04] px-3 text-xs font-semibold text-zinc-100 hover:bg-white/[0.08] disabled:opacity-50"><Ban className="h-3.5 w-3.5" /> Bloquear</button>
+      <MenuAcao titulo="Mover para" desabilitado={ocupado} opcoes={ETAPAS_FUNIL.map((e) => e.label)} onEscolher={(label) => { const etapa = ETAPAS_FUNIL.find((e) => e.label === label); if (etapa) onMover(etapa.id); }} />
+      <MenuAcao titulo="Responsável" desabilitado={ocupado} opcoes={equipe} vazio="Remover responsável" onEscolher={onResponsavel} />
+      <MenuAcao titulo="Origem" desabilitado={ocupado} opcoes={origens} onEscolher={onOrigem} />
+      <MenuAcao titulo="Tipo de trabalho" desabilitado={ocupado} opcoes={tipos} onEscolher={onTipo} />
     </motion.div>
   );
 }
@@ -1015,17 +1138,82 @@ function DetalheOrcamento({
 }) {
   const etapaAtual = etapaDoStatus(item.status);
   const whatsapp = linkWhatsApp(item.cliente_telefone);
+  const [aba, setAba] = useState<'info' | 'followup'>('info');
+  const numero = `ORC-${(parseInt(item.id.replace(/-/g, '').slice(0, 8), 16) % 1_000_000).toString().padStart(6, '0')}`;
+  const aberto = etapaAtual !== 'fechado' && etapaAtual !== 'perdido';
+  const SECAO = 'mb-2 mt-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-zinc-300';
   return (
     <div className="space-y-5">
-      <dl className="grid grid-cols-2 gap-3 text-sm">
-        <Info rotulo="WhatsApp" valor={item.cliente_telefone || '—'} />
-        <Info rotulo="Valor" valor={Number(item.valor_estimado) > 0 ? formatarMoeda(item.valor_estimado) : '—'} />
-        <Info rotulo="Data do evento" valor={item.data_evento ? formatarDataLocal(item.data_evento) : '—'} />
-        <Info rotulo="Etapa" valor={rotuloEtapa(etapaAtual)} />
-        {item.motivo_perda && <Info rotulo="Motivo da perda" valor={item.motivo_perda} />}
-        {item.proximo_followup_em && <Info rotulo="Próximo follow-up" valor={formatarDataLocal(item.proximo_followup_em)} />}
-      </dl>
-      {item.observacoes && <p className="rounded-xl border border-white/[0.08] bg-obsidian p-3 text-sm text-zinc-300">{item.observacoes}</p>}
+      <div className="flex items-end justify-between gap-3 border-b border-white/[0.08]">
+        <div role="tablist" aria-label="Seções do orçamento" className="flex gap-1">
+          {([['info', 'Informações'], ['followup', 'Follow Up']] as const).map(([id, rotulo]) => (
+            <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
+              className={`relative min-h-11 px-3 text-sm font-semibold transition-colors ${aba === id ? 'text-emerald-300' : 'text-zinc-400 hover:text-zinc-100'}`}>
+              {rotulo}
+              {aba === id && <motion.span layoutId="detalhe-orcamento-aba" transition={MOLA} className="absolute inset-x-0 -bottom-px h-0.5 rounded bg-emerald-400" />}
+            </button>
+          ))}
+        </div>
+        {aberto && (
+          <button type="button" onClick={() => onMover('perdido')} className="obs-press mb-1.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/10 px-3 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20">
+            <Ban className="h-3.5 w-3.5" /> Marcar como perdido
+          </button>
+        )}
+      </div>
+
+      {aba === 'info' ? (
+        <div className="space-y-4">
+          <div className="rounded-xl border border-white/[0.08] bg-obsidian px-4 py-3">
+            <p className="text-[11px] text-zinc-400">Número do Orçamento</p>
+            <p className="mt-0.5 text-base font-extrabold tracking-wide text-white">{numero}</p>
+          </div>
+          <section>
+            <h3 className={SECAO}>Informações do cliente</h3>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div className="col-span-2"><Info rotulo="Nome" valor={item.cliente_nome || '—'} /></div>
+              <Info rotulo="Email" valor={item.cliente_email || 'Não informado'} />
+              <Info rotulo="Telefone" valor={item.cliente_telefone || '—'} />
+            </dl>
+          </section>
+          <section>
+            <h3 className={SECAO}>Responsável pelo orçamento</h3>
+            <dl className="text-sm"><Info rotulo="Responsável" valor={item.responsavel || 'Não definido'} /></dl>
+          </section>
+          <section>
+            <h3 className={SECAO}>Detalhes do serviço</h3>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <Info rotulo="Tipo de trabalho" valor={item.tipo_trabalho || 'Não informado'} />
+              <Info rotulo="Origem" valor={item.origem || 'Outro'} />
+              <Info rotulo="Valor" valor={Number(item.valor_estimado) > 0 ? formatarMoeda(item.valor_estimado) : '—'} />
+              <Info rotulo="Data do evento" valor={item.data_evento ? formatarDataLocal(item.data_evento) : '—'} />
+              <Info rotulo="Etapa" valor={rotuloEtapa(etapaAtual)} />
+              {item.motivo_perda && <Info rotulo="Motivo da perda" valor={item.motivo_perda} />}
+            </dl>
+          </section>
+          {item.observacoes && (
+            <section>
+              <h3 className={SECAO}>Observações</h3>
+              <p className="rounded-xl border border-white/[0.08] bg-obsidian p-3 text-sm text-zinc-300">{item.observacoes}</p>
+            </section>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <dl className="grid grid-cols-2 gap-3 text-sm">
+            <Info rotulo="Follow-ups enviados" valor={String(followUpsEnviados(item))} />
+            <Info rotulo="Próximo follow-up" valor={item.proximo_followup_em ? formatarDataLocal(item.proximo_followup_em) : 'Nenhum agendado'} />
+          </dl>
+          <div>
+            <p className={SECAO}>Mensagem pronta</p>
+            <p className="whitespace-pre-wrap rounded-xl border border-white/[0.08] bg-obsidian p-3 text-sm text-zinc-300">{mensagemFollowUp(item)}</p>
+          </div>
+          {whatsapp && (
+            <a href={linkWhatsApp(item.cliente_telefone, mensagemFollowUp(item)) || whatsapp} target="_blank" rel="noreferrer" className={CLASS_BOTAO_PRIMARIO}>
+              <Send className="h-4 w-4" /> Enviar follow-up no WhatsApp
+            </a>
+          )}
+        </div>
+      )}
 
       {contratoId && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-obsidian p-3">
@@ -1108,7 +1296,8 @@ function NovoOrcamentoModal({
   const [nome, setNome] = useState('');
   const [telefone, setTelefone] = useState('');
   const [tipo, setTipo] = useState('');
-  const [origem, setOrigem] = useState<string>('WhatsApp');
+  const [origem, setOrigem] = useState<string>('');
+  const [email, setEmail] = useState('');
   const [valor, setValor] = useState('');
   const [data, setData] = useState('');
   const [obs, setObs] = useState('');
@@ -1135,7 +1324,9 @@ function NovoOrcamentoModal({
   const faltaAlgo = modo === 'existente' && !clienteEscolhido
     ? 'Escolha um cliente da lista'
     : !nome.trim() ? 'Escreva o nome do cliente'
-    : !telefone.trim() ? 'Escreva o WhatsApp do cliente'
+    : !telefone.trim() ? 'Escreva o telefone do cliente'
+    : !origem ? 'Escolha a origem do orçamento'
+    : !tipo.trim() ? 'Escolha o tipo de trabalho'
     : '';
 
   const enviar = async (evento: FormEvent) => {
@@ -1145,7 +1336,7 @@ function NovoOrcamentoModal({
     await onSalvar({
       cliente_nome: nome, cliente_telefone: telefone, tipo_trabalho: tipo, origem, valor_estimado: numero,
       data_evento: data || undefined, observacoes: obs,
-      cliente_id: clienteEscolhido?.id ?? null, cliente_email: clienteEscolhido?.email ?? null,
+      cliente_id: clienteEscolhido?.id ?? null, cliente_email: (clienteEscolhido?.email || email) || null,
     });
   };
 
@@ -1153,95 +1344,110 @@ function NovoOrcamentoModal({
     setClienteEscolhido(cliente);
     setNome(cliente.nome);
     setTelefone(cliente.whatsapp);
+    setEmail(cliente.email);
   };
 
   const trocarModo = (novoModo: 'novo' | 'existente') => {
     setModo(novoModo);
     setClienteEscolhido(null);
     setBusca('');
-    if (novoModo === 'novo') { setNome(''); setTelefone(''); }
+    setEmail('');
+    setNome('');
+    setTelefone('');
   };
 
+  const ROTULO = 'text-[11px] font-bold uppercase tracking-wide text-zinc-400';
+  const tiposLista = [...new Set([...tiposTrabalho, ...(tipo && !tiposTrabalho.includes(tipo) ? [tipo] : [])])];
+  const origensLista = [...new Set([...origens, ...(origem && !origens.includes(origem) ? [origem] : [])])];
+
   return (
-    <ObsidianModal open={aberto} onClose={onFechar} title="Novo orçamento" description="Entra em Novos orçamentos">
-      <form onSubmit={(e) => void enviar(e)} className="grid gap-3">
+    <ObsidianModal open={aberto} onClose={onFechar} title="Novo orçamento" description="Entra em Novos Orçamentos" widthClassName="sm:max-w-xl">
+      <form onSubmit={(e) => void enviar(e)} className="grid gap-4">
         <div role="tablist" aria-label="Tipo de cliente" className="relative grid grid-cols-2 gap-1 rounded-xl border border-white/[0.1] bg-black/30 p-1">
-          {([['novo', 'Novo lead'], ['existente', 'Cliente existente']] as const).map(([valorModo, rotulo]) => (
+          {([['novo', 'Novo Lead'], ['existente', 'Cliente Existente']] as const).map(([valorModo, rotulo]) => (
             <button
               key={valorModo}
               type="button"
               role="tab"
               aria-selected={modo === valorModo}
               onClick={() => trocarModo(valorModo)}
-              className={`relative min-h-10 rounded-lg text-sm font-semibold transition-colors ${modo === valorModo ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'}`}
+              className={`relative min-h-11 rounded-lg text-sm font-semibold transition-colors ${modo === valorModo ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'}`}
             >
               {modo === valorModo && <motion.span layoutId="novo-orcamento-modo" transition={MOLA} className="absolute inset-0 rounded-lg bg-emerald-400" />}
               <span className="relative">{rotulo}</span>
             </button>
           ))}
         </div>
-        {modo === 'existente' && !clienteEscolhido && (
+
+        {modo === 'existente' ? (
           <div className="grid gap-2">
-            <label className="grid gap-1 text-xs font-semibold text-zinc-400">Buscar cliente <span className="text-rose-400">*</span>
-              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome ou WhatsApp" className={CLASS_INPUT} autoComplete="off" autoFocus />
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>Selecionar cliente <span className="text-rose-400">*</span></span>
+              <span className="relative block">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <input value={busca} onChange={(e) => { setBusca(e.target.value); setClienteEscolhido(null); }} placeholder="Buscar por nome, email ou telefone…" className={`${CLASS_INPUT} pl-9 font-normal normal-case tracking-normal`} autoComplete="off" autoFocus />
+              </span>
             </label>
-            <ul className="max-h-48 space-y-1 overflow-y-auto" aria-label="Clientes encontrados">
-              {buscando && <li className="px-1 py-2 text-xs text-zinc-500">Buscando…</li>}
-              {!buscando && resultados.length === 0 && <li className="px-1 py-2 text-xs text-zinc-500">Nenhum cliente encontrado. Use a aba Novo lead para cadastrar.</li>}
-              {resultados.map((cliente) => (
-                <li key={cliente.id}>
-                  <button type="button" onClick={() => escolherCliente(cliente)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-white/[0.08] px-3 text-left text-sm text-zinc-100 hover:border-emerald-400/40 hover:bg-emerald-500/[0.06]">
-                    <span className="min-w-0 truncate font-semibold">{cliente.nome}</span>
-                    <span className="shrink-0 text-xs text-zinc-400">{cliente.whatsapp || cliente.email}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {(modo === 'novo' || clienteEscolhido) && (<>
-        {clienteEscolhido && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/[0.08] px-3 py-2 text-sm text-emerald-100">
-            <span className="min-w-0 truncate">Cliente: <strong>{clienteEscolhido.nome}</strong></span>
-            <button type="button" onClick={() => { setClienteEscolhido(null); setNome(''); setTelefone(''); }} className="shrink-0 text-xs font-semibold underline">Trocar</button>
-          </div>
-        )}
-        <label className="grid gap-1 text-xs font-semibold text-zinc-400">Nome do cliente <span className="text-rose-400">*</span>
-          <input required value={nome} onChange={(e) => setNome(e.target.value)} readOnly={Boolean(clienteEscolhido)} className={CLASS_INPUT} autoComplete="off" />
-        </label>
-        <label className="grid gap-1 text-xs font-semibold text-zinc-400">WhatsApp <span className="text-rose-400">*</span>
-          <input required value={telefone} onChange={(e) => setTelefone(e.target.value)} inputMode="tel" placeholder="(82) 9 9999-9999" className={CLASS_INPUT} />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-1 text-xs font-semibold text-zinc-400">Tipo de trabalho
-            {tiposTrabalho.length ? (
-              <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={CLASS_INPUT}>
-                <option value="">Selecione um tipo</option>
-                {[...new Set([...tiposTrabalho, ...(tipo && !tiposTrabalho.includes(tipo) ? [tipo] : [])])].map((item) => <option key={item}>{item}</option>)}
-              </select>
-            ) : <input value={tipo} onChange={(e) => setTipo(e.target.value)} placeholder="Casamento, ensaio..." className={CLASS_INPUT} />}
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-zinc-400">Origem
-            <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={CLASS_INPUT}>
-              {[...new Set([...origens, ...(origem && !origens.includes(origem) ? [origem] : [])])].map((o) => <option key={o} value={o}>{o}</option>)}
+            <select
+              aria-label="Selecione um cliente"
+              value={clienteEscolhido?.id || ''}
+              onChange={(e) => { const achado = resultados.find((c) => c.id === e.target.value); if (achado) escolherCliente(achado); else { setClienteEscolhido(null); setNome(''); setTelefone(''); setEmail(''); } }}
+              className={CLASS_INPUT}
+            >
+              <option value="">{buscando ? 'Buscando…' : resultados.length ? 'Selecione um cliente…' : 'Nenhum cliente encontrado'}</option>
+              {clienteEscolhido && !resultados.some((c) => c.id === clienteEscolhido.id) && <option value={clienteEscolhido.id}>{clienteEscolhido.nome}</option>}
+              {resultados.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.nome}{cliente.whatsapp ? ` · ${cliente.whatsapp}` : ''}</option>)}
             </select>
+          </div>
+        ) : (
+          <>
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>Nome do cliente <span className="text-rose-400">*</span></span>
+              <input required value={nome} onChange={(e) => setNome(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} autoComplete="off" />
+            </label>
+            <label className={`grid gap-1.5 ${ROTULO}`}>Email
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} autoComplete="off" />
+            </label>
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>Telefone <span className="text-rose-400">*</span></span>
+              <span className="flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] bg-obsidian px-3 focus-within:border-emerald-400">
+                <span className="shrink-0 text-xs font-semibold text-zinc-400">🇧🇷 +55</span>
+                <input required value={telefone} onChange={(e) => setTelefone(e.target.value)} inputMode="tel" placeholder="(00) 00000-0000" className="min-w-0 flex-1 bg-transparent py-2 text-base font-normal normal-case tracking-normal text-white outline-none placeholder:text-zinc-500 sm:text-sm" />
+              </span>
+            </label>
+          </>
+        )}
+
+        <label className={`grid gap-1.5 ${ROTULO}`}><span>Origem do orçamento <span className="text-rose-400">*</span></span>
+          <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`}>
+            <option value="">Selecione…</option>
+            {origensLista.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </label>
+        <label className={`grid gap-1.5 ${ROTULO}`}><span>Tipo de trabalho <span className="text-rose-400">*</span></span>
+          {tiposLista.length ? (
+            <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`}>
+              <option value="">Selecione…</option>
+              {tiposLista.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          ) : <input value={tipo} onChange={(e) => setTipo(e.target.value)} placeholder="Casamento, ensaio…" className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />}
+        </label>
+
+        <h3 className="mt-2 border-t border-white/[0.08] pt-4 text-sm font-extrabold uppercase tracking-wide text-white">Detalhes do orçamento</h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className={`grid gap-1.5 ${ROTULO}`}>Valor estimado (R$)
+            <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />
           </label>
-          <label className="grid gap-1 text-xs font-semibold text-zinc-400">Valor estimado (R$)
-            <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" className={CLASS_INPUT} />
-          </label>
-          <label className="grid gap-1 text-xs font-semibold text-zinc-400">Data do evento
-            <input type="date" value={data} onChange={(e) => setData(e.target.value)} className={CLASS_INPUT} />
+          <label className={`grid gap-1.5 ${ROTULO}`}>Data prevista do trabalho
+            <input type="date" value={data} onChange={(e) => setData(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />
           </label>
         </div>
-        <label className="grid gap-1 text-xs font-semibold text-zinc-400">Observações
-          <textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={3} className={`${CLASS_INPUT} py-2`} />
+        <label className={`grid gap-1.5 ${ROTULO}`}>Detalhes
+          <textarea value={obs} onChange={(e) => setObs(e.target.value)} rows={3} placeholder="Descreva os detalhes do orçamento, necessidades do cliente, etc." className={`${CLASS_INPUT} py-2 font-normal normal-case tracking-normal`} />
         </label>
-        </>)}
+
         <p className="text-xs text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
-        <div className="mt-1 flex justify-end gap-2">
+        <div className="flex justify-end gap-2">
           <button type="button" onClick={onFechar} className={CLASS_BOTAO_SECUNDARIO}>Cancelar</button>
           <button type="submit" disabled={salvando || Boolean(faltaAlgo)} className={CLASS_BOTAO_PRIMARIO}>
-            <Plus className="h-4 w-4" /> {salvando ? 'Salvando...' : faltaAlgo || 'Criar orçamento'}
+            <Plus className="h-4 w-4" /> {salvando ? 'Salvando...' : faltaAlgo || 'Criar Orçamento'}
           </button>
         </div>
       </form>
