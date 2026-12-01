@@ -49,6 +49,9 @@ export interface OrcamentoFunil {
   contrato_id?: string | null;
   // Coluna da migration 20261130210000
   cliente_id?: string | null;
+  // Colunas da migration 20261201190000 (ações em massa)
+  responsavel?: string | null;
+  bloqueado?: boolean | null;
 }
 
 export interface NovoOrcamentoFunilInput {
@@ -59,6 +62,8 @@ export interface NovoOrcamentoFunilInput {
   valor_estimado: number;
   data_evento?: string;
   observacoes?: string;
+  cliente_id?: string | null;
+  cliente_email?: string | null;
 }
 
 /** Converte qualquer status salvo (inclusive os antigos) em uma etapa do funil. */
@@ -123,6 +128,8 @@ export async function criarOrcamentoFunil(input: NovoOrcamentoFunilInput): Promi
       status: 'novo',
       data_evento: input.data_evento || null,
       observacoes: input.observacoes?.trim() || null,
+      ...(input.cliente_id ? { cliente_id: input.cliente_id } : {}),
+      ...(input.cliente_email?.trim() ? { cliente_email: input.cliente_email.trim() } : {}),
     })
     .select('*')
     .single();
@@ -176,6 +183,49 @@ export async function excluirOrcamentoFunil(id: string): Promise<void> {
   const user = await usuarioAtual(supabase);
   const { error } = await supabase.from('orcamentos_leads').delete().eq('id', id).eq('user_id', user.id);
   if (error) throw new Error(`Não foi possível excluir o orçamento: ${error.message}`);
+}
+
+export async function excluirOrcamentosFunil(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { error } = await supabase.from('orcamentos_leads').delete().in('id', ids).eq('user_id', user.id);
+  if (error) throw new Error(`Não foi possível excluir os orçamentos: ${error.message}`);
+}
+
+/** Troca origem, tipo de trabalho, responsável ou bloqueio de vários orçamentos de uma vez. */
+export async function atualizarOrcamentosEmMassa(
+  ids: string[],
+  campos: { origem?: string; tipo_trabalho?: string; responsavel?: string; bloqueado?: boolean },
+): Promise<void> {
+  if (!ids.length) return;
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { error } = await supabase
+    .from('orcamentos_leads')
+    .update({ ...campos, updated_at: new Date().toISOString() })
+    .in('id', ids)
+    .eq('user_id', user.id);
+  if (error) {
+    const faltaColuna = /responsavel|bloqueado/.test(error.message);
+    throw new Error(faltaColuna
+      ? 'Falta aplicar a atualização do banco (SQL de responsável e bloqueio).'
+      : `Não foi possível atualizar os orçamentos: ${error.message}`);
+  }
+}
+
+export interface ClienteBusca { id: string; nome: string; whatsapp: string; email: string }
+
+/** Procura clientes já cadastrados por nome ou WhatsApp (para criar orçamento de cliente existente). */
+export async function buscarClientesExistentes(termo: string): Promise<ClienteBusca[]> {
+  const limpo = termo.trim().replace(/[%,()]/g, ' ');
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  let consulta = supabase.from('clientes').select('id, nome, whatsapp, email').eq('user_id', user.id).order('created_at', { ascending: false }).limit(8);
+  if (limpo) consulta = consulta.or(`nome.ilike.%${limpo}%,whatsapp.ilike.%${limpo}%`);
+  const { data, error } = await consulta;
+  if (error) throw new Error('Não foi possível buscar os clientes.');
+  return (data || []).map((c) => ({ id: String(c.id), nome: String(c.nome || ''), whatsapp: String(c.whatsapp || ''), email: String(c.email || '') }));
 }
 
 /** Dias inteiros desde uma data ISO. */
