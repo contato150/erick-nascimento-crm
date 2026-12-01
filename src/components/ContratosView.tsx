@@ -239,6 +239,7 @@ export default function ContratosView({
   useEffect(() => {
     try {
       const v = window.localStorage.getItem('crm-contratos-visao-v2');
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (v === 'tabela' || v === 'cartoes') setVisao(v);
       const c = window.localStorage.getItem('crm-contratos-colunas-ocultas');
       if (c) { const lista = JSON.parse(c); if (Array.isArray(lista)) setColunasOcultas(lista.filter((x) => typeof x === 'string')); }
@@ -262,6 +263,7 @@ export default function ContratosView({
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
   const [preencherNoLink, setPreencherNoLink] = useState(false);
   const [etapa, setEtapa] = useState(1);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (modalAberto) setEtapa(1); }, [modalAberto]);
   const [abaModal, setAbaModal] = useState<AbaModal>('configurar');
   const [templateModal, setTemplateModal] = useState(false);

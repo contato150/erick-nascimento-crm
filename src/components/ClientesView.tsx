@@ -193,7 +193,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
       const r = resumo.get(c.id);
       linhas.push([c.nome, c.whatsapp || '', c.email || '', c.cpf || '', c.origem || '', c.cidade || '', c.estado || '', String(r?.qtd || 0), String(r?.total || 0), statusDe(c)]);
     }
-    const csv = linhas.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const csv = linhas.map((l) => l.map((v) => { const t = String(v); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; }).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url; link.download = `clientes-${new Date().toISOString().slice(0, 10)}.csv`;

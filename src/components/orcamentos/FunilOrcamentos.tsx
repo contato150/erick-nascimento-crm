@@ -31,7 +31,6 @@ import {
   Search,
   Send,
   Trash2,
-  UserRound,
   UserX,
 } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
@@ -825,7 +824,7 @@ function Indicador({ rotulo, valor, destaque, alerta }: { rotulo: string; valor:
 }
 
 function Coluna({
-  id, titulo, descricao, tom, itens, carregando, agora, onAbrir, onMover, selecionados, onSelecionar, onSelecionarColuna,
+  id, titulo, tom, itens, carregando, agora, onAbrir, onMover, selecionados, onSelecionar, onSelecionarColuna,
 }: {
   selecionados: Set<string>;
   onSelecionar: (id: string) => void;
@@ -1366,6 +1365,7 @@ function NovoOrcamentoModal({
   useEffect(() => {
     if (!aberto || modo !== 'existente' || clienteEscolhido) return;
     let ativo = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setBuscando(true);
     const espera = window.setTimeout(() => {
       buscarClientesExistentes(busca)
