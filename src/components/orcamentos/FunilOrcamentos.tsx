@@ -519,7 +519,7 @@ export default function FunilOrcamentos({
       {visao === 'funil' && <DndContext sensors={sensores} onDragStart={aoComecarArrastar} onDragEnd={aoSoltar} onDragCancel={() => setArrastandoId(null)}>
         <LayoutGroup id="funil">
         <motion.div layoutScroll className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <div className="flex min-w-full gap-3 lg:min-w-max">
+          <div className="flex min-w-full gap-3 lg:grid lg:min-w-0 lg:grid-cols-6 lg:gap-2">
             {ETAPAS_FUNIL.map((etapa) => (
               <Coluna
                 key={etapa.id}
@@ -799,7 +799,7 @@ function Coluna({
     <section
       ref={setNodeRef}
       aria-label={`${titulo}: ${itens.length} orçamentos`}
-      className={`flex w-[82vw] max-w-[340px] shrink-0 flex-col gap-1.5 transition-[background-color,box-shadow,transform] duration-200 sm:w-[310px] xl:min-w-[310px] xl:flex-1 xl:max-w-none lg:h-[calc(100dvh-330px)] lg:min-h-[420px] ${estilo.coluna} ${isOver ? 'scale-[1.01] bg-emerald-500/[0.07] ring-2 ring-emerald-400/50 shadow-[0_0_32px_-8px_rgba(16,185,129,0.45)]' : ''}`}
+      className={`flex w-[82vw] max-w-[340px] shrink-0 flex-col gap-1.5 transition-[background-color,box-shadow,transform] duration-200 sm:w-[310px] lg:w-auto lg:min-w-0 lg:max-w-none lg:h-[calc(100dvh-330px)] lg:min-h-[420px] ${estilo.coluna} ${isOver ? 'scale-[1.01] bg-emerald-500/[0.07] ring-2 ring-emerald-400/50 shadow-[0_0_32px_-8px_rgba(16,185,129,0.45)]' : ''}`}
     >
       <header
         className={`rounded-t-xl border border-white/[0.08] px-3 pb-2.5 pt-3 pr-7 ${estilo.faixa}`}
@@ -963,7 +963,7 @@ function Cartao({
         )}
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-2" onPointerDown={sobreposto ? undefined : parar}>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5" onPointerDown={sobreposto ? undefined : parar}>
         <span className="inline-flex min-w-0 items-center gap-1 text-[11px] font-semibold text-zinc-300">
           <CalendarDays className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
           <span className="truncate">{dataCriacao ? formatarDataLocal(dataCriacao) : 'Sem data'}</span>
@@ -977,9 +977,9 @@ function Cartao({
                 onClick={copiarLink}
                 aria-label={`Copiar link do WhatsApp de ${item.cliente_nome}`}
                 title={copiado ? 'Link copiado' : 'Copiar link do WhatsApp'}
-                className="obs-press flex h-8 w-8 items-center justify-center rounded-full bg-zinc-700 text-zinc-100 transition hover:bg-zinc-600"
+                className="obs-press flex h-7 w-7 items-center justify-center rounded-full bg-zinc-700 text-zinc-100 transition hover:bg-zinc-600"
               >
-                {copiado ? <Check className="h-4 w-4 text-emerald-300" /> : <Link2 className="h-4 w-4" />}
+                {copiado ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
               </button>
             )}
             {aberto && onMover && (
@@ -988,9 +988,9 @@ function Cartao({
                 onClick={(e) => { parar(e); onMover(item, 'perdido'); }}
                 aria-label={`Marcar ${item.cliente_nome} como não fechado`}
                 title="Marcar como não fechado"
-                className="obs-press flex h-8 w-8 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-rose-300 transition hover:bg-rose-500/20"
+                className="obs-press flex h-7 w-7 items-center justify-center rounded-full border border-rose-500/30 bg-rose-500/10 text-rose-300 transition hover:bg-rose-500/20"
               >
-                <Ban className="h-4 w-4" />
+                <Ban className="h-3.5 w-3.5" />
               </button>
             )}
             {whatsapp && (
@@ -1001,9 +1001,9 @@ function Cartao({
                 onClick={parar}
                 aria-label={`Abrir WhatsApp de ${item.cliente_nome}`}
                 title={etapaAtual === 'follow_up' ? 'Enviar follow-up no WhatsApp' : 'Abrir WhatsApp'}
-                className="obs-press flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white transition hover:bg-emerald-500"
+                className="obs-press flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white transition hover:bg-emerald-500"
               >
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-3.5 w-3.5" />
               </a>
             )}
           </div>
