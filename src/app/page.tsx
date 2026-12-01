@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import AvisoGeralFaixa from '@/components/ui/AvisoGeralFaixa';
 import { createClient } from '@/lib/supabase/client';
@@ -64,32 +64,31 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { Camera, LayoutDashboard, Calendar, DollarSign, FileText, Plus, CheckCircle2, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
-import { PageTransition, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
+import { PageTransition } from '@/components/ui/MotionPrimitives';
+import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from '@/components/ui/NavegacaoCRM';
+import { useAviso } from '@/components/ui/Toast';
+import { etapaDoStatus } from '@/lib/funil-orcamentos';
 
 const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'vendas', 'integracoes', 'admin'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
-const ITENS_NAVEGACAO: Array<{
-  id: Aba;
-  label: string;
-  /** Rótulo curto para a barra inferior do celular. */
-  curto?: string;
-  icon: typeof LayoutDashboard;
-}> = [
-  { id: 'inicio', label: 'Início', icon: LayoutDashboard },
-  { id: 'agenda', label: 'Agenda', icon: Calendar },
-  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox },
-  { id: 'contratos', label: 'Contratos', icon: FileText },
-  { id: 'vendas', label: 'Vendas', icon: BarChart3 },
-  { id: 'financeiro', label: 'Financeiro', icon: DollarSign },
-  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator },
-  { id: 'integracoes', label: 'Integrações', icon: Plug },
-  { id: 'admin', label: 'Administração', curto: 'Admin', icon: ShieldCheck },
+const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
+  { id: 'inicio', label: 'Início', icon: LayoutDashboard, grupo: 'principal' },
+  { id: 'agenda', label: 'Agenda', icon: Calendar, grupo: 'principal' },
+  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox, grupo: 'principal' },
+  { id: 'contratos', label: 'Contratos', icon: FileText, grupo: 'negocio' },
+  { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'negocio' },
+  { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'negocio' },
+  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'negocio' },
+  { id: 'integracoes', label: 'Integrações', icon: Plug, grupo: 'sistema' },
+  { id: 'admin', label: 'Administração', curto: 'Admin', icon: ShieldCheck, grupo: 'sistema' },
 ];
+/** Barra do celular: 4 atalhos fixos + "Mais". */
+const ABAS_BARRA_CELULAR: Aba[] = ['inicio', 'agenda', 'orcamentos', 'contratos'];
 
 function isAbaValida(value: string | null): value is Aba {
   return ABAS_VALIDAS.some((item) => item === value);
@@ -112,7 +111,6 @@ interface Agendamento extends AgendamentoCRM { tipo_trabalho?: string; status?: 
 type StatusConexaoGoogle = 'conectado' | 'desconectado' | 'token_expirado' | 'erro_api';
 const GOOGLE_EVENTOS_CACHE_KEY = 'crm_google_eventos_cache';
 
-interface Aviso { mensagem: string; erro: boolean; }
 
 export default function CRMPage() {
   const router = useRouter();
@@ -135,7 +133,7 @@ export default function CRMPage() {
   }, []);
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
-  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const avisar = useAviso();
 
   const [config, setConfig] = useState<Config>({
     nome_estudio: 'Erick Nascimento',
@@ -183,14 +181,8 @@ export default function CRMPage() {
 
   const notificar = useCallback((mensagem: string, erro = false) => {
     if (erro) console.warn('[diagnostico-contrato] aviso de erro', mensagem);
-    setAviso({ mensagem, erro });
-  }, []);
-
-  useEffect(() => {
-    if (!aviso) return;
-    const timer = window.setTimeout(() => setAviso(null), 4200);
-    return () => window.clearTimeout(timer);
-  }, [aviso]);
+    avisar({ tipo: erro ? 'erro' : 'sucesso', texto: mensagem, duracaoMs: erro ? 6000 : 4200 });
+  }, [avisar]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -270,8 +262,14 @@ export default function CRMPage() {
         console.warn('Não foi possível persistir a aba ativa no navegador.', error);
       }
       window.history.pushState({}, '', `/?aba=${novaAba}`);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     }
   }, [aba]);
+
+  const itensVisiveis = useMemo(() => ITENS_NAVEGACAO.filter((item) => item.id !== 'admin' || ehAdmin), [ehAdmin]);
+  const contadoresNavegacao = useMemo<Partial<Record<Aba, number>>>(() => ({
+    orcamentos: orcamentosLeads.filter((lead) => etapaDoStatus(lead.status) === 'novo').length,
+  }), [orcamentosLeads]);
 
   const solicitarNovoAgendamento = useCallback((data: string) => {
     setAcaoAgendaSolicitada({
@@ -1103,25 +1101,25 @@ export default function CRMPage() {
         <div className="mx-auto grid min-h-[calc(100dvh-3rem)] max-w-7xl gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <aside aria-hidden="true" className="hidden rounded-2xl border border-white/[0.08] bg-card p-5 lg:block">
             <div className="mb-9 flex items-center gap-3">
-              <div className="crm-skeleton-block h-10 w-10 rounded-xl" />
-              <div className="space-y-2"><div className="crm-skeleton-block h-3 w-28 rounded" /><div className="crm-skeleton-block h-2.5 w-36 rounded" /></div>
+              <div className="obs-shimmer h-10 w-10 rounded-xl" />
+              <div className="space-y-2"><div className="obs-shimmer h-3 w-28 rounded" /><div className="obs-shimmer h-2.5 w-36 rounded" /></div>
             </div>
-            <div className="space-y-3">{[0, 1, 2, 3, 4].map((item) => <div key={item} className="crm-skeleton-block h-11 rounded-xl" />)}</div>
+            <div className="space-y-3">{[0, 1, 2, 3, 4].map((item) => <div key={item} className="obs-shimmer h-11 rounded-xl" />)}</div>
           </aside>
           <section aria-hidden="true" className="space-y-5">
             <div className="flex h-12 items-center justify-between border-b border-white/[0.08] pb-3 lg:hidden">
-              <div className="crm-skeleton-block h-8 w-40 rounded-lg" /><div className="crm-skeleton-block h-10 w-10 rounded-xl" />
+              <div className="obs-shimmer h-8 w-40 rounded-lg" /><div className="obs-shimmer h-10 w-10 rounded-xl" />
             </div>
             <div className="rounded-3xl border border-white/[0.08] bg-card p-5 sm:p-7">
-              <div className="crm-skeleton-block h-3 w-32 rounded" />
-              <div className="crm-skeleton-block mt-4 h-8 max-w-sm rounded-lg" />
-              <div className="crm-skeleton-block mt-3 h-3 max-w-md rounded" />
+              <div className="obs-shimmer h-3 w-32 rounded" />
+              <div className="obs-shimmer mt-4 h-8 max-w-sm rounded-lg" />
+              <div className="obs-shimmer mt-3 h-3 max-w-md rounded" />
               <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-                {[0, 1, 2, 3, 4].map((item) => <div key={item} className="crm-skeleton-block h-28 rounded-2xl border border-white/[0.08]" />)}
+                {[0, 1, 2, 3, 4].map((item) => <div key={item} className="obs-shimmer h-28 rounded-2xl border border-white/[0.08]" />)}
               </div>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              {[0, 1].map((item) => <div key={item} className="crm-skeleton-block h-64 rounded-2xl border border-white/[0.08]" />)}
+              {[0, 1].map((item) => <div key={item} className="obs-shimmer h-64 rounded-2xl border border-white/[0.08]" />)}
             </div>
           </section>
         </div>
@@ -1149,59 +1147,21 @@ export default function CRMPage() {
   return (
     <ContaContext.Provider value={conta}>
     <div className="flex min-h-dvh flex-col overflow-x-clip bg-obsidian text-zinc-100 lg:flex-row">
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-sidebar p-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:overscroll-contain">
-        <div>
-          <div className="mb-8 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
-              <Camera className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="truncate text-sm font-bold text-white">{conta.nomeEstudio}</h1>
-              <p className="text-xs text-zinc-400">CRM Fotografia & Vídeo</p>
-            </div>
-          </div>
-          <nav className="grid gap-2">
-            {ITENS_NAVEGACAO.filter((item) => item.id !== 'admin' || ehAdmin).map((item) => {
-              const Icon = item.icon;
-              const ativo = aba === item.id;
-              return (
-                <button key={item.id} type="button" onClick={() => selecionarAba(item.id)}
-                  aria-current={ativo ? 'page' : undefined}
-                  className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors duration-150 active:scale-[0.98] ${ativo ? 'text-emerald-100' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'}`}>
-                  {ativo && (
-                    <SlidingTabIndicator layoutId="sidebar-active" className="rounded-xl border border-emerald-500/20 bg-emerald-500/10">
-                      <span className="absolute -left-5 top-1/2 h-6 w-[3px] -translate-y-1/2 rounded-r-full bg-emerald-400 shadow-[0_0_12px_2px_rgba(16,185,129,0.55)]" />
-                    </SlidingTabIndicator>
-                  )}
-                  <Icon className={`relative h-4 w-4 shrink-0 ${ativo ? 'text-emerald-300' : ''}`} />
-                  <span className="relative">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-          <button
-            type="button"
-            onClick={abrirNovoContrato}
-            className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 text-sm font-bold text-zinc-950 transition-[background-color,box-shadow,transform] duration-150 hover:bg-emerald-400 hover:shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)] active:scale-[0.98]"
-          >
-            <Plus className="h-4 w-4" /> Novo contrato
-          </button>
-        </div>
-        <button type="button" onClick={handleSair} className="mt-6 flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs text-zinc-400 transition hover:text-rose-400">
-          <LogOut className="h-4 w-4" /> Sair
-        </button>
-      </aside>
+      <MenuLateral<Aba>
+        itens={itensVisiveis}
+        aba={aba}
+        onSelecionar={selecionarAba}
+        nomeEstudio={conta.nomeEstudio}
+        contadores={contadoresNavegacao}
+        onNovoContrato={abrirNovoContrato}
+        onSair={handleSair}
+      />
 
       <main className="mx-auto min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
-        <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-4 lg:hidden">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"><Camera className="h-4 w-4" /></span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-white">{conta.nomeEstudio}</p>
-              <p className="text-[11px] text-zinc-400">{aba === 'inicio' ? 'Painel CRM' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
+        <CabecalhoCelular
+          nomeEstudio={conta.nomeEstudio}
+          titulo={aba === 'inicio' ? 'Painel' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label || ''}
+          acoes={<>
             {ehAdmin && (
               <button type="button" onClick={() => selecionarAba('admin')} className="flex h-11 w-11 items-center justify-center rounded-xl text-gold-text transition-colors hover:bg-elevated" aria-label="Abrir Administração">
                 <ShieldCheck className="h-4 w-4" />
@@ -1211,11 +1171,8 @@ export default function CRMPage() {
               <Plug className="h-4 w-4 shrink-0 text-emerald-300" />
               <span>Integrações</span>
             </button>
-            <button type="button" onClick={handleSair} aria-label="Sair da conta" className="flex h-11 w-11 items-center justify-center rounded-xl text-zinc-300 hover:bg-elevated hover:text-rose-200">
-              <LogOut className="h-4 w-4" />
-            </button>
-          </div>
-        </header>
+          </>}
+        />
         <AvisoGeralFaixa />
         {config.status_conta === 'somente_leitura' && (
           <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
@@ -1224,16 +1181,6 @@ export default function CRMPage() {
           </div>
         )}
 
-        {aviso && (
-          <div role="status" aria-live="polite" className={`fixed left-1/2 top-4 z-[70] flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-start gap-2 rounded-xl border px-4 py-3 text-sm shadow-2xl ${
-            aviso.erro
-              ? 'border-rose-500/60 bg-rose-950 text-rose-100'
-              : 'border-emerald-500/60 bg-emerald-950 text-emerald-100'
-          }`}>
-            {aviso.erro ? <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
-            <span>{aviso.mensagem}</span>
-          </div>
-        )}
 
         <PageTransition id={aba} className="min-w-0 overflow-x-clip">
         {aba === 'inicio' && (
@@ -1392,29 +1339,14 @@ export default function CRMPage() {
         </PageTransition>
       </main>
 
-      <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 overflow-x-auto border-t border-white/[0.08] bg-card/90 px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden">
-        <div className="mx-auto grid min-w-full max-w-lg auto-cols-fr grid-flow-col gap-1">
-          {ITENS_NAVEGACAO.filter((item) => item.id !== 'integracoes' && item.id !== 'admin').map((item) => {
-            const Icon = item.icon;
-            const ativo = aba === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => selecionarAba(item.id)}
-                aria-current={ativo ? 'page' : undefined}
-                className={`relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl px-0 text-[10px] font-semibold transition-colors duration-150 active:scale-[0.96] ${
-                  ativo ? 'text-emerald-300' : 'text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                {ativo && <SlidingTabIndicator layoutId="mobile-tab-active" className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.12]" />}
-                <Icon className="relative h-4 w-4" />
-                <span className="relative">{item.curto || item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <BarraCelular<Aba>
+        principais={itensVisiveis.filter((item) => ABAS_BARRA_CELULAR.includes(item.id))}
+        extras={itensVisiveis.filter((item) => !ABAS_BARRA_CELULAR.includes(item.id))}
+        aba={aba}
+        onSelecionar={selecionarAba}
+        contadores={contadoresNavegacao}
+        onSair={handleSair}
+      />
     </div>
     </ContaContext.Provider>
   );

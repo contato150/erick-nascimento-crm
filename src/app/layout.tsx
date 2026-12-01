@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ObsidianMotionProvider } from "@/components/ui/MotionPrimitives";
+import { ProvedorAvisos } from "@/components/ui/Toast";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="obsidian min-h-full flex flex-col overflow-x-clip">
-        <ObsidianMotionProvider>{children}</ObsidianMotionProvider>
+        <ObsidianMotionProvider><ProvedorAvisos>{children}</ProvedorAvisos></ObsidianMotionProvider>
       </body>
     </html>
   );
