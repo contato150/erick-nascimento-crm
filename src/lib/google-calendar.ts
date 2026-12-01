@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>;
 type GoogleResponseBody = Record<string, unknown>;
@@ -32,14 +33,17 @@ async function refreshGoogleAccessToken(
   supabase: ServerSupabaseClient,
   userId: string
 ): Promise<string | null> {
-  const { data: config, error: configError } = await supabase
-    .from('configuracoes_usuario')
-    .select('google_refresh_token')
+  // Os tokens ficam numa tabela que só o servidor lê (google_tokens).
+  const tokens = createAdminClient();
+  const { data: linha, error: configError } = await tokens
+    .from('google_tokens')
+    .select('refresh_token')
     .eq('user_id', userId)
     .maybeSingle();
 
   if (configError) throw new Error(`Supabase: ${configError.message}`);
-  if (!config?.google_refresh_token) return null;
+  const config = linha?.refresh_token ? { google_refresh_token: linha.refresh_token as string } : null;
+  if (!config) return null;
 
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -67,13 +71,14 @@ async function refreshGoogleAccessToken(
     );
   }
 
-  const { error: saveError } = await supabase
-    .from('configuracoes_usuario')
+  const { error: saveError } = await tokens
+    .from('google_tokens')
     .upsert(
       {
         user_id: userId,
-        google_access_token: accessToken,
-        google_refresh_token: config.google_refresh_token,
+        access_token: accessToken,
+        refresh_token: config.google_refresh_token,
+        updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id' }
     );
@@ -87,13 +92,14 @@ export async function getValidGoogleAccessToken(
   userId: string,
   forceRefresh = false
 ): Promise<string | null> {
-  const { data: config, error } = await supabase
-    .from('configuracoes_usuario')
-    .select('google_access_token, google_refresh_token')
+  const { data: linha, error } = await createAdminClient()
+    .from('google_tokens')
+    .select('access_token, refresh_token')
     .eq('user_id', userId)
     .maybeSingle();
 
   if (error) throw new Error(`Supabase: ${error.message}`);
+  const config = linha ? { google_access_token: linha.access_token as string | null, google_refresh_token: linha.refresh_token as string | null } : null;
 
   if (!forceRefresh && config?.google_access_token) {
     return config.google_access_token;

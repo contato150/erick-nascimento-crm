@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 const noCache = { 'Cache-Control': 'no-store' };
 
@@ -15,11 +16,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Faça login para desconectar o Google Agenda.' }, { status: 401, headers: noCache });
   }
 
-  const { data: config, error: readError } = await supabase
-    .from('configuracoes_usuario')
-    .select('google_access_token, google_refresh_token')
+  const tokensDb = createAdminClient();
+  const { data: linha, error: readError } = await tokensDb
+    .from('google_tokens')
+    .select('access_token, refresh_token')
     .eq('user_id', user.id)
     .maybeSingle();
+  const config = linha ? { google_access_token: linha.access_token as string | null, google_refresh_token: linha.refresh_token as string | null } : null;
   if (readError) {
     return NextResponse.json({ ok: false, error: 'Não foi possível consultar a conexão Google.' }, { status: 500, headers: noCache });
   }
@@ -41,12 +44,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'O Google não confirmou a revogação. A conexão foi mantida.' }, { status: 502, headers: noCache });
   }
 
-  const { error: saveError } = await supabase
+  const { error: saveError } = await tokensDb
+    .from('google_tokens')
+    .delete()
+    .eq('user_id', user.id);
+  // Limpa também as colunas antigas, caso ainda tenham algo.
+  await supabase
     .from('configuracoes_usuario')
-    .upsert(
-      { user_id: user.id, google_access_token: null, google_refresh_token: null },
-      { onConflict: 'user_id' },
-    );
+    .update({ google_access_token: null, google_refresh_token: null })
+    .eq('user_id', user.id);
   if (saveError) {
     console.error('A autorização Google foi revogada, mas não foi possível limpar os tokens locais.', saveError.message);
     return NextResponse.json({ ok: false, error: 'A autorização foi revogada, mas o CRM não conseguiu limpar os tokens locais.' }, { status: 500, headers: noCache });
