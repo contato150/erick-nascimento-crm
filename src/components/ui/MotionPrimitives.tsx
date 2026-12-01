@@ -331,6 +331,12 @@ type ObsidianSheetProps = {
 
 const pilhaDeJanelas: string[] = [];
 
+// Último ponto tocado/clicado: a janela "voa" a partir dele (efeito de proximidade).
+let ultimoToque: { x: number; y: number } | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', (e) => { ultimoToque = { x: e.clientX, y: e.clientY }; }, true);
+}
+
 export function ObsidianSheet({ open, onClose, children, className, zClassName = 'z-[60]', as = 'section', onSubmit, labelledBy }: ObsidianSheetProps) {
   const mobile = useEhMobile();
   const montado = useSyncExternalStore(assinarNada, () => true, () => false);
@@ -359,15 +365,19 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
 
   if (!montado) return null;
 
+  const deslocamento = (() => {
+    if (mobile || !ultimoToque || typeof window === 'undefined') return { x: 0, y: 12 };
+    return { x: (ultimoToque.x - window.innerWidth / 2) * 0.55, y: (ultimoToque.y - window.innerHeight / 2) * 0.55 };
+  })();
   const propsCartao = {
     role: as === 'form' ? undefined : 'dialog',
     'aria-modal': as === 'form' ? undefined : true,
     'aria-labelledby': labelledBy,
     className: `relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.08] obs-card text-zinc-50 shadow-2xl shadow-black/60 sm:rounded-2xl ${className ?? ''}`,
-    initial: mobile ? { y: '100%' } : { opacity: 0, scale: 0.96, y: 12 },
-    animate: mobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 },
-    exit: mobile ? { y: '100%' } : { opacity: 0, scale: 0.97, y: 8 },
-    transition: mobile ? { type: 'spring' as const, stiffness: 380, damping: 36 } : { duration: 0.22, ease: EASE_OUT_EXPO },
+    initial: mobile ? { y: '100%' } : { opacity: 0, scale: 0.55, x: deslocamento.x, y: deslocamento.y },
+    animate: mobile ? { y: 0 } : { opacity: 1, scale: 1, x: 0, y: 0 },
+    exit: mobile ? { y: '100%' } : { opacity: 0, scale: 0.8, x: deslocamento.x * 0.5, y: deslocamento.y * 0.5, transition: { duration: 0.18, ease: EASE_OUT_EXPO } },
+    transition: mobile ? { type: 'spring' as const, stiffness: 380, damping: 36 } : { type: 'spring' as const, stiffness: 340, damping: 30, mass: 0.9 },
     drag: mobile ? ('y' as const) : false,
     dragControls: arraste,
     dragListener: false,
