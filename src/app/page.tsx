@@ -451,6 +451,8 @@ export default function CRMPage() {
       } catch (error) {
         notificar(error instanceof Error ? `Contrato criado, mas não foi possível atualizar a lista: ${error.message}` : 'Contrato criado, mas não foi possível atualizar a lista.', true);
       }
+      // Guarda quem criou o contrato (se o SQL do "Criado por" ainda não rodou, só ignora).
+      void createClient().from('contratos').update({ criado_por: config.nome_responsavel?.trim() || 'Titular' }).eq('id', resultado.contrato.id).then(() => undefined, () => undefined);
       const tokenNovo = (resultado.contrato as { token_assinatura?: string }).token_assinatura;
       return tokenNovo ? { token: tokenNovo } : true;
     } catch (err) {

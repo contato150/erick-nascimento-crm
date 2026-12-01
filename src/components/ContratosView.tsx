@@ -229,6 +229,24 @@ export default function ContratosView({
   const [periodoAte, setPeriodoAte] = useState('');
   const [baseData, setBaseData] = useState<'criacao' | 'evento'>('criacao');
   const [filtroTipo, setFiltroTipo] = useState('todos');
+  const [filtroCriador, setFiltroCriador] = useState('todos');
+  const [visao, setVisao] = useState<'cartoes' | 'tabela'>('cartoes');
+  const [colunasOcultas, setColunasOcultas] = useState<string[]>([]);
+  const [menuColunas, setMenuColunas] = useState(false);
+  useEffect(() => {
+    try {
+      const v = window.localStorage.getItem('crm-contratos-visao');
+      if (v === 'tabela' || v === 'cartoes') setVisao(v);
+      const c = window.localStorage.getItem('crm-contratos-colunas-ocultas');
+      if (c) { const lista = JSON.parse(c); if (Array.isArray(lista)) setColunasOcultas(lista.filter((x) => typeof x === 'string')); }
+    } catch { /* sem armazenamento: usa o padrão */ }
+  }, []);
+  const mudarVisao = (v: 'cartoes' | 'tabela') => { setVisao(v); try { window.localStorage.setItem('crm-contratos-visao', v); } catch { /* ok */ } };
+  const alternarColuna = (id: string) => setColunasOcultas((atual) => {
+    const nova = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
+    try { window.localStorage.setItem('crm-contratos-colunas-ocultas', JSON.stringify(nova)); } catch { /* ok */ }
+    return nova;
+  });
   const [detalhe, setDetalhe] = useState<ContratoCRM | null>(null);
   const [editandoContrato, setEditandoContrato] = useState<ContratoCRM | null>(null);
   const [excluindo, setExcluindo] = useState<ContratoCRM | null>(null);
@@ -333,6 +351,7 @@ export default function ContratosView({
     assinado: contratos.filter((item) => item.status === 'assinado').length,
     cancelado: contratos.filter((item) => item.status === 'cancelado').length,
   }), [contratos]);
+  const criadoresExistentes = useMemo(() => [...new Set(contratos.map((item) => item.criado_por).filter((x): x is string => Boolean(x)))].sort(), [contratos]);
   const tiposExistentes = useMemo(() => [...new Set(contratos.map((item) => item.tipo_trabalho).filter(Boolean))].sort(), [contratos]);
   const volume = useMemo(() => contratos.reduce((total, item) => total + Number(item.valor_total || 0), 0), [contratos]);
   const contratosFiltrados = useMemo(() => {
@@ -342,6 +361,7 @@ export default function ContratosView({
       if (filtro === 'aguardando_assinatura' && !aguardandoAssinatura(contrato.status)) return false;
       if (filtro === 'cancelado' && contrato.status !== 'cancelado') return false;
       if (filtroTipo !== 'todos' && contrato.tipo_trabalho !== filtroTipo) return false;
+      if (filtroCriador !== 'todos' && (contrato.criado_por || '') !== filtroCriador) return false;
       if (periodo !== 'todos') {
         const dia = String((baseData === 'evento' ? contrato.data_evento : contrato.created_at) || '').slice(0, 10);
         const agora = new Date();
@@ -363,7 +383,7 @@ export default function ContratosView({
       return [contrato.clientes?.nome, contrato.titulo_projeto, contrato.tipo_trabalho, agendamento?.localizacao]
         .some((campo) => campo?.toLocaleLowerCase('pt-BR').includes(termo));
     });
-  }, [agendamentos, busca, contratos, filtro, filtroTipo, periodo, periodoDe, periodoAte, baseData]);
+  }, [agendamentos, busca, contratos, filtro, filtroTipo, filtroCriador, periodo, periodoDe, periodoAte, baseData]);
 
   const templateSelecionado = templatesContrato.find((template) => template.id === form.templateId)
     || templatesContrato[0];
@@ -834,13 +854,56 @@ export default function ContratosView({
             {tiposExistentes.map((tipo) => <option key={tipo} value={tipo}>{tipo}</option>)}
           </select>
         </label>
-        {(periodo !== 'todos' || filtroTipo !== 'todos' || filtro !== 'todos') && (
-          <button type="button" onClick={() => { setPeriodo('todos'); setPeriodoDe(''); setPeriodoAte(''); setFiltroTipo('todos'); setFiltro('todos'); }} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200 hover:bg-elevated">Limpar filtros</button>
+        {criadoresExistentes.length > 0 && (
+          <label className="grid gap-1 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Criado por
+            <select value={filtroCriador} onChange={(e) => setFiltroCriador(e.target.value)} className="min-h-11 rounded-xl border border-white/[0.12] bg-obsidian px-3 text-sm font-normal normal-case tracking-normal text-white">
+              <option value="todos">Todos</option>
+              {criadoresExistentes.map((nome) => <option key={nome} value={nome}>{nome}</option>)}
+            </select>
+          </label>
         )}
-        <p className="ml-auto text-xs text-zinc-400">{contratosFiltrados.length} de {contratos.length} contratos</p>
+        {(periodo !== 'todos' || filtroTipo !== 'todos' || filtro !== 'todos' || filtroCriador !== 'todos') && (
+          <button type="button" onClick={() => { setPeriodo('todos'); setPeriodoDe(''); setPeriodoAte(''); setFiltroTipo('todos'); setFiltroCriador('todos'); setFiltro('todos'); }} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200 hover:bg-elevated">Limpar filtros</button>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <p className="text-xs text-zinc-400">{contratosFiltrados.length} de {contratos.length} contratos</p>
+          <div role="group" aria-label="Forma de ver" className="flex rounded-xl border border-white/[0.12] bg-obsidian p-1">
+            {(['cartoes', 'tabela'] as const).map((v) => (
+              <button key={v} type="button" onClick={() => mudarVisao(v)} aria-pressed={visao === v} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${visao === v ? 'bg-emerald-500/20 text-emerald-100' : 'text-zinc-400 hover:text-white'}`}>{v === 'cartoes' ? 'Cartões' : 'Tabela'}</button>
+            ))}
+          </div>
+          {visao === 'tabela' && (
+            <div className="relative">
+              <button type="button" onClick={() => setMenuColunas((v) => !v)} aria-expanded={menuColunas} className="min-h-11 rounded-xl border border-white/[0.12] px-3 text-sm font-semibold text-zinc-200 hover:bg-elevated">Colunas{colunasOcultas.length > 0 && <span className="ml-2 rounded-full bg-obsidian px-2 py-0.5 text-[10px]">{colunasOcultas.length} ocultas</span>}</button>
+              {menuColunas && (
+                <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-white/[0.14] bg-zinc-900 p-3 shadow-2xl shadow-black/70">
+                  <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-zinc-400">Mostrar colunas</p>
+                  {COLUNAS_CONTRATOS.map((col) => (
+                    <label key={col.id} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-zinc-200">
+                      <input type="checkbox" checked={!colunasOcultas.includes(col.id)} onChange={() => alternarColuna(col.id)} className="h-4 w-4 accent-emerald-400" /> {col.rotulo}
+                    </label>
+                  ))}
+                  <button type="button" onClick={() => { setColunasOcultas([]); try { window.localStorage.removeItem('crm-contratos-colunas-ocultas'); } catch { /* ok */ } }} className="mt-2 text-xs font-semibold text-emerald-300 hover:underline">Restaurar</button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
-      <section className="space-y-3">
+      {visao === 'tabela' && (
+        <TabelaContratos
+          contratos={contratosFiltrados}
+          financeiro={financeiro}
+          ocultas={colunasOcultas}
+          salvando={salvando}
+          onDetalhes={setDetalhe}
+          onExcluir={setExcluindo}
+          linkWhatsApp={linkWhatsApp}
+        />
+      )}
+
+      <section className={`space-y-3 ${visao === 'tabela' ? 'hidden' : ''}`}>
         <AnimatePresence initial={false}>
         {contratosFiltrados.length ? contratosFiltrados.map((contrato, indice) => {
           const agendamento = agendamentos.find((item) => item.contrato_id === contrato.id);
@@ -1237,6 +1300,81 @@ export default function ContratosView({
           </section>
         </div></JanelaNoTopo>
       )}
+    </div>
+  );
+}
+
+const COLUNAS_CONTRATOS: Array<{ id: string; rotulo: string }> = [
+  { id: 'numero', rotulo: 'Nº do contrato' },
+  { id: 'cliente', rotulo: 'Cliente' },
+  { id: 'trabalho', rotulo: 'Trabalho' },
+  { id: 'criacao', rotulo: 'Data de criação' },
+  { id: 'evento', rotulo: 'Data do evento' },
+  { id: 'total', rotulo: 'Valor total' },
+  { id: 'deve', rotulo: 'Deve' },
+  { id: 'situacao', rotulo: 'Situação' },
+  { id: 'criador', rotulo: 'Criado por' },
+];
+
+function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes, onExcluir, linkWhatsApp }: {
+  contratos: ContratoCRM[];
+  financeiro: LancamentoFinanceiroCRM[];
+  ocultas: string[];
+  salvando: boolean;
+  onDetalhes: (contrato: ContratoCRM) => void;
+  onExcluir: (contrato: ContratoCRM) => void;
+  linkWhatsApp: (contrato: ContratoCRM) => string;
+}) {
+  const mostra = (id: string) => !ocultas.includes(id);
+  const recebido = (contrato: ContratoCRM) => financeiro
+    .filter((item) => item.contrato_id === contrato.id && item.tipo === 'receita' && item.status === 'pago')
+    .reduce((soma, item) => soma + Number(item.valor || 0), 0);
+  const TH = 'px-3 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-zinc-300';
+  if (!contratos.length) return <p className="rounded-2xl border border-dashed border-white/[0.1] p-8 text-center text-sm text-zinc-400">Nenhum contrato com esses filtros.</p>;
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-white/[0.1] bg-card/70">
+      <table className="w-full min-w-[720px] border-collapse text-sm">
+        <thead className="bg-gradient-to-r from-emerald-500/15 to-sky-500/10">
+          <tr>
+            {mostra('numero') && <th className={TH}>Nº</th>}
+            {mostra('cliente') && <th className={TH}>Cliente</th>}
+            {mostra('trabalho') && <th className={TH}>Trabalho</th>}
+            {mostra('criacao') && <th className={TH}>Criação</th>}
+            {mostra('evento') && <th className={TH}>Evento</th>}
+            {mostra('total') && <th className={`${TH} text-right`}>Total</th>}
+            {mostra('deve') && <th className={`${TH} text-right`}>Deve</th>}
+            {mostra('situacao') && <th className={TH}>Situação</th>}
+            {mostra('criador') && <th className={TH}>Criado por</th>}
+            <th className={`${TH} text-right`}>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {contratos.map((contrato) => {
+            const deve = Math.max(0, Number(contrato.valor_total || 0) - recebido(contrato));
+            const zap = linkWhatsApp(contrato);
+            return (
+              <tr key={contrato.id} className="border-t border-white/[0.06] hover:bg-white/[0.03]">
+                {mostra('numero') && <td className="whitespace-nowrap px-3 py-3 font-semibold text-emerald-300">{contrato.numero_contrato || '—'}</td>}
+                {mostra('cliente') && <td className="px-3 py-3 text-zinc-100">{contrato.clientes?.nome || '—'}</td>}
+                {mostra('trabalho') && <td className="px-3 py-3"><span className="font-semibold text-white">{contrato.titulo_projeto}</span><span className="block text-xs text-zinc-400">{contrato.tipo_trabalho}</span></td>}
+                {mostra('criacao') && <td className="whitespace-nowrap px-3 py-3 text-zinc-300">{contrato.created_at ? formatarDataLocal(contrato.created_at) : '—'}</td>}
+                {mostra('evento') && <td className="whitespace-nowrap px-3 py-3 text-zinc-300">{contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '—'}</td>}
+                {mostra('total') && <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-emerald-300">{formatarMoeda(contrato.valor_total)}</td>}
+                {mostra('deve') && <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${deve > 0 ? 'text-gold-text' : 'text-zinc-400'}`}>{formatarMoeda(deve)}</td>}
+                {mostra('situacao') && <td className="whitespace-nowrap px-3 py-3 text-xs text-zinc-200">{nomeStatus(contrato.status)}</td>}
+                {mostra('criador') && <td className="whitespace-nowrap px-3 py-3 text-xs text-zinc-300">{contrato.criado_por || '—'}</td>}
+                <td className="whitespace-nowrap px-3 py-3">
+                  <div className="flex justify-end gap-1.5">
+                    <button type="button" onClick={() => onDetalhes(contrato)} className="min-h-9 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-elevated">Detalhes</button>
+                    {zap && <a href={zap} target="_blank" rel="noreferrer" aria-label={`Enviar contrato no WhatsApp para ${contrato.clientes?.nome || 'cliente'}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-700/60 text-emerald-300 hover:bg-emerald-500/10"><MessageCircle className="h-4 w-4" /></a>}
+                    <button type="button" disabled={salvando} onClick={() => onExcluir(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-rose-500/20 text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

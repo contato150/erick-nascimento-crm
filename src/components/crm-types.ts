@@ -20,6 +20,7 @@ export interface ContratoCRM {
   texto_termo_imagem?: string | null;
   assinatura_base64?: string | null;
   created_at?: string | null;
+  criado_por?: string | null;
   assinado_em?: string | null;
   assinado_ip?: string | null;
   assinado_user_agent?: string | null;
