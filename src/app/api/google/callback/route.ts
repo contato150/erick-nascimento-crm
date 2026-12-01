@@ -3,24 +3,26 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { googleErrorMessage, readGoogleResponse } from '@/lib/google-calendar';
 
+function voltarComErro(appUrl: string, motivo: string) {
+  const url = new URL(appUrl);
+  url.searchParams.set('aba', 'agenda');
+  url.searchParams.set('google', 'erro');
+  url.searchParams.set('motivo', motivo);
+  return NextResponse.redirect(url.toString());
+}
+
 export async function GET(request: NextRequest) {
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin).replace(/\/+$/, '');
   const code = request.nextUrl.searchParams.get('code');
   const googleError = request.nextUrl.searchParams.get('error');
   const state = request.nextUrl.searchParams.get('state');
 
   if (googleError) {
-    return NextResponse.json(
-      { etapa: 'google_oauth', erro: googleError },
-      { status: 400 }
-    );
+    return voltarComErro(appUrl, googleError === 'access_denied' ? 'negado' : 'google');
   }
 
   if (!code) {
-    return NextResponse.json(
-      { etapa: 'google_oauth', erro: 'O Google não retornou um código de autorização.' },
-      { status: 400 }
-    );
+    return voltarComErro(appUrl, 'google');
   }
 
   const supabase = await createClient();
@@ -37,10 +39,7 @@ export async function GET(request: NextRequest) {
   }
 
   if (!state || request.cookies.get('google_oauth_state')?.value !== state) {
-    return NextResponse.json(
-      { etapa: 'google_oauth_state', erro: 'Estado OAuth ausente ou inválido.' },
-      { status: 400 }
-    );
+    return voltarComErro(appUrl, 'expirou');
   }
 
   const clientId = process.env.GOOGLE_CLIENT_ID;

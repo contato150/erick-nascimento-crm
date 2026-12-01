@@ -1,9 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin).replace(/\/+$/, '');
 
   if (!clientId) {
     return NextResponse.json(
@@ -17,7 +17,8 @@ export async function GET() {
     client_id: clientId,
     redirect_uri: `${appUrl}/api/google/callback`,
     response_type: 'code',
-    scope: 'https://www.googleapis.com/auth/calendar',
+    // Só o necessário: eventos e a lista de agendas (menos permissão = mais confiança e verificação mais fácil).
+    scope: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly',
     access_type: 'offline',
     prompt: 'consent',
     state,

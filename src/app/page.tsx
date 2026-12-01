@@ -910,9 +910,19 @@ export default function CRMPage() {
     function aplicarAbaDaNavegacao() {
       const url = new URL(window.location.href);
       const googleConectadoNaUrl = url.searchParams.get('google') === 'conectado';
+      const googleErroNaUrl = url.searchParams.get('google') === 'erro';
+      if (googleErroNaUrl) {
+        const motivo = url.searchParams.get('motivo');
+        const texto = motivo === 'negado'
+          ? 'Você não autorizou o Google Agenda. Para conectar, tente de novo e marque a permissão.'
+          : motivo === 'expirou'
+            ? 'A conexão com o Google expirou antes de terminar. Tente conectar de novo.'
+            : 'Não foi possível conectar o Google agora. Tente de novo em instantes.';
+        window.setTimeout(() => avisar({ tipo: 'erro', texto, duracaoMs: 8000 }), 600);
+      }
       let novaAba: Aba;
 
-      if (googleConectadoNaUrl) {
+      if (googleConectadoNaUrl || googleErroNaUrl) {
         novaAba = 'agenda';
         url.search = '';
         url.searchParams.set('aba', novaAba);
@@ -958,6 +968,7 @@ export default function CRMPage() {
     window.addEventListener('popstate', aplicarAbaDaNavegacao);
     aplicarAbaDaNavegacao();
     return () => window.removeEventListener('popstate', aplicarAbaDaNavegacao);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
