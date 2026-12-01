@@ -5,7 +5,7 @@ import { exportarDadosConta, respostaArquivoJson } from '@/lib/exportar-conta';
 // O administrador baixa todos os dados de uma conta (pedido de portabilidade
 // ou saída do cliente). Pede código novo do autenticador e motivo.
 export async function GET(request: NextRequest) {
-  const { sessao, erro } = await exigirAdmin({ codigoNaHora: true });
+  const { sessao, erro } = await exigirAdmin({ codigoNaHora: true, permissao: 'exportar' });
   if (erro) return erro;
 
   const alvo = request.nextUrl.searchParams.get('user_id') || '';

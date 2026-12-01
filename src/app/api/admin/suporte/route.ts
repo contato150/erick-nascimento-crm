@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   const acao = body.acao === 'encerrar' ? 'encerrar' : body.acao === 'iniciar' ? 'iniciar' : '';
   if (!acao) return respostaJson({ ok: false, error: 'Pedido inválido.' }, 400);
 
-  const { sessao, erro } = await exigirAdmin({ codigoNaHora: acao === 'iniciar' });
+  const { sessao, erro } = await exigirAdmin({ codigoNaHora: acao === 'iniciar', permissao: acao === 'iniciar' ? 'suporte' : 'ver' });
   if (erro) return erro;
   const { admin } = sessao;
 

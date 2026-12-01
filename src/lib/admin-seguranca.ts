@@ -5,7 +5,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { ehAdministrador } from '@/lib/whatsapp-conexao';
+import { papelDoAdministrador } from '@/lib/whatsapp-conexao';
+import { pode, type Papel, type Permissao } from '@/lib/admin-permissoes';
 
 // Travas do painel de administração. Toda rota /api/admin/* passa por aqui.
 // Regras: está logado, está na tabela crm_administradores, a sessão passou
@@ -54,6 +55,7 @@ export interface SessaoAdmin {
   userId: string;
   email: string;
   admin: SupabaseClient;
+  papel: Papel;
 }
 
 type Resultado = { sessao: SessaoAdmin; erro?: undefined } | { sessao?: undefined; erro: NextResponse };
@@ -62,7 +64,7 @@ type Resultado = { sessao: SessaoAdmin; erro?: undefined } | { sessao?: undefine
  * Confere tudo antes de uma rota de admin rodar.
  * codigoNaHora: exige o código do autenticador digitado nos últimos 5 minutos.
  */
-export async function exigirAdmin(opcoes: { codigoNaHora?: boolean } = {}): Promise<Resultado> {
+export async function exigirAdmin(opcoes: { codigoNaHora?: boolean; permissao?: Permissao } = {}): Promise<Resultado> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
@@ -76,7 +78,8 @@ export async function exigirAdmin(opcoes: { codigoNaHora?: boolean } = {}): Prom
   }
 
   const admin = createAdminClient();
-  if ((await ehAdministrador(admin, userId)) !== true) {
+  const papel = await papelDoAdministrador(admin, userId);
+  if (!papel) {
     return { erro: respostaJson({ ok: false, codigo: 'nao_admin', error: 'Só o administrador do CRM pode fazer isso.' }, 403) };
   }
 
@@ -88,7 +91,11 @@ export async function exigirAdmin(opcoes: { codigoNaHora?: boolean } = {}): Prom
     return { erro: respostaJson({ ok: false, codigo: 'precisa_codigo_agora', error: 'Para essa ação, digite um código novo do autenticador.' }, 403) };
   }
 
-  return { sessao: { userId, email: typeof claims.email === 'string' ? claims.email : '', admin } };
+  if (!pode(papel, opcoes.permissao || 'ver')) {
+    return { erro: respostaJson({ ok: false, codigo: 'sem_permissao', error: 'O seu nível de acesso não permite essa ação. Fale com o dono do CRM.' }, 403) };
+  }
+
+  return { sessao: { userId, email: typeof claims.email === 'string' ? claims.email : '', admin, papel } };
 }
 
 export function ipDoPedido(request: NextRequest | Request) {

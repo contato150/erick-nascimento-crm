@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { ehAdministrador } from '@/lib/whatsapp-conexao';
 import { exigirAdmin, registrarAuditoria, respostaJson } from '@/lib/admin-seguranca';
 import { emailMudancaConta, enviarEmail } from '@/lib/email';
+import { pode } from '@/lib/admin-permissoes';
 
 // Ações do administrador sobre uma conta de cliente.
 // Todas pedem: código do autenticador digitado agora (últimos 5 minutos)
@@ -29,7 +30,11 @@ export async function POST(request: NextRequest) {
 
   // Mudar o plano é risco médio: pede só o autenticador da sessão.
   // As outras ações pedem um código novo, digitado agora.
-  const { sessao, erro } = await exigirAdmin({ codigoNaHora: acao !== 'definir_plano' });
+  const PERMISSAO = {
+    suspender: 'suspender', reativar: 'ver', derrubar_sessoes: 'derrubar_sessoes', somente_leitura: 'somente_leitura',
+    definir_plano: 'plano', encerrar: 'encerrar', apagar: 'apagar',
+  } as const;
+  const { sessao, erro } = await exigirAdmin({ codigoNaHora: acao !== 'definir_plano', permissao: acao ? PERMISSAO[acao] : 'equipe' });
   if (erro) return erro;
   const { admin } = sessao;
 
@@ -41,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   if (alvo === sessao.userId) return respostaJson({ ok: false, error: 'Você não pode fazer isso com a sua própria conta.' }, 400);
   if ((await ehAdministrador(admin, alvo)) === true) {
-    return respostaJson({ ok: false, error: 'Contas de administrador não podem ser suspensas por aqui.' }, 400);
+    return respostaJson({ ok: false, error: 'Essa pessoa faz parte da equipe da administração. Tire ela da equipe primeiro.' }, 400);
   }
 
   const { data: alvoDados, error: erroAlvo } = await admin.auth.admin.getUserById(alvo);
@@ -64,6 +69,14 @@ export async function POST(request: NextRequest) {
       teste_ate: configAntes?.teste_ate ?? null,
     }
     : { status_conta: configAntes?.status_conta || 'ativa', apagar_apos: configAntes?.apagar_apos ?? null };
+
+  // Reativar: o financeiro só tira do somente leitura; suspensa/encerrada é com o dono.
+  if (acao === 'reativar') {
+    const permissaoReativar = configAntes?.status_conta === 'somente_leitura' ? 'reativar_leitura' : 'reativar';
+    if (!pode(sessao.papel, permissaoReativar)) {
+      return respostaJson({ ok: false, error: 'O seu nível de acesso não permite reativar esta conta. Fale com o dono do CRM.' }, 403);
+    }
+  }
 
   if (acao === 'apagar') {
     const liberado = configAntes?.status_conta === 'encerrada' && configAntes?.apagar_apos && new Date(configAntes.apagar_apos).getTime() <= Date.now();

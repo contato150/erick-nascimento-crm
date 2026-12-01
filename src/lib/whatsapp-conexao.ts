@@ -88,6 +88,22 @@ function tabelaAusente(erro: { code?: string; message?: string } | null) {
  * true: é administrador. false: não é.
  * null: a migração ainda não rodou (o CRM ainda é de uma pessoa só).
  */
+/**
+ * Papel da pessoa na equipe da administração (null = não faz parte).
+ * Antes da Fase E (sem a coluna papel), todo administrador conta como dono.
+ * undefined = a tabela ainda não existe.
+ */
+export async function papelDoAdministrador(admin: SupabaseClient, userId: string): Promise<'dono' | 'suporte' | 'financeiro' | 'leitura' | null | undefined> {
+  const { data, error } = await admin.from('crm_administradores').select('papel').eq('user_id', userId).maybeSingle();
+  if (error) {
+    if (error.code === '42703') return (await ehAdministrador(admin, userId)) ? 'dono' : null;
+    return tabelaAusente(error) ? undefined : null;
+  }
+  if (!data) return null;
+  const papel = (data as { papel?: string }).papel;
+  return papel === 'suporte' || papel === 'financeiro' || papel === 'leitura' ? papel : 'dono';
+}
+
 export async function ehAdministrador(admin: SupabaseClient, userId: string): Promise<boolean | null> {
   const { data, error } = await admin
     .from('crm_administradores')
@@ -140,8 +156,9 @@ export async function conexaoDoUsuario(admin: SupabaseClient, userId: string): P
 
   const ambiente = conexaoDoAmbiente();
   if (!ambiente) return null;
-  const administrador = await ehAdministrador(admin, userId);
-  if (administrador === false) return null;
+  // O número do .env é do dono do CRM: só um dono usa (ou todos, antes da tabela existir).
+  const papel = await papelDoAdministrador(admin, userId);
+  if (papel !== undefined && papel !== 'dono') return null;
   return {
     userId,
     phoneNumberId: ambiente.phoneNumberId,

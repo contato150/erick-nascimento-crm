@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { sessao, erro } = await exigirAdmin();
+  const { sessao, erro } = await exigirAdmin({ permissao: 'avisos' });
   if (erro) return erro;
   let body: Record<string, unknown>;
   try {

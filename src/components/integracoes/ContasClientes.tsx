@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Archive, Ban, CircleAlert, Copy, CreditCard, Download, Eye, KeyRound, LifeBuoy, Link2, Loader2, LogOut, MessageCircle, RotateCcw, Trash2, UserPlus, Users } from 'lucide-react';
 import AcaoContaModal, { type AcaoConta } from '@/components/admin/AcaoContaModal';
 import PlanoModal from '@/components/admin/PlanoModal';
+import { pode, type Papel } from '@/lib/admin-permissoes';
 import { COR_SITUACAO, NOMES_PLANOS, situacaoPagamento, sugestaoParaAtraso, type Conta } from '@/components/admin/tipos';
 
 // Contas de clientes do CRM (só aparece para o administrador).
@@ -31,7 +32,8 @@ function dataCurta(valor: string | null) {
   return Number.isFinite(data.getTime()) ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(data) : '';
 }
 
-export default function ContasClientes({ onPrecisaCodigo, onAbrirSuporte }: {
+export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbrirSuporte }: {
+  papel?: Papel;
   onPrecisaCodigo?: (mensagem?: string) => void;
   onAbrirSuporte?: (sessaoId: string, nome: string) => void;
 }) {
@@ -139,9 +141,9 @@ export default function ContasClientes({ onPrecisaCodigo, onAbrirSuporte }: {
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">Crie o acesso de um cliente. Cada conta tem os próprios contratos, agenda, financeiro e WhatsApp, separados das outras.</p>
           </div>
         </div>
-        <button type="button" onClick={() => { setFormAberto((atual) => !atual); setErro(''); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+        {pode(papel, 'contas_criar') && <button type="button" onClick={() => { setFormAberto((atual) => !atual); setErro(''); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
           <UserPlus className="h-4 w-4" /> Nova conta
-        </button>
+        </button>}
       </div>
 
       {formAberto && (
@@ -233,44 +235,44 @@ export default function ContasClientes({ onPrecisaCodigo, onAbrirSuporte }: {
             </div>
             {!conta.voce && (
               <div className="flex flex-wrap gap-2 self-start sm:justify-end sm:self-center">
-                <button type="button" disabled={ocupado === conta.id} onClick={() => void novoLink(conta)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60">
+                {pode(papel, 'novo_link') && <button type="button" disabled={ocupado === conta.id} onClick={() => void novoLink(conta)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60">
                   {ocupado === conta.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Novo link
-                </button>
+                </button>}
                 {!conta.administrador && (
                   <>
-                    <button type="button" disabled={!conta.suportePermitido} title={conta.suportePermitido ? 'Ver a conta só para leitura' : 'O cliente ainda não liberou o acesso do suporte'} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suporte', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-400/30 px-3 text-xs font-semibold text-sky-200 hover:bg-sky-400/10 disabled:cursor-not-allowed disabled:opacity-40">
+                    {pode(papel, 'suporte') && <button type="button" disabled={!conta.suportePermitido} title={conta.suportePermitido ? 'Ver a conta só para leitura' : 'O cliente ainda não liberou o acesso do suporte'} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suporte', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-400/30 px-3 text-xs font-semibold text-sky-200 hover:bg-sky-400/10 disabled:cursor-not-allowed disabled:opacity-40">
                       <LifeBuoy className="h-4 w-4" /> Modo suporte
-                    </button>
-                    <button type="button" onClick={() => { setAviso(''); setPlanoAberto(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
+                    </button>}
+                    {pode(papel, 'plano') && <button type="button" onClick={() => { setAviso(''); setPlanoAberto(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
                       <CreditCard className="h-4 w-4" /> Plano
-                    </button>
-                    <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'derrubar_sessoes', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
+                    </button>}
+                    {pode(papel, 'derrubar_sessoes') && <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'derrubar_sessoes', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
                       <LogOut className="h-4 w-4" /> Derrubar sessões
-                    </button>
-                    {conta.statusConta === 'ativa' && (
+                    </button>}
+                    {conta.statusConta === 'ativa' && pode(papel, 'somente_leitura') && (
                       <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'somente_leitura', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-400/10">
                         <Eye className="h-4 w-4" /> Somente leitura
                       </button>
                     )}
-                    {conta.statusConta && conta.statusConta !== 'ativa' && (
+                    {conta.statusConta && conta.statusConta !== 'ativa' && pode(papel, conta.statusConta === 'somente_leitura' ? 'reativar_leitura' : 'reativar') && (
                       <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'reativar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-500/30 px-3 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/10">
                         <RotateCcw className="h-4 w-4" /> Reativar
                       </button>
                     )}
-                    {conta.statusConta !== 'suspensa' && conta.statusConta !== 'encerrada' && (
+                    {conta.statusConta !== 'suspensa' && conta.statusConta !== 'encerrada' && pode(papel, 'suspender') && (
                       <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
                         <Ban className="h-4 w-4" /> Suspender
                       </button>
                     )}
-                    <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'exportar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
+                    {pode(papel, 'exportar') && <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'exportar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
                       <Download className="h-4 w-4" /> Exportar dados
-                    </button>
-                    {conta.statusConta !== 'encerrada' && (
+                    </button>}
+                    {conta.statusConta !== 'encerrada' && pode(papel, 'encerrar') && (
                       <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'encerrar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
                         <Archive className="h-4 w-4" /> Encerrar conta
                       </button>
                     )}
-                    {conta.statusConta === 'encerrada' && (() => {
+                    {conta.statusConta === 'encerrada' && pode(papel, 'apagar') && (() => {
                       const liberado = Boolean(conta.podeApagar);
                       return (
                         <button type="button" disabled={!liberado} title={liberado ? 'Apagar todos os dados para sempre' : `Só depois de ${dataCurta(conta.apagarApos ?? null)} (30 dias após encerrar)`} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'apagar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40">

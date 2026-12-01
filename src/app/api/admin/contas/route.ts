@@ -89,7 +89,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { sessao, erro } = await exigirAdmin();
+  const { sessao, erro } = await exigirAdmin({ permissao: 'contas_criar' });
   if (erro) return erro;
   const { admin } = sessao;
 
@@ -100,6 +100,9 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: 'Pedido inválido.' }, 400);
   }
   const acao = body.acao === 'link' ? 'link' : 'criar';
+  if (acao === 'link' && sessao.papel !== 'dono' && sessao.papel !== 'suporte') {
+    return json({ ok: false, error: 'O seu nível de acesso não permite essa ação.' }, 403);
+  }
   const email = texto(body.email, 200).toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: 'Confira o e-mail.' }, 400);
   const redirectTo = `${enderecoDoSite(request)}/definir-senha`;

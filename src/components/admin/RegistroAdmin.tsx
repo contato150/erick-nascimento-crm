@@ -34,6 +34,9 @@ const NOMES_ACOES: Record<string, string> = {
   exportar_dados: 'Exportou os dados da conta',
   aviso_criar: 'Publicou aviso geral',
   aviso_desativar: 'Tirou aviso geral',
+  equipe_adicionar: 'Adicionou pessoa à equipe',
+  equipe_mudar_papel: 'Mudou o nível de acesso',
+  equipe_remover: 'Tirou pessoa da equipe',
 };
 
 const CORES: Record<Registro['resultado'], string> = {

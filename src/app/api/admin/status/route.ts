@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { ehAdministrador } from '@/lib/whatsapp-conexao';
+import { papelDoAdministrador } from '@/lib/whatsapp-conexao';
 import { emailAparelhoNovo, enviarEmail } from '@/lib/email';
 import {
   VALIDADE_AUTENTICADOR_MS,
@@ -22,7 +22,8 @@ export async function GET(request: NextRequest) {
   if (!claims?.sub) return respostaJson({ admin: false });
 
   const admin = createAdminClient();
-  if ((await ehAdministrador(admin, claims.sub)) !== true) return respostaJson({ admin: false });
+  const papel = await papelDoAdministrador(admin, claims.sub);
+  if (!papel) return respostaJson({ admin: false });
 
   const { data: fatores } = await admin.auth.admin.mfa.listFactors({ userId: claims.sub });
   const temFator = (fatores?.factors || []).some((fator) => fator.factor_type === 'totp' && fator.status === 'verified');
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
   if (!valido) return respostaJson({ admin: true, autenticador: 'precisa_codigo' });
 
   // Aparelho novo para o administrador vira alerta no registro.
-  const sessao = { userId: claims.sub, email: typeof claims.email === 'string' ? claims.email : '', admin };
+  const sessao = { userId: claims.sub, email: typeof claims.email === 'string' ? claims.email : '', admin, papel };
   const assinatura = assinaturaDoAparelho(request);
   const { data: conhecido } = await admin
     .from('admin_aparelhos')
@@ -59,5 +60,5 @@ export async function GET(request: NextRequest) {
     .eq('resultado', 'alerta')
     .gte('criado_em', desde);
 
-  return respostaJson({ admin: true, autenticador: 'ok', alertasSemana: alertas || 0 });
+  return respostaJson({ admin: true, autenticador: 'ok', papel, alertasSemana: alertas || 0 });
 }
