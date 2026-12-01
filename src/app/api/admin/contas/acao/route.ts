@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { ehAdministrador } from '@/lib/whatsapp-conexao';
 import { exigirAdmin, registrarAuditoria, respostaJson } from '@/lib/admin-seguranca';
+import { emailMudancaConta, enviarEmail } from '@/lib/email';
 
 // Ações do administrador sobre uma conta de cliente.
 // Todas pedem: código do autenticador digitado agora (últimos 5 minutos)
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
 
   const { data: configAntes } = await admin
     .from('configuracoes_usuario')
-    .select('status_conta, suspensa_em, encerrada_em, apagar_apos, plano, plano_valor, plano_vencimento, teste_ate, observacao_admin')
+    .select('status_conta, suspensa_em, encerrada_em, apagar_apos, nome_produtora, nome_estudio, plano, plano_valor, plano_vencimento, teste_ate, observacao_admin')
     .eq('user_id', alvo)
     .maybeSingle();
   const antes = acao === 'definir_plano'
@@ -97,6 +98,11 @@ export async function POST(request: NextRequest) {
     return respostaJson({ ok: false, error: 'Não consegui gravar o registro de auditoria, então nada foi feito. A atualização do banco já rodou?' }, 500);
   }
 
+  // Avisa o cliente por e-mail (se o envio estiver ligado). Nunca trava a ação.
+  const nomeEstudio = (configAntes?.nome_produtora as string) || (configAntes?.nome_estudio as string) || '';
+  const avisarCliente = (tipo: 'suspender' | 'somente_leitura' | 'encerrar' | 'reativar', apagarApos?: string) =>
+    body.avisar_cliente === false ? Promise.resolve(false) : enviarEmail(emailMudancaConta(emailAlvo, nomeEstudio, tipo, apagarApos));
+
   const falhou = async (etapa: string, mensagem: string) => {
     await registrarAuditoria(sessao, request, {
       acao,
@@ -118,6 +124,7 @@ export async function POST(request: NextRequest) {
     if (erroConfig) return falhou('marcar_suspensa', erroConfig.message);
     const { error: erroSessoes } = await admin.rpc('admin_encerrar_sessoes', { alvo });
     if (erroSessoes) return falhou('derrubar_sessoes', erroSessoes.message);
+    await avisarCliente('suspender');
     return respostaJson({ ok: true, statusConta: 'suspensa' });
   }
 
@@ -132,6 +139,7 @@ export async function POST(request: NextRequest) {
     if (erroConfig) return falhou('marcar_encerrada', erroConfig.message);
     const { error: erroSessoes } = await admin.rpc('admin_encerrar_sessoes', { alvo });
     if (erroSessoes) return falhou('derrubar_sessoes', erroSessoes.message);
+    await avisarCliente('encerrar', apagarApos);
     return respostaJson({ ok: true, statusConta: 'encerrada', apagarApos });
   }
 
@@ -160,6 +168,7 @@ export async function POST(request: NextRequest) {
       .from('configuracoes_usuario')
       .upsert({ user_id: alvo, status_conta: 'somente_leitura' }, { onConflict: 'user_id' });
     if (erroConfig) return falhou('marcar_somente_leitura', erroConfig.message);
+    await avisarCliente('somente_leitura');
     return respostaJson({ ok: true, statusConta: 'somente_leitura' });
   }
 
@@ -170,6 +179,7 @@ export async function POST(request: NextRequest) {
       .from('configuracoes_usuario')
       .upsert({ user_id: alvo, status_conta: 'ativa', suspensa_em: null, encerrada_em: null, apagar_apos: null }, { onConflict: 'user_id' });
     if (erroConfig) return falhou('marcar_ativa', erroConfig.message);
+    await avisarCliente('reativar');
     return respostaJson({ ok: true, statusConta: 'ativa' });
   }
 

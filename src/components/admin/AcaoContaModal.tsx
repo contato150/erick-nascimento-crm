@@ -10,6 +10,7 @@ import { confirmarCodigo } from '@/lib/autenticador-cliente';
 
 export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura' | 'suporte' | 'encerrar' | 'apagar' | 'exportar';
 const PEDE_EMAIL: AcaoConta[] = ['suspender', 'encerrar', 'apagar'];
+const AVISA_CLIENTE: AcaoConta[] = ['suspender', 'somente_leitura', 'encerrar', 'reativar'];
 
 const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string; perigo: boolean }> = {
   suspender: {
@@ -76,6 +77,7 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
   const [codigo, setCodigo] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
+  const [avisarCliente, setAvisarCliente] = useState(true);
 
   const pronto = motivo.trim().length >= 5 && codigo.length === 6
     && (!PEDE_EMAIL.includes(acao) || confirmacao.trim().toLowerCase() === conta.email.toLowerCase());
@@ -111,7 +113,7 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
         : await fetch('/api/admin/contas/acao', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ acao, user_id: conta.id, motivo, confirmacao }),
+          body: JSON.stringify({ acao, user_id: conta.id, motivo, confirmacao, avisar_cliente: avisarCliente }),
         });
       const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; error?: string; sessoesEncerradas?: number; sessaoId?: string };
       if (!resposta.ok || !dados.ok) throw new Error(dados.error || 'A ação não foi feita.');
@@ -168,6 +170,16 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
             <label className="mt-3 block">
               <span className="mb-1.5 block text-xs font-medium text-zinc-300">Para confirmar, digite o e-mail da conta <span className="text-rose-400" aria-hidden="true">*</span></span>
               <input value={confirmacao} onChange={(evento) => setConfirmacao(evento.target.value)} autoCapitalize="none" spellCheck={false} placeholder={conta.email} className={INPUT} />
+            </label>
+          )}
+
+          {AVISA_CLIENTE.includes(acao) && (
+            <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] p-3">
+              <input type="checkbox" checked={avisarCliente} onChange={(evento) => setAvisarCliente(evento.target.checked)} className="mt-0.5 h-5 w-5 accent-emerald-500" />
+              <span className="text-sm text-zinc-200">
+                Avisar o cliente por e-mail
+                <span className="mt-0.5 block text-[11px] text-zinc-500">Só sai se o envio de e-mail estiver ligado. O motivo não vai no e-mail.</span>
+              </span>
             </label>
           )}
 

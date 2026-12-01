@@ -2,9 +2,11 @@ import type { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ehAdministrador } from '@/lib/whatsapp-conexao';
+import { emailAparelhoNovo, enviarEmail } from '@/lib/email';
 import {
   VALIDADE_AUTENTICADOR_MS,
   assinaturaDoAparelho,
+  ipDoPedido,
   navegadorDoPedido,
   registrarAuditoria,
   respostaJson,
@@ -46,6 +48,7 @@ export async function GET(request: NextRequest) {
     await admin.from('admin_aparelhos').insert({ admin_id: claims.sub, assinatura, navegador: navegadorDoPedido(request) });
     if ((count || 0) > 0) {
       await registrarAuditoria(sessao, request, { acao: 'login_aparelho_novo', resultado: 'alerta' });
+      await enviarEmail(emailAparelhoNovo(sessao.email, navegadorDoPedido(request), ipDoPedido(request)));
     }
   }
 

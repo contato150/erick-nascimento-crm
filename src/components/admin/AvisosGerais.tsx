@@ -28,15 +28,19 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
   const [mensagem, setMensagem] = useState('');
   const [tipo, setTipo] = useState<'info' | 'alerta'>('info');
   const [dias, setDias] = useState('7');
+  const [porEmail, setPorEmail] = useState(false);
+  const [emailAtivo, setEmailAtivo] = useState(false);
+  const [resultado, setResultado] = useState('');
   const [ocupado, setOcupado] = useState('');
   const [erro, setErro] = useState('');
 
   const carregar = useCallback(async () => {
     const resposta = await fetch('/api/admin/avisos', { cache: 'no-store' });
-    const dados = (await resposta.json().catch(() => ({}))) as { avisos?: Aviso[]; codigo?: string; error?: string };
+    const dados = (await resposta.json().catch(() => ({}))) as { avisos?: Aviso[]; codigo?: string; error?: string; emailLigado?: boolean };
     if (dados.codigo === 'precisa_autenticador') return onPrecisaCodigo(dados.error);
     if (!resposta.ok) return setErro(dados.error || 'Não foi possível carregar os avisos.');
     setAvisos(dados.avisos || []);
+    setEmailAtivo(Boolean(dados.emailLigado));
   }, [onPrecisaCodigo]);
 
   useEffect(() => {
@@ -50,9 +54,11 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
     setOcupado(chave);
     try {
       const resposta = await fetch('/api/admin/avisos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
-      const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; codigo?: string; error?: string };
+      const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; codigo?: string; error?: string; emailsEnviados?: number };
       if (dados.codigo === 'precisa_autenticador') return onPrecisaCodigo(dados.error);
       if (!resposta.ok || !dados.ok) throw new Error(dados.error || 'Não foi possível salvar.');
+      if (corpo.por_email) setResultado(`Aviso publicado e enviado por e-mail para ${dados.emailsEnviados ?? 0} cliente(s).`);
+      else if (corpo.acao === 'criar') setResultado('Aviso publicado.');
       await carregar();
       return true;
     } catch (falha) {
@@ -66,8 +72,9 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
   async function publicar(evento: FormEvent) {
     evento.preventDefault();
     if (mensagem.trim().length < 3) return;
-    const ok = await enviar({ acao: 'criar', mensagem, tipo, dias: dias ? Number(dias) : null }, 'criar');
-    if (ok) setMensagem('');
+    setResultado('');
+    const ok = await enviar({ acao: 'criar', mensagem, tipo, dias: dias ? Number(dias) : null, por_email: porEmail && emailAtivo }, 'criar');
+    if (ok) { setMensagem(''); setPorEmail(false); }
   }
 
   const noAr = (aviso: Aviso) => aviso.no_ar;
@@ -107,12 +114,20 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
             </select>
           </label>
         </div>
+        <label className={`flex min-h-11 items-start gap-3 rounded-xl border border-white/[0.08] p-3 ${emailAtivo ? 'cursor-pointer' : 'opacity-60'}`}>
+          <input type="checkbox" checked={porEmail && emailAtivo} disabled={!emailAtivo} onChange={(e) => setPorEmail(e.target.checked)} className="mt-0.5 h-5 w-5 accent-emerald-500" />
+          <span className="text-sm text-zinc-200">
+            Mandar também por e-mail para todos os clientes
+            <span className="mt-0.5 block text-[11px] text-zinc-500">{emailAtivo ? 'Vai para todas as contas ativas (não vai para suspensas nem encerradas).' : 'O envio de e-mail ainda não está ligado (falta a chave do Resend na Vercel).'}</span>
+          </span>
+        </label>
         {mensagem.trim().length < 3 && <p className="text-xs text-amber-200">Para liberar o botão: escreva a mensagem.</p>}
         <button type="submit" disabled={mensagem.trim().length < 3 || ocupado === 'criar'} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
           {ocupado === 'criar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Megaphone className="h-4 w-4" />} Publicar aviso
         </button>
       </form>
 
+      {resultado && <p role="status" className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-200">{resultado}</p>}
       {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
       {avisos === null && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
