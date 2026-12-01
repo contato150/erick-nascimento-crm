@@ -130,6 +130,9 @@ export default function PlanoModal({ conta, onFechar, onFeito, onPrecisaCodigo }
             <input value={motivo} onChange={(evento) => setMotivo(evento.target.value)} maxLength={500} placeholder="Ex.: pagou a mensalidade de dezembro" className={INPUT} />
           </label>
 
+          {!pronto && !erro && (
+            <p className="mt-3 text-xs text-amber-200">Para liberar o botão, escreva o motivo da mudança (pelo menos 5 letras).</p>
+          )}
           {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
