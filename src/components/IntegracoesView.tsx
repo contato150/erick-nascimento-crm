@@ -459,22 +459,12 @@ export default function IntegracoesView({
             )}
           </div>
         </div>
-        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-emerald-500/20 bg-card/80 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-card/80 p-4">
+          <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
           <div className="min-w-0">
-            <p className="text-sm font-bold text-zinc-100">Criar cards automaticamente</p>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Cada mensagem recebida vira um card/lead na aba de Orçamentos / Vendas.</p>
+            <p className="text-sm font-bold text-zinc-100">Toda mensagem vira orçamento</p>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-400">Cada pessoa que escreve no seu WhatsApp aparece sozinha em Novos Orçamentos, no funil. Esta função fica sempre ligada.</p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={configuracoes.whatsapp_criar_cards_auto !== false}
-            disabled={busy === 'whatsapp'}
-            onClick={() => void alternarWhatsapp({ whatsapp_criar_cards_auto: configuracoes.whatsapp_criar_cards_auto === false })}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${configuracoes.whatsapp_criar_cards_auto !== false ? 'bg-emerald-600' : 'bg-zinc-600'}`}
-            aria-label="Criar cards de leads automaticamente a partir das mensagens do WhatsApp"
-          >
-            <span className={`inline-block h-5 w-5 rounded-full obs-card shadow transition-transform ${configuracoes.whatsapp_criar_cards_auto !== false ? 'translate-x-6' : 'translate-x-1'}`} />
-          </button>
         </div>
         {configuracoes.whatsapp_instancia_nome && <p className="mt-3 text-xs text-zinc-400">Instância: <span className="font-semibold text-zinc-300">{configuracoes.whatsapp_instancia_nome}</span></p>}
       </section>

@@ -362,7 +362,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
         {conversa && orcamento ? (
           <PainelOrcamento orcamento={orcamento} onMover={onMover} />
         ) : (
-          <p className="p-5 text-sm text-zinc-500">{conversa ? 'Esta conversa ainda não tem orçamento. Ele é criado sozinho quando a opção de criar cards automáticos está ligada em Integrações.' : 'O orçamento da conversa aparece aqui.'}</p>
+          <p className="p-5 text-sm text-zinc-500">{conversa ? 'Esta conversa ainda não tem orçamento. Ele é criado sozinho assim que o cliente mandar a próxima mensagem.' : 'O orçamento da conversa aparece aqui.'}</p>
         )}
       </aside>
     </div>
