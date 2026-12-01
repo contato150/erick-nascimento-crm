@@ -36,6 +36,7 @@ export interface Conta {
   testeAte?: string | null;
   observacao?: string;
   suportePermitido?: boolean;
+  cobrancaAutomatica?: boolean;
   whatsappStatus?: string | null;
   whatsappErro?: string | null;
   googleConectado?: boolean;

@@ -69,6 +69,7 @@ export async function GET() {
         testeAte: (config?.teste_ate as string) || null,
         observacao: (config?.observacao_admin as string) || '',
         suportePermitido: Boolean(config?.suporte_permitido),
+        cobrancaAutomatica: Boolean(config?.asaas_assinatura_id),
         whatsappStatus: conexao ? (conexao.status as string) : null,
         whatsappErro: conexao && conexao.status !== 'ativo' ? ((conexao.ultimo_erro as string) || null) : null,
         googleConectado: Boolean(numeros?.google_conectado),

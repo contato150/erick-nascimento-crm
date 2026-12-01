@@ -37,6 +37,8 @@ const NOMES_ACOES: Record<string, string> = {
   equipe_adicionar: 'Adicionou pessoa à equipe',
   equipe_mudar_papel: 'Mudou o nível de acesso',
   equipe_remover: 'Tirou pessoa da equipe',
+  cobranca_ativar: 'Ativou a cobrança automática',
+  cobranca_cancelar: 'Cancelou a cobrança automática',
 };
 
 const CORES: Record<Registro['resultado'], string> = {

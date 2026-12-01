@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Archive, Ban, CircleAlert, Copy, CreditCard, Download, Eye, KeyRound, LifeBuoy, Link2, Loader2, LogOut, MessageCircle, RotateCcw, Trash2, UserPlus, Users } from 'lucide-react';
+import { Archive, Ban, CircleAlert, Copy, CreditCard, Download, Eye, Receipt, KeyRound, LifeBuoy, Link2, Loader2, LogOut, MessageCircle, RotateCcw, Trash2, UserPlus, Users } from 'lucide-react';
 import AcaoContaModal, { type AcaoConta } from '@/components/admin/AcaoContaModal';
 import PlanoModal from '@/components/admin/PlanoModal';
+import CobrancaModal from '@/components/admin/CobrancaModal';
 import { pode, type Papel } from '@/lib/admin-permissoes';
 import { COR_SITUACAO, NOMES_PLANOS, situacaoPagamento, sugestaoParaAtraso, type Conta } from '@/components/admin/tipos';
 
@@ -49,6 +50,7 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
   const [acaoAberta, setAcaoAberta] = useState<{ acao: AcaoConta; conta: Conta } | null>(null);
   const [aviso, setAviso] = useState('');
   const [planoAberto, setPlanoAberto] = useState<Conta | null>(null);
+  const [cobrancaAberta, setCobrancaAberta] = useState<Conta | null>(null);
 
   const aplicar = useCallback((resultado: Awaited<ReturnType<typeof buscarContas>>) => {
     if (resultado.codigo === 'precisa_autenticador') onPrecisaCodigo?.(resultado.error);
@@ -214,6 +216,7 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
                 {!conta.voce && !conta.administrador && (conta.suportePermitido
                   ? <span className="rounded-full bg-sky-400/10 px-2 py-0.5 text-sky-200">Suporte liberado</span>
                   : <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-500">Suporte não liberado</span>)}
+                {conta.cobrancaAutomatica && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-200">Cobrança automática</span>}
                 {conta.whatsappErro && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">WhatsApp com erro</span>}
                 {!conta.voce && (conta.ultimoAcesso
                   ? <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-300">Último acesso {dataCurta(conta.ultimoAcesso)}</span>
@@ -245,6 +248,9 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
                     </button>}
                     {pode(papel, 'plano') && <button type="button" onClick={() => { setAviso(''); setPlanoAberto(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
                       <CreditCard className="h-4 w-4" /> Plano
+                    </button>}
+                    {pode(papel, 'plano') && <button type="button" onClick={() => { setAviso(''); setCobrancaAberta(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
+                      <Receipt className="h-4 w-4" /> Cobrança
                     </button>}
                     {pode(papel, 'derrubar_sessoes') && <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'derrubar_sessoes', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
                       <LogOut className="h-4 w-4" /> Derrubar sessões
@@ -287,6 +293,15 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
           </li>
         ))}
       </ul>
+
+      {cobrancaAberta && (
+        <CobrancaModal
+          conta={cobrancaAberta}
+          onFechar={() => setCobrancaAberta(null)}
+          onFeito={(mensagem) => { setCobrancaAberta(null); setAviso(mensagem); void atualizar(); }}
+          onPrecisaCodigo={onPrecisaCodigo}
+        />
+      )}
 
       {planoAberto && (
         <PlanoModal
