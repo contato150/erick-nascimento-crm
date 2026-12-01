@@ -485,6 +485,7 @@ export default function AgendaWorkspace({
   onToday,
   onCreate,
   onEventClick,
+  onShowDay,
   onReschedule,
 }: {
   items: AgendaWorkspaceEvent[];
@@ -500,6 +501,7 @@ export default function AgendaWorkspace({
   onToday: () => void;
   onCreate: (date: string, horaInicio?: string) => void;
   onEventClick: (event: AgendaWorkspaceEvent) => void;
+  onShowDay?: (date: string) => void;
   /** Reagenda um agendamento do CRM (arrastar e soltar). */
   onReschedule?: (event: AgendaWorkspaceEvent, data: string, horaInicio: string, horaFim: string) => void;
 }) {
@@ -846,7 +848,7 @@ export default function AgendaWorkspace({
                         </button>
                       );
                     })}
-                    {restantes > 0 && <span className="pl-1 text-left text-[9px] font-bold text-zinc-400">+{restantes} mais</span>}
+                    {restantes > 0 && <span role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); } }} className="cursor-pointer rounded-md px-1 py-0.5 text-left text-[9px] font-bold text-emerald-300 transition hover:bg-emerald-500/15 hover:text-emerald-200">+{restantes} mais</span>}
                   </span>
                 </>
               )}

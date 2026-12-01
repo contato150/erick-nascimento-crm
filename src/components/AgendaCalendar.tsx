@@ -1339,6 +1339,7 @@ export function AgendaCalendar({
           onToday={irParaHoje}
           onCreate={abrirNovoEvento}
           onEventClick={abrirDetalhe}
+          onShowDay={(chave) => { setDiaSelecionado(chave); setEventoExpandido(null); setDiaModal(chave); }}
           onReschedule={(item, data, horaInicio, horaFim) => void reagendar(item, data, horaInicio, horaFim)}
         />
       </div>
