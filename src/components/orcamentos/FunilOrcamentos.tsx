@@ -799,7 +799,7 @@ function Coluna({
     <section
       ref={setNodeRef}
       aria-label={`${titulo}: ${itens.length} orçamentos`}
-      className={`flex w-[82vw] max-w-[340px] shrink-0 flex-col gap-1.5 transition-[background-color,box-shadow,transform] duration-200 sm:w-[310px] xl:min-w-[310px] xl:flex-1 xl:max-w-none ${estilo.coluna} ${isOver ? 'scale-[1.01] bg-emerald-500/[0.07] ring-2 ring-emerald-400/50 shadow-[0_0_32px_-8px_rgba(16,185,129,0.45)]' : ''}`}
+      className={`flex w-[82vw] max-w-[340px] shrink-0 flex-col gap-1.5 transition-[background-color,box-shadow,transform] duration-200 sm:w-[310px] xl:min-w-[310px] xl:flex-1 xl:max-w-none lg:h-[calc(100dvh-330px)] lg:min-h-[420px] ${estilo.coluna} ${isOver ? 'scale-[1.01] bg-emerald-500/[0.07] ring-2 ring-emerald-400/50 shadow-[0_0_32px_-8px_rgba(16,185,129,0.45)]' : ''}`}
     >
       <header
         className={`rounded-t-xl border border-white/[0.08] px-3 pb-2.5 pt-3 pr-7 ${estilo.faixa}`}
@@ -815,7 +815,7 @@ function Coluna({
           {soma > 0 && <><span aria-hidden="true">·</span><AnimatedNumber value={soma} format={formatarMoeda} className="font-semibold text-white" /></>}
         </p>
       </header>
-      <motion.div layoutScroll className="flex min-h-[180px] flex-1 flex-col gap-2 rounded-xl border border-white/[0.06] bg-card/50 p-2 lg:max-h-[calc(100dvh-360px)] lg:overflow-y-auto">
+      <motion.div layoutScroll className="flex min-h-[180px] flex-1 flex-col gap-2 rounded-xl border border-white/[0.06] bg-card/50 p-2 lg:min-h-0 lg:overflow-y-auto">
         {carregando && itens.length === 0 && [0, 1].map((n) => <div key={n} className="obs-shimmer h-24 rounded-xl" />)}
         {!carregando && itens.length === 0 && (
           <p className={`m-auto rounded-xl border border-dashed px-4 py-6 text-center text-xs transition-colors ${isOver ? 'border-emerald-400/50 text-emerald-200' : 'border-white/[0.08] text-zinc-500'}`}>Arraste um orçamento para cá</p>
