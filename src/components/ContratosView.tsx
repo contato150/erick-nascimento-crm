@@ -257,7 +257,9 @@ export default function ContratosView({
   const [textoManualAtivo, setTextoManualAtivo] = useState(false);
   const [textoManual, setTextoManual] = useState('');
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
-  const [preencherNoLink, setPreencherNoLink] = useState(true);
+  const [preencherNoLink, setPreencherNoLink] = useState(false);
+  const [etapa, setEtapa] = useState(1);
+  useEffect(() => { if (modalAberto) setEtapa(1); }, [modalAberto]);
   const [abaModal, setAbaModal] = useState<AbaModal>('configurar');
   const [templateModal, setTemplateModal] = useState(false);
   const [templateEdicao, setTemplateEdicao] = useState<ContratoTemplate | null>(null);
@@ -290,7 +292,7 @@ export default function ContratosView({
     setTextoManualAtivo(false);
     setTextoManual('');
     setAbaModal('configurar');
-    setPreencherNoLink(!existente?.cpf);
+    setPreencherNoLink(false);
     setForm({
       ...formVazio,
       dataVencimentoSinal: hoje,
@@ -333,7 +335,7 @@ export default function ContratosView({
     setEditandoContrato(null);
     setTextoManualAtivo(false);
     setTextoManual('');
-    setPreencherNoLink(true);
+    setPreencherNoLink(false);
     setAbaModal('configurar');
     onFecharNovo();
   }, [contratos.length, hoje, onFecharNovo]);
@@ -587,6 +589,37 @@ export default function ContratosView({
     const parcelas = Number(form.qtdParcelas);
     if (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > 48) return 'A quantidade de parcelas deve ser um número inteiro entre 1 e 48.';
     return null;
+  }
+
+  function erroDaEtapa(n: number): string | null {
+    if (n === 1) {
+      if (!editandoContrato && !form.clienteNome.trim()) return 'Preencha o nome do cliente.';
+      if (!editandoContrato && !preencherNoLink) return erroDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj, false);
+      return null;
+    }
+    if (n === 2) {
+      if (!editandoContrato && !form.tituloProjeto.trim()) return 'Preencha o título do projeto.';
+      if (!form.dataEvento) return 'Preencha a data do evento.';
+      if (!dataValida(form.dataEvento)) return 'A data do evento é inválida.';
+      if (!form.horaInicio || !form.horaFim) return 'Preencha o horário de início e de fim.';
+      if (form.horaFim <= form.horaInicio) return 'O horário de fim precisa ser depois do início.';
+      return null;
+    }
+    if (n === 3) {
+      if (!(Number(form.valorTotal) > 0)) return 'Informe o valor total do contrato (maior que zero).';
+      if (valorSinal > valorTotal) return 'O sinal não pode ser maior que o valor total.';
+      return null;
+    }
+    return null;
+  }
+  function irParaEtapa(destino: number) {
+    if (destino > etapa) {
+      for (let n = etapa; n < destino; n += 1) {
+        const erro = erroDaEtapa(n);
+        if (erro) { setEtapa(n); onNotificar(erro, true); return; }
+      }
+    }
+    setEtapa(destino);
   }
 
   async function enviarContrato(event: FormEvent<HTMLFormElement>) {
@@ -985,20 +1018,14 @@ export default function ContratosView({
                     </div>
                   </div>
                 )}
-                <div className="mb-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
-                  <p className="mb-3 text-sm font-semibold text-emerald-100">Como prefere coletar os dados cadastrais?</p>
-                  <label className="flex cursor-pointer items-start gap-3 text-sm text-zinc-200">
-                    <input type="checkbox" checked={preencherNoLink} onChange={(event) => setPreencherNoLink(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500" />
-                    <span><strong>{preencherNoLink ? 'Cliente preenche CPF/Endereço no link (Recomendado)' : 'Preencher tudo agora'}</strong><small className="mt-1 block text-xs text-zinc-400">{preencherNoLink ? 'Peça agora apenas nome ou apelido e WhatsApp.' : 'Informe também CPF, RG, e-mail e endereço do cliente.'}</small></span>
-                  </label>
-                </div>
+                <ol className="mb-4 grid grid-cols-4 gap-1.5" aria-label="Etapas do contrato">
+                  {['Cliente','Trabalho','Valores','Assinatura'].map((nome, i) => (
+                    <li key={nome}><button type="button" onClick={() => irParaEtapa(i + 1)} aria-current={etapa === i + 1 ? 'step' : undefined} className={`flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-1 text-[11px] font-bold transition sm:text-xs ${etapa === i + 1 ? 'border-emerald-400 bg-emerald-500/15 text-emerald-100' : etapa > i + 1 ? 'border-emerald-500/30 text-emerald-300' : 'border-white/[0.08] text-zinc-400 hover:text-zinc-200'}`}><span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] ${etapa >= i + 1 ? 'bg-emerald-500 text-zinc-950' : 'bg-white/10'}`}>{etapa > i + 1 ? '✓' : i + 1}</span>{nome}</button></li>
+                  ))}
+                </ol>
                 <div className="space-y-4">
-                  <FormField label="Template de Contrato">
-                    <select value={form.templateId} onChange={(event) => atualizarCampo('templateId', event.target.value)} className={classesInput}>
-                      {templatesContrato.map((template) => <option key={template.id} value={template.id}>{template.nome}</option>)}
-                    </select>
-                  </FormField>
-                  <FormSection
+                  
+                  <div className={etapa === 1 ? 'space-y-4' : 'hidden'}><FormSection
                     number="1"
                     title="Dados do cliente"
                     description={preencherNoLink ? 'Agora só nome e WhatsApp. O cliente completa CPF ou CNPJ e endereço pelo link.' : 'CPF, CNPJ ou os dois. Digite o CEP que o endereço se preenche sozinho.'}
@@ -1096,8 +1123,8 @@ export default function ContratosView({
                         </>}
                       </>}
                     </div>
-                  </FormSection>
-                  <FormSection number="2" title="Dados do trabalho" description="A data cria uma pré-reserva na Agenda.">
+                  </FormSection></div>
+                  <div className={etapa === 2 ? 'space-y-4' : 'hidden'}><FormSection number="2" title="Dados do trabalho" description="A data cria uma pré-reserva na Agenda.">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <FormField label="Título do projeto" className="sm:col-span-2"><input required disabled={Boolean(editandoContrato)} value={form.tituloProjeto} onChange={(event) => atualizarCampo('tituloProjeto', event.target.value)} placeholder="Ex.: Casamento Ana e João" className={`${classesInput} disabled:opacity-60`} /></FormField>
                       <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{[...new Set([...tiposTrabalhoDisponiveis, ...(form.tipoTrabalho && !tiposTrabalhoDisponiveis.includes(form.tipoTrabalho) ? [form.tipoTrabalho] : [])])].map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
@@ -1108,8 +1135,8 @@ export default function ContratosView({
                         <FormField label="Fim"><input type="time" required value={form.horaFim} onChange={(event) => atualizarCampo('horaFim', event.target.value)} className={classesInput} /></FormField>
                       </div>
                     </div>
-                  </FormSection>
-                  <FormSection number="3" title="Valores e pagamentos" description="Mantém a integração com Agenda e Financeiro.">
+                  </FormSection></div>
+                  <div className={etapa === 3 ? 'space-y-4' : 'hidden'}><FormSection number="3" title="Valores e pagamentos" description="Mantém a integração com Agenda e Financeiro.">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <FormField label={`Valor total (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0.01" step="0.01" required value={form.valorTotal} onChange={(event) => atualizarCampo('valorTotal', event.target.value)} className={classesInput} /></FormField>
                       <FormField label={`Valor do sinal (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0" max={form.valorTotal} step="0.01" value={form.valorSinal} onChange={(event) => atualizarCampo('valorSinal', event.target.value)} className={classesInput} /></FormField>
@@ -1118,11 +1145,22 @@ export default function ContratosView({
                       <FormField label="Forma de pagamento"><input value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput} /></FormField>
                     </div>
                     <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-zinc-300">1 pré-reserva na Agenda{valorSinal > 0 && ` + sinal de ${formatarMoeda(valorSinal, moeda)}`}{restante > 0 && ` + ${quantidadeParcelas} parcela(s) de ${formatarMoeda(valorParcela, moeda)}`}</div>
-                  </FormSection>
-                  <section className="rounded-2xl border border-white/[0.08] bg-obsidian/40 p-4">
+                  </FormSection></div>
+                  <div className={etapa === 4 ? 'space-y-4' : 'hidden'}><div className="mb-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+                  <p className="mb-3 text-sm font-semibold text-emerald-100">Como prefere coletar os dados cadastrais?</p>
+                  <label className="flex cursor-pointer items-start gap-3 text-sm text-zinc-200">
+                    <input type="checkbox" checked={preencherNoLink} onChange={(event) => setPreencherNoLink(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-500" />
+                    <span><strong>{preencherNoLink ? 'Cliente preenche CPF/Endereço no link (Recomendado)' : 'Preencher tudo agora'}</strong><small className="mt-1 block text-xs text-zinc-400">{preencherNoLink ? 'Peça agora apenas nome ou apelido e WhatsApp.' : 'Informe também CPF, RG, e-mail e endereço do cliente.'}</small></span>
+                  </label>
+                </div>
+                <FormField label="Template de Contrato">
+                    <select value={form.templateId} onChange={(event) => atualizarCampo('templateId', event.target.value)} className={classesInput}>
+                      {templatesContrato.map((template) => <option key={template.id} value={template.id}>{template.nome}</option>)}
+                    </select>
+                  </FormField><section className="rounded-2xl border border-white/[0.08] bg-obsidian/40 p-4">
                     <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-white"><input type="checkbox" checked={form.incluirTermoImagem} onChange={(event) => atualizarCampo('incluirTermoImagem', event.target.checked)} className="h-4 w-4 accent-emerald-500" />Incluir Termo de Direito de Imagem</label>
                     {form.incluirTermoImagem && <textarea rows={4} value={form.textoTermoImagem || configuracoesProdutora.termo_imagem_padrao} onChange={(event) => atualizarCampo('textoTermoImagem', event.target.value)} className={`${classesInput} mt-3 resize-y py-3`} />}
-                  </section>
+                  </section></div>
                 </div>
               </div>
               <div className={`${abaModal === 'preview' ? 'flex' : 'hidden'} min-h-0 flex-col border-l border-white/[0.08] p-4 sm:p-6 lg:col-span-6 lg:flex`}>
@@ -1144,11 +1182,17 @@ export default function ContratosView({
               </div>
             </div>
             <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-4 py-3 sm:px-6">
-              <button type="button" onClick={fecharNovo} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
+              {etapa < 4 ? (<>
+                <button type="button" onClick={etapa === 1 ? fecharNovo : () => setEtapa(etapa - 1)} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">{etapa === 1 ? 'Cancelar' : 'Voltar'}</button>
+                <button type="button" onClick={() => irParaEtapa(etapa + 1)} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">Próximo: {['Trabalho','Valores','Assinatura'][etapa - 1]}</button>
+              </>) : (<>
+                <button type="button" onClick={() => setEtapa(3)} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Voltar</button>
+              
               {!editandoContrato && (
                 <button type="submit" onClick={() => { acaoEnvioRef.current = 'registrar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-1 rounded-xl border border-emerald-500/40 px-3 text-sm font-bold text-emerald-200 hover:bg-emerald-500/10 disabled:cursor-wait disabled:opacity-60">Só registrar</button>
               )}
               <button type="submit" onClick={() => { acaoEnvioRef.current = 'enviar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-wait disabled:opacity-60">{salvando || salvandoEdicao ? (editandoContrato ? 'Salvando alterações...' : 'Criando contrato e pré-reserva...') : editandoContrato ? 'Salvar alterações' : 'Registrar e enviar ao cliente'}</button>
+            </>)}
             </footer>
           </form>
         </div></JanelaNoTopo>
