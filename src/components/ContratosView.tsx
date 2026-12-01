@@ -230,18 +230,18 @@ export default function ContratosView({
   const [baseData, setBaseData] = useState<'criacao' | 'evento'>('criacao');
   const [filtroTipo, setFiltroTipo] = useState('todos');
   const [filtroCriador, setFiltroCriador] = useState('todos');
-  const [visao, setVisao] = useState<'cartoes' | 'tabela'>('cartoes');
+  const [visao, setVisao] = useState<'cartoes' | 'tabela'>('tabela');
   const [colunasOcultas, setColunasOcultas] = useState<string[]>([]);
   const [menuColunas, setMenuColunas] = useState(false);
   useEffect(() => {
     try {
-      const v = window.localStorage.getItem('crm-contratos-visao');
+      const v = window.localStorage.getItem('crm-contratos-visao-v2');
       if (v === 'tabela' || v === 'cartoes') setVisao(v);
       const c = window.localStorage.getItem('crm-contratos-colunas-ocultas');
       if (c) { const lista = JSON.parse(c); if (Array.isArray(lista)) setColunasOcultas(lista.filter((x) => typeof x === 'string')); }
     } catch { /* sem armazenamento: usa o padrão */ }
   }, []);
-  const mudarVisao = (v: 'cartoes' | 'tabela') => { setVisao(v); try { window.localStorage.setItem('crm-contratos-visao', v); } catch { /* ok */ } };
+  const mudarVisao = (v: 'cartoes' | 'tabela') => { setVisao(v); try { window.localStorage.setItem('crm-contratos-visao-v2', v); } catch { /* ok */ } };
   const alternarColuna = (id: string) => setColunasOcultas((atual) => {
     const nova = atual.includes(id) ? atual.filter((x) => x !== id) : [...atual, id];
     try { window.localStorage.setItem('crm-contratos-colunas-ocultas', JSON.stringify(nova)); } catch { /* ok */ }
@@ -787,9 +787,9 @@ export default function ContratosView({
       <section className="obs-hero overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300"><FileSignature className="h-4 w-4" /> Gestão de contratos</p>
-            <h1 className="text-2xl font-bold text-white sm:text-3xl">Contratos inteligentes</h1>
-            <p className="mt-2 text-sm text-zinc-300">Propostas claras, cadastro do cliente e assinatura digital em um só link.</p>
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300"><FileSignature className="h-4 w-4" /> Seus trabalhos vendidos</p>
+            <h1 className="text-2xl font-bold text-white sm:text-3xl">Contratos Fechados</h1>
+            <p className="mt-2 text-sm text-zinc-300">Todos os seus trabalhos vendidos e confirmados</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" onClick={() => { setConfigDraft(configuracoesProdutora); setTemplateModal(true); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-4 text-sm font-semibold text-white backdrop-blur hover:bg-white/15">
