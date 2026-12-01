@@ -8,7 +8,7 @@ import { confirmarCodigo } from '@/lib/autenticador-cliente';
 // Janela de confirmação das ações perigosas sobre uma conta.
 // Pede motivo + código novo do autenticador (e o e-mail, para suspender).
 
-export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura';
+export type AcaoConta = 'suspender' | 'reativar' | 'derrubar_sessoes' | 'somente_leitura' | 'suporte';
 
 const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string; perigo: boolean }> = {
   suspender: {
@@ -21,6 +21,12 @@ const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string
     titulo: 'Reativar conta',
     explica: 'O cliente volta a entrar normalmente, com todos os dados como estavam.',
     botao: 'Reativar',
+    perigo: false,
+  },
+  suporte: {
+    titulo: 'Abrir modo suporte',
+    explica: 'Você vai ver a conta deste cliente só para leitura, por 30 minutos. Não dá para alterar nada. O cliente vê este acesso, com o motivo, no histórico dele.',
+    botao: 'Abrir modo suporte',
     perigo: false,
   },
   somente_leitura: {
@@ -43,7 +49,7 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
   acao: AcaoConta;
   conta: { id: string; email: string; nome: string };
   onFechar: () => void;
-  onFeito: (mensagem: string) => void;
+  onFeito: (mensagem: string, dados?: { sessaoId?: string }) => void;
 }) {
   const textos = TEXTOS[acao];
   const [motivo, setMotivo] = useState('');
@@ -62,13 +68,23 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
     setOcupado(true);
     try {
       await confirmarCodigo(codigo);
-      const resposta = await fetch('/api/admin/contas/acao', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ acao, user_id: conta.id, motivo, confirmacao }),
-      });
-      const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; error?: string; sessoesEncerradas?: number };
+      const resposta = acao === 'suporte'
+        ? await fetch('/api/admin/suporte', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ acao: 'iniciar', user_id: conta.id, motivo }),
+        })
+        : await fetch('/api/admin/contas/acao', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ acao, user_id: conta.id, motivo, confirmacao }),
+        });
+      const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; error?: string; sessoesEncerradas?: number; sessaoId?: string };
       if (!resposta.ok || !dados.ok) throw new Error(dados.error || 'A ação não foi feita.');
+      if (acao === 'suporte') {
+        onFeito('', { sessaoId: dados.sessaoId });
+        return;
+      }
       onFeito(acao === 'suspender'
         ? `${conta.nome} foi suspensa.`
         : acao === 'somente_leitura'

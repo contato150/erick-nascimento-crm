@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Ban, CircleAlert, Copy, CreditCard, Eye, KeyRound, Link2, Loader2, LogOut, MessageCircle, RotateCcw, UserPlus, Users } from 'lucide-react';
+import { Ban, CircleAlert, Copy, CreditCard, Eye, KeyRound, LifeBuoy, Link2, Loader2, LogOut, MessageCircle, RotateCcw, UserPlus, Users } from 'lucide-react';
 import AcaoContaModal, { type AcaoConta } from '@/components/admin/AcaoContaModal';
 import PlanoModal from '@/components/admin/PlanoModal';
 import { COR_SITUACAO, NOMES_PLANOS, situacaoPagamento, sugestaoParaAtraso, type Conta } from '@/components/admin/tipos';
@@ -31,7 +31,10 @@ function dataCurta(valor: string | null) {
   return Number.isFinite(data.getTime()) ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(data) : '';
 }
 
-export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: (mensagem?: string) => void }) {
+export default function ContasClientes({ onPrecisaCodigo, onAbrirSuporte }: {
+  onPrecisaCodigo?: (mensagem?: string) => void;
+  onAbrirSuporte?: (sessaoId: string, nome: string) => void;
+}) {
   const [contas, setContas] = useState<Conta[] | null>(null);
   const [formAberto, setFormAberto] = useState(false);
   const [estudio, setEstudio] = useState('');
@@ -201,6 +204,9 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
                     ? <span className={`rounded-full px-2 py-0.5 ${COR_SITUACAO[situacao.tipo]}`}>{situacao.texto}</span>
                     : null;
                 })()}
+                {!conta.voce && !conta.administrador && (conta.suportePermitido
+                  ? <span className="rounded-full bg-sky-400/10 px-2 py-0.5 text-sky-200">Suporte liberado</span>
+                  : <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-500">Suporte não liberado</span>)}
                 {conta.whatsappErro && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">WhatsApp com erro</span>}
                 {!conta.voce && (conta.ultimoAcesso
                   ? <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-300">Último acesso {dataCurta(conta.ultimoAcesso)}</span>
@@ -227,6 +233,9 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
                 </button>
                 {!conta.administrador && (
                   <>
+                    <button type="button" disabled={!conta.suportePermitido} title={conta.suportePermitido ? 'Ver a conta só para leitura' : 'O cliente ainda não liberou o acesso do suporte'} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suporte', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-400/30 px-3 text-xs font-semibold text-sky-200 hover:bg-sky-400/10 disabled:cursor-not-allowed disabled:opacity-40">
+                      <LifeBuoy className="h-4 w-4" /> Modo suporte
+                    </button>
                     <button type="button" onClick={() => { setAviso(''); setPlanoAberto(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
                       <CreditCard className="h-4 w-4" /> Plano
                     </button>
@@ -270,7 +279,16 @@ export default function ContasClientes({ onPrecisaCodigo }: { onPrecisaCodigo?: 
           acao={acaoAberta.acao}
           conta={{ id: acaoAberta.conta.id, email: acaoAberta.conta.email, nome: acaoAberta.conta.nomeEstudio || acaoAberta.conta.email }}
           onFechar={() => setAcaoAberta(null)}
-          onFeito={(mensagem) => { setAcaoAberta(null); setAviso(mensagem); void atualizar(); }}
+          onFeito={(mensagem, dados) => {
+            const atual = acaoAberta;
+            setAcaoAberta(null);
+            if (atual.acao === 'suporte' && dados?.sessaoId) {
+              onAbrirSuporte?.(dados.sessaoId, atual.conta.nomeEstudio || atual.conta.email);
+              return;
+            }
+            setAviso(mensagem);
+            void atualizar();
+          }}
         />
       )}
     </section>

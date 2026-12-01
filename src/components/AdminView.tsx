@@ -6,6 +6,7 @@ import ContasClientes from '@/components/integracoes/ContasClientes';
 import PortaoAutenticador from '@/components/admin/PortaoAutenticador';
 import RegistroAdmin from '@/components/admin/RegistroAdmin';
 import VisaoGeralAdmin from '@/components/admin/VisaoGeralAdmin';
+import ModoSuporteView from '@/components/admin/ModoSuporteView';
 
 // Administração geral do CRM: só o administrador vê esta aba, e só depois
 // de passar pelo autenticador do celular.
@@ -20,6 +21,7 @@ export default function AdminView() {
   const [motivoTrava, setMotivoTrava] = useState('');
   const [alertas, setAlertas] = useState(0);
   const [aba, setAba] = useState<Aba>('geral');
+  const [suporte, setSuporte] = useState<{ sessaoId: string; nome: string } | null>(null);
   const ultimaAtividade = useRef(0);
 
   const carregarStatus = useCallback(async () => {
@@ -90,7 +92,11 @@ export default function AdminView() {
         />
       )}
 
-      {estado === 'ok' && (
+      {estado === 'ok' && suporte && (
+        <ModoSuporteView sessaoId={suporte.sessaoId} nome={suporte.nome} onPrecisaCodigo={pedirCodigo} onSair={() => { setSuporte(null); setAba('contas'); }} />
+      )}
+
+      {estado === 'ok' && !suporte && (
         <>
           {alertas > 0 && (
             <button type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left text-sm text-amber-100">
@@ -111,7 +117,7 @@ export default function AdminView() {
             ))}
           </div>
           {aba === 'geral' && <VisaoGeralAdmin onPrecisaCodigo={pedirCodigo} onIrParaContas={() => setAba('contas')} />}
-          {aba === 'contas' && <ContasClientes onPrecisaCodigo={pedirCodigo} />}
+          {aba === 'contas' && <ContasClientes onPrecisaCodigo={pedirCodigo} onAbrirSuporte={(sessaoId, nome) => setSuporte({ sessaoId, nome })} />}
           {aba === 'registro' && <RegistroAdmin onPrecisaCodigo={pedirCodigo} />}
         </>
       )}

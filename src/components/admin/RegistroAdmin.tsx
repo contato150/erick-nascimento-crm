@@ -26,6 +26,8 @@ const NOMES_ACOES: Record<string, string> = {
   derrubar_sessoes: 'Derrubou as sessões',
   somente_leitura: 'Colocou em somente leitura',
   definir_plano: 'Mudou o plano',
+  suporte_iniciar: 'Abriu o modo suporte',
+  suporte_encerrar: 'Encerrou o modo suporte',
   login_aparelho_novo: 'Entrou de um aparelho novo',
 };
 

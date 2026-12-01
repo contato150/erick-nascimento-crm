@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPrimitives';
 import { useModalBehavior } from '@/components/useModalBehavior';
+import AcessoSuporte from '@/components/integracoes/AcessoSuporte';
 import NumeroWhatsApp from '@/components/integracoes/NumeroWhatsApp';
 import type {
   ConfiguracoesIntegracoesInput,
@@ -631,6 +632,8 @@ export default function IntegracoesView({
         </ModalShell>
       )}
 
+
+      <AcessoSuporte />
     </div>
   );
 }
