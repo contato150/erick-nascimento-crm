@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { enviarPushAoUsuario } from '@/lib/push';
 import { createAdminClient, SupabaseAdminConfigurationError } from '@/lib/supabase/admin';
 import {
   boundedText,
@@ -330,6 +331,7 @@ export async function POST(request: NextRequest) {
     const cache = new Map<string, Destino | null>();
     const results: Array<{ duplicate: boolean; leadId: string | null }> = [];
     let semDestino = 0;
+    const avisarUsuarios = new Set<string>();
     for (const message of incoming) {
       const destino = await destinoDaMensagem(supabase, message, padrao, cache);
       if (!destino) {
@@ -355,11 +357,14 @@ export async function POST(request: NextRequest) {
         console.error('A RPC capturar_mensagem_whatsapp retornou um resultado inesperado.');
         return errorJson('Não foi possível confirmar o processamento da mensagem.', 500);
       }
+      if (data.duplicate !== true && mensagem.autor === 'cliente') avisarUsuarios.add(destino.userId);
       results.push({
         duplicate: data.duplicate === true,
         leadId: typeof data.leadId === 'string' ? data.leadId : null,
       });
     }
+    // Aviso push (celular/computador) mesmo com o CRM fechado
+    await Promise.allSettled([...avisarUsuarios].map((id) => enviarPushAoUsuario(supabase, id)));
     if (semDestino) console.warn('[whatsapp-webhook] mensagens sem conta conectada', { quantidade: semDestino });
     console.info('[whatsapp-webhook] lote processado', {
       recebidas: incoming.length,

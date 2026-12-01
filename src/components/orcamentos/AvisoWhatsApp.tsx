@@ -49,6 +49,29 @@ function tocarSom() {
   });
 }
 
+/** Registra este aparelho para receber aviso mesmo com o CRM fechado. */
+async function ativarPush(): Promise<boolean> {
+  try {
+    const chave = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!chave || !('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+    const registro = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    let inscricao = await registro.pushManager.getSubscription();
+    if (!inscricao) {
+      const bytes = Uint8Array.from(atob(chave.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      inscricao = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes });
+    }
+    const resposta = await fetch('/api/push/inscrever', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(inscricao.toJSON()),
+    });
+    return resposta.ok;
+  } catch {
+    return false;
+  }
+}
+
 function permissaoAtual(): NotificationPermission | 'indisponivel' {
   if (typeof window === 'undefined' || !('Notification' in window)) return 'indisponivel';
   return Notification.permission;
@@ -105,6 +128,11 @@ export default function AvisoWhatsApp({ onNotificar, onAbrirWhatsApp }: Props) {
         // Alguns navegadores (iPhone) não deixam criar notificação por aqui.
       }
     }
+  }, []);
+
+  // Quem já liberou as notificações registra o aparelho para o aviso com o CRM fechado
+  useEffect(() => {
+    if (permissaoAtual() === 'granted') void ativarPush();
   }, []);
 
   // Escuta as mensagens novas do usuário logado
@@ -175,7 +203,10 @@ export default function AvisoWhatsApp({ onNotificar, onAbrirWhatsApp }: Props) {
     if (permissaoAtual() === 'default') {
       const resultado = await Notification.requestPermission().catch(() => 'denied' as NotificationPermission);
       setPermissao(resultado);
-      if (resultado === 'granted') onNotificar('Avisos do WhatsApp ligados. Você vai ouvir um som e ver um aviso quando chegar mensagem.');
+      if (resultado === 'granted') {
+        const push = await ativarPush();
+        onNotificar(push ? 'Avisos do WhatsApp ligados, inclusive com o CRM fechado.' : 'Avisos do WhatsApp ligados. Você vai ouvir um som e ver um aviso quando chegar mensagem.');
+      }
       else onNotificar('O navegador bloqueou as notificações. O som e o aviso na tela continuam funcionando.', true);
     }
     dispensar();
