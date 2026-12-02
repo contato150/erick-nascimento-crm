@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpDown, Download, Filter, Mail, MessageCircle, Pencil, Phone, Plus, Search, SlidersHorizontal, Trash2, Upload, UsersRound } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
+import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { createClient } from '@/lib/supabase/client';
 import { formatarMoeda } from '@/lib/crm-format';
@@ -491,7 +492,15 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
     return clientes.find((c) => c.id !== cliente?.id && somenteDigitos(c.whatsapp).endsWith(d)) || null;
   }, [whatsapp, clientes, cliente]);
 
-  const faltando = !nome.trim() ? 'Escreva o nome do cliente' : somenteDigitos(whatsapp).length < 10 ? 'Escreva o WhatsApp com DDD' : '';
+  const documentoPreenchido = tipo === 'cnpj' ? somenteDigitos(cnpj).length > 0 : somenteDigitos(cpf).length > 0;
+  const faltando = !nome.trim() ? 'Escreva o nome do cliente'
+    : !documentoPreenchido ? (tipo === 'cnpj' ? 'Escreva o CNPJ' : 'Escreva o CPF')
+    : somenteDigitos(whatsapp).length < 10 ? 'Escreva o WhatsApp com DDD'
+    : tipo === 'cnpj' && !extra.responsavel_nome.trim() ? 'Escreva o responsável que assina'
+    : tipo === 'cnpj' && somenteDigitos(extra.responsavel_cpf).length === 0 ? 'Escreva o CPF do responsável'
+    : cepDigitos.length !== 8 ? 'Escreva o CEP'
+    : !numero.trim() ? 'Escreva o número do endereço'
+    : '';
 
   async function salvar(e: FormEvent) {
     e.preventDefault();
@@ -571,12 +580,12 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           {(tipo === 'cpf' || tipo === 'ambos') && (
-            <label className={`grid gap-1.5 ${ROTULO}`}>CPF
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>CPF <span className="text-rose-400">*</span></span>
               <input value={cpf} onChange={(e) => setCpf(mascararCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" className={CAMPO} />
             </label>
           )}
           {(tipo === 'cnpj' || tipo === 'ambos') && (
-            <label className={`grid gap-1.5 ${ROTULO}`}>CNPJ
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>CNPJ <span className="text-rose-400">*</span></span>
               <input value={cnpj} onChange={(e) => setCnpj(mascararCnpj(e.target.value))} inputMode="numeric" placeholder="00.000.000/0000-00" className={CAMPO} />
             </label>
           )}
@@ -590,86 +599,24 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           </label>
         </div>
         {duplicado && <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-200">Esse WhatsApp já está cadastrado para <strong>{duplicado.nome}</strong>.</p>}
-        {tipo !== 'cnpj' ? (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>RG
-                <input value={rg} onChange={(e) => setRg(e.target.value)} className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>Órgão emissor do RG
-                <input value={extra.orgao_emissor_rg} onChange={(e) => ajustar('orgao_emissor_rg', e.target.value)} placeholder="Ex.: SSP/AL" className={CAMPO} />
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>Data de nascimento
-                <input type="date" value={extra.data_nascimento} onChange={(e) => ajustar('data_nascimento', e.target.value)} className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>Estado civil
-                <select value={extra.estado_civil} onChange={(e) => ajustar('estado_civil', e.target.value)} className={CAMPO}>
-                  <option value="">Selecione...</option>
-                  {['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'].map((o) => <option key={o}>{o}</option>)}
-                </select>
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>Profissão
-                <input value={extra.profissao} onChange={(e) => ajustar('profissao', e.target.value)} className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>Nacionalidade
-                <input value={extra.nacionalidade} onChange={(e) => ajustar('nacionalidade', e.target.value)} className={CAMPO} />
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>Instagram
-                <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@usuario" className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>Contato de emergência
-                <input value={extra.contato_emergencia_nome} onChange={(e) => ajustar('contato_emergencia_nome', e.target.value)} placeholder="Nome" className={CAMPO} />
-              </label>
-            </div>
-            <label className={`grid gap-1.5 ${ROTULO}`}>Telefone do contato de emergência
-              <input value={extra.contato_emergencia_telefone} onChange={(e) => ajustar('contato_emergencia_telefone', mascararTelefone(e.target.value))} inputMode="tel" className={CAMPO} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          {tipo !== 'cnpj' && (
+            <label className={`grid gap-1.5 ${ROTULO}`}>RG
+              <input value={rg} onChange={(e) => setRg(e.target.value)} className={CAMPO} />
             </label>
-          </>
-        ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>Razão social
-                <input value={extra.razao_social} onChange={(e) => ajustar('razao_social', e.target.value)} className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>Nome fantasia
-                <input value={extra.nome_fantasia} onChange={(e) => ajustar('nome_fantasia', e.target.value)} className={CAMPO} />
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>Responsável que assina
-                <input value={extra.responsavel_nome} onChange={(e) => ajustar('responsavel_nome', e.target.value)} placeholder="Nome completo" className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>CPF do responsável
-                <input value={extra.responsavel_cpf} onChange={(e) => ajustar('responsavel_cpf', mascararCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" className={CAMPO} />
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>Cargo do responsável
-                <input value={extra.responsavel_cargo} onChange={(e) => ajustar('responsavel_cargo', e.target.value)} placeholder="Sócio, diretor..." className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>Inscrição estadual ou municipal
-                <input value={extra.inscricao_estadual_municipal} onChange={(e) => ajustar('inscricao_estadual_municipal', e.target.value)} className={CAMPO} />
-              </label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={`grid gap-1.5 ${ROTULO}`}>Instagram
-                <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@usuario" className={CAMPO} />
-              </label>
-              <label className={`grid gap-1.5 ${ROTULO}`}>Site
-                <input value={extra.site} onChange={(e) => ajustar('site', e.target.value)} placeholder="https://" className={CAMPO} />
-              </label>
-            </div>
-            <label className={`grid gap-1.5 ${ROTULO}`}>E-mail financeiro (nota fiscal)
-              <input type="email" value={extra.email_financeiro} onChange={(e) => ajustar('email_financeiro', e.target.value)} className={CAMPO} />
-            </label>
-          </>
-        )}
+          )}
+          <label className={`grid gap-1.5 ${ROTULO}`}>Instagram
+            <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@usuario" className={CAMPO} />
+          </label>
+        </div>
+        <CamposExtraClienteForm
+          tipo={tipo === 'cnpj' ? 'cnpj' : 'cpf'}
+          valores={extra}
+          onChange={ajustar}
+          classeCampo={CAMPO}
+          classeRotulo={ROTULO}
+          obrigatorios={tipo === 'cnpj' ? ['responsavel_nome', 'responsavel_cpf'] : []}
+        />
         <label className={`grid gap-1.5 ${ROTULO}`}>Como conheceu
           <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={CAMPO}>
             <option value="">Selecione...</option>
@@ -677,7 +624,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           </select>
         </label>
         <h3 className="mt-1 border-t border-white/[0.08] pt-4 text-sm font-extrabold uppercase tracking-wide text-white">Endereço</h3>
-        <label className={`grid gap-1.5 ${ROTULO}`}>CEP
+        <label className={`grid gap-1.5 ${ROTULO}`}><span>CEP <span className="text-rose-400">*</span></span>
           <input value={cep} onChange={(e) => setCep(mascararCep(e.target.value))} inputMode="numeric" placeholder="00000-000" className={CAMPO} />
           {avisoCep && <span className="text-[11px] font-normal normal-case tracking-normal text-amber-300">{avisoCep}</span>}
         </label>
@@ -685,7 +632,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           <label className={`grid gap-1.5 ${ROTULO}`}>Logradouro
             <input value={rua} onChange={(e) => setRua(e.target.value)} placeholder="Rua, avenida..." className={CAMPO} />
           </label>
-          <label className={`grid gap-1.5 ${ROTULO}`}>Nº
+          <label className={`grid gap-1.5 ${ROTULO}`}><span>Nº <span className="text-rose-400">*</span></span>
             <input value={numero} onChange={(e) => setNumero(e.target.value)} className={CAMPO} />
           </label>
         </div>

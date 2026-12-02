@@ -12,12 +12,14 @@ interface Props {
   classeRotulo: string;
   /** Mostra também contato de emergência (só no CRM; no link do cliente é opcional). */
   mostrarEmergencia?: boolean;
+  /** Campos obrigatórios: ganham o asterisco vermelho. */
+  obrigatorios?: Array<keyof CamposExtraCliente>;
 }
 
 /** Campos de Pessoa física ou Empresa além dos básicos, usados no cadastro, contrato e link do cliente. */
-export default function CamposExtraClienteForm({ tipo, valores, onChange, classeCampo, classeRotulo, mostrarEmergencia = true }: Props) {
+export default function CamposExtraClienteForm({ tipo, valores, onChange, classeCampo, classeRotulo, mostrarEmergencia = true, obrigatorios = [] }: Props) {
   const campo = (rotulo: string, chave: keyof CamposExtraCliente, opcoes: { tipo?: string; placeholder?: string; mascara?: (v: string) => string; inputMode?: 'numeric' | 'tel' } = {}) => (
-    <label className={`grid gap-1.5 ${classeRotulo}`}>{rotulo}
+    <label className={`grid gap-1.5 ${classeRotulo}`}><span>{rotulo}{obrigatorios.includes(chave) && <span className="text-rose-400"> *</span>}</span>
       <input
         type={opcoes.tipo || 'text'}
         inputMode={opcoes.inputMode}
