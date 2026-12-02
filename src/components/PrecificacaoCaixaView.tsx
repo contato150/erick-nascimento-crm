@@ -147,7 +147,6 @@ export default function PrecificacaoCaixaView({
             regimeTributario={configuracoes.regime_tributario}
             custosFixosMensais={configuracoes.custos_fixos_mensais}
             pctFixosAtivo={pctFixosAtivo}
-            destinoTransbordoFixos={configuracoes.destino_transbordo_fixos}
             onIrParaSimulador={() => setSubAba('divisao')}
           />
         )}

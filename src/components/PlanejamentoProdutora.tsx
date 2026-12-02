@@ -28,7 +28,6 @@ import {
   type CategoriaCustoFixo,
   type CustoFixoMensal,
   type ConfiguracoesFinanceiras,
-  type DestinoTransbordoFixos,
   type RegimeTributario,
 } from '@/lib/crm-service';
 import { chaveDataLocal, chaveMesLocal, dataLocalHoje, formatarMoeda, formatarMesLocal } from '@/lib/crm-format';
@@ -314,11 +313,14 @@ export default function PlanejamentoProdutora({
     configuracoes.regime_tributario,
     aliquotaAtual,
   );
-  const transbordoVaiParaCaixa = configuracoes.destino_transbordo_fixos === 'caixa_livre';
+  // O excedente dos fixos (passou da meta do mês) é repartido entre os outros potes pelos mesmos pesos.
+  const excedenteMensalPotes = dividirSaldoEntrePotes(transbordoMensal, configuracoes, configuracoes.regime_tributario, aliquotaAtual);
   const distribuicaoMensal: DistribuicaoPote[] = [
     {
       nome: 'Custos Fixos (MEI + Softwares)',
-      descricao: `${pctFixosAtivo.toFixed(1)}% ${configuracoes.pct_fixos_manual === null ? 'automático' : 'manual'} · contribuição mensal`,
+      descricao: totalCustosFixos > 0
+        ? `${formatarMoeda(valorFixosAlocadoMes)} de ${formatarMoeda(totalCustosFixos)} do mês${fixosQuitados ? ' · quitado' : ` · faltam ${formatarMoeda(Math.max(0, totalCustosFixos - valorFixosAlocadoMes))}`}${transbordoMensal > 0 ? ` · excedente de ${formatarMoeda(transbordoMensal)} repartido nos outros potes` : ''}`
+        : `${pctFixosAtivo.toFixed(1)}% ${configuracoes.pct_fixos_manual === null ? 'automático' : 'manual'} · contribuição mensal`,
       valor: valorFixosAlocadoMes,
       percentual: recebidoMes > 0 ? valorFixosAlocadoMes / recebidoMes * 100 : 0,
       cor: 'text-amber-300',
@@ -327,18 +329,18 @@ export default function PlanejamentoProdutora({
     {
       nome: 'Equipamentos & Manutenção',
       descricao: 'Depreciação, limpeza de sensor, SSDs e upgrades',
-      valor: distribuicaoMensalLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoMensal : 0),
-      percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoMensal : 0)) / recebidoMes * 100 : 0,
-      transbordo: !transbordoVaiParaCaixa ? transbordoMensal : 0,
+      valor: distribuicaoMensalLivre.equipamentos + excedenteMensalPotes.equipamentos,
+      percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.equipamentos + excedenteMensalPotes.equipamentos) / recebidoMes * 100 : 0,
+      transbordo: excedenteMensalPotes.equipamentos,
       cor: 'text-gold-text',
       barra: 'bg-[#D4AF37]',
     },
     {
       nome: 'Reserva da Produtora',
       descricao: 'Reserva para meses fracos, marketing e freelas',
-      valor: distribuicaoMensalLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoMensal : 0),
-      percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoMensal : 0)) / recebidoMes * 100 : 0,
-      transbordo: transbordoVaiParaCaixa ? transbordoMensal : 0,
+      valor: distribuicaoMensalLivre.caixaLivre + excedenteMensalPotes.caixaLivre,
+      percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.caixaLivre + excedenteMensalPotes.caixaLivre) / recebidoMes * 100 : 0,
+      transbordo: excedenteMensalPotes.caixaLivre,
       cor: 'text-zinc-200',
       barra: 'bg-zinc-300',
     },
@@ -347,16 +349,17 @@ export default function PlanejamentoProdutora({
       descricao: configuracoes.regime_tributario === 'mei'
         ? 'DAS-MEI incluído nos custos fixos; sem cobrança duplicada'
         : `Provisão de ${aliquotaAtual}% depois dos custos fixos`,
-      valor: distribuicaoMensalLivre.imposto,
-      percentual: recebidoMes > 0 ? distribuicaoMensalLivre.imposto / recebidoMes * 100 : 0,
+      valor: distribuicaoMensalLivre.imposto + excedenteMensalPotes.imposto,
+      percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.imposto + excedenteMensalPotes.imposto) / recebidoMes * 100 : 0,
       cor: 'text-rose-300',
       barra: 'bg-rose-400',
     },
     {
       nome: 'Seu Pró-Labore (Salário)',
       descricao: 'Valor líquido para sua conta pessoal',
-      valor: distribuicaoMensalLivre.proLabore,
-      percentual: recebidoMes > 0 ? distribuicaoMensalLivre.proLabore / recebidoMes * 100 : 0,
+      valor: distribuicaoMensalLivre.proLabore + excedenteMensalPotes.proLabore,
+      percentual: recebidoMes > 0 ? (distribuicaoMensalLivre.proLabore + excedenteMensalPotes.proLabore) / recebidoMes * 100 : 0,
+      transbordo: excedenteMensalPotes.proLabore,
       cor: 'text-emerald-300',
       barra: 'bg-emerald-400',
     },
@@ -410,6 +413,7 @@ export default function PlanejamentoProdutora({
     configuracoes.regime_tributario,
     aliquotaAtual,
   );
+  const excedenteJobPotes = dividirSaldoEntrePotes(transbordoJob, configuracoes, configuracoes.regime_tributario, aliquotaAtual);
   const distribuicaoSimulacao: DistribuicaoPote[] = [
     {
       nome: 'Custos Fixos (MEI + Softwares)',
@@ -424,18 +428,18 @@ export default function PlanejamentoProdutora({
     {
       nome: 'Equipamentos & Manutenção',
       descricao: 'Depreciação, limpeza de sensor, SSDs e upgrades',
-      valor: distribuicaoJobLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoJob : 0),
-      percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.equipamentos + (!transbordoVaiParaCaixa ? transbordoJob : 0)) / valorLiquidoJob * 100 : 0,
-      transbordo: !transbordoVaiParaCaixa ? transbordoJob : 0,
+      valor: distribuicaoJobLivre.equipamentos + excedenteJobPotes.equipamentos,
+      percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.equipamentos + excedenteJobPotes.equipamentos) / valorLiquidoJob * 100 : 0,
+      transbordo: excedenteJobPotes.equipamentos,
       cor: 'text-gold-text',
       barra: 'bg-[#D4AF37]',
     },
     {
       nome: 'Reserva da Produtora',
       descricao: 'Reserva para meses fracos, marketing e freelas',
-      valor: distribuicaoJobLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoJob : 0),
-      percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.caixaLivre + (transbordoVaiParaCaixa ? transbordoJob : 0)) / valorLiquidoJob * 100 : 0,
-      transbordo: transbordoVaiParaCaixa ? transbordoJob : 0,
+      valor: distribuicaoJobLivre.caixaLivre + excedenteJobPotes.caixaLivre,
+      percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.caixaLivre + excedenteJobPotes.caixaLivre) / valorLiquidoJob * 100 : 0,
+      transbordo: excedenteJobPotes.caixaLivre,
       cor: 'text-zinc-200',
       barra: 'bg-zinc-300',
     },
@@ -444,16 +448,17 @@ export default function PlanejamentoProdutora({
       descricao: configuracoes.regime_tributario === 'mei'
         ? 'DAS-MEI incluído nos custos fixos; sem cobrança duplicada'
         : `Provisão de ${aliquotaAtual}% depois dos custos fixos`,
-      valor: distribuicaoJobLivre.imposto,
-      percentual: valorLiquidoJob > 0 ? distribuicaoJobLivre.imposto / valorLiquidoJob * 100 : 0,
+      valor: distribuicaoJobLivre.imposto + excedenteJobPotes.imposto,
+      percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.imposto + excedenteJobPotes.imposto) / valorLiquidoJob * 100 : 0,
       cor: 'text-rose-300',
       barra: 'bg-rose-400',
     },
     {
       nome: 'Seu Pró-Labore (Salário)',
       descricao: 'O saldo restante, dividido pelo peso configurado',
-      valor: distribuicaoJobLivre.proLabore,
-      percentual: valorLiquidoJob > 0 ? distribuicaoJobLivre.proLabore / valorLiquidoJob * 100 : 0,
+      valor: distribuicaoJobLivre.proLabore + excedenteJobPotes.proLabore,
+      percentual: valorLiquidoJob > 0 ? (distribuicaoJobLivre.proLabore + excedenteJobPotes.proLabore) / valorLiquidoJob * 100 : 0,
+      transbordo: excedenteJobPotes.proLabore,
       cor: 'text-emerald-300',
       barra: 'bg-emerald-400',
     },
@@ -461,8 +466,8 @@ export default function PlanejamentoProdutora({
   const valorBaseDistribuicao = simulacaoAtiva ? totalOrcamento : recebidoMes;
   const distribuicao = simulacaoAtiva ? distribuicaoSimulacao : distribuicaoMensal;
   const impostoDistribuicao = simulacaoAtiva
-    ? distribuicaoJobLivre.imposto
-    : distribuicaoMensalLivre.imposto;
+    ? distribuicaoJobLivre.imposto + excedenteJobPotes.imposto
+    : distribuicaoMensalLivre.imposto + excedenteMensalPotes.imposto;
   const temDasMeiNosCustos = custosFixos.some((custo) => custo.nome.toLocaleLowerCase('pt-BR').includes('das-mei'));
   const percentualTetoMei = Math.min(100, recebidoAno / TETO_MEI_ANUAL * 100);
   const mesAtualNumero = Math.max(1, Number(hoje.slice(5, 7)) || 1);
@@ -681,15 +686,6 @@ export default function PlanejamentoProdutora({
     }
   }
 
-  async function salvarDestinoTransbordo(destino: DestinoTransbordoFixos) {
-    setSalvandoConfiguracao(true);
-    try {
-      await onAtualizarConfiguracoes({ destino_transbordo_fixos: destino });
-    } finally {
-      setSalvandoConfiguracao(false);
-    }
-  }
-
   async function reequilibrarProLabore() {
     if (percentualSemProLabore > 100) return;
     setSalvandoConfiguracao(true);
@@ -871,18 +867,10 @@ export default function PlanejamentoProdutora({
                   <option value={70}>Seguro (70% da meta — protege em meses fracos)</option>
                 </select>
               </label>
-              <label className="block text-xs font-semibold text-zinc-300">
-                Destino do transbordo após quitar os fixos
-                <select
-                  value={configuracoes.destino_transbordo_fixos}
-                  disabled={salvandoConfiguracao}
-                  onChange={(event) => void salvarDestinoTransbordo(event.target.value as DestinoTransbordoFixos)}
-                  className={`${campoInput} mt-2`}
-                >
-                  <option value="caixa_livre">Reserva da Produtora</option>
-                  <option value="equipamentos">Equipamentos & Manutenção</option>
-                </select>
-              </label>
+              <div className="rounded-xl border border-white/[0.08] bg-obsidian/60 p-3 text-xs text-zinc-300">
+                <p className="font-semibold text-zinc-100">Quando os custos fixos forem atingidos</p>
+                <p className="mt-1">O excedente é repartido automaticamente entre Pró-labore, Reserva e Equipamentos, pelos mesmos pesos que você configurou.</p>
+              </div>
             </div>
 
             <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
@@ -966,7 +954,7 @@ export default function PlanejamentoProdutora({
                 )}
                 {configuracoes.pct_fixos_manual !== null && configuracoes.pct_fixos_manual > pctFixosAutomatico && (
                   <p className="mt-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-200">
-                    Modo acelerado: quita MEI + Softwares mais rápido e antecipa o transbordo para {transbordoVaiParaCaixa ? 'Reserva da Produtora' : 'Equipamentos & Manutenção'}.
+                    Modo acelerado: quita MEI + Softwares mais rápido e antecipa o excedente, que é repartido entre Pró-labore, Reserva e Equipamentos.
                   </p>
                 )}
                 {configuracoes.pct_fixos_manual !== null && configuracoes.pct_fixos_manual < pctFixosAutomatico && (
@@ -998,7 +986,7 @@ export default function PlanejamentoProdutora({
                 />
               </div>
               <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
-                Contribuição acumulada estimada neste mês: {formatarMoeda(acumuladoFixos)}. Após quitar os custos, o excedente vai para {transbordoVaiParaCaixa ? 'Reserva da Produtora' : 'Equipamentos & Manutenção'}.
+                Contribuição acumulada estimada neste mês: {formatarMoeda(acumuladoFixos)}. Após quitar os custos, o excedente é repartido entre Pró-labore, Reserva e Equipamentos, pelos mesmos pesos.
               </p>
             </div>
 
