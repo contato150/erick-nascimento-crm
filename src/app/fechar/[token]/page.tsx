@@ -244,7 +244,14 @@ function FecharContratoComToken() {
 
   const documentosCliente = juntarDocumentos(tipoDocumento, docCpf, docCnpj);
   const erroDocumento = erroDocumentos(tipoDocumento, docCpf, docCnpj, true);
-  const dadosProntos = Boolean(cliente.nome.trim()) && !erroDocumento && aceiteLgpd;
+  const faltaNoLink = !cliente.nome.trim() ? 'o nome'
+    : somenteDigitos(cliente.whatsapp).length < 10 ? 'o WhatsApp com DDD'
+    : somenteDigitos(cliente.cep).length !== 8 ? 'o CEP'
+    : !cliente.numero_endereco.trim() ? 'o número do endereço'
+    : tipoDocumento === 'cnpj' && !extraCliente.responsavel_nome.trim() ? 'o responsável que assina'
+    : tipoDocumento === 'cnpj' && !somenteDigitos(extraCliente.responsavel_cpf) ? 'o CPF do responsável'
+    : '';
+  const dadosProntos = !faltaNoLink && !erroDocumento && aceiteLgpd;
 
   const textoContrato = useMemo(() => {
     if (!dadosPublicos) return '';
@@ -483,20 +490,20 @@ function FecharContratoComToken() {
               <Field label="E-mail">
                 <input type="email" autoComplete="email" value={cliente.email} onChange={(event) => atualizarCliente('email', event.target.value)} className={inputClass} placeholder="voce@email.com" />
               </Field>
-              <Field label="WhatsApp">
+              <Field label="WhatsApp *">
                 <input type="tel" autoComplete="tel" value={cliente.whatsapp} onChange={(event) => atualizarCliente('whatsapp', event.target.value)} className={inputClass} placeholder="(00) 00000-0000" />
               </Field>
               <Field label="Instagram">
                 <input value={cliente.instagram} onChange={(event) => atualizarCliente('instagram', event.target.value)} className={inputClass} placeholder="@seuusuario" />
               </Field>
-              <Field label="CEP">
+              <Field label="CEP *">
                 <input inputMode="numeric" autoComplete="postal-code" value={cliente.cep} onChange={(event) => atualizarCliente('cep', mascararCep(event.target.value))} className={inputClass} placeholder="00000-000" />
                 {buscandoCep && <span className="text-xs text-slate-500">Consultando CEP...</span>}
               </Field>
               <Field label="Rua / Avenida">
                 <input autoComplete="address-line1" value={cliente.rua} onChange={(event) => atualizarCliente('rua', event.target.value)} className={inputClass} />
               </Field>
-              <Field label="Número">
+              <Field label="Número *">
                 <input value={cliente.numero_endereco} onChange={(event) => atualizarCliente('numero_endereco', event.target.value)} className={inputClass} />
               </Field>
               <Field label="Complemento">
@@ -520,6 +527,7 @@ function FecharContratoComToken() {
                   classeCampo={inputClass}
                   classeRotulo="text-sm font-medium text-slate-700"
                   mostrarEmergencia={false}
+                  obrigatorios={tipoDocumento === 'cnpj' ? ['responsavel_nome', 'responsavel_cpf'] : []}
                 />
               </div>
             </div>
@@ -527,6 +535,8 @@ function FecharContratoComToken() {
               <input type="checkbox" checked={aceiteLgpd} onChange={(event) => setAceiteLgpd(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
               <span>Estou ciente de que meus dados pessoais serão tratados para elaborar, formalizar e executar este contrato, conforme a legislação de proteção de dados (LGPD).</span>
             </label>
+            <p className="text-xs text-slate-500"><span className="text-rose-600">*</span> obrigatório</p>
+            {!dadosProntos && faltaNoLink && <p className="text-sm text-slate-500">Falta preencher {faltaNoLink}.</p>}
             {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
             {!dadosProntos && cliente.nome.trim() && erroDocumento && (somenteDigitos(docCpf).length > 0 || somenteDigitos(docCnpj).length > 0) && (
               <p className="text-sm text-slate-500">{erroDocumento}</p>
@@ -631,5 +641,5 @@ function Summary({ label, value, escuro = false }: { label: string; value: strin
 }
 
 function Field({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
-  return <label className={`block space-y-1.5 ${className}`}><span className="text-xs font-semibold text-slate-600">{label}</span>{children}</label>;
+  return <label className={`block space-y-1.5 ${className}`}><span className="text-xs font-semibold text-slate-600">{label.endsWith(' *') ? label.slice(0, -2) : label}{label.endsWith(' *') && <span className="text-rose-600"> *</span>}</span>{children}</label>;
 }

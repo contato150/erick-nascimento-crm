@@ -628,8 +628,11 @@ export default function ContratosView({
     if (!editandoContrato && !form.clienteNome.trim()) return 'Preencha o nome do cliente.';
     if (!editandoContrato && !form.tituloProjeto.trim()) return 'Preencha o título do projeto.';
     if (!editandoContrato && !preencherNoLink && acaoEnvioRef.current === 'enviar') {
-      const erroDocumento = erroDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj, false);
+      const erroDocumento = erroDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj, true);
       if (erroDocumento) return erroDocumento;
+      if (somenteDigitos(form.clienteCep).length !== 8) return 'Preencha o CEP do cliente para enviar o contrato.';
+      if (!form.clienteNumero.trim()) return 'Preencha o número do endereço do cliente para enviar o contrato.';
+      if (form.clienteTipoDocumento === 'cnpj' && (!form.clienteExtra.responsavel_nome.trim() || !somenteDigitos(form.clienteExtra.responsavel_cpf))) return 'Preencha o responsável que assina (nome e CPF) para enviar o contrato.';
     }
     if (!form.dataEvento) return 'Preencha a data do evento.';
     if (!dataValida(form.dataEvento)) return 'A data do evento é inválida. Confira o dia, o mês e o ano (entre 2000 e 2100).';
@@ -649,6 +652,7 @@ export default function ContratosView({
   function erroDaEtapa(n: number): string | null {
     if (n === 1) {
       if (!editandoContrato && !form.clienteNome.trim()) return 'Preencha o nome do cliente.';
+      if (!editandoContrato && somenteDigitos(form.clienteWhatsapp).length < 10) return 'Preencha o WhatsApp do cliente com DDD.';
       return null;
     }
     if (n === 2) {
@@ -1143,10 +1147,10 @@ export default function ContratosView({
                           </div>
                         </div>
                       )}
-                      <FormField label={!preencherNoLink && form.clienteTipoDocumento === 'cnpj' ? 'Nome da empresa (razão social)' : preencherNoLink ? 'Nome ou apelido' : 'Nome completo'} className="sm:col-span-6">
+                      <FormField label={!preencherNoLink && form.clienteTipoDocumento === 'cnpj' ? 'Nome da empresa (razão social) *' : preencherNoLink ? 'Nome ou apelido *' : 'Nome completo *'} className="sm:col-span-6">
                         <input required  value={form.clienteNome} onChange={(event) => atualizarCampo('clienteNome', event.target.value)} placeholder={!preencherNoLink && form.clienteTipoDocumento === 'cnpj' ? 'Nome da empresa' : 'Nome do cliente'} className={`${classesInput} disabled:opacity-60`} />
                       </FormField>
-                      <FormField label="WhatsApp" className="sm:col-span-3">
+                      <FormField label="WhatsApp *" className="sm:col-span-3">
                         <input type="tel" inputMode="tel"  value={form.clienteWhatsapp} onChange={(event) => atualizarCampo('clienteWhatsapp', mascararTelefone(event.target.value))} placeholder="(00) 00000-0000" className={`${classesInput} disabled:opacity-60`} />
                       </FormField>
                       <FormField label="Origem do cliente" className="sm:col-span-3">
@@ -1166,13 +1170,13 @@ export default function ContratosView({
                           <input type="email"  value={form.clienteEmail} onChange={(event) => atualizarCampo('clienteEmail', event.target.value)} placeholder="cliente@email.com" className={`${classesInput} disabled:opacity-60`} />
                         </FormField>
                         {form.clienteTipoDocumento !== 'cnpj' && (
-                          <FormField label="CPF" className="sm:col-span-3">
+                          <FormField label="CPF *" className="sm:col-span-3">
                             <input inputMode="numeric"  value={form.clienteCpf} onChange={(event) => atualizarCampo('clienteCpf', mascararCpf(event.target.value))} placeholder="000.000.000-00" aria-invalid={Boolean(avisoCampoDocumento('cpf', form.clienteCpf))} className={`${classesInput} disabled:opacity-60`} />
                             {avisoCampoDocumento('cpf', form.clienteCpf) && <span className="block text-xs font-medium text-rose-300">{avisoCampoDocumento('cpf', form.clienteCpf)}</span>}
                           </FormField>
                         )}
                         {form.clienteTipoDocumento !== 'cpf' && (
-                          <FormField label={form.clienteTipoDocumento === 'ambos' ? 'CNPJ da empresa' : 'CNPJ'} className="sm:col-span-3">
+                          <FormField label={form.clienteTipoDocumento === 'ambos' ? 'CNPJ da empresa *' : 'CNPJ *'} className="sm:col-span-3">
                             <input inputMode="numeric"  value={form.clienteCnpj} onChange={(event) => atualizarCampo('clienteCnpj', mascararCnpj(event.target.value))} placeholder="00.000.000/0000-00" aria-invalid={Boolean(avisoCampoDocumento('cnpj', form.clienteCnpj))} className={`${classesInput} disabled:opacity-60`} />
                             {avisoCampoDocumento('cnpj', form.clienteCnpj) && <span className="block text-xs font-medium text-rose-300">{avisoCampoDocumento('cnpj', form.clienteCnpj)}</span>}
                           </FormField>
@@ -1191,7 +1195,9 @@ export default function ContratosView({
                               onChange={(campo, valor) => atualizarCampo('clienteExtra', { ...form.clienteExtra, [campo]: valor })}
                               classeCampo={classesInput}
                               classeRotulo="text-xs font-medium text-zinc-400"
+                              obrigatorios={form.clienteTipoDocumento === 'cnpj' ? ['responsavel_nome', 'responsavel_cpf'] : []}
                             />
+                            <p className="mt-2 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório. Para só registrar a venda, bastam nome e WhatsApp. Para enviar o contrato, todos os campos com asterisco.</p>
                           </div>
                         )}
                         {editandoContrato ? (
@@ -1199,14 +1205,14 @@ export default function ContratosView({
                             <input value={form.clienteEndereco} onChange={(event) => atualizarCampo('clienteEndereco', event.target.value)} className={classesInput} />
                           </FormField>
                         ) : <>
-                          <FormField label="CEP" className="sm:col-span-2">
+                          <FormField label="CEP *" className="sm:col-span-2">
                             <input inputMode="numeric" autoComplete="postal-code" value={form.clienteCep} onChange={(event) => atualizarCampo('clienteCep', mascararCep(event.target.value))} placeholder="00000-000" className={classesInput} />
                             {(buscandoCep || avisoCep) && <span className={`block text-xs ${avisoCep ? 'text-amber-300' : 'text-zinc-400'}`}>{buscandoCep ? 'Buscando endereço...' : avisoCep}</span>}
                           </FormField>
                           <FormField label="Rua / Avenida" className="sm:col-span-4">
                             <input autoComplete="address-line1" value={form.clienteRua} onChange={(event) => atualizarCampo('clienteRua', event.target.value)} placeholder="Rua, avenida..." className={classesInput} />
                           </FormField>
-                          <FormField label="Número" className="sm:col-span-2">
+                          <FormField label="Número *" className="sm:col-span-2">
                             <input value={form.clienteNumero} onChange={(event) => atualizarCampo('clienteNumero', event.target.value)} placeholder="Ex.: 123" className={classesInput} />
                           </FormField>
                           <FormField label="Complemento" className="sm:col-span-4">
@@ -1613,7 +1619,8 @@ function FormSection({ number, title, description, children }: { number: string;
 }
 
 function FormField({ label, className = '', children }: { label: string; className?: string; children: ReactNode }) {
-  return <label className={`block space-y-1.5 ${className}`}><span className="text-xs font-medium text-zinc-400">{label}</span>{children}</label>;
+  const obrigatorio = label.endsWith(' *');
+  return <label className={`block space-y-1.5 ${className}`}><span className="text-xs font-medium text-zinc-400">{obrigatorio ? label.slice(0, -2) : label}{obrigatorio && <span className="text-rose-400"> *</span>}</span>{children}</label>;
 }
 
 function DetailRow({ label, value }: { label: string; value: string }) {
