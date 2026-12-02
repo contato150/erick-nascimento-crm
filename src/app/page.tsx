@@ -1388,6 +1388,7 @@ export default function CRMPage() {
             onDarBaixa={handleDarBaixa}
             rascunho={rascunhoContrato}
             contratoEmFoco={contratoEmFoco}
+            onFocoConsumido={() => setContratoEmFoco(null)}
             onVerOrcamento={verOrcamento}
             onCancelarContrato={handleCancelarContrato}
           />

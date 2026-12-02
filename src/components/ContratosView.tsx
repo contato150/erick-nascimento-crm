@@ -93,6 +93,7 @@ interface ContratosViewProps {
   rascunho?: RascunhoContrato | null;
   /** Abre os detalhes deste contrato (pedido de outra aba). */
   contratoEmFoco?: { id: string; n: number; editar?: boolean } | null;
+  onFocoConsumido?: () => void;
   onVerOrcamento?: (orcamentoId: string) => void;
   onCancelarContrato?: (contrato: ContratoCRM) => Promise<boolean>;
   tiposTrabalho?: TipoTrabalhoConfigurado[];
@@ -234,6 +235,7 @@ export default function ContratosView({
   onNotificar,
   rascunho = null,
   contratoEmFoco = null,
+  onFocoConsumido,
   onVerOrcamento,
   onCancelarContrato,
   tiposTrabalho,
@@ -344,6 +346,8 @@ export default function ContratosView({
     const alvo = contratos.find((item) => item.id === contratoEmFoco.id);
     if (alvo) {
       setFocoAplicado(contratoEmFoco.n);
+      // Consome o pedido: sem isso, voltar para esta aba reabriria o contrato sozinho.
+      queueMicrotask(() => onFocoConsumido?.());
       if (contratoEmFoco.editar && aguardandoAssinatura(alvo.status)) {
         // Abre a edição já no passo do documento (texto do contrato + preview).
         setEtapaInicial(4);
