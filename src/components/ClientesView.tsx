@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpDown, Download, Filter, Mail, MessageCircle, Pencil, Phone, Plus, Search, SlidersHorizontal, Trash2, Upload, UsersRound } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
+import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { createClient } from '@/lib/supabase/client';
 import { formatarMoeda } from '@/lib/crm-format';
 import type { ContratoCRM } from '@/components/crm-types';
@@ -89,6 +90,8 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
   const [marcados, setMarcados] = useState<string[]>([]);
   const [menuFiltro, setMenuFiltro] = useState(false);
   const [menuColunas, setMenuColunas] = useState(false);
+  const refMenuFiltro = useFecharAoClicarFora(menuFiltro, () => setMenuFiltro(false));
+  const refMenuColunas = useFecharAoClicarFora(menuColunas, () => setMenuColunas(false));
   const [colunasOcultas, setColunasOcultas] = useState<string[]>([]);
   const [importando, setImportando] = useState(false);
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -287,7 +290,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar..." className={`${INPUT} border-white/[0.12] bg-white/[0.06] pl-9`} />
             </label>
-            <div className="relative">
+            <div className="relative" ref={refMenuFiltro}>
               <button type="button" onClick={() => { setMenuFiltro((v) => !v); setMenuColunas(false); }} aria-expanded={menuFiltro} className={botaoTopo}><Filter className="h-4 w-4" /> Filtrar{(filtro !== 'todos' || filtroOrigem) && <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950">ativo</span>}</button>
               {menuFiltro && (
                 <div className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-white/[0.12] bg-card p-3 shadow-2xl">
@@ -306,7 +309,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                 </div>
               )}
             </div>
-            <div className="relative">
+            <div className="relative" ref={refMenuColunas}>
               <button type="button" onClick={() => { setMenuColunas((v) => !v); setMenuFiltro(false); }} aria-expanded={menuColunas} className={botaoTopo}><SlidersHorizontal className="h-4 w-4" /> Colunas{colunasOcultas.length > 0 && <span className="rounded-full bg-white/15 px-1.5 text-[10px] font-bold">{colunasOcultas.length} ocultas</span>}</button>
               {menuColunas && (
                 <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-white/[0.12] bg-card p-3 shadow-2xl">

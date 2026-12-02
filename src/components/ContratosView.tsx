@@ -1,6 +1,7 @@
 'use client';
 
 import type { ClienteAcervo } from '@/components/ClientesView';
+import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
@@ -245,6 +246,7 @@ export default function ContratosView({
   const [visao, setVisao] = useState<'cartoes' | 'tabela'>('tabela');
   const [colunasOcultas, setColunasOcultas] = useState<string[]>([]);
   const [menuColunas, setMenuColunas] = useState(false);
+  const refMenuColunas = useFecharAoClicarFora(menuColunas, () => setMenuColunas(false));
   useEffect(() => {
     try {
       const v = window.localStorage.getItem('crm-contratos-visao-v2');
@@ -961,7 +963,7 @@ export default function ContratosView({
             ))}
           </div>
           {visao === 'tabela' && (
-            <div className="relative">
+            <div className="relative" ref={refMenuColunas}>
               <button type="button" onClick={() => setMenuColunas((v) => !v)} aria-expanded={menuColunas} className="min-h-11 rounded-xl border border-white/[0.12] px-3 text-sm font-semibold text-zinc-200 hover:bg-elevated">Colunas{colunasOcultas.length > 0 && <span className="ml-2 rounded-full bg-obsidian px-2 py-0.5 text-[10px]">{colunasOcultas.length} ocultas</span>}</button>
               {menuColunas && (
                 <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-white/[0.14] bg-zinc-900 p-3 shadow-2xl shadow-black/70">
