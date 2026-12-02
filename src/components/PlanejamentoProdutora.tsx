@@ -1321,6 +1321,39 @@ export default function PlanejamentoProdutora({
               </p>
             )}
 
+            {!simulacaoAtiva && entradasDoMes.length > 0 && (
+              <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.06] p-4 shadow-[0_0_24px_-12px_rgba(16,185,129,0.7)]">
+                <h3 className="text-sm font-semibold text-emerald-200">Entradas de {formatarMesLocal(periodoDivisao)}</h3>
+                <p className="mt-0.5 text-[11px] text-zinc-400">Quanto de cada entrada vai para cada pote.</p>
+                <ul className="mt-3 divide-y divide-white/[0.06]">
+                  {entradasDoMes.map((entrada) => {
+                    const fracao = recebidoMes > 0 ? valorNumerico(entrada.valor) / recebidoMes : 0;
+                    return (
+                      <li key={entrada.id} className="py-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-zinc-100">{entrada.descricao || 'Recebimento'}</p>
+                            <p className="text-[11px] text-zinc-500">{chaveDataLocal(entrada.data_pagamento || entrada.data_vencimento).split('-').reverse().join('/')}</p>
+                          </div>
+                          <strong className="shrink-0 text-sm tabular-nums text-white">{formatarMoeda(valorNumerico(entrada.valor))}</strong>
+                        </div>
+                        <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.04]">
+                          {distribuicao.filter((pote) => pote.valor > 0).map((pote) => (
+                            <span key={pote.nome} className={pote.barra} style={{ width: `${pote.percentual}%` }} title={`${pote.nome}: ${formatarMoeda(pote.valor * fracao)}`} />
+                          ))}
+                        </div>
+                        <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-zinc-400">
+                          {distribuicao.filter((pote) => pote.valor > 0).map((pote) => (
+                            <span key={pote.nome}><span className={pote.cor}>●</span> {pote.nome.split(' (')[0].replace('Seu ', '')}: {formatarMoeda(pote.valor * fracao)}</span>
+                          ))}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
             {valorBaseDistribuicao > 0 ? (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {distribuicao.map((pote) => (
@@ -1364,38 +1397,6 @@ export default function PlanejamentoProdutora({
               </div>
             )}
 
-            {!simulacaoAtiva && entradasDoMes.length > 0 && (
-              <div className="mt-5 rounded-2xl border border-white/[0.08] bg-obsidian/50 p-4">
-                <h3 className="text-sm font-semibold text-white">Entradas de {formatarMesLocal(periodoDivisao)}</h3>
-                <p className="mt-0.5 text-[11px] text-zinc-400">Quanto de cada entrada vai para cada pote.</p>
-                <ul className="mt-3 divide-y divide-white/[0.06]">
-                  {entradasDoMes.map((entrada) => {
-                    const fracao = recebidoMes > 0 ? valorNumerico(entrada.valor) / recebidoMes : 0;
-                    return (
-                      <li key={entrada.id} className="py-2.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-zinc-100">{entrada.descricao || 'Recebimento'}</p>
-                            <p className="text-[11px] text-zinc-500">{chaveDataLocal(entrada.data_pagamento || entrada.data_vencimento).split('-').reverse().join('/')}</p>
-                          </div>
-                          <strong className="shrink-0 text-sm tabular-nums text-white">{formatarMoeda(valorNumerico(entrada.valor))}</strong>
-                        </div>
-                        <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-white/[0.04]">
-                          {distribuicao.filter((pote) => pote.valor > 0).map((pote) => (
-                            <span key={pote.nome} className={pote.barra} style={{ width: `${pote.percentual}%` }} title={`${pote.nome}: ${formatarMoeda(pote.valor * fracao)}`} />
-                          ))}
-                        </div>
-                        <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-zinc-400">
-                          {distribuicao.filter((pote) => pote.valor > 0).map((pote) => (
-                            <span key={pote.nome}><span className={pote.cor}>●</span> {pote.nome.split(' (')[0].replace('Seu ', '')}: {formatarMoeda(pote.valor * fracao)}</span>
-                          ))}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
           </section>
           )}
 
