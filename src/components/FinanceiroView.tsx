@@ -324,7 +324,7 @@ export default function FinanceiroView({
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <span className="min-w-36 px-2 text-center text-xs font-semibold capitalize text-zinc-100">{periodoLabel}</span>
+              <span className="min-w-36 px-2 text-center text-xs font-semibold text-zinc-100 first-letter:uppercase">{periodoLabel}</span>
               <button
                 type="button"
                 aria-label="Próximo período"

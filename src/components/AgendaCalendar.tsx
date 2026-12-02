@@ -368,8 +368,10 @@ export function AgendaCalendar({
       try {
         const salvo = window.sessionStorage.getItem('crm_agenda_mes');
         if (salvo) {
-          const parsed = JSON.parse(salvo) as { ano?: unknown; mes?: unknown };
+          const parsed = JSON.parse(salvo) as { ano?: unknown; mes?: unknown; dia?: unknown };
+          // Só lembra o mês durante o mesmo dia; em outro dia a agenda abre no mês atual.
           if (
+            parsed.dia === new Date().toDateString() &&
             typeof parsed.ano === 'number' &&
             Number.isInteger(parsed.ano) &&
             parsed.ano >= 1900 &&
@@ -402,7 +404,7 @@ export function AgendaCalendar({
   useEffect(() => {
     if (!mesRestaurado || !mesAtual) return;
     try {
-      window.sessionStorage.setItem('crm_agenda_mes', JSON.stringify(mesAtual));
+      window.sessionStorage.setItem('crm_agenda_mes', JSON.stringify({ ...mesAtual, dia: new Date().toDateString() }));
     } catch (error) {
       console.warn('Não foi possível salvar o mês da agenda.', error);
     }

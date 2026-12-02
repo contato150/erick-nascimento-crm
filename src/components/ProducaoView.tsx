@@ -139,7 +139,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por cliente ou trabalho..." className={`${campo} pl-9`} />
         </div>
-        <select value={filtroResp} onChange={(e) => setFiltroResp(e.target.value)} className={`${campo} w-auto`}>
+        <select value={filtroResp} onChange={(e) => setFiltroResp(e.target.value)} className="min-h-11 rounded-xl border border-white/[0.12] bg-elevated px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/60">
           <option value="todos">Toda a equipe</option>
           <option value="sem">Sem responsável</option>
           {equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
