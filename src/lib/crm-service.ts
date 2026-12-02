@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import { dataLocalHoje, chaveDataLocal } from '@/lib/crm-format';
+import { checklistDaEtapa, prazoPadraoDias, somarDias } from '@/lib/producao';
 import { TEMPLATES_CONTRATO_PADRAO, type ContratoTemplate } from '@/lib/contract-templates';
 
 interface SupabaseError {
@@ -368,6 +369,18 @@ export interface TrabalhoEdicaoCRM {
   etapa: EtapaTrabalhoEdicao;
   contrato_id?: string | null;
   prazo_entrega?: string | null;
+  responsavel_id?: string | null;
+  prioridade?: string | null;
+  tags?: string[] | null;
+  link_material?: string | null;
+  observacoes?: string | null;
+  data_trabalho?: string | null;
+  cliente_nome?: string | null;
+  checklist?: unknown;
+  arquivado?: boolean | null;
+  entregue_em?: string | null;
+  etapa_desde?: string | null;
+  created_at?: string | null;
 }
 
 export interface NovoTrabalhoEdicaoInput {
@@ -376,6 +389,30 @@ export interface NovoTrabalhoEdicaoInput {
   etapa: EtapaTrabalhoEdicao;
   contrato_id?: string | null;
   prazo_entrega?: string | null;
+  responsavel_id?: string | null;
+  cliente_nome?: string | null;
+  data_trabalho?: string | null;
+}
+
+export type DadosTrabalhoEdicao = Partial<Pick<TrabalhoEdicaoCRM,
+  'nome' | 'tipo' | 'prazo_entrega' | 'responsavel_id' | 'prioridade' | 'tags' | 'link_material' | 'observacoes'
+  | 'data_trabalho' | 'cliente_nome' | 'checklist' | 'arquivado'>>;
+
+export interface HistoricoProducaoCRM {
+  id: string;
+  trabalho_id: string;
+  de: string | null;
+  para: string;
+  quem: string | null;
+  criado_em: string;
+}
+
+export interface ComentarioProducaoCRM {
+  id: string;
+  trabalho_id: string;
+  autor: string | null;
+  texto: string;
+  criado_em: string;
 }
 
 export interface OrcamentoLeadCRM {
@@ -891,6 +928,9 @@ export async function criarTrabalhoEdicao(input: NovoTrabalhoEdicaoInput): Promi
       etapa: input.etapa,
       contrato_id: input.contrato_id || null,
       prazo_entrega: input.prazo_entrega || null,
+      ...(input.responsavel_id ? { responsavel_id: input.responsavel_id } : {}),
+      ...(input.cliente_nome ? { cliente_nome: input.cliente_nome } : {}),
+      ...(input.data_trabalho ? { data_trabalho: input.data_trabalho } : {}),
     })
     .select('*')
     .single();
@@ -1043,6 +1083,32 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
     if (input.pagamentoInicial === 'sinal') consulta = consulta.eq('eh_sinal', true);
     const { error: erroBaixa } = await consulta;
     assertNoSupabaseError(erroBaixa, 'O contrato foi criado, mas não foi possível registrar o pagamento recebido');
+  }
+
+  // Contrato fechado vira card em Backup na Produção (sem duplicar). Se o SQL novo da
+  // Produção ainda não foi rodado, cai para o cadastro básico e o contrato segue normal.
+  try {
+    const { data: existente } = await supabase.from('trabalhos_edicao').select('id').eq('contrato_id', contrato.id).maybeSingle();
+    if (!existente) {
+      const usuarioProducao = await getAuthenticatedUser(supabase);
+      const basico = {
+        user_id: usuarioProducao.id,
+        nome: input.tituloProjeto,
+        tipo: input.tipoTrabalho,
+        etapa: 'backup',
+        contrato_id: contrato.id,
+        prazo_entrega: somarDias(input.dataEvento, prazoPadraoDias(input.tipoTrabalho)),
+      };
+      const { error: erroCard } = await supabase.from('trabalhos_edicao').insert({
+        ...basico,
+        cliente_nome: input.clienteNome,
+        data_trabalho: input.dataEvento || null,
+        checklist: checklistDaEtapa(input.tipoTrabalho, 'backup'),
+      });
+      if (erroCard) await supabase.from('trabalhos_edicao').insert(basico);
+    }
+  } catch (erroProducao) {
+    console.warn('[producao] card automático não criado', erroProducao);
   }
 
   let erroGoogle: string | null = null;
@@ -1875,4 +1941,95 @@ export async function atualizarVencimentoLancamento(lancamentoId: string, novaDa
     .eq('user_id', user.id)
     .neq('status', 'pago');
   assertNoSupabaseError(error, 'Não foi possível alterar a data de recebimento');
+}
+
+
+// ---------------------------------------------------------------------------
+// Produção em equipe: edição completa, mudança de etapa com histórico e comentários.
+// ---------------------------------------------------------------------------
+
+export async function atualizarTrabalhoEdicao(id: string, dados: DadosTrabalhoEdicao): Promise<TrabalhoEdicaoCRM> {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const limpo: Record<string, unknown> = { ...dados, updated_at: new Date().toISOString() };
+  if (typeof limpo.nome === 'string') {
+    limpo.nome = limpo.nome.trim();
+    if (!limpo.nome) throw new Error('Informe o nome do trabalho.');
+  }
+  const { data, error } = await supabase
+    .from('trabalhos_edicao')
+    .update(limpo)
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .select('*')
+    .maybeSingle();
+  assertNoSupabaseError(error, 'Não foi possível salvar o trabalho');
+  assertFound(data, 'Trabalho não encontrado para este usuário.');
+  return data as TrabalhoEdicaoCRM;
+}
+
+export async function moverTrabalhoEdicao(
+  id: string,
+  de: EtapaTrabalhoEdicao,
+  para: EtapaTrabalhoEdicao,
+  quem: string,
+  dadosExtras: DadosTrabalhoEdicao = {},
+): Promise<TrabalhoEdicaoCRM> {
+  if (!ETAPAS_TRABALHO_EDICAO.includes(para)) throw new Error('A etapa é inválida.');
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const agora = new Date().toISOString();
+  const { data, error } = await supabase
+    .from('trabalhos_edicao')
+    .update({ ...dadosExtras, etapa: para, etapa_desde: agora, entregue_em: para === 'entregue' ? agora : null, updated_at: agora })
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .select('*')
+    .maybeSingle();
+  assertNoSupabaseError(error, 'Não foi possível mover o trabalho');
+  assertFound(data, 'Trabalho não encontrado para este usuário.');
+  // O histórico é um extra: se a tabela ainda não existir, o trabalho já foi movido.
+  const { error: erroHistorico } = await supabase
+    .from('producao_historico')
+    .insert({ user_id: user.id, trabalho_id: id, de, para, quem });
+  if (erroHistorico) console.warn('[producao] histórico não gravado', erroHistorico.message);
+  return data as TrabalhoEdicaoCRM;
+}
+
+export async function listarHistoricoProducao(trabalhoId: string): Promise<HistoricoProducaoCRM[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from('producao_historico')
+    .select('*')
+    .eq('trabalho_id', trabalhoId)
+    .order('criado_em', { ascending: false })
+    .limit(30);
+  if (error) return [];
+  return (data || []) as HistoricoProducaoCRM[];
+}
+
+export async function listarComentariosProducao(trabalhoId: string): Promise<ComentarioProducaoCRM[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from('producao_comentarios')
+    .select('*')
+    .eq('trabalho_id', trabalhoId)
+    .order('criado_em', { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return (data || []) as ComentarioProducaoCRM[];
+}
+
+export async function adicionarComentarioProducao(trabalhoId: string, autor: string, texto: string): Promise<ComentarioProducaoCRM> {
+  const conteudo = texto.trim();
+  if (!conteudo) throw new Error('Escreva o comentário.');
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const { data, error } = await supabase
+    .from('producao_comentarios')
+    .insert({ user_id: user.id, trabalho_id: trabalhoId, autor, texto: conteudo })
+    .select('*')
+    .single();
+  assertNoSupabaseError(error, 'Não foi possível salvar o comentário. Rode o SQL da Produção no Supabase.');
+  return data as ComentarioProducaoCRM;
 }
