@@ -100,6 +100,8 @@ interface ContratosViewProps {
   moeda?: CodigoMoeda;
 }
 
+const FORMAS_PAGAMENTO = ['Sinal e parcelas', 'À vista', 'Pix', 'Transferência', 'Cartão de crédito', 'Cartão de débito', 'Boleto', 'Dinheiro'];
+
 const TIPOS_TRABALHO = ['Casamento', 'Ensaio', 'Evento', 'Aniversário', 'Corporativo', 'Formatura', 'Outro'];
 
 interface FormContrato {
@@ -1242,7 +1244,7 @@ export default function ContratosView({
                       {valorSinal > 0 && <FormField label="Vencimento do sinal"><input type="date" required value={form.dataVencimentoSinal || hoje} onChange={(event) => atualizarCampo('dataVencimentoSinal', event.target.value)} className={classesInput} /></FormField>}
                       {!editandoContrato && valorTotal - valorSinal > 0 && <FormField label="Quando você vai receber o restante?"><input type="date" value={form.dataPrimeiraParcela} onChange={(event) => atualizarCampo('dataPrimeiraParcela', event.target.value)} className={classesInput} /><span className="block text-[11px] text-zinc-500">Data da 1ª parcela. Em branco = daqui a 1 mês. Dá para mudar depois nos Detalhes.</span></FormField>}
                       <FormField label="Parcelas restantes"><input type="number" min="1" step="1" value={form.qtdParcelas} onChange={(event) => atualizarCampo('qtdParcelas', event.target.value)} className={classesInput} /></FormField>
-                      <FormField label="Forma de pagamento"><input value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput} /></FormField>
+                      <FormField label="Forma de pagamento"><select value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput}>{[...new Set([...FORMAS_PAGAMENTO, ...(form.formaPagamento ? [form.formaPagamento] : [])])].map((forma) => <option key={forma} value={forma}>{forma}</option>)}</select></FormField>
                     </div>
                     {!editandoContrato && (
                       <FormField label="Cliente já pagou algo?" className="mt-3">
