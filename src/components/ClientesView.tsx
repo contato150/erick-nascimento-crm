@@ -501,7 +501,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
   return (
     <ObsidianModal open onClose={onFechar} title={cliente ? 'Editar cliente' : 'Novo cliente'} description="Dados usados nos contratos" widthClassName="sm:max-w-xl">
       <form onSubmit={(e) => void salvar(e)} className="grid gap-4">
-        <div role="tablist" aria-label="Tipo de documento" className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.1] bg-black/30 p-1">
+        <div role="tablist" aria-label="Tipo de documento" className="grid grid-cols-2 gap-1 rounded-xl border border-white/[0.1] bg-black/30 p-1">
           {OPCOES_TIPO_DOCUMENTO.map((op) => (
             <button key={op.id} type="button" role="tab" aria-selected={tipo === op.id} onClick={() => setTipo(op.id)}
               className={`min-h-11 rounded-lg text-sm font-semibold transition ${tipo === op.id ? 'bg-emerald-400 text-zinc-950' : 'text-zinc-300 hover:text-white'}`}>{op.rotulo}</button>

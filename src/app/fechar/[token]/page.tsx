@@ -436,7 +436,7 @@ function FecharContratoComToken() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <span className="text-sm font-medium text-slate-700">O contrato será em nome de</span>
-                <div role="radiogroup" aria-label="O contrato será em nome de" className="mt-1.5 grid grid-cols-3 gap-2">
+                <div role="radiogroup" aria-label="O contrato será em nome de" className="mt-1.5 grid grid-cols-2 gap-2">
                   {OPCOES_TIPO_DOCUMENTO.map((opcao) => {
                     const ativo = tipoDocumento === opcao.id;
                     return (

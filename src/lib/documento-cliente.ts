@@ -12,7 +12,6 @@ export type TipoDocumento = 'cpf' | 'cnpj' | 'ambos';
 export const OPCOES_TIPO_DOCUMENTO: Array<{ id: TipoDocumento; rotulo: string; dica: string }> = [
   { id: 'cpf', rotulo: 'Pessoa física', dica: 'CPF' },
   { id: 'cnpj', rotulo: 'Empresa', dica: 'CNPJ' },
-  { id: 'ambos', rotulo: 'As duas', dica: 'CPF e CNPJ' },
 ];
 
 export function somenteDigitos(valor: string | null | undefined) {

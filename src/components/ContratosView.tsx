@@ -1110,7 +1110,7 @@ export default function ContratosView({
                       {!preencherNoLink && (
                         <div className="sm:col-span-6">
                           <span className="text-xs font-medium text-zinc-400">O contrato será em nome de</span>
-                          <div role="radiogroup" aria-label="O contrato será em nome de" className="mt-1.5 grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-black/30 p-1">
+                          <div role="radiogroup" aria-label="O contrato será em nome de" className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl border border-white/[0.08] bg-black/30 p-1">
                             {OPCOES_TIPO_DOCUMENTO.map((opcao) => {
                               const ativo = form.clienteTipoDocumento === opcao.id;
                               return (
