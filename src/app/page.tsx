@@ -288,7 +288,9 @@ export default function CRMPage() {
   const itensVisiveis = useMemo(() => ITENS_NAVEGACAO.filter((item) => item.id !== 'admin' || ehAdmin), [ehAdmin]);
   const contadoresNavegacao = useMemo<Partial<Record<Aba, number>>>(() => ({
     orcamentos: orcamentosLeads.filter((lead) => etapaDoStatus(lead.status) === 'novo').length + naoLidasWhatsapp,
-  }), [orcamentosLeads, naoLidasWhatsapp]);
+    // Produção: trabalhos atrasados (o número aparece vermelho no menu).
+    producao: trabalhosEdicao.filter((t) => t.etapa !== 'entregue' && !t.arquivado && t.prazo_entrega && t.prazo_entrega.slice(0, 10) < dataLocalHoje()).length,
+  }), [orcamentosLeads, naoLidasWhatsapp, trabalhosEdicao]);
 
   // Mensagens de clientes ainda não lidas no WhatsApp (menu e título da aba)
   useEffect(() => {

@@ -3,16 +3,13 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight,
-  BadgeCheck,
   BriefcaseBusiness,
   CircleDollarSign,
   FileSignature,
   Loader2,
   Plus,
-  Trash2,
   TrendingDown,
   TrendingUp,
-  UserRound,
   Users,
   Wallet,
   X,
@@ -32,7 +29,6 @@ import {
   AnimatedCurrency,
   AnimatedNumber,
   AnimatedPercent,
-  PulseOnChange,
   SlidingTabIndicator,
   StaggerCard,
   StaggerGrid,
@@ -71,12 +67,6 @@ type FatiaGrafico = {
   amount: number;
   color: string;
 };
-type RascunhoTrabalho = {
-  contratoId: string;
-  nome: string;
-  tipo: string;
-  prazo: string;
-};
 type MesFinanceiro = { recebido: number; previsto: number };
 type ResultadoPeriodo = {
   contratos: ContratoCRM[];
@@ -101,13 +91,6 @@ const FORMATADOR_MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', cur
 const FORMATADOR_INTEIRO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const CORES_DONUT = ['#10B981', '#D4AF37', '#38BDF8', '#F59E0B', '#A78BFA', '#F43F5E', '#2DD4BF', '#E5C158', '#F472B6'];
-const ETAPAS_EDICAO: Array<{ value: EtapaTrabalhoEdicao; label: string }> = [
-  { value: 'backup', label: 'Backup' },
-  { value: 'selecao', label: 'Seleção' },
-  { value: 'edicao', label: 'Edição' },
-  { value: 'revisao', label: 'Revisão' },
-  { value: 'entregue', label: 'Entregue' },
-];
 
 export function formatarCompacto(valor: number) {
   const numero = Number.isFinite(valor) ? valor : 0;
@@ -257,9 +240,6 @@ export default function DashboardInicio({
   onSolicitarNovoAgendamento,
   onAbrirEventoAgenda,
   onAtualizarMeta,
-  onCriarTrabalhoEdicao,
-  onAtualizarEtapaTrabalhoEdicao,
-  onExcluirTrabalhoEdicao,
 }: {
   agendamentos: AgendamentoPainel[];
   eventosGoogle?: EventoGoogle[];
@@ -269,7 +249,7 @@ export default function DashboardInicio({
   trabalhosEdicao: TrabalhoEdicaoCRM[];
   metaMensal: number;
   onNovoContrato: () => void;
-  onNavegarAba: (aba: 'agenda' | 'financeiro') => void;
+  onNavegarAba: (aba: 'agenda' | 'financeiro' | 'producao') => void;
   carregandoAgenda?: boolean;
   onSolicitarNovoAgendamento: (data: string) => void;
   onAbrirEventoAgenda: (eventoId: string) => void;
@@ -287,15 +267,6 @@ export default function DashboardInicio({
   const [metaRascunho, setMetaRascunho] = useState(String(metaMensal));
   const [salvandoMeta, setSalvandoMeta] = useState(false);
   const [horaLocal, setHoraLocal] = useState<number | null>(null);
-  const [formTrabalhoAberto, setFormTrabalhoAberto] = useState(false);
-  const [rascunhoTrabalho, setRascunhoTrabalho] = useState<RascunhoTrabalho>({
-    contratoId: '',
-    nome: '',
-    tipo: '',
-    prazo: '',
-  });
-  const [salvandoTrabalho, setSalvandoTrabalho] = useState(false);
-  const [trabalhoEmAcao, setTrabalhoEmAcao] = useState<string | null>(null);
   const fecharMetaModal = useCallback(() => setMetaModalAberto(false), []);
   useModalBehavior(metaModalAberto, fecharMetaModal);
 
@@ -475,7 +446,6 @@ export default function DashboardInicio({
     personalizado: `Personalizado · ${configuracoes.aliquota_imposto}%`,
   };
 
-  const contratosPorId = useMemo(() => new Map(contratos.map((contrato) => [contrato.id, contrato])), [contratos]);
   const agendaItems = useMemo(
     () => buildAgendaWorkspaceItems(agendamentos, eventosGoogle || [])
       .filter((item) => !statusCancelado(item.status)),
@@ -506,47 +476,6 @@ export default function DashboardInicio({
       if (await onAtualizarMeta(novaMeta)) fecharMetaModal();
     } finally {
       setSalvandoMeta(false);
-    }
-  };
-
-  const salvarTrabalho = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSalvandoTrabalho(true);
-    try {
-      const sucesso = await onCriarTrabalhoEdicao({
-        nome: rascunhoTrabalho.nome.trim(),
-        tipo: rascunhoTrabalho.tipo.trim(),
-        etapa: 'backup',
-        contrato_id: rascunhoTrabalho.contratoId || undefined,
-        prazo_entrega: rascunhoTrabalho.prazo || undefined,
-      });
-      if (sucesso) {
-        setRascunhoTrabalho({ contratoId: '', nome: '', tipo: '', prazo: '' });
-        setFormTrabalhoAberto(false);
-      }
-    } finally {
-      setSalvandoTrabalho(false);
-    }
-  };
-
-  const avancarEtapa = async (trabalho: TrabalhoEdicaoCRM) => {
-    const indice = ETAPAS_EDICAO.findIndex((etapa) => etapa.value === normalizar(trabalho.etapa));
-    if (indice < 0 || indice >= ETAPAS_EDICAO.length - 1) return;
-    setTrabalhoEmAcao(trabalho.id);
-    try {
-      await onAtualizarEtapaTrabalhoEdicao(trabalho.id, ETAPAS_EDICAO[indice + 1].value);
-    } finally {
-      setTrabalhoEmAcao(null);
-    }
-  };
-
-  const excluirTrabalho = async (trabalho: TrabalhoEdicaoCRM) => {
-    if (!window.confirm(`Remover "${trabalho.nome}" da lista de pós-produção?`)) return;
-    setTrabalhoEmAcao(trabalho.id);
-    try {
-      await onExcluirTrabalhoEdicao(trabalho.id);
-    } finally {
-      setTrabalhoEmAcao(null);
     }
   };
 
@@ -691,175 +620,37 @@ export default function DashboardInicio({
 
           {/* Trabalhos em edição */}
           <motion.section {...REVELAR} className="obs-card rounded-2xl border p-4 sm:p-5">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-zinc-50">Trabalhos em Edição</h2>
-                <p className="mt-0.5 text-xs text-zinc-400">Clique na etapa atual para avançar o trabalho.</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Produção</p>
+                <h2 className="mt-0.5 text-base font-semibold text-zinc-50">Trabalhos em andamento</h2>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setRascunhoTrabalho({ contratoId: '', nome: '', tipo: '', prazo: '' });
-                  setFormTrabalhoAberto((aberto) => !aberto);
-                }}
-                className="inline-flex min-h-10 items-center justify-center gap-1.5 self-start rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/20 sm:self-auto"
-              >
-                {formTrabalhoAberto ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                {formTrabalhoAberto ? 'Fechar' : 'Novo trabalho'}
-              </button>
+              <button type="button" onClick={() => onNavegarAba('producao')} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/20">Abrir Produção</button>
             </div>
-
-            {formTrabalhoAberto && (
-              <form onSubmit={(event) => void salvarTrabalho(event)} className="mt-4 grid gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:grid-cols-2 sm:p-4">
-                <label className="space-y-1.5">
-                  <span className="text-xs font-semibold text-zinc-400">Vincular contrato (opcional)</span>
-                  <select
-                    value={rascunhoTrabalho.contratoId}
-                    onChange={(event) => {
-                      const contrato = contratosPorId.get(event.target.value);
-                      setRascunhoTrabalho((atual) => ({
-                        ...atual,
-                        contratoId: event.target.value,
-                        nome: contrato ? (contrato.clientes?.nome || contrato.titulo_projeto) : atual.nome,
-                        tipo: contrato ? contrato.tipo_trabalho : atual.tipo,
-                      }));
-                    }}
-                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none focus:border-emerald-500/30 sm:text-sm"
-                  >
-                    <option value="">Criar trabalho manualmente</option>
-                    {contratos.map((contrato) => (
-                      <option key={contrato.id} value={contrato.id}>
-                        {contrato.clientes?.nome || contrato.titulo_projeto} · {contrato.titulo_projeto}
-                      </option>
+            {(() => {
+              const hojeProducao = dataLocalHoje();
+              const abertos = trabalhosEdicao.filter((t) => t.etapa !== 'entregue' && !t.arquivado);
+              const atrasados = abertos.filter((t) => t.prazo_entrega && t.prazo_entrega.slice(0, 10) < hojeProducao);
+              const proximos = abertos.filter((t) => t.prazo_entrega && t.prazo_entrega.slice(0, 10) >= hojeProducao).sort((a, b) => String(a.prazo_entrega).localeCompare(String(b.prazo_entrega))).slice(0, 3);
+              return (
+                <>
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-xl font-bold text-zinc-50">{abertos.length}</p><p className="text-[11px] text-zinc-400">Em andamento</p></div>
+                    <div className={`rounded-xl border p-3 ${atrasados.length ? 'border-rose-400/40 bg-rose-500/10' : 'border-white/[0.08] bg-white/[0.03]'}`}><p className={`text-xl font-bold ${atrasados.length ? 'text-rose-300' : 'text-zinc-50'}`}>{atrasados.length}</p><p className="text-[11px] text-zinc-400">Atrasados</p></div>
+                    <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-xl font-bold text-zinc-50">{trabalhosEdicao.filter((t) => t.etapa === 'entregue').length}</p><p className="text-[11px] text-zinc-400">Entregues</p></div>
+                  </div>
+                  <div className="mt-3 space-y-1.5">
+                    {[...atrasados, ...proximos].slice(0, 4).map((t) => (
+                      <button key={t.id} type="button" onClick={() => onNavegarAba('producao')} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-3 text-left text-sm hover:bg-white/[0.06]">
+                        <span className="truncate text-zinc-100">{t.nome}</span>
+                        <span className={`shrink-0 text-xs font-semibold ${t.prazo_entrega && t.prazo_entrega.slice(0, 10) < hojeProducao ? 'text-rose-300' : 'text-amber-200'}`}>{t.prazo_entrega ? formatarDataLocal(t.prazo_entrega) : ''}</span>
+                      </button>
                     ))}
-                  </select>
-                </label>
-                <label className="space-y-1.5">
-                  <span className="text-xs font-semibold text-zinc-400">Nome do cliente / trabalho</span>
-                  <input
-                    required
-                    value={rascunhoTrabalho.nome}
-                    onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, nome: event.target.value }))}
-                    placeholder="Ex.: Casamento Ana e João"
-                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-500/30 sm:text-sm"
-                  />
-                </label>
-                <label className="space-y-1.5">
-                  <span className="text-xs font-semibold text-zinc-400">Tipo de trabalho</span>
-                  <input
-                    required
-                    value={rascunhoTrabalho.tipo}
-                    onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, tipo: event.target.value }))}
-                    placeholder="Casamento, Ensaio, Evento..."
-                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-500/30 sm:text-sm"
-                  />
-                </label>
-                <label className="space-y-1.5">
-                  <span className="text-xs font-semibold text-zinc-400">Prazo de entrega (opcional)</span>
-                  <input
-                    type="date"
-                    value={rascunhoTrabalho.prazo}
-                    onChange={(event) => setRascunhoTrabalho((atual) => ({ ...atual, prazo: event.target.value }))}
-                    className="min-h-11 w-full rounded-xl border border-white/15 bg-card/60 px-3 text-base text-white outline-none focus:border-emerald-500/30 sm:text-sm"
-                  />
-                </label>
-                <div className="flex justify-end gap-2 sm:col-span-2">
-                  <button type="button" onClick={() => setFormTrabalhoAberto(false)} className="min-h-10 rounded-lg px-3 text-xs font-semibold text-zinc-400 hover:bg-white/10">Cancelar</button>
-                  <button type="submit" disabled={salvandoTrabalho || !rascunhoTrabalho.nome.trim() || !rascunhoTrabalho.tipo.trim()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-500 px-4 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
-                    {salvandoTrabalho && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Adicionar à edição
-                  </button>
-                </div>
-              </form>
-            )}
-
-            <div className="mt-4 overflow-hidden rounded-xl border border-white/[0.06]">
-              <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_2rem] gap-3 border-b border-white/[0.06] bg-white/[0.02] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500 md:grid">
-                <span>Projeto</span><span>Status</span><span />
-              </div>
-              {trabalhosEdicao.length ? (
-                <div className="divide-y divide-white/[0.05]">
-                  {trabalhosEdicao.map((trabalho, linha) => {
-                    const etapaIndice = Math.max(0, ETAPAS_EDICAO.findIndex((etapa) => etapa.value === normalizar(trabalho.etapa)));
-                    const contrato = trabalho.contrato_id ? contratosPorId.get(trabalho.contrato_id) : undefined;
-                    const nomePrincipal = contrato?.clientes?.nome || trabalho.nome || contrato?.titulo_projeto;
-                    const etapaEntregue = etapaIndice === ETAPAS_EDICAO.length - 1;
-                    const secundario = [
-                      trabalho.tipo,
-                      trabalho.prazo_entrega ? `Entrega ${formatarDataLocal(trabalho.prazo_entrega)}` : '',
-                    ].filter(Boolean).join(' · ');
-                    return (
-                      <motion.div
-                        key={trabalho.id}
-                        initial={{ opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: linha * 0.04, duration: 0.25 }}
-                        className="grid grid-cols-[minmax(0,1fr)_2rem] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.02] md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_2rem]"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300"><UserRound className="h-4 w-4" /></span>
-                          <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium text-zinc-100">{nomePrincipal}</span>
-                            {secundario && <span className="mt-0.5 block truncate text-[11px] text-zinc-400">{secundario}</span>}
-                          </span>
-                        </div>
-                        <div className="col-span-2 row-start-2 flex flex-wrap items-center gap-1.5 md:col-span-1 md:row-start-auto">
-                          {ETAPAS_EDICAO.map((etapa, indice) => {
-                            const atual = indice === etapaIndice;
-                            const feito = indice < etapaIndice;
-                            const podeAvancar = atual && !etapaEntregue && trabalhoEmAcao !== trabalho.id;
-                            const classe = atual
-                              ? etapaEntregue
-                                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200 shadow-[0_0_16px_-4px_rgba(16,185,129,0.7)]'
-                                : 'border-[#D4AF37]/50 bg-[#D4AF37]/15 text-gold-text shadow-[0_0_16px_-4px_rgba(212,175,55,0.7)]'
-                              : feito
-                                ? 'border-[#D4AF37]/20 bg-[#D4AF37]/[0.06] text-gold-text/70'
-                                : 'border-white/[0.06] bg-white/[0.02] text-zinc-500';
-                            return (
-                              <button
-                                key={etapa.value}
-                                type="button"
-                                disabled={!podeAvancar}
-                                onClick={() => void avancarEtapa(trabalho)}
-                                title={podeAvancar ? `Avançar para ${ETAPAS_EDICAO[indice + 1]?.label}` : etapa.label}
-                                className={`${atual ? 'inline-flex' : 'hidden sm:inline-flex'} min-h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors disabled:cursor-default ${classe} ${podeAvancar ? 'hover:brightness-125' : ''}`}
-                              >
-                                {atual ? (
-                                  <PulseOnChange trigger={trabalho.etapa} className="items-center gap-1">
-                                    {trabalhoEmAcao === trabalho.id ? <Loader2 className="h-3 w-3 animate-spin" /> : etapaEntregue ? <BadgeCheck className="h-3.5 w-3.5" /> : <motion.i className="h-1.5 w-1.5 rounded-full bg-current" animate={{ opacity: [1, 0.35, 1] }} transition={{ duration: 1.6, repeat: Infinity }} />}
-                                    {etapa.label}
-                                  </PulseOnChange>
-                                ) : etapa.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        <div className="col-start-2 row-start-1 flex justify-end md:col-start-auto md:row-start-auto">
-                          {etapaEntregue ? (
-                            <button
-                              type="button"
-                              disabled={trabalhoEmAcao === trabalho.id}
-                              onClick={() => void excluirTrabalho(trabalho)}
-                              aria-label={`Remover ${trabalho.nome} da pós-produção`}
-                              title="Remover trabalho entregue"
-                              className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-40"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          ) : <span className="w-8" />}
-                        </div>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="px-4 py-10 text-center">
-                  <BriefcaseBusiness className="mx-auto mb-2 h-6 w-6 text-zinc-600" />
-                  <p className="text-sm font-semibold text-zinc-300">Nenhum trabalho em edição</p>
-                  <p className="mt-1 text-xs text-zinc-400">Adicione um trabalho para acompanhar a pós-produção.</p>
-                </div>
-              )}
-            </div>
+                    {!abertos.length && <p className="py-4 text-center text-sm text-zinc-400">Nenhum trabalho em andamento. Contratos novos entram sozinhos em Backup.</p>}
+                  </div>
+                </>
+              );
+            })()}
           </motion.section>
         </div>
 
