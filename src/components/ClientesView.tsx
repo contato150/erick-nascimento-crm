@@ -496,8 +496,6 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
   const faltando = !nome.trim() ? 'Escreva o nome do cliente'
     : !documentoPreenchido ? (tipo === 'cnpj' ? 'Escreva o CNPJ' : 'Escreva o CPF')
     : somenteDigitos(whatsapp).length < 10 ? 'Escreva o WhatsApp com DDD'
-    : tipo === 'cnpj' && !extra.responsavel_nome.trim() ? 'Escreva o responsável que assina'
-    : tipo === 'cnpj' && somenteDigitos(extra.responsavel_cpf).length === 0 ? 'Escreva o CPF do responsável'
     : cepDigitos.length !== 8 ? 'Escreva o CEP'
     : !numero.trim() ? 'Escreva o número do endereço'
     : '';
@@ -615,7 +613,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           onChange={ajustar}
           classeCampo={CAMPO}
           classeRotulo={ROTULO}
-          obrigatorios={tipo === 'cnpj' ? ['responsavel_nome', 'responsavel_cpf'] : []}
+          obrigatorios={[]}
         />
         <label className={`grid gap-1.5 ${ROTULO}`}>Como conheceu
           <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={CAMPO}>

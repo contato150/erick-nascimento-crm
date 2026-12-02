@@ -248,8 +248,6 @@ function FecharContratoComToken() {
     : somenteDigitos(cliente.whatsapp).length < 10 ? 'o WhatsApp com DDD'
     : somenteDigitos(cliente.cep).length !== 8 ? 'o CEP'
     : !cliente.numero_endereco.trim() ? 'o número do endereço'
-    : tipoDocumento === 'cnpj' && !extraCliente.responsavel_nome.trim() ? 'o responsável que assina'
-    : tipoDocumento === 'cnpj' && !somenteDigitos(extraCliente.responsavel_cpf) ? 'o CPF do responsável'
     : '';
   const dadosProntos = !faltaNoLink && !erroDocumento && aceiteLgpd;
 
@@ -527,7 +525,7 @@ function FecharContratoComToken() {
                   classeCampo={inputClass}
                   classeRotulo="text-sm font-medium text-slate-700"
                   mostrarEmergencia={false}
-                  obrigatorios={tipoDocumento === 'cnpj' ? ['responsavel_nome', 'responsavel_cpf'] : []}
+                  obrigatorios={[]}
                 />
               </div>
             </div>

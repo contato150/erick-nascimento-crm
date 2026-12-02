@@ -632,7 +632,6 @@ export default function ContratosView({
       if (erroDocumento) return erroDocumento;
       if (somenteDigitos(form.clienteCep).length !== 8) return 'Preencha o CEP do cliente para enviar o contrato.';
       if (!form.clienteNumero.trim()) return 'Preencha o número do endereço do cliente para enviar o contrato.';
-      if (form.clienteTipoDocumento === 'cnpj' && (!form.clienteExtra.responsavel_nome.trim() || !somenteDigitos(form.clienteExtra.responsavel_cpf))) return 'Preencha o responsável que assina (nome e CPF) para enviar o contrato.';
     }
     if (!form.dataEvento) return 'Preencha a data do evento.';
     if (!dataValida(form.dataEvento)) return 'A data do evento é inválida. Confira o dia, o mês e o ano (entre 2000 e 2100).';
@@ -1195,7 +1194,7 @@ export default function ContratosView({
                               onChange={(campo, valor) => atualizarCampo('clienteExtra', { ...form.clienteExtra, [campo]: valor })}
                               classeCampo={classesInput}
                               classeRotulo="text-xs font-medium text-zinc-400"
-                              obrigatorios={form.clienteTipoDocumento === 'cnpj' ? ['responsavel_nome', 'responsavel_cpf'] : []}
+                              obrigatorios={[]}
                             />
                             <p className="mt-2 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório. Para só registrar a venda, bastam nome e WhatsApp. Para enviar o contrato, todos os campos com asterisco.</p>
                           </div>
