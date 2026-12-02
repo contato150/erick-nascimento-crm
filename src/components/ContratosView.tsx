@@ -17,6 +17,8 @@ import { useModalBehavior } from '@/components/useModalBehavior';
 import {
   atualizarConfiguracoesProdutora,
   atualizarContratoPendente,
+  atualizarClienteDoContrato,
+  atualizarVencimentoLancamento,
   atualizarTermoImagemContrato,
   excluirTemplateContrato,
   salvarTemplateContrato,
@@ -124,6 +126,7 @@ interface FormContrato {
   valorTotal: string;
   valorSinal: string;
   pagamentoInicial: 'nenhum' | 'sinal' | 'tudo';
+  dataPrimeiraParcela: string;
   dataVencimentoSinal: string;
   qtdParcelas: string;
   templateId: string;
@@ -159,6 +162,7 @@ const formVazio: FormContrato = {
   valorTotal: '',
   valorSinal: '0',
   pagamentoInicial: 'nenhum',
+  dataPrimeiraParcela: '',
   dataVencimentoSinal: '',
   qtdParcelas: '1',
   templateId: 'padrao-casamento',
@@ -612,7 +616,7 @@ export default function ContratosView({
   function validarFormularioContrato(): string | null {
     if (!editandoContrato && !form.clienteNome.trim()) return 'Preencha o nome do cliente.';
     if (!editandoContrato && !form.tituloProjeto.trim()) return 'Preencha o título do projeto.';
-    if (!editandoContrato && !preencherNoLink) {
+    if (!editandoContrato && !preencherNoLink && acaoEnvioRef.current === 'enviar') {
       const erroDocumento = erroDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj, false);
       if (erroDocumento) return erroDocumento;
     }
@@ -634,7 +638,6 @@ export default function ContratosView({
   function erroDaEtapa(n: number): string | null {
     if (n === 1) {
       if (!editandoContrato && !form.clienteNome.trim()) return 'Preencha o nome do cliente.';
-      if (!editandoContrato && !preencherNoLink) return erroDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj, false);
       return null;
     }
     if (n === 2) {
@@ -688,6 +691,7 @@ export default function ContratosView({
       valorTotal,
       valorSinal,
       pagamentoInicial: form.pagamentoInicial === 'sinal' && valorSinal <= 0 ? 'nenhum' : form.pagamentoInicial,
+      dataPrimeiraParcela: dataValida(form.dataPrimeiraParcela) ? form.dataPrimeiraParcela : undefined,
       dataVencimentoSinal: form.dataVencimentoSinal || hoje,
       qtdParcelas: quantidadeParcelas,
       conteudoFinal: textoPreview,
@@ -717,6 +721,16 @@ export default function ContratosView({
       };
       setSalvandoEdicao(true);
       try {
+        if (editandoContrato.cliente_id) {
+          await atualizarClienteDoContrato(editandoContrato.cliente_id, {
+            nome: form.clienteNome,
+            whatsapp: form.clienteWhatsapp,
+            email: form.clienteEmail,
+            cpf: juntarDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj),
+            rg: form.clienteRg,
+            endereco: form.clienteEndereco,
+          });
+        }
         await atualizarContratoPendente(editandoContrato.id, atualizacao);
         fecharNovo();
         onNotificar('Contrato pendente atualizado.');
@@ -971,6 +985,7 @@ export default function ContratosView({
           financeiro={financeiro}
           ocultas={colunasOcultas}
           salvando={salvando}
+          onEditar={iniciarEdicaoContrato}
           onDetalhes={setDetalhe}
           onExcluir={setExcluindo}
           linkWhatsApp={linkWhatsApp}
@@ -1104,7 +1119,7 @@ export default function ContratosView({
                                   type="button"
                                   role="radio"
                                   aria-checked={ativo}
-                                  disabled={Boolean(editandoContrato)}
+                                  
                                   onClick={() => atualizarCampo('clienteTipoDocumento', opcao.id)}
                                   className={`min-h-11 rounded-lg px-2 text-center text-xs transition disabled:opacity-60 sm:text-sm ${ativo ? 'bg-emerald-500 font-bold text-zinc-950' : 'text-zinc-300 hover:bg-white/[0.05]'}`}
                                 >
@@ -1116,10 +1131,10 @@ export default function ContratosView({
                         </div>
                       )}
                       <FormField label={!preencherNoLink && form.clienteTipoDocumento === 'cnpj' ? 'Nome da empresa (razão social)' : preencherNoLink ? 'Nome ou apelido' : 'Nome completo'} className="sm:col-span-6">
-                        <input required disabled={Boolean(editandoContrato)} value={form.clienteNome} onChange={(event) => atualizarCampo('clienteNome', event.target.value)} placeholder={!preencherNoLink && form.clienteTipoDocumento === 'cnpj' ? 'Nome da empresa' : 'Nome do cliente'} className={`${classesInput} disabled:opacity-60`} />
+                        <input required  value={form.clienteNome} onChange={(event) => atualizarCampo('clienteNome', event.target.value)} placeholder={!preencherNoLink && form.clienteTipoDocumento === 'cnpj' ? 'Nome da empresa' : 'Nome do cliente'} className={`${classesInput} disabled:opacity-60`} />
                       </FormField>
                       <FormField label="WhatsApp" className="sm:col-span-3">
-                        <input type="tel" inputMode="tel" disabled={Boolean(editandoContrato)} value={form.clienteWhatsapp} onChange={(event) => atualizarCampo('clienteWhatsapp', mascararTelefone(event.target.value))} placeholder="(00) 00000-0000" className={`${classesInput} disabled:opacity-60`} />
+                        <input type="tel" inputMode="tel"  value={form.clienteWhatsapp} onChange={(event) => atualizarCampo('clienteWhatsapp', mascararTelefone(event.target.value))} placeholder="(00) 00000-0000" className={`${classesInput} disabled:opacity-60`} />
                       </FormField>
                       <FormField label="Origem do cliente" className="sm:col-span-3">
                         <select value={form.clienteOrigem} onChange={(event) => atualizarCampo('clienteOrigem', event.target.value)} className={classesInput}>
@@ -1135,28 +1150,28 @@ export default function ContratosView({
                       )}
                       {!preencherNoLink && <>
                         <FormField label="E-mail" className="sm:col-span-3">
-                          <input type="email" disabled={Boolean(editandoContrato)} value={form.clienteEmail} onChange={(event) => atualizarCampo('clienteEmail', event.target.value)} placeholder="cliente@email.com" className={`${classesInput} disabled:opacity-60`} />
+                          <input type="email"  value={form.clienteEmail} onChange={(event) => atualizarCampo('clienteEmail', event.target.value)} placeholder="cliente@email.com" className={`${classesInput} disabled:opacity-60`} />
                         </FormField>
                         {form.clienteTipoDocumento !== 'cnpj' && (
                           <FormField label="CPF" className="sm:col-span-3">
-                            <input inputMode="numeric" disabled={Boolean(editandoContrato)} value={form.clienteCpf} onChange={(event) => atualizarCampo('clienteCpf', mascararCpf(event.target.value))} placeholder="000.000.000-00" aria-invalid={Boolean(avisoCampoDocumento('cpf', form.clienteCpf))} className={`${classesInput} disabled:opacity-60`} />
+                            <input inputMode="numeric"  value={form.clienteCpf} onChange={(event) => atualizarCampo('clienteCpf', mascararCpf(event.target.value))} placeholder="000.000.000-00" aria-invalid={Boolean(avisoCampoDocumento('cpf', form.clienteCpf))} className={`${classesInput} disabled:opacity-60`} />
                             {avisoCampoDocumento('cpf', form.clienteCpf) && <span className="block text-xs font-medium text-rose-300">{avisoCampoDocumento('cpf', form.clienteCpf)}</span>}
                           </FormField>
                         )}
                         {form.clienteTipoDocumento !== 'cpf' && (
                           <FormField label={form.clienteTipoDocumento === 'ambos' ? 'CNPJ da empresa' : 'CNPJ'} className="sm:col-span-3">
-                            <input inputMode="numeric" disabled={Boolean(editandoContrato)} value={form.clienteCnpj} onChange={(event) => atualizarCampo('clienteCnpj', mascararCnpj(event.target.value))} placeholder="00.000.000/0000-00" aria-invalid={Boolean(avisoCampoDocumento('cnpj', form.clienteCnpj))} className={`${classesInput} disabled:opacity-60`} />
+                            <input inputMode="numeric"  value={form.clienteCnpj} onChange={(event) => atualizarCampo('clienteCnpj', mascararCnpj(event.target.value))} placeholder="00.000.000/0000-00" aria-invalid={Boolean(avisoCampoDocumento('cnpj', form.clienteCnpj))} className={`${classesInput} disabled:opacity-60`} />
                             {avisoCampoDocumento('cnpj', form.clienteCnpj) && <span className="block text-xs font-medium text-rose-300">{avisoCampoDocumento('cnpj', form.clienteCnpj)}</span>}
                           </FormField>
                         )}
                         {form.clienteTipoDocumento !== 'cnpj' && (
                           <FormField label="RG" className="sm:col-span-3">
-                            <input disabled={Boolean(editandoContrato)} value={form.clienteRg} onChange={(event) => atualizarCampo('clienteRg', event.target.value)} className={`${classesInput} disabled:opacity-60`} />
+                            <input  value={form.clienteRg} onChange={(event) => atualizarCampo('clienteRg', event.target.value)} className={`${classesInput} disabled:opacity-60`} />
                           </FormField>
                         )}
                         {editandoContrato ? (
                           <FormField label="Endereço" className="sm:col-span-6">
-                            <input disabled value={form.clienteEndereco} className={`${classesInput} disabled:opacity-60`} />
+                            <input value={form.clienteEndereco} onChange={(event) => atualizarCampo('clienteEndereco', event.target.value)} className={classesInput} />
                           </FormField>
                         ) : <>
                           <FormField label="CEP" className="sm:col-span-2">
@@ -1187,8 +1202,8 @@ export default function ContratosView({
                   </FormSection></div>
                   <div className={etapa === 2 ? 'space-y-4' : 'hidden'}><FormSection number="2" title="Dados do trabalho" description="A data cria uma pré-reserva na Agenda.">
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <FormField label="Título do projeto" className="sm:col-span-2"><input required disabled={Boolean(editandoContrato)} value={form.tituloProjeto} onChange={(event) => atualizarCampo('tituloProjeto', event.target.value)} placeholder="Ex.: Casamento Ana e João" className={`${classesInput} disabled:opacity-60`} /></FormField>
-                      <FormField label="Tipo de trabalho"><select disabled={Boolean(editandoContrato)} value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{[...new Set([...tiposTrabalhoDisponiveis, ...(form.tipoTrabalho && !tiposTrabalhoDisponiveis.includes(form.tipoTrabalho) ? [form.tipoTrabalho] : [])])].map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
+                      <FormField label="Título do projeto" className="sm:col-span-2"><input required  value={form.tituloProjeto} onChange={(event) => atualizarCampo('tituloProjeto', event.target.value)} placeholder="Ex.: Casamento Ana e João" className={`${classesInput} disabled:opacity-60`} /></FormField>
+                      <FormField label="Tipo de trabalho"><select  value={form.tipoTrabalho} onChange={(event) => atualizarCampo('tipoTrabalho', event.target.value)} className={`${classesInput} disabled:opacity-60`}>{[...new Set([...tiposTrabalhoDisponiveis, ...(form.tipoTrabalho && !tiposTrabalhoDisponiveis.includes(form.tipoTrabalho) ? [form.tipoTrabalho] : [])])].map((tipo) => <option key={tipo}>{tipo}</option>)}</select></FormField>
                       <FormField label="Local"><input value={form.localizacao} onChange={(event) => atualizarCampo('localizacao', event.target.value)} placeholder="Local do evento" className={classesInput} /></FormField>
                       <FormField label="Data do evento"><input type="date" required min="2000-01-01" max="2100-12-31" value={form.dataEvento} onChange={(event) => atualizarCampo('dataEvento', event.target.value)} className={classesInput} /></FormField>
                       <div className="grid grid-cols-2 gap-3">
@@ -1202,6 +1217,7 @@ export default function ContratosView({
                       <FormField label={`Valor total (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0.01" step="0.01" required value={form.valorTotal} onChange={(event) => atualizarCampo('valorTotal', event.target.value)} className={classesInput} /></FormField>
                       <FormField label={`Valor do sinal (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0" max={form.valorTotal} step="0.01" value={form.valorSinal} onChange={(event) => atualizarCampo('valorSinal', event.target.value)} className={classesInput} /></FormField>
                       {valorSinal > 0 && <FormField label="Vencimento do sinal"><input type="date" required value={form.dataVencimentoSinal || hoje} onChange={(event) => atualizarCampo('dataVencimentoSinal', event.target.value)} className={classesInput} /></FormField>}
+                      {!editandoContrato && valorTotal - valorSinal > 0 && <FormField label="Quando você vai receber o restante?"><input type="date" value={form.dataPrimeiraParcela} onChange={(event) => atualizarCampo('dataPrimeiraParcela', event.target.value)} className={classesInput} /><span className="block text-[11px] text-zinc-500">Data da 1ª parcela. Em branco = daqui a 1 mês. Dá para mudar depois nos Detalhes.</span></FormField>}
                       <FormField label="Parcelas restantes"><input type="number" min="1" step="1" value={form.qtdParcelas} onChange={(event) => atualizarCampo('qtdParcelas', event.target.value)} className={classesInput} /></FormField>
                       <FormField label="Forma de pagamento"><input value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput} /></FormField>
                     </div>
@@ -1255,7 +1271,10 @@ export default function ContratosView({
             <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-4 py-3 sm:px-6">
               {etapa < 4 ? (<>
                 <button type="button" onClick={etapa === 1 ? fecharNovo : () => setEtapa(etapa - 1)} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">{etapa === 1 ? 'Cancelar' : 'Voltar'}</button>
-                <button type="button" onClick={() => irParaEtapa(etapa + 1)} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">Próximo: {['Trabalho','Valores','Assinatura'][etapa - 1]}</button>
+                {etapa === 3 && !editandoContrato && (
+                  <button type="submit" onClick={() => { acaoEnvioRef.current = 'registrar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-1 rounded-xl border border-emerald-500/40 px-3 text-sm font-bold text-emerald-200 hover:bg-emerald-500/10 disabled:cursor-wait disabled:opacity-60">Registrar venda (contrato depois)</button>
+                )}
+                <button type="button" onClick={() => irParaEtapa(etapa + 1)} className="min-h-11 flex-[1.5] rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">Próximo: {['Trabalho','Valores','Contrato e assinatura'][etapa - 1]}</button>
               </>) : (<>
                 <button type="button" onClick={() => setEtapa(3)} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Voltar</button>
               
@@ -1365,8 +1384,9 @@ export default function ContratosView({
                     <ul className="mt-3 space-y-2">
                       {recebimentos.map((item) => (
                         <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
-                          <span className="min-w-0 truncate text-zinc-200">{item.descricao}<span className="block text-xs text-zinc-500">vence em {formatarDataLocal(item.data_vencimento)}</span></span>
+                          <span className="min-w-0 truncate text-zinc-200">{item.descricao}<span className="block text-xs text-zinc-500">{item.status === 'pago' ? 'recebido' : 'recebe em'} {formatarDataLocal(item.status === 'pago' && item.data_pagamento ? item.data_pagamento : item.data_vencimento)}</span></span>
                           <span className="flex shrink-0 items-center gap-2">
+                            {item.status !== 'pago' && <input type="date" aria-label={`Nova data de recebimento de ${item.descricao}`} defaultValue={chaveDataLocal(item.data_vencimento)} onChange={(event) => { const v = event.target.value; if (!v) return; void atualizarVencimentoLancamento(item.id, v).then(() => onDadosAtualizados?.()).catch((erro) => onNotificar(erro instanceof Error ? erro.message : 'Não foi possível alterar a data.', true)); }} className="h-9 rounded-lg border border-white/[0.12] bg-card px-2 text-xs text-zinc-200" />}
                             <span className={`font-semibold tabular-nums ${item.status === 'pago' ? 'text-emerald-300' : 'text-gold-text'}`}>{formatarMoeda(item.valor, moeda)}</span>
                             {item.status === 'pago'
                               ? <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-300">Recebido</span>
@@ -1457,12 +1477,13 @@ const COLUNAS_CONTRATOS: Array<{ id: string; rotulo: string }> = [
   { id: 'criador', rotulo: 'Criado por' },
 ];
 
-function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes, onExcluir, linkWhatsApp }: {
+function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes, onEditar, onExcluir, linkWhatsApp }: {
   contratos: ContratoCRM[];
   financeiro: LancamentoFinanceiroCRM[];
   ocultas: string[];
   salvando: boolean;
   onDetalhes: (contrato: ContratoCRM) => void;
+  onEditar: (contrato: ContratoCRM) => void;
   onExcluir: (contrato: ContratoCRM) => void;
   linkWhatsApp: (contrato: ContratoCRM) => string;
 }) {
@@ -1499,7 +1520,7 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
               .sort((a, b) => String(a.data_vencimento).localeCompare(String(b.data_vencimento)))[0];
             const zap = linkWhatsApp(contrato);
             return (
-              <tr key={contrato.id} className="border-t border-white/[0.06] hover:bg-white/[0.03]">
+              <tr key={contrato.id} onClick={() => (aguardandoAssinatura(contrato.status) ? onEditar(contrato) : onDetalhes(contrato))} className="cursor-pointer border-t border-white/[0.06] hover:bg-white/[0.03]">
                 {mostra('numero') && <td className="whitespace-nowrap px-3 py-3 font-semibold text-emerald-300">{contrato.numero_contrato || '—'}</td>}
                 {mostra('cliente') && <td className="px-3 py-3 text-zinc-100">{contrato.clientes?.nome || '—'}</td>}
                 {mostra('trabalho') && <td className="px-3 py-3"><span className="font-semibold text-white">{contrato.titulo_projeto}</span><span className="block text-xs text-zinc-400">{contrato.tipo_trabalho}</span></td>}
@@ -1512,7 +1533,8 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
                 {mostra('situacao') && <td className="whitespace-nowrap px-3 py-3 text-xs text-zinc-200">{nomeStatus(contrato.status)}</td>}
                 {mostra('criador') && <td className="whitespace-nowrap px-3 py-3 text-xs text-zinc-300">{contrato.criado_por || '—'}</td>}
                 <td className="whitespace-nowrap px-3 py-3">
-                  <div className="flex justify-end gap-1.5">
+                  <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
+                    {aguardandoAssinatura(contrato.status) && <button type="button" onClick={() => onEditar(contrato)} className="min-h-9 rounded-lg border border-amber-500/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/10">Editar</button>}
                     <button type="button" onClick={() => onDetalhes(contrato)} className="min-h-9 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-elevated">Detalhes</button>
                     {zap && <a href={zap} target="_blank" rel="noreferrer" aria-label={`Enviar contrato no WhatsApp para ${contrato.clientes?.nome || 'cliente'}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-700/60 text-emerald-300 hover:bg-emerald-500/10"><MessageCircle className="h-4 w-4" /></a>}
                     <button type="button" disabled={salvando} onClick={() => onExcluir(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-rose-500/20 text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>

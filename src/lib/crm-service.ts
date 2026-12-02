@@ -302,6 +302,8 @@ function assertFound<T>(data: T | null, message: string): asserts data is T {
 export interface NovoContratoInput {
   /** O que já foi pago na hora de registrar: nada, só o sinal ou tudo. */
   pagamentoInicial?: 'nenhum' | 'sinal' | 'tudo';
+  /** Data do primeiro recebimento do restante (as demais parcelas seguem mês a mês). */
+  dataPrimeiraParcela?: string;
   clienteNome: string;
   clienteWhatsapp: string;
   clienteEmail: string;
@@ -954,10 +956,10 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
   const parcelas = Math.max(1, input.qtdParcelas);
   const valorParcela = Number((restante / parcelas).toFixed(2));
   if (restante > 0) {
-    const hoje = new Date();
+    const base = input.dataPrimeiraParcela ? new Date(`${input.dataPrimeiraParcela}T12:00:00`) : new Date();
     for (let i = 1; i <= parcelas; i++) {
-      const venc = new Date(hoje);
-      venc.setMonth(venc.getMonth() + i);
+      const venc = new Date(base);
+      venc.setMonth(venc.getMonth() + (input.dataPrimeiraParcela ? i - 1 : i));
       lancamentos.push({
         categoria: 'Parcela',
         descricao: `Parcela ${i}/${parcelas} - ${input.tituloProjeto}`,
@@ -1820,4 +1822,43 @@ export async function atualizarConfiguracoesFinanceiras(
       { onConflict: 'user_id' },
     );
   assertNoSupabaseError(error, 'Não foi possível salvar as configurações financeiras');
+}
+
+export async function atualizarClienteDoContrato(clienteId: string, dados: {
+  nome: string;
+  whatsapp: string;
+  email: string;
+  cpf: string;
+  rg: string;
+  endereco: string;
+}) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  if (!dados.nome.trim()) throw new Error('O nome do cliente não pode ficar vazio.');
+  const { error } = await supabase
+    .from('clientes')
+    .update({
+      nome: dados.nome.trim(),
+      whatsapp: dados.whatsapp.trim() || null,
+      email: dados.email.trim() || null,
+      cpf: dados.cpf.trim() || null,
+      rg: dados.rg.trim() || null,
+      endereco: dados.endereco.trim() || null,
+    })
+    .eq('id', clienteId)
+    .eq('user_id', user.id);
+  assertNoSupabaseError(error, 'Não foi possível atualizar os dados do cliente');
+}
+
+export async function atualizarVencimentoLancamento(lancamentoId: string, novaData: string) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(novaData)) throw new Error('Data inválida.');
+  const { error } = await supabase
+    .from('lancamentos_financeiros')
+    .update({ data_vencimento: novaData })
+    .eq('id', lancamentoId)
+    .eq('user_id', user.id)
+    .neq('status', 'pago');
+  assertNoSupabaseError(error, 'Não foi possível alterar a data de recebimento');
 }
