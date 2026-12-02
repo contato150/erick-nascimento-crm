@@ -92,7 +92,7 @@ interface ContratosViewProps {
   /** Dados vindos de um orçamento do funil para pré-preencher o novo contrato. */
   rascunho?: RascunhoContrato | null;
   /** Abre os detalhes deste contrato (pedido de outra aba). */
-  contratoEmFoco?: { id: string; n: number } | null;
+  contratoEmFoco?: { id: string; n: number; editar?: boolean } | null;
   onVerOrcamento?: (orcamentoId: string) => void;
   onCancelarContrato?: (contrato: ContratoCRM) => Promise<boolean>;
   tiposTrabalho?: TipoTrabalhoConfigurado[];
@@ -280,8 +280,9 @@ export default function ContratosView({
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
   const [preencherNoLink, setPreencherNoLink] = useState(false);
   const [etapa, setEtapa] = useState(1);
+  const [etapaInicial, setEtapaInicial] = useState(1);
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { if (modalAberto) setEtapa(1); }, [modalAberto]);
+  useEffect(() => { if (modalAberto) setEtapa(etapaInicial); }, [modalAberto, etapaInicial]);
   const [abaModal, setAbaModal] = useState<AbaModal>('configurar');
   const [templateModal, setTemplateModal] = useState(false);
   const [templateEdicao, setTemplateEdicao] = useState<ContratoTemplate | null>(null);
@@ -336,13 +337,20 @@ export default function ContratosView({
     });
   }
   if (!modalAberto && rascunhoAplicado) setRascunhoAplicado(null);
+  if (!modalAberto && etapaInicial !== 1) setEtapaInicial(1);
 
   // Outra aba pediu para abrir um contrato específico.
   if (contratoEmFoco && contratoEmFoco.n !== focoAplicado) {
     const alvo = contratos.find((item) => item.id === contratoEmFoco.id);
     if (alvo) {
       setFocoAplicado(contratoEmFoco.n);
-      setDetalhe(alvo);
+      if (contratoEmFoco.editar && aguardandoAssinatura(alvo.status)) {
+        // Abre a edição já no passo do documento (texto do contrato + preview).
+        setEtapaInicial(4);
+        queueMicrotask(() => iniciarEdicaoContrato(alvo));
+      } else {
+        setDetalhe(alvo);
+      }
     }
   }
 

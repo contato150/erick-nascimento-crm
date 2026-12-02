@@ -620,6 +620,14 @@ function FecharContratoComToken() {
                 </p>
               </div>
             )}
+            {produtora?.nome_produtora && (
+              <div className="mt-6 border-t border-slate-200 pt-4 text-left">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Contratada</p>
+                <p className="mt-2 font-[cursive] text-3xl italic text-slate-800">{produtora.nome_produtora}</p>
+                <div className="mt-1 h-px w-64 max-w-full bg-slate-300" />
+                <p className="mt-1 text-xs text-slate-500">{produtora.nome_produtora}{produtora.documento_produtora ? ` · ${produtora.documento_produtora}` : ''}</p>
+              </div>
+            )}
             <button type="button" onClick={() => window.print()} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-5 text-sm font-bold text-white hover:bg-[#166534] print:hidden">
               <PenLine className="h-4 w-4" /> Imprimir / Salvar em PDF
             </button>
