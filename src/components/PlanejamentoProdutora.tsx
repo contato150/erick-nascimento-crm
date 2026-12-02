@@ -808,7 +808,7 @@ export default function PlanejamentoProdutora({
               <div>
                 <h2 className="font-semibold text-white">Custos Fixos da Produtora (MEI + Softwares)</h2>
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
-                  Registre compromissos recorrentes; a reserva mensal é calculada como percentual da meta e deixa de ser cobrada quando o ponto de equilíbrio é alcançado.
+                  Contas que se repetem todo mês. Quando o ponto de equilíbrio é atingido, elas deixam de pesar no resto do caixa.
                 </p>
               </div>
               <button
@@ -873,8 +873,33 @@ export default function PlanejamentoProdutora({
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
-              <h3 className="text-sm font-semibold text-emerald-100">Memória de cálculo aberta</h3>
+            <div className="mt-4 rounded-xl border border-white/[0.08] bg-obsidian/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Ponto de Equilíbrio (MEI + Softwares)</h3>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    {formatarMoeda(Math.min(totalCustosFixos, acumuladoFixos))} de {formatarMoeda(totalCustosFixos)} · {totalCustosFixos > 0 ? Math.min(100, acumuladoFixos / totalCustosFixos * 100).toFixed(1) : '100.0'}%
+                  </p>
+                </div>
+                {fixosQuitados && (
+                  <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 text-[11px] font-semibold text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Custos Fixos 100% Quitados neste mês!
+                  </span>
+                )}
+              </div>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-elevated">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] to-emerald-400 shadow-[0_0_14px_-3px_rgba(212,175,55,0.6)] transition-[width] duration-700"
+                  style={{ width: `${totalCustosFixos > 0 ? Math.min(100, acumuladoFixos / totalCustosFixos * 100) : 100}%` }}
+                />
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
+                Guardado para os fixos neste mês: {formatarMoeda(acumuladoFixos)}. O que passar disso é repartido nos outros potes.
+              </p>
+            </div>
+
+            <details className="mt-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+              <summary className="cursor-pointer text-sm font-semibold text-emerald-100">Como cheguei nesses números <span className="font-normal text-emerald-300/70">(toque para abrir)</span></summary>
               <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
                 <p className="rounded-lg bg-obsidian/60 p-3 text-zinc-300">
                   Total de Custos Fixos: <strong className="text-white">{formatarMoeda(totalCustosFixos)}/mês</strong>
@@ -963,32 +988,7 @@ export default function PlanejamentoProdutora({
                   </p>
                 )}
               </div>
-            </div>
-
-            <div className="mt-4 rounded-xl border border-white/[0.08] bg-obsidian/60 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold text-white">Ponto de Equilíbrio (MEI + Softwares)</h3>
-                  <p className="mt-1 text-xs text-zinc-400">
-                    {formatarMoeda(Math.min(totalCustosFixos, acumuladoFixos))} de {formatarMoeda(totalCustosFixos)} · {totalCustosFixos > 0 ? Math.min(100, acumuladoFixos / totalCustosFixos * 100).toFixed(1) : '100.0'}%
-                  </p>
-                </div>
-                {fixosQuitados && (
-                  <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 text-[11px] font-semibold text-emerald-300">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Custos Fixos 100% Quitados neste mês!
-                  </span>
-                )}
-              </div>
-              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-elevated">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#D4AF37] to-emerald-400 shadow-[0_0_14px_-3px_rgba(212,175,55,0.6)] transition-[width] duration-700"
-                  style={{ width: `${totalCustosFixos > 0 ? Math.min(100, acumuladoFixos / totalCustosFixos * 100) : 100}%` }}
-                />
-              </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
-                Contribuição acumulada estimada neste mês: {formatarMoeda(acumuladoFixos)}. Após quitar os custos, o excedente é repartido entre Pró-labore, Reserva e Equipamentos, pelos mesmos pesos.
-              </p>
-            </div>
+            </details>
 
             {percentualTotalAtual > 100 && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3">
@@ -1400,17 +1400,47 @@ export default function PlanejamentoProdutora({
           </section>
           )}
 
+          {mostrarMeta && configuracoes.regime_tributario === 'mei' && (
+              <div className="rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-white">Termômetro do teto MEI</h3>
+                    <p className="mt-1 text-xs text-zinc-400">
+                      Receitas pagas em {anoAtual || '...'} · limite anual de {formatarMoeda(TETO_MEI_ANUAL)} (média de {formatarMoeda(6750)}/mês)
+                    </p>
+                  </div>
+                  <strong className="text-sm text-amber-200">{percentualTetoMei.toFixed(1)}%</strong>
+                </div>
+                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-elevated">
+                  <div
+                    className={`h-full rounded-full transition-[width] duration-700 ${percentualTetoMei >= 80 ? 'bg-amber-400' : 'bg-emerald-400'}`}
+                    style={{ width: `${percentualTetoMei}%` }}
+                  />
+                </div>
+                <div className="mt-2 flex justify-between gap-2 text-xs text-zinc-400">
+                  <span>{formatarMoeda(recebidoAno)} recebidos</span>
+                  <span>{formatarMoeda(Math.max(0, TETO_MEI_ANUAL - recebidoAno))} até o limite</span>
+                </div>
+                {alertaMei && (
+                  <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-100">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    Atenção: neste ritmo você ultrapassa o limite do MEI (R$ 81 mil/ano). Vale planejar a migração para Simples Nacional (Anexo III — a partir de 6%) com seu contador.
+                  </p>
+                )}
+              </div>
+            )}
+
           {mostrarMeta && (
-          <section className="rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
-            <div className="flex items-start gap-3">
+          <details className="group rounded-2xl border border-white/[0.08] bg-card p-5 sm:p-6">
+            <summary className="flex cursor-pointer list-none items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-300">
                 <Calculator className="h-5 w-5" />
               </span>
               <div>
                 <h2 className="font-semibold text-white">Calculadora de impostos audiovisual</h2>
-                <p className="mt-1 text-xs text-zinc-400">Estimativa de provisão para o Brasil · referência 2026</p>
+                <p className="mt-1 text-xs text-zinc-400">Ferramenta extra · toque para abrir e simular impostos</p>
               </div>
-            </div>
+            </summary>
 
             <div className="mt-5 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
               <label className="block">
@@ -1465,40 +1495,10 @@ export default function PlanejamentoProdutora({
               )}
             </div>
 
-            {configuracoes.regime_tributario === 'mei' && (
-              <div className="mt-5 rounded-xl border border-white/[0.08] bg-obsidian/60 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-white">Termômetro do teto MEI</h3>
-                    <p className="mt-1 text-xs text-zinc-400">
-                      Receitas pagas em {anoAtual || '...'} · limite anual de {formatarMoeda(TETO_MEI_ANUAL)} (média de {formatarMoeda(6750)}/mês)
-                    </p>
-                  </div>
-                  <strong className="text-sm text-amber-200">{percentualTetoMei.toFixed(1)}%</strong>
-                </div>
-                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-elevated">
-                  <div
-                    className={`h-full rounded-full transition-[width] duration-700 ${percentualTetoMei >= 80 ? 'bg-amber-400' : 'bg-emerald-400'}`}
-                    style={{ width: `${percentualTetoMei}%` }}
-                  />
-                </div>
-                <div className="mt-2 flex justify-between gap-2 text-xs text-zinc-400">
-                  <span>{formatarMoeda(recebidoAno)} recebidos</span>
-                  <span>{formatarMoeda(Math.max(0, TETO_MEI_ANUAL - recebidoAno))} até o limite</span>
-                </div>
-                {alertaMei && (
-                  <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-100">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    Atenção: neste ritmo você ultrapassa o limite do MEI (R$ 81 mil/ano). Vale planejar a migração para Simples Nacional (Anexo III — a partir de 6%) com seu contador.
-                  </p>
-                )}
-              </div>
-            )}
-
             <p className="mt-4 border-t border-white/[0.08] pt-4 text-[11px] leading-relaxed text-zinc-400">
               Estimativa gerencial para provisão de caixa. Confirme o enquadramento final com seu contador.
             </p>
-          </section>
+          </details>
           )}
         </>
       )}

@@ -84,11 +84,13 @@ export default function CalculadoraPrecificacao({
   metaMensal,
   ticketMedio,
   onSimularDivisao,
+  onUsarPreco,
 }: {
   configuracoes: ConfiguracoesFinanceiras;
   metaMensal: number;
   ticketMedio: number;
   onSimularDivisao: (valor: number) => void;
+  onUsarPreco?: (valor: number, tipo: string) => void;
 }) {
   const totalFixos = (configuracoes.custos_fixos_mensais || []).reduce((total, custo) => total + numero(String(custo.valor)), 0);
   const proLaborePadrao = Math.round((metaMensal * numero(String(configuracoes.pct_pro_labore))) / 100 / 50) * 50 || 3000;
@@ -197,6 +199,17 @@ export default function CalculadoraPrecificacao({
       window.setTimeout(() => setCopiado(false), 1800);
     } catch { /* área de transferência indisponível */ }
   }
+
+  const arredondar = (valor: number) => Math.max(0, Math.round(valor / 10) * 10);
+  const pacotesBase = [
+    { nome: 'Essencial', valor: arredondar(calculo.precos.sugerido), descricao: 'O básico do trabalho, com entrega padrão.', destaque: false },
+    { nome: 'Completo', valor: arredondar(calculo.precos.sugerido * 1.35), descricao: 'Mais tempo, mais fotos ou vídeo e entrega prioritária.', destaque: true },
+    { nome: 'Premium', valor: arredondar(Math.max(calculo.precos.premium, calculo.precos.sugerido * 1.8)), descricao: 'Experiência completa, com todos os extras.', destaque: false },
+  ];
+  const indiceTicket = ticketMedio > 0
+    ? pacotesBase.reduce((melhor, item, indice) => (Math.abs(item.valor - ticketMedio) < Math.abs(pacotesBase[melhor].valor - ticketMedio) ? indice : melhor), 0)
+    : -1;
+  const pacotes = pacotesBase.map((item, indice) => ({ ...item, proximoTicket: indice === indiceTicket }));
 
   const faixas = [
     { id: 'minimo' as const, rotulo: 'Mínimo', detalhe: 'Paga tudo, sem lucro' },
@@ -329,6 +342,29 @@ export default function CalculadoraPrecificacao({
               {copiado ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}{copiado ? 'Copiado' : 'Copiar orçamento'}
             </button>
           </div>
+        </section>
+
+        <section className="obs-card rounded-2xl border p-5">
+          <h3 className="text-sm font-semibold text-white">Pacotes para oferecer ao cliente</h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">Oferecer 3 opções ajuda o cliente a escolher o do meio. Montados a partir do preço sugerido; ajuste o que cada pacote inclui.</p>
+          <ul className="mt-3 space-y-2">
+            {pacotes.map((pacote) => (
+              <li key={pacote.nome} className={`rounded-xl border p-3 ${pacote.destaque ? 'border-emerald-400/40 bg-emerald-500/[0.07]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">{pacote.nome}{pacote.destaque && <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold text-zinc-950">Mais vendido</span>}{pacote.proximoTicket && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Perto do seu ticket médio</span>}</p>
+                    <p className="mt-0.5 text-[11px] text-zinc-400">{pacote.descricao}</p>
+                  </div>
+                  <strong className="shrink-0 text-base tabular-nums text-white">{formatarMoeda(pacote.valor)}</strong>
+                </div>
+                {onUsarPreco && (
+                  <button type="button" onClick={() => onUsarPreco(pacote.valor, entradas.tipo)} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-100 transition hover:bg-white/[0.06] active:scale-[0.98]">
+                    Usar este preço no contrato <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="obs-card rounded-2xl border p-5">

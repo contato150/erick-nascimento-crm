@@ -27,6 +27,7 @@ export default function PrecificacaoCaixaView({
   metaMensal,
   onAtualizarConfiguracoes,
   onAtualizarMeta,
+  onUsarPreco,
 }: {
   lancamentos: LancamentoFinanceiroCRM[];
   contratos: ContratoCRM[];
@@ -34,6 +35,7 @@ export default function PrecificacaoCaixaView({
   metaMensal: number;
   onAtualizarConfiguracoes: (dados: Partial<ConfiguracoesFinanceiras>) => Promise<boolean>;
   onAtualizarMeta: (valor: number) => Promise<boolean>;
+  onUsarPreco?: (valor: number, tipo: string) => void;
 }) {
   const [subAba, setSubAbaState] = useState<SubAba>('meta');
   const [simulacaoExterna, setSimulacaoExterna] = useState<{ valor: number; nonce: number } | null>(null);
@@ -119,6 +121,7 @@ export default function PrecificacaoCaixaView({
             configuracoes={configuracoes}
             metaMensal={metaMensal}
             ticketMedio={ticketMedio}
+            onUsarPreco={onUsarPreco}
             onSimularDivisao={(valor) => {
               setSimulacaoExterna({ valor, nonce: Date.now() });
               setSubAba('divisao');

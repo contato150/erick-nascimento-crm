@@ -1321,6 +1321,18 @@ export default function CRMPage() {
             metaMensal={Number(config.meta_mensal || 10000)}
             onAtualizarConfiguracoes={handleAtualizarConfiguracoes}
             onAtualizarMeta={handleAtualizarMeta}
+            onUsarPreco={(valor, tipo) => abrirContratoDoOrcamento({
+              orcamentoId: `preco-${Date.now()}`,
+              clienteNome: '',
+              clienteWhatsapp: '',
+              clienteEmail: '',
+              origem: '',
+              tipoTrabalho: tipo,
+              valorTotal: valor,
+              dataEvento: '',
+              localizacao: '',
+              observacoes: '',
+            })}
           />
         )}
         {aba === 'clientes' && (
