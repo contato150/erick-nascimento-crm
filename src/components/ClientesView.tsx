@@ -29,6 +29,22 @@ export interface ClienteAcervo {
   bairro?: string | null;
   cidade?: string | null;
   estado?: string | null;
+  data_nascimento?: string | null;
+  estado_civil?: string | null;
+  profissao?: string | null;
+  nacionalidade?: string | null;
+  orgao_emissor_rg?: string | null;
+  contato_emergencia_nome?: string | null;
+  contato_emergencia_telefone?: string | null;
+  razao_social?: string | null;
+  nome_fantasia?: string | null;
+  responsavel_nome?: string | null;
+  responsavel_cpf?: string | null;
+  responsavel_cargo?: string | null;
+  inscricao_estadual_municipal?: string | null;
+  site?: string | null;
+  email_financeiro?: string | null;
+  lgpd_consentimento_em?: string | null;
   created_at?: string | null;
 }
 
@@ -424,6 +440,25 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
   const [bairro, setBairro] = useState(cliente?.bairro || '');
   const [cidade, setCidade] = useState(cliente?.cidade || '');
   const [uf, setUf] = useState(cliente?.estado || '');
+  const [extra, setExtra] = useState({
+    data_nascimento: cliente?.data_nascimento || '',
+    estado_civil: cliente?.estado_civil || '',
+    profissao: cliente?.profissao || '',
+    nacionalidade: cliente?.nacionalidade || 'Brasileiro(a)',
+    orgao_emissor_rg: cliente?.orgao_emissor_rg || '',
+    contato_emergencia_nome: cliente?.contato_emergencia_nome || '',
+    contato_emergencia_telefone: cliente?.contato_emergencia_telefone || '',
+    razao_social: cliente?.razao_social || '',
+    nome_fantasia: cliente?.nome_fantasia || '',
+    responsavel_nome: cliente?.responsavel_nome || '',
+    responsavel_cpf: cliente?.responsavel_cpf || '',
+    responsavel_cargo: cliente?.responsavel_cargo || '',
+    inscricao_estadual_municipal: cliente?.inscricao_estadual_municipal || '',
+    site: cliente?.site || '',
+    email_financeiro: cliente?.email_financeiro || '',
+  });
+  const [lgpd, setLgpd] = useState(Boolean(cliente?.lgpd_consentimento_em));
+  const ajustar = (campo: keyof typeof extra, valor: string) => setExtra((atual) => ({ ...atual, [campo]: valor }));
   const [avisoCep, setAvisoCep] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
@@ -474,6 +509,27 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
         email: email.trim() || null,
         cpf: juntarDocumentos(tipo, cpf, cnpj) || null,
         rg: rg.trim() || null,
+        ...(tipo === 'cnpj'
+          ? {
+            razao_social: extra.razao_social.trim() || null,
+            nome_fantasia: extra.nome_fantasia.trim() || null,
+            responsavel_nome: extra.responsavel_nome.trim() || null,
+            responsavel_cpf: somenteDigitos(extra.responsavel_cpf) ? mascararCpf(extra.responsavel_cpf) : null,
+            responsavel_cargo: extra.responsavel_cargo.trim() || null,
+            inscricao_estadual_municipal: extra.inscricao_estadual_municipal.trim() || null,
+            site: extra.site.trim() || null,
+            email_financeiro: extra.email_financeiro.trim() || null,
+          }
+          : {
+            data_nascimento: extra.data_nascimento || null,
+            estado_civil: extra.estado_civil || null,
+            profissao: extra.profissao.trim() || null,
+            nacionalidade: extra.nacionalidade.trim() || null,
+            orgao_emissor_rg: extra.orgao_emissor_rg.trim() || null,
+            contato_emergencia_nome: extra.contato_emergencia_nome.trim() || null,
+            contato_emergencia_telefone: extra.contato_emergencia_telefone.trim() || null,
+          }),
+        lgpd_consentimento_em: lgpd ? (cliente?.lgpd_consentimento_em || new Date().toISOString()) : null,
         instagram: instagram.trim() || null,
         origem: origem || null,
         cep: cepFormatado || null,
@@ -531,14 +587,86 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           </label>
         </div>
         {duplicado && <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-200">Esse WhatsApp já está cadastrado para <strong>{duplicado.nome}</strong>.</p>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className={`grid gap-1.5 ${ROTULO}`}>RG
-            <input value={rg} onChange={(e) => setRg(e.target.value)} className={CAMPO} />
-          </label>
-          <label className={`grid gap-1.5 ${ROTULO}`}>Instagram
-            <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@usuario" className={CAMPO} />
-          </label>
-        </div>
+        {tipo !== 'cnpj' ? (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>RG
+                <input value={rg} onChange={(e) => setRg(e.target.value)} className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>Órgão emissor do RG
+                <input value={extra.orgao_emissor_rg} onChange={(e) => ajustar('orgao_emissor_rg', e.target.value)} placeholder="Ex.: SSP/AL" className={CAMPO} />
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>Data de nascimento
+                <input type="date" value={extra.data_nascimento} onChange={(e) => ajustar('data_nascimento', e.target.value)} className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>Estado civil
+                <select value={extra.estado_civil} onChange={(e) => ajustar('estado_civil', e.target.value)} className={CAMPO}>
+                  <option value="">Selecione...</option>
+                  {['Solteiro(a)', 'Casado(a)', 'União estável', 'Divorciado(a)', 'Viúvo(a)'].map((o) => <option key={o}>{o}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>Profissão
+                <input value={extra.profissao} onChange={(e) => ajustar('profissao', e.target.value)} className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>Nacionalidade
+                <input value={extra.nacionalidade} onChange={(e) => ajustar('nacionalidade', e.target.value)} className={CAMPO} />
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>Instagram
+                <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@usuario" className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>Contato de emergência
+                <input value={extra.contato_emergencia_nome} onChange={(e) => ajustar('contato_emergencia_nome', e.target.value)} placeholder="Nome" className={CAMPO} />
+              </label>
+            </div>
+            <label className={`grid gap-1.5 ${ROTULO}`}>Telefone do contato de emergência
+              <input value={extra.contato_emergencia_telefone} onChange={(e) => ajustar('contato_emergencia_telefone', mascararTelefone(e.target.value))} inputMode="tel" className={CAMPO} />
+            </label>
+          </>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>Razão social
+                <input value={extra.razao_social} onChange={(e) => ajustar('razao_social', e.target.value)} className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>Nome fantasia
+                <input value={extra.nome_fantasia} onChange={(e) => ajustar('nome_fantasia', e.target.value)} className={CAMPO} />
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>Responsável que assina
+                <input value={extra.responsavel_nome} onChange={(e) => ajustar('responsavel_nome', e.target.value)} placeholder="Nome completo" className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>CPF do responsável
+                <input value={extra.responsavel_cpf} onChange={(e) => ajustar('responsavel_cpf', mascararCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" className={CAMPO} />
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>Cargo do responsável
+                <input value={extra.responsavel_cargo} onChange={(e) => ajustar('responsavel_cargo', e.target.value)} placeholder="Sócio, diretor..." className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>Inscrição estadual ou municipal
+                <input value={extra.inscricao_estadual_municipal} onChange={(e) => ajustar('inscricao_estadual_municipal', e.target.value)} className={CAMPO} />
+              </label>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={`grid gap-1.5 ${ROTULO}`}>Instagram
+                <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@usuario" className={CAMPO} />
+              </label>
+              <label className={`grid gap-1.5 ${ROTULO}`}>Site
+                <input value={extra.site} onChange={(e) => ajustar('site', e.target.value)} placeholder="https://" className={CAMPO} />
+              </label>
+            </div>
+            <label className={`grid gap-1.5 ${ROTULO}`}>E-mail financeiro (nota fiscal)
+              <input type="email" value={extra.email_financeiro} onChange={(e) => ajustar('email_financeiro', e.target.value)} className={CAMPO} />
+            </label>
+          </>
+        )}
         <label className={`grid gap-1.5 ${ROTULO}`}>Como conheceu
           <select value={origem} onChange={(e) => setOrigem(e.target.value)} className={CAMPO}>
             <option value="">Selecione...</option>
@@ -572,6 +700,10 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
             <input value={uf} maxLength={2} onChange={(e) => setUf(e.target.value.toUpperCase())} className={CAMPO} />
           </label>
         </div>
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-black/20 p-3 text-xs text-zinc-300">
+          <input type="checkbox" checked={lgpd} onChange={(e) => setLgpd(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
+          <span>O cliente autorizou o uso dos dados para este atendimento (LGPD). A data fica registrada.</span>
+        </label>
         <p className="text-xs text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
         {erro && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
         <div className="flex justify-end gap-2">
