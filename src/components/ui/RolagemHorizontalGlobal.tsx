@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 // Roda do mouse move tabelas e listas largas para os lados, sem precisar arrastar a barra.
 // Vale para qualquer área com rolagem horizontal. Nas pontas, a página volta a rolar normalmente.
-// Gestos de trackpad (pequenos ou já horizontais) continuam do jeito nativo.
+// Gestos já horizontais (trackpad) continuam do jeito nativo.
 function podeRolarNaHorizontal(el: HTMLElement, sentido: number) {
   const estilo = window.getComputedStyle(el);
   if (estilo.overflowX !== 'auto' && estilo.overflowX !== 'scroll') return false;
@@ -18,9 +18,7 @@ export default function RolagemHorizontalGlobal() {
   useEffect(() => {
     const aoRolar = (evento: WheelEvent) => {
       if (evento.ctrlKey || evento.shiftKey || evento.defaultPrevented) return;
-      if (Math.abs(evento.deltaX) > 0 || evento.deltaY === 0) return;
-      const rodaDeMouse = evento.deltaMode !== 0 || (Number.isInteger(evento.deltaY) && Math.abs(evento.deltaY) >= 40);
-      if (!rodaDeMouse) return;
+      if (Math.abs(evento.deltaX) > Math.abs(evento.deltaY) || evento.deltaY === 0) return;
       const passo = evento.deltaMode === 1 ? evento.deltaY * 32 : evento.deltaY;
       let atual = evento.target instanceof HTMLElement ? evento.target : null;
       while (atual && atual !== document.body) {
