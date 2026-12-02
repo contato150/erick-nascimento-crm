@@ -1035,23 +1035,27 @@ function MiniStat({
   );
 }
 
+const RAIO_ANEL = 66;
+
 function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafico[]; unit: string }) {
   const [ativo, setAtivo] = useState<string | null>(null);
   const total = slices.reduce((soma, slice) => soma + slice.count, 0);
   const selecionado = slices.find((slice) => slice.label === ativo);
+  const comDados = slices.filter((slice) => slice.count > 0).length;
+  const espaco = comDados > 1 ? 4 : 0;
   const segmentos = slices.reduce<Array<{ slice: FatiaGrafico; offset: number; length: number }>>((anteriores, slice) => {
     const previo = anteriores[anteriores.length - 1];
     const totalAnterior = previo ? previo.offset + previo.length : 0;
-    const length = total > 0 ? slice.count / total * 2 * Math.PI * 58 : 0;
+    const length = total > 0 ? slice.count / total * 2 * Math.PI * RAIO_ANEL : 0;
     return [...anteriores, { slice, offset: totalAnterior, length }];
   }, []);
 
   return (
     <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-elevated/70 p-4">
       <h3 className="text-sm font-bold text-zinc-100">{title}</h3>
-      <div className="mx-auto mt-2 w-full max-w-[220px]">
+      <div className="mx-auto mt-3 w-full max-w-[180px]">
         <motion.svg viewBox="0 0 180 180" className="w-full" role="img" aria-label={`${title}: ${total} ${unit}`} initial={{ rotate: -120, scale: 0.85, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-          <circle cx="90" cy="90" r="58" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="23" />
+          <circle cx="90" cy="90" r={RAIO_ANEL} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="9" />
           {segmentos.map(({ slice, offset, length }) => (
             <motion.circle
               key={slice.label}
@@ -1060,11 +1064,13 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
               transition={{ duration: 0.5, delay: 0.15 }}
               cx="90"
               cy="90"
-              r="58"
+              r={RAIO_ANEL}
               fill="none"
               stroke={slice.color}
-              strokeWidth={ativo === slice.label ? 29 : 23}
-              strokeDasharray={`${length} ${Math.max(0, 2 * Math.PI * 58 - length)}`}
+              strokeLinecap="butt"
+              strokeWidth={ativo === slice.label ? 13 : 9}
+              style={{ filter: `drop-shadow(0 0 5px ${slice.color}66)` }}
+              strokeDasharray={`${Math.max(0, length - espaco)} ${2 * Math.PI * RAIO_ANEL - Math.max(0, length - espaco)}`}
               strokeDashoffset={-offset}
               transform="rotate(-90 90 90)"
               className="cursor-pointer transition-all"
@@ -1084,14 +1090,13 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
               <title>{`${slice.label}: ${slice.count} ${unit} · ${moeda(slice.amount)}`}</title>
             </motion.circle>
           ))}
-          <circle cx="90" cy="90" r="42" style={{ fill: 'var(--obs-card)' }} pointerEvents="none" />
-          <text x="90" y="81" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="700">
+          <text x="90" y="80" textAnchor="middle" fill="#71717A" fontSize="8" fontWeight="600" letterSpacing="1">
             {selecionado ? selecionado.label.toLocaleUpperCase('pt-BR').slice(0, 16) : 'TOTAL'}
           </text>
-          <text x="90" y="101" textAnchor="middle" fill="#FAFAFA" fontSize="18" fontWeight="800">
+          <text x="90" y="106" textAnchor="middle" fill="#FAFAFA" fontSize="26" fontWeight="700">
             {FORMATADOR_INTEIRO.format(selecionado ? selecionado.count : total)}
           </text>
-          {selecionado && <text x="90" y="116" textAnchor="middle" fill="#71717A" fontSize="8">{moeda(selecionado.amount)}</text>}
+          {selecionado && <text x="90" y="122" textAnchor="middle" fill="#A1A1AA" fontSize="9">{moeda(selecionado.amount)}</text>}
         </motion.svg>
       </div>
       <div className="mt-2 space-y-1">
@@ -1102,11 +1107,11 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
             onMouseEnter={() => slice.count && setAtivo(slice.label)}
             onFocus={() => slice.count && setAtivo(slice.label)}
             onClick={() => slice.count && setAtivo(slice.label)}
-            className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left transition ${ativo === slice.label ? 'obs-card ' : 'hover:bg-elevated/70'}`}
+            className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left transition ${slice.count ? '' : 'opacity-40'} ${ativo === slice.label ? 'bg-white/[0.05] ' : 'hover:bg-white/[0.03]'}`}
           >
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: slice.color, boxShadow: `0 0 8px ${slice.color}88` }} />
             <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-400">{slice.label}</span>
-            <span className="text-[10px] font-bold text-zinc-300">{slice.count}</span>
+            <span className="text-[11px] font-semibold tabular-nums text-zinc-200">{slice.count}</span>
             <span className="w-20 truncate text-right text-[10px] text-zinc-400">{moeda(slice.amount)}</span>
           </button>
         )) : (
