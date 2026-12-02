@@ -42,6 +42,18 @@ export interface ContratoCRM {
     bairro?: string | null;
     cidade?: string | null;
     estado?: string | null;
+    data_nascimento?: string | null;
+    estado_civil?: string | null;
+    profissao?: string | null;
+    nacionalidade?: string | null;
+    orgao_emissor_rg?: string | null;
+    razao_social?: string | null;
+    nome_fantasia?: string | null;
+    responsavel_nome?: string | null;
+    responsavel_cpf?: string | null;
+    responsavel_cargo?: string | null;
+    inscricao_estadual_municipal?: string | null;
+    email_financeiro?: string | null;
   } | null;
 }
 

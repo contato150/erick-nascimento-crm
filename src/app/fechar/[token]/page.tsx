@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { CheckCircle2, FileSignature, LoaderCircle, PenLine } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { renderizarTextoContrato } from '@/lib/contract-templates';
+import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
+import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra } from '@/lib/dados-cliente-extra';
 import { formatarDataHoraLocal, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
 import {
   OPCOES_TIPO_DOCUMENTO,
@@ -114,6 +116,7 @@ function FecharContratoComToken() {
   const desenhando = useRef(false);
   const [dadosPublicos, setDadosPublicos] = useState<DadosPublicos | null>(null);
   const [cliente, setCliente] = useState<DadosCliente>(clienteInicial);
+  const [extraCliente, setExtraCliente] = useState(extraVazio());
   const [etapa, setEtapa] = useState<1 | 2 | 3>(1);
   const [aceiteContrato, setAceiteContrato] = useState(false);
   const [aceiteImagem, setAceiteImagem] = useState(false);
@@ -151,6 +154,7 @@ function FecharContratoComToken() {
       return;
     }
     setDadosPublicos(resposta);
+    setExtraCliente(extraDeCliente(resposta.cliente as Parameters<typeof extraDeCliente>[0]));
     const documentos = separarDocumentos(stringOuVazio(resposta.cliente?.cpf));
     setTipoDocumento(documentos.tipo);
     setDocCpf(documentos.cpf);
@@ -252,6 +256,7 @@ function FecharContratoComToken() {
       nome_cliente: cliente.nome,
       cpf_cliente: documentosCliente,
       rg_cliente: cliente.rg,
+      ...variaveisContratoExtra(extraCliente),
       email_cliente: cliente.email,
       telefone_cliente: cliente.whatsapp,
       endereco_cliente: enderecoCompleto,
@@ -278,7 +283,7 @@ function FecharContratoComToken() {
       cidade_foro: produtora?.cidade_foro || '',
       data_atual: new Date().toLocaleDateString('pt-BR'),
     });
-  }, [cliente, dadosPublicos, documentosCliente]);
+  }, [cliente, dadosPublicos, documentosCliente, extraCliente]);
 
   function atualizarCliente<K extends keyof DadosCliente>(campo: K, valor: DadosCliente[K]) {
     setCliente((atual) => ({ ...atual, [campo]: valor }));
@@ -291,7 +296,7 @@ function FecharContratoComToken() {
     try {
       const { data, error } = await supabase.rpc('salvar_dados_cliente_fechamento', {
         p_token: token,
-        p_cliente_dados: { ...cliente, cpf: documentosCliente, endereco: juntarEndereco(cliente) },
+        p_cliente_dados: { ...cliente, ...extraParaRegistro(tipoDocumento, extraCliente), cpf: documentosCliente, endereco: juntarEndereco(cliente) },
       });
       if (error) throw new Error(error.message);
       if (data !== true) throw new Error('Não foi possível salvar seus dados no contrato.');
@@ -506,6 +511,17 @@ function FecharContratoComToken() {
               <Field label="Estado">
                 <input autoComplete="address-level1" maxLength={2} value={cliente.estado} onChange={(event) => atualizarCliente('estado', event.target.value.toUpperCase())} className={inputClass} />
               </Field>
+              <div className="sm:col-span-2">
+                <p className="mb-2 text-sm font-semibold text-slate-700">{tipoDocumento === 'cnpj' ? 'Dados da empresa e do responsável' : 'Dados complementares'} <span className="font-normal text-slate-500">(para constar no contrato)</span></p>
+                <CamposExtraClienteForm
+                  tipo={tipoDocumento === 'cnpj' ? 'cnpj' : 'cpf'}
+                  valores={extraCliente}
+                  onChange={(campo, valor) => setExtraCliente((atual) => ({ ...atual, [campo]: valor }))}
+                  classeCampo={inputClass}
+                  classeRotulo="text-sm font-medium text-slate-700"
+                  mostrarEmergencia={false}
+                />
+              </div>
             </div>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-relaxed text-sky-950">
               <input type="checkbox" checked={aceiteLgpd} onChange={(event) => setAceiteLgpd(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />

@@ -22,6 +22,18 @@ export interface DadosContratoTemplate extends Record<string, string | number | 
   cep_cliente?: string;
   cidade_cliente?: string;
   estado_cliente?: string;
+  razao_social_cliente?: string;
+  nome_fantasia_cliente?: string;
+  responsavel_nome_cliente?: string;
+  responsavel_cpf_cliente?: string;
+  responsavel_cargo_cliente?: string;
+  inscricao_cliente?: string;
+  email_financeiro_cliente?: string;
+  estado_civil_cliente?: string;
+  profissao_cliente?: string;
+  nacionalidade_cliente?: string;
+  data_nascimento_cliente?: string;
+  orgao_emissor_rg_cliente?: string;
   tipo_trabalho?: string;
   data_evento?: string;
   horario_evento?: string;
@@ -58,6 +70,18 @@ export const VARIAVEIS_CONTRATO = [
   { chave: 'cep_cliente', titulo: 'CEP do cliente' },
   { chave: 'cidade_cliente', titulo: 'Cidade do cliente' },
   { chave: 'estado_cliente', titulo: 'Estado do cliente' },
+  { chave: 'razao_social_cliente', titulo: 'Razão social (empresa)' },
+  { chave: 'nome_fantasia_cliente', titulo: 'Nome fantasia (empresa)' },
+  { chave: 'responsavel_nome_cliente', titulo: 'Responsável que assina (empresa)' },
+  { chave: 'responsavel_cpf_cliente', titulo: 'CPF do responsável (empresa)' },
+  { chave: 'responsavel_cargo_cliente', titulo: 'Cargo do responsável (empresa)' },
+  { chave: 'inscricao_cliente', titulo: 'Inscrição estadual ou municipal (empresa)' },
+  { chave: 'email_financeiro_cliente', titulo: 'E-mail financeiro (empresa)' },
+  { chave: 'estado_civil_cliente', titulo: 'Estado civil (pessoa física)' },
+  { chave: 'profissao_cliente', titulo: 'Profissão (pessoa física)' },
+  { chave: 'nacionalidade_cliente', titulo: 'Nacionalidade (pessoa física)' },
+  { chave: 'data_nascimento_cliente', titulo: 'Data de nascimento (pessoa física)' },
+  { chave: 'orgao_emissor_rg_cliente', titulo: 'Órgão emissor do RG (pessoa física)' },
   { chave: 'tipo_trabalho', titulo: 'Tipo de trabalho' },
   { chave: 'data_evento', titulo: 'Data do evento' },
   { chave: 'horario_evento', titulo: 'Horário do evento' },

@@ -301,6 +301,8 @@ function assertFound<T>(data: T | null, message: string): asserts data is T {
 
 export interface NovoContratoInput {
   /** O que já foi pago na hora de registrar: nada, só o sinal ou tudo. */
+  /** Dados complementares do cliente (colunas próprias), gravados logo após o contrato. */
+  clienteExtra?: Record<string, string | null | undefined>;
   pagamentoInicial?: 'nenhum' | 'sinal' | 'tudo';
   /** Data do primeiro recebimento do restante (as demais parcelas seguem mês a mês). */
   dataPrimeiraParcela?: string;
@@ -517,7 +519,7 @@ export async function carregarDadosCRM() {
   const [config, clientes, contratos, agendamentos, financeiro, templates] = await Promise.all([
     supabase.from('configuracoes_usuario').select('*').maybeSingle(),
     supabase.from('clientes').select('*').order('created_at', { ascending: false }),
-    supabase.from('contratos').select('*, clientes(nome, whatsapp, email, origem, cpf, rg, endereco, instagram, cep, numero_endereco, complemento, bairro, cidade, estado)').order('created_at', { ascending: false }),
+    supabase.from('contratos').select('*, clientes(nome, whatsapp, email, origem, cpf, rg, endereco, instagram, cep, numero_endereco, complemento, bairro, cidade, estado, data_nascimento, estado_civil, profissao, nacionalidade, orgao_emissor_rg, razao_social, nome_fantasia, responsavel_nome, responsavel_cpf, responsavel_cargo, inscricao_estadual_municipal, email_financeiro)').order('created_at', { ascending: false }),
     supabase.from('agendamentos').select('*, clientes(nome, whatsapp)').order('data_inicio', { ascending: true }),
     supabase.from('lancamentos_financeiros').select('*, contratos(titulo_projeto)').order('data_vencimento', { ascending: true }),
     supabase.from('templates_contrato').select('*').order('nome', { ascending: true }),
@@ -1019,6 +1021,13 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
     cliente_reaproveitado?: boolean;
   };
   const agendamento = { id: agendamentoId };
+
+  const clienteIdCriado = (resultado as { cliente_id?: string }).cliente_id;
+  if (clienteIdCriado && input.clienteExtra) {
+    const { error: erroExtra } = await supabase.from('clientes').update(input.clienteExtra).eq('id', clienteIdCriado);
+    // Não derruba o contrato: os dados extras podem ser completados depois na aba Clientes.
+    if (erroExtra) console.warn('[contrato] dados complementares do cliente não gravados', erroExtra.message);
+  }
 
   // Pagamento já recebido na hora do registro: dá baixa nos lançamentos para entrar
   // direto em Financeiro, Início, Precificação e Vendas.
@@ -1831,6 +1840,7 @@ export async function atualizarClienteDoContrato(clienteId: string, dados: {
   cpf: string;
   rg: string;
   endereco: string;
+  extra?: Record<string, string | null | undefined>;
 }) {
   const supabase = createClient();
   const user = await getAuthenticatedUser(supabase);
@@ -1844,6 +1854,7 @@ export async function atualizarClienteDoContrato(clienteId: string, dados: {
       cpf: dados.cpf.trim() || null,
       rg: dados.rg.trim() || null,
       endereco: dados.endereco.trim() || null,
+      ...(dados.extra || {}),
     })
     .eq('id', clienteId)
     .eq('user_id', user.id);

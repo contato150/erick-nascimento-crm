@@ -1,0 +1,17 @@
+alter table public.clientes add column if not exists data_nascimento date;
+alter table public.clientes add column if not exists estado_civil text;
+alter table public.clientes add column if not exists profissao text;
+alter table public.clientes add column if not exists nacionalidade text;
+alter table public.clientes add column if not exists orgao_emissor_rg text;
+alter table public.clientes add column if not exists contato_emergencia_nome text;
+alter table public.clientes add column if not exists contato_emergencia_telefone text;
+alter table public.clientes add column if not exists razao_social text;
+alter table public.clientes add column if not exists nome_fantasia text;
+alter table public.clientes add column if not exists responsavel_nome text;
+alter table public.clientes add column if not exists responsavel_cpf text;
+alter table public.clientes add column if not exists responsavel_cargo text;
+alter table public.clientes add column if not exists inscricao_estadual_municipal text;
+alter table public.clientes add column if not exists site text;
+alter table public.clientes add column if not exists email_financeiro text;
+alter table public.clientes add column if not exists lgpd_consentimento_em timestamptz;
+notify pgrst, 'reload schema';

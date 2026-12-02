@@ -1,6 +1,8 @@
 'use client';
 
 import type { ClienteAcervo } from '@/components/ClientesView';
+import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
+import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra, type CamposExtraCliente } from '@/lib/dados-cliente-extra';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -108,6 +110,7 @@ interface FormContrato {
   clienteCpf: string;
   clienteCnpj: string;
   clienteRg: string;
+  clienteExtra: CamposExtraCliente;
   /** Endereço antigo (texto livre) de contratos criados antes dos campos separados. */
   clienteEndereco: string;
   clienteCep: string;
@@ -164,6 +167,7 @@ const formVazio: FormContrato = {
   valorSinal: '0',
   pagamentoInicial: 'nenhum',
   dataPrimeiraParcela: '',
+  clienteExtra: extraVazio(),
   dataVencimentoSinal: '',
   qtdParcelas: '1',
   templateId: 'padrao-casamento',
@@ -421,6 +425,7 @@ export default function ContratosView({
     email_cliente: form.clienteEmail,
     telefone_cliente: form.clienteWhatsapp,
     endereco_cliente: preencherNoLink ? '' : enderecoCliente,
+    ...variaveisContratoExtra(form.clienteExtra),
     instagram_cliente: '',
     cep_cliente: '',
     cidade_cliente: '',
@@ -490,6 +495,7 @@ export default function ContratosView({
       clienteCpf: c.cpf ? documentos.cpf : '',
       clienteCnpj: c.cpf ? documentos.cnpj : '',
       clienteRg: c.rg || '',
+      clienteExtra: extraDeCliente(c),
       clienteEndereco: c.endereco || '',
       clienteRua: temPartes ? (c.endereco || '').split(',')[0].trim() : (c.endereco || ''),
       clienteCep: c.cep || '',
@@ -583,6 +589,7 @@ export default function ContratosView({
         return { clienteTipoDocumento: documentos.tipo, clienteCpf: documentos.cpf, clienteCnpj: documentos.cnpj };
       })(),
       clienteRg: contrato.clientes?.rg || '',
+      clienteExtra: extraDeCliente(contrato.clientes as Parameters<typeof extraDeCliente>[0]),
       clienteEndereco: contrato.clientes?.endereco || '',
       tituloProjeto: contrato.titulo_projeto,
       tipoTrabalho: contrato.tipo_trabalho,
@@ -692,6 +699,7 @@ export default function ContratosView({
       localizacao: form.localizacao.trim(),
       valorTotal,
       valorSinal,
+      clienteExtra: extraParaRegistro(form.clienteTipoDocumento, form.clienteExtra),
       pagamentoInicial: form.pagamentoInicial === 'sinal' && valorSinal <= 0 ? 'nenhum' : form.pagamentoInicial,
       dataPrimeiraParcela: dataValida(form.dataPrimeiraParcela) ? form.dataPrimeiraParcela : undefined,
       dataVencimentoSinal: form.dataVencimentoSinal || hoje,
@@ -731,6 +739,7 @@ export default function ContratosView({
             cpf: juntarDocumentos(form.clienteTipoDocumento, form.clienteCpf, form.clienteCnpj),
             rg: form.clienteRg,
             endereco: form.clienteEndereco,
+            extra: extraParaRegistro(form.clienteTipoDocumento, form.clienteExtra),
           });
         }
         await atualizarContratoPendente(editandoContrato.id, atualizacao);
@@ -1170,6 +1179,18 @@ export default function ContratosView({
                           <FormField label="RG" className="sm:col-span-3">
                             <input  value={form.clienteRg} onChange={(event) => atualizarCampo('clienteRg', event.target.value)} className={`${classesInput} disabled:opacity-60`} />
                           </FormField>
+                        )}
+                        {!preencherNoLink && (
+                          <div className="sm:col-span-6">
+                            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">Dados completos para o contrato <span className="font-normal normal-case text-zinc-500">(opcional agora, o cliente também pode completar no link)</span></p>
+                            <CamposExtraClienteForm
+                              tipo={form.clienteTipoDocumento}
+                              valores={form.clienteExtra}
+                              onChange={(campo, valor) => atualizarCampo('clienteExtra', { ...form.clienteExtra, [campo]: valor })}
+                              classeCampo={classesInput}
+                              classeRotulo="text-xs font-medium text-zinc-400"
+                            />
+                          </div>
                         )}
                         {editandoContrato ? (
                           <FormField label="Endereço" className="sm:col-span-6">
