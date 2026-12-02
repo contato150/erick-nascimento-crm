@@ -1439,6 +1439,8 @@ export default function CRMPage() {
             abaInicial={aba === 'equipe' ? 'equipe' : 'geral'}
             onDadosAtualizados={recarregar}
             onNotificar={notificar}
+            googleConectado={googleConectado}
+            onDesconectarGoogle={async () => { await handleDesconectarGoogle(); }}
           />
         )}
         </PageTransition>

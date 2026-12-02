@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
+import SegurancaConta from '@/components/integracoes/SegurancaConta';
 import {
   CONFIGURACOES_USUARIO_PADRAO,
   PREFERENCIAS_AVISOS_PADRAO,
@@ -231,9 +232,13 @@ export default function ConfiguracoesView({
   abaInicial = 'geral',
   onDadosAtualizados,
   onNotificar,
+  googleConectado = false,
+  onDesconectarGoogle,
 }: {
   config: ConfiguracoesCompleta;
   abaInicial?: AbaConfiguracoes;
+  googleConectado?: boolean;
+  onDesconectarGoogle?: () => Promise<void>;
   onDadosAtualizados: () => Promise<void>;
   onNotificar: (mensagem: string, erro?: boolean) => void;
 }) {
@@ -513,6 +518,7 @@ export default function ConfiguracoesView({
       </header>
 
       {aba === 'geral' ? (
+        <div className="space-y-6">
         <div className="grid gap-3 md:grid-cols-2">
           {CARDS.map(({ id, titulo, descricao, icon: Icon, cor }) => (
             <button key={id} type="button" onClick={() => abrirSecao(id)} className="group flex min-h-24 items-center gap-4 rounded-2xl border border-white/[0.08] bg-card p-4 text-left transition hover:border-white/[0.16] hover:bg-elevated sm:p-5">
@@ -524,6 +530,10 @@ export default function ConfiguracoesView({
               <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-white" />
             </button>
           ))}
+        </div>
+        {onDesconectarGoogle && (
+          <SegurancaConta googleConectado={googleConectado} onDesconectarGoogle={onDesconectarGoogle} />
+        )}
         </div>
       ) : (
         <section className="rounded-3xl border border-white/[0.08] bg-card p-5 sm:p-7">
