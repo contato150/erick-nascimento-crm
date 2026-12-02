@@ -270,7 +270,8 @@ function criarFunil(
       || chaveIdentidade(telefone, nome, contrato.tipo_trabalho, `contrato:${contrato.id}`);
     const statusContrato = normalizar(contrato.status);
     const existente = itens.get(chave);
-    const fechado = statusContrato === 'assinado';
+    // Contrato registrado já é venda, mesmo que o cliente ainda não tenha assinado.
+    const fechado = statusContrato === 'assinado' || statusContrato === 'aguardando_assinatura';
     const cancelado = statusContrato.includes('cancel');
     const status = fechado ? 'fechado' : cancelado ? 'perdido' : existente?.status || 'aberto';
     itens.set(chave, {

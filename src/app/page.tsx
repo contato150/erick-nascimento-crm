@@ -1352,6 +1352,7 @@ export default function CRMPage() {
             templatesContrato={templatesContrato}
             onAtualizarTemplates={setTemplatesContrato}
             onDadosAtualizados={recarregar}
+            onDarBaixa={handleDarBaixa}
             rascunho={rascunhoContrato}
             contratoEmFoco={contratoEmFoco}
             onVerOrcamento={verOrcamento}

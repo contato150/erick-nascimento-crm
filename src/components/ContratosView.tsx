@@ -77,6 +77,8 @@ interface ContratosViewProps {
   templatesContrato: ContratoTemplate[];
   onAtualizarTemplates: (templates: ContratoTemplate[]) => void;
   onDadosAtualizados?: () => Promise<void>;
+  /** Dá baixa em um recebimento do contrato (mesma ação do Financeiro). */
+  onDarBaixa?: (lancamento: LancamentoFinanceiroCRM) => Promise<void>;
   onNovoContrato: () => void;
   onFecharNovo: () => void;
   onCriarContrato: (input: NovoContratoInput) => Promise<boolean | { token: string }>;
@@ -121,6 +123,7 @@ interface FormContrato {
   localizacao: string;
   valorTotal: string;
   valorSinal: string;
+  pagamentoInicial: 'nenhum' | 'sinal' | 'tudo';
   dataVencimentoSinal: string;
   qtdParcelas: string;
   templateId: string;
@@ -155,6 +158,7 @@ const formVazio: FormContrato = {
   localizacao: '',
   valorTotal: '',
   valorSinal: '0',
+  pagamentoInicial: 'nenhum',
   dataVencimentoSinal: '',
   qtdParcelas: '1',
   templateId: 'padrao-casamento',
@@ -211,6 +215,7 @@ export default function ContratosView({
   templatesContrato,
   onAtualizarTemplates,
   onDadosAtualizados,
+  onDarBaixa,
   onNovoContrato,
   onFecharNovo,
   onCriarContrato,
@@ -682,6 +687,7 @@ export default function ContratosView({
       localizacao: form.localizacao.trim(),
       valorTotal,
       valorSinal,
+      pagamentoInicial: form.pagamentoInicial === 'sinal' && valorSinal <= 0 ? 'nenhum' : form.pagamentoInicial,
       dataVencimentoSinal: form.dataVencimentoSinal || hoje,
       qtdParcelas: quantidadeParcelas,
       conteudoFinal: textoPreview,
@@ -1199,6 +1205,16 @@ export default function ContratosView({
                       <FormField label="Parcelas restantes"><input type="number" min="1" step="1" value={form.qtdParcelas} onChange={(event) => atualizarCampo('qtdParcelas', event.target.value)} className={classesInput} /></FormField>
                       <FormField label="Forma de pagamento"><input value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput} /></FormField>
                     </div>
+                    {!editandoContrato && (
+                      <FormField label="Cliente já pagou algo?" className="mt-3">
+                        <select value={form.pagamentoInicial} onChange={(event) => atualizarCampo('pagamentoInicial', event.target.value as FormContrato['pagamentoInicial'])} className={classesInput}>
+                          <option value="nenhum">Ainda não recebi nada</option>
+                          {valorSinal > 0 && <option value="sinal">Já recebi o sinal</option>}
+                          <option value="tudo">Já recebi o valor total</option>
+                        </select>
+                        <span className="block text-[11px] text-zinc-500">O que já foi pago entra na hora em Financeiro, Início e Precificação & Caixa.</span>
+                      </FormField>
+                    )}
                     <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-zinc-300">1 pré-reserva na Agenda{valorSinal > 0 && ` + sinal de ${formatarMoeda(valorSinal, moeda)}`}{restante > 0 && ` + ${quantidadeParcelas} parcela(s) de ${formatarMoeda(valorParcela, moeda)}`}</div>
                   </FormSection></div>
                   <div className={etapa === 4 ? 'space-y-4' : 'hidden'}><div className="mb-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
@@ -1338,6 +1354,30 @@ export default function ContratosView({
                   )}
                 </div>
               )}
+              {detalheExibido && (() => {
+                const recebimentos = financeiro
+                  .filter((item) => item.contrato_id === detalheExibido.id && item.tipo === 'receita' && !String(item.status).includes('cancel'))
+                  .sort((a, b) => String(a.data_vencimento).localeCompare(String(b.data_vencimento)));
+                if (!recebimentos.length) return null;
+                return (
+                  <div className="rounded-xl border border-white/[0.08] bg-obsidian p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Quando você recebe</p>
+                    <ul className="mt-3 space-y-2">
+                      {recebimentos.map((item) => (
+                        <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+                          <span className="min-w-0 truncate text-zinc-200">{item.descricao}<span className="block text-xs text-zinc-500">vence em {formatarDataLocal(item.data_vencimento)}</span></span>
+                          <span className="flex shrink-0 items-center gap-2">
+                            <span className={`font-semibold tabular-nums ${item.status === 'pago' ? 'text-emerald-300' : 'text-gold-text'}`}>{formatarMoeda(item.valor, moeda)}</span>
+                            {item.status === 'pago'
+                              ? <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-300">Recebido</span>
+                              : onDarBaixa && <button type="button" disabled={salvando} onClick={() => { void onDarBaixa(item); }} className="min-h-9 rounded-lg bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">Marcar recebido</button>}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
               {resultadoDetalhe && (
                 <div className="rounded-xl border border-white/[0.08] bg-obsidian p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Resultado deste trabalho</p>
@@ -1410,7 +1450,9 @@ const COLUNAS_CONTRATOS: Array<{ id: string; rotulo: string }> = [
   { id: 'criacao', rotulo: 'Data de criação' },
   { id: 'evento', rotulo: 'Data do evento' },
   { id: 'total', rotulo: 'Valor total' },
+  { id: 'recebido', rotulo: 'Recebido' },
   { id: 'deve', rotulo: 'Deve' },
+  { id: 'proximo', rotulo: 'Próx. recebimento' },
   { id: 'situacao', rotulo: 'Situação' },
   { id: 'criador', rotulo: 'Criado por' },
 ];
@@ -1441,7 +1483,9 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
             {mostra('criacao') && <th className={TH}>Criação</th>}
             {mostra('evento') && <th className={TH}>Evento</th>}
             {mostra('total') && <th className={`${TH} text-right`}>Total</th>}
+            {mostra('recebido') && <th className={`${TH} text-right`}>Recebido</th>}
             {mostra('deve') && <th className={`${TH} text-right`}>Deve</th>}
+            {mostra('proximo') && <th className={TH}>Próx. recebimento</th>}
             {mostra('situacao') && <th className={TH}>Situação</th>}
             {mostra('criador') && <th className={TH}>Criado por</th>}
             <th className={`${TH} text-right`}>Ações</th>
@@ -1450,6 +1494,9 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
         <tbody>
           {contratos.map((contrato) => {
             const deve = Math.max(0, Number(contrato.valor_total || 0) - recebido(contrato));
+            const proximo = financeiro
+              .filter((item) => item.contrato_id === contrato.id && item.tipo === 'receita' && item.status !== 'pago' && !String(item.status).includes('cancel'))
+              .sort((a, b) => String(a.data_vencimento).localeCompare(String(b.data_vencimento)))[0];
             const zap = linkWhatsApp(contrato);
             return (
               <tr key={contrato.id} className="border-t border-white/[0.06] hover:bg-white/[0.03]">
@@ -1459,7 +1506,9 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
                 {mostra('criacao') && <td className="whitespace-nowrap px-3 py-3 text-zinc-300">{contrato.created_at ? formatarDataLocal(contrato.created_at) : '—'}</td>}
                 {mostra('evento') && <td className="whitespace-nowrap px-3 py-3 text-zinc-300">{contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '—'}</td>}
                 {mostra('total') && <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-emerald-300">{formatarMoeda(contrato.valor_total)}</td>}
+                {mostra('recebido') && <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-emerald-300">{formatarMoeda(recebido(contrato))}</td>}
                 {mostra('deve') && <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${deve > 0 ? 'text-gold-text' : 'text-zinc-400'}`}>{formatarMoeda(deve)}</td>}
+                {mostra('proximo') && <td className="whitespace-nowrap px-3 py-3 text-xs text-zinc-200">{proximo ? <>{formatarDataLocal(proximo.data_vencimento)}<span className="block text-zinc-400">{formatarMoeda(proximo.valor)}</span></> : <span className="text-zinc-500">{deve > 0 ? 'Sem parcela' : 'Quitado'}</span>}</td>}
                 {mostra('situacao') && <td className="whitespace-nowrap px-3 py-3 text-xs text-zinc-200">{nomeStatus(contrato.status)}</td>}
                 {mostra('criador') && <td className="whitespace-nowrap px-3 py-3 text-xs text-zinc-300">{contrato.criado_por || '—'}</td>}
                 <td className="whitespace-nowrap px-3 py-3">

@@ -300,6 +300,8 @@ function assertFound<T>(data: T | null, message: string): asserts data is T {
 }
 
 export interface NovoContratoInput {
+  /** O que já foi pago na hora de registrar: nada, só o sinal ou tudo. */
+  pagamentoInicial?: 'nenhum' | 'sinal' | 'tudo';
   clienteNome: string;
   clienteWhatsapp: string;
   clienteEmail: string;
@@ -1015,6 +1017,19 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
     cliente_reaproveitado?: boolean;
   };
   const agendamento = { id: agendamentoId };
+
+  // Pagamento já recebido na hora do registro: dá baixa nos lançamentos para entrar
+  // direto em Financeiro, Início, Precificação e Vendas.
+  if (input.pagamentoInicial === 'sinal' || input.pagamentoInicial === 'tudo') {
+    let consulta = supabase
+      .from('lancamentos_financeiros')
+      .update({ status: 'pago', data_pagamento: dataLocalHoje() })
+      .eq('contrato_id', contrato.id)
+      .eq('tipo', 'receita');
+    if (input.pagamentoInicial === 'sinal') consulta = consulta.eq('eh_sinal', true);
+    const { error: erroBaixa } = await consulta;
+    assertNoSupabaseError(erroBaixa, 'O contrato foi criado, mas não foi possível registrar o pagamento recebido');
+  }
 
   let erroGoogle: string | null = null;
   let googleSincronizado = false;
