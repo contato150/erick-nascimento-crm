@@ -1242,7 +1242,7 @@ export default function ContratosView({
                       <FormField label={`Valor total (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0.01" step="0.01" required value={form.valorTotal} onChange={(event) => atualizarCampo('valorTotal', event.target.value)} className={classesInput} /></FormField>
                       <FormField label={`Valor do sinal (${moeda === 'USD' ? 'US$' : moeda === 'EUR' ? '€' : 'R$'})`}><input type="number" min="0" max={form.valorTotal} step="0.01" value={form.valorSinal} onChange={(event) => atualizarCampo('valorSinal', event.target.value)} className={classesInput} /></FormField>
                       {valorSinal > 0 && <FormField label="Vencimento do sinal"><input type="date" required value={form.dataVencimentoSinal || hoje} onChange={(event) => atualizarCampo('dataVencimentoSinal', event.target.value)} className={classesInput} /></FormField>}
-                      {!editandoContrato && valorTotal - valorSinal > 0 && <FormField label="Quando você vai receber o restante?"><input type="date" value={form.dataPrimeiraParcela} onChange={(event) => atualizarCampo('dataPrimeiraParcela', event.target.value)} className={classesInput} /><span className="block text-[11px] text-zinc-500">Data da 1ª parcela. Em branco = daqui a 1 mês. Dá para mudar depois nos Detalhes.</span></FormField>}
+                      {!editandoContrato && valorTotal - valorSinal > 0 && <FormField label="Quando você vai receber o restante?"><input type="date" value={form.dataPrimeiraParcela} onChange={(event) => atualizarCampo('dataPrimeiraParcela', event.target.value)} className={classesInput} /><span className="block text-[11px] text-zinc-500">Data da 1ª parcela. Em branco = na data do evento. Dá para mudar depois, em Editar ou Detalhes.</span></FormField>}
                       <FormField label="Parcelas restantes"><input type="number" min="1" step="1" value={form.qtdParcelas} onChange={(event) => atualizarCampo('qtdParcelas', event.target.value)} className={classesInput} /></FormField>
                       <FormField label="Forma de pagamento"><select value={form.formaPagamento} onChange={(event) => atualizarCampo('formaPagamento', event.target.value)} className={classesInput}>{[...new Set([...FORMAS_PAGAMENTO, ...(form.formaPagamento ? [form.formaPagamento] : [])])].map((forma) => <option key={forma} value={forma}>{forma}</option>)}</select></FormField>
                     </div>
@@ -1255,6 +1255,12 @@ export default function ContratosView({
                         </select>
                         <span className="block text-[11px] text-zinc-500">O que já foi pago entra na hora em Financeiro, Início e Precificação & Caixa.</span>
                       </FormField>
+                    )}
+                    {editandoContrato && (
+                      <div className="mt-3 space-y-2">
+                        <CronogramaRecebimentos contratoId={editandoContrato.id} financeiro={financeiro} moeda={moeda} salvando={salvando} onDarBaixa={onDarBaixa} onDadosAtualizados={onDadosAtualizados} onNotificar={onNotificar} />
+                        <p className="text-[11px] text-zinc-500">Mudou o valor, o sinal ou as parcelas? Clique em &quot;Salvar alterações&quot; primeiro e depois acerte as datas aqui. Depois de marcar um recebimento, os valores ficam travados.</p>
+                      </div>
                     )}
                     <div className="mt-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-xs text-zinc-300">1 pré-reserva na Agenda{valorSinal > 0 && ` + sinal de ${formatarMoeda(valorSinal, moeda)}`}{restante > 0 && ` + ${quantidadeParcelas} parcela(s) de ${formatarMoeda(valorParcela, moeda)}`}</div>
                   </FormSection></div>
@@ -1398,31 +1404,9 @@ export default function ContratosView({
                   )}
                 </div>
               )}
-              {detalheExibido && (() => {
-                const recebimentos = financeiro
-                  .filter((item) => item.contrato_id === detalheExibido.id && item.tipo === 'receita' && !String(item.status).includes('cancel'))
-                  .sort((a, b) => String(a.data_vencimento).localeCompare(String(b.data_vencimento)));
-                if (!recebimentos.length) return null;
-                return (
-                  <div className="rounded-xl border border-white/[0.08] bg-obsidian p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Quando você recebe</p>
-                    <ul className="mt-3 space-y-2">
-                      {recebimentos.map((item) => (
-                        <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
-                          <span className="min-w-0 truncate text-zinc-200">{item.descricao}<span className="block text-xs text-zinc-500">{item.status === 'pago' ? 'recebido' : 'recebe em'} {formatarDataLocal(item.status === 'pago' && item.data_pagamento ? item.data_pagamento : item.data_vencimento)}</span></span>
-                          <span className="flex shrink-0 items-center gap-2">
-                            {item.status !== 'pago' && <input type="date" aria-label={`Nova data de recebimento de ${item.descricao}`} defaultValue={chaveDataLocal(item.data_vencimento)} onChange={(event) => { const v = event.target.value; if (!v) return; void atualizarVencimentoLancamento(item.id, v).then(() => onDadosAtualizados?.()).catch((erro) => onNotificar(erro instanceof Error ? erro.message : 'Não foi possível alterar a data.', true)); }} className="h-9 rounded-lg border border-white/[0.12] bg-card px-2 text-xs text-zinc-200" />}
-                            <span className={`font-semibold tabular-nums ${item.status === 'pago' ? 'text-emerald-300' : 'text-gold-text'}`}>{formatarMoeda(item.valor, moeda)}</span>
-                            {item.status === 'pago'
-                              ? <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-300">Recebido</span>
-                              : onDarBaixa && <button type="button" disabled={salvando} onClick={() => { void onDarBaixa(item); }} className="min-h-9 rounded-lg bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">Marcar recebido</button>}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })()}
+              {detalheExibido && (
+                <CronogramaRecebimentos contratoId={detalheExibido.id} financeiro={financeiro} moeda={moeda} salvando={salvando} onDarBaixa={onDarBaixa} onDadosAtualizados={onDadosAtualizados} onNotificar={onNotificar} />
+              )}
               {resultadoDetalhe && (
                 <div className="rounded-xl border border-white/[0.08] bg-obsidian p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Resultado deste trabalho</p>
@@ -1570,6 +1554,40 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function CronogramaRecebimentos({ contratoId, financeiro, moeda, salvando, onDarBaixa, onDadosAtualizados, onNotificar }: {
+  contratoId: string;
+  financeiro: LancamentoFinanceiroCRM[];
+  moeda?: CodigoMoeda;
+  salvando: boolean;
+  onDarBaixa?: (lancamento: LancamentoFinanceiroCRM) => Promise<void>;
+  onDadosAtualizados?: () => Promise<void>;
+  onNotificar: (mensagem: string, erro?: boolean) => void;
+}) {
+  const recebimentos = financeiro
+    .filter((item) => item.contrato_id === contratoId && item.tipo === 'receita' && !String(item.status).includes('cancel'))
+    .sort((a, b) => String(a.data_vencimento).localeCompare(String(b.data_vencimento)));
+  if (!recebimentos.length) return null;
+  return (
+    <div className="rounded-xl border border-white/[0.08] bg-obsidian p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Quando você recebe</p>
+      <ul className="mt-3 space-y-2">
+        {recebimentos.map((item) => (
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate text-zinc-200">{item.descricao}<span className="block text-xs text-zinc-500">{item.status === 'pago' ? 'recebido' : 'recebe em'} {formatarDataLocal(item.status === 'pago' && item.data_pagamento ? item.data_pagamento : item.data_vencimento)}</span></span>
+            <span className="flex shrink-0 items-center gap-2">
+              {item.status !== 'pago' && <input type="date" aria-label={`Nova data de recebimento de ${item.descricao}`} defaultValue={chaveDataLocal(item.data_vencimento)} onChange={(event) => { const v = event.target.value; if (!v) return; void atualizarVencimentoLancamento(item.id, v).then(() => onDadosAtualizados?.()).catch((erro) => onNotificar(erro instanceof Error ? erro.message : 'Não foi possível alterar a data.', true)); }} className="h-9 rounded-lg border border-white/[0.12] bg-card px-2 text-xs text-zinc-200" />}
+              <span className={`font-semibold tabular-nums ${item.status === 'pago' ? 'text-emerald-300' : 'text-gold-text'}`}>{formatarMoeda(item.valor, moeda)}</span>
+              {item.status === 'pago'
+                ? <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-300">Recebido</span>
+                : onDarBaixa && <button type="button" disabled={salvando} onClick={() => { void onDarBaixa(item); }} className="min-h-9 rounded-lg bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">Marcar recebido</button>}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

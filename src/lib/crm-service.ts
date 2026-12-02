@@ -958,10 +958,13 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
   const parcelas = Math.max(1, input.qtdParcelas);
   const valorParcela = Number((restante / parcelas).toFixed(2));
   if (restante > 0) {
-    const base = input.dataPrimeiraParcela ? new Date(`${input.dataPrimeiraParcela}T12:00:00`) : new Date();
+    // Sem data informada, a 1ª parcela vence na data do evento (ou hoje, se o evento já passou).
+    const hojeChave = dataLocalHoje();
+    const dataBase = input.dataPrimeiraParcela || (input.dataEvento && input.dataEvento >= hojeChave ? input.dataEvento : hojeChave);
+    const base = new Date(`${dataBase}T12:00:00`);
     for (let i = 1; i <= parcelas; i++) {
       const venc = new Date(base);
-      venc.setMonth(venc.getMonth() + (input.dataPrimeiraParcela ? i - 1 : i));
+      venc.setMonth(venc.getMonth() + (i - 1));
       lancamentos.push({
         categoria: 'Parcela',
         descricao: `Parcela ${i}/${parcelas} - ${input.tituloProjeto}`,
