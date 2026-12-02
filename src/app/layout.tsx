@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ObsidianMotionProvider } from "@/components/ui/MotionPrimitives";
 import { ProvedorAvisos } from "@/components/ui/Toast";
+import RolagemHorizontalGlobal from "@/components/ui/RolagemHorizontalGlobal";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
       <body className="obsidian flex min-h-screen flex-col overflow-x-clip">
+        <RolagemHorizontalGlobal />
         <ObsidianMotionProvider><ProvedorAvisos>{children}</ProvedorAvisos></ObsidianMotionProvider>
       </body>
     </html>
