@@ -14,20 +14,25 @@ interface Props {
   mostrarEmergencia?: boolean;
   /** Campos obrigatórios: ganham o asterisco vermelho. */
   obrigatorios?: Array<keyof CamposExtraCliente>;
+  /** Campos obrigatórios ainda vazios: ficam com borda vermelha. */
+  erros?: Array<keyof CamposExtraCliente>;
+  /** Campos que não devem aparecer (ex.: razão social, quando já foi pedida acima). */
+  ocultar?: Array<keyof CamposExtraCliente>;
 }
 
 /** Campos de Pessoa física ou Empresa além dos básicos, usados no cadastro, contrato e link do cliente. */
-export default function CamposExtraClienteForm({ tipo, valores, onChange, classeCampo, classeRotulo, mostrarEmergencia = true, obrigatorios = [] }: Props) {
-  const campo = (rotulo: string, chave: keyof CamposExtraCliente, opcoes: { tipo?: string; placeholder?: string; mascara?: (v: string) => string; inputMode?: 'numeric' | 'tel' } = {}) => (
-    <label className={`grid gap-1.5 ${classeRotulo}`}><span>{rotulo}{obrigatorios.includes(chave) && <span className="text-rose-400"> *</span>}</span>
+export default function CamposExtraClienteForm({ tipo, valores, onChange, classeCampo, classeRotulo, mostrarEmergencia = true, obrigatorios = [], erros = [], ocultar = [] }: Props) {
+  const campo = (rotulo: string, chave: keyof CamposExtraCliente, opcoes: { tipo?: string; placeholder?: string; mascara?: (v: string) => string; inputMode?: 'numeric' | 'tel' } = {}) => ocultar.includes(chave) ? null : (
+    <label data-erro={erros.includes(chave) ? 'true' : undefined} className={`grid gap-1.5 ${classeRotulo}`}><span>{rotulo}{obrigatorios.includes(chave) && <span className="text-rose-500"> *</span>}</span>
       <input
         type={opcoes.tipo || 'text'}
         inputMode={opcoes.inputMode}
         value={valores[chave]}
         placeholder={opcoes.placeholder}
         onChange={(e) => onChange(chave, opcoes.mascara ? opcoes.mascara(e.target.value) : e.target.value)}
-        className={classeCampo}
+        className={erros.includes(chave) ? `${classeCampo} !border-rose-500 !ring-2 !ring-rose-500/20` : classeCampo}
       />
+      {erros.includes(chave) && <span className="text-xs font-medium text-rose-500">Preencha este campo</span>}
     </label>
   );
 
