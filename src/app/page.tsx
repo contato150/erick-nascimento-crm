@@ -90,20 +90,20 @@ const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precifica
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
-  { id: 'inicio', label: 'Início', icon: LayoutDashboard, grupo: 'principal' },
-  { id: 'agenda', label: 'Agenda', icon: Calendar, grupo: 'principal' },
-  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox, grupo: 'principal' },
-  { id: 'contratos', label: 'Contratos Fechados', curto: 'Contratos', icon: FileText, grupo: 'negocio' },
-  { id: 'contratos-digitais', label: 'Contratos Digitais', curto: 'Digitais', icon: FileSignature, grupo: 'negocio' },
-  { id: 'producao', label: 'Produção', icon: Clapperboard, grupo: 'negocio' },
-  { id: 'clientes', label: 'Clientes', icon: ContactRound, grupo: 'negocio' },
-  { id: 'notas-fiscais', label: 'Notas Fiscais', curto: 'Notas', icon: Receipt, grupo: 'negocio' },
-  { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'negocio' },
-  { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'negocio' },
-  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'negocio' },
-  { id: 'integracoes', label: 'Integrações', icon: Plug, grupo: 'sistema' },
-  { id: 'configuracoes', label: 'Configurações', icon: Settings2, grupo: 'sistema' },
-  { id: 'admin', label: 'Administração', curto: 'Admin', icon: ShieldCheck, grupo: 'sistema' },
+  { id: 'inicio', label: 'Início', dica: 'Resumo do seu mês e o que fazer agora', icon: LayoutDashboard, grupo: 'inicio' },
+  { id: 'agenda', label: 'Agenda', dica: 'Seus trabalhos e compromissos por data', icon: Calendar, grupo: 'vender' },
+  { id: 'orcamentos', label: 'Orçamentos', dica: 'Pedidos de clientes e conversas do WhatsApp', icon: Inbox, grupo: 'vender' },
+  { id: 'contratos', label: 'Contratos Fechados', curto: 'Contratos', dica: 'Vendas já fechadas e pagamentos de cada uma', icon: FileText, grupo: 'fechar' },
+  { id: 'contratos-digitais', label: 'Contratos Digitais', curto: 'Digitais', dica: 'Modelos de contrato e envio para assinar', icon: FileSignature, grupo: 'fechar' },
+  { id: 'producao', label: 'Produção', dica: 'Acompanhe cada trabalho até entregar ao cliente', icon: Clapperboard, grupo: 'entregar' },
+  { id: 'clientes', label: 'Clientes', dica: 'Todos os seus clientes e dados de contato', icon: ContactRound, grupo: 'vender' },
+  { id: 'notas-fiscais', label: 'Notas Fiscais', curto: 'Notas', dica: 'Emitir e enviar a nota de cada serviço', icon: Receipt, grupo: 'receber' },
+  { id: 'vendas', label: 'Vendas', dica: 'Números e resultado das suas vendas', icon: BarChart3, grupo: 'receber' },
+  { id: 'financeiro', label: 'Financeiro', dica: 'Entradas, gastos e quanto sobra', icon: DollarSign, grupo: 'receber' },
+  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', dica: 'Quanto cobrar e como dividir o dinheiro', icon: Calculator, grupo: 'fechar' },
+  { id: 'integracoes', label: 'Integrações', dica: 'Conectar WhatsApp, Google e outros', icon: Plug, grupo: 'sistema' },
+  { id: 'configuracoes', label: 'Configurações', dica: 'Seus dados, senha e preferências', icon: Settings2, grupo: 'sistema' },
+  { id: 'admin', label: 'Administração', curto: 'Admin', dica: 'Gestão da plataforma', icon: ShieldCheck, grupo: 'sistema' },
 ];
 /** Barra do celular: 4 atalhos fixos + "Mais". */
 const ABAS_BARRA_CELULAR: Aba[] = ['inicio', 'agenda', 'orcamentos', 'contratos'];
@@ -1258,6 +1258,7 @@ export default function CRMPage() {
         avatarUrl={config.avatar_url}
         contadores={contadoresNavegacao}
         onNovoContrato={abrirNovoContrato}
+        proximoPasso={avisosSino.find((a) => a.quantidade > 0) ? { texto: avisosSino.find((a) => a.quantidade > 0)!.texto, quantidade: avisosSino.find((a) => a.quantidade > 0)!.quantidade, aba: avisosSino.find((a) => a.quantidade > 0)!.aba } : null}
         onSair={handleSair}
       />
 

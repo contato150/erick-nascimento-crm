@@ -11,13 +11,13 @@ import { useAviso } from '@/components/ui/Toast';
 // Demonstração da estrutura nova (menu, cabeçalho, barra do celular) sem dados reais.
 type Aba = 'inicio' | 'agenda' | 'orcamentos' | 'contratos' | 'vendas' | 'financeiro' | 'precificacao' | 'integracoes' | 'admin';
 const ITENS: ItemNavegacao<Aba>[] = [
-  { id: 'inicio', label: 'Início', icon: LayoutDashboard, grupo: 'principal' },
-  { id: 'agenda', label: 'Agenda', icon: Calendar, grupo: 'principal' },
-  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox, grupo: 'principal' },
-  { id: 'contratos', label: 'Contratos', icon: FileText, grupo: 'negocio' },
-  { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'negocio' },
-  { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'negocio' },
-  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'negocio' },
+  { id: 'inicio', label: 'Início', icon: LayoutDashboard, grupo: 'vender' },
+  { id: 'agenda', label: 'Agenda', icon: Calendar, grupo: 'vender' },
+  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox, grupo: 'vender' },
+  { id: 'contratos', label: 'Contratos', icon: FileText, grupo: 'fechar' },
+  { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'fechar' },
+  { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'fechar' },
+  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'fechar' },
   { id: 'integracoes', label: 'Integrações', icon: Plug, grupo: 'sistema' },
   { id: 'admin', label: 'Administração', icon: ShieldCheck, grupo: 'sistema' },
 ];

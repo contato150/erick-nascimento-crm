@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type ComponentType } from 'react';
-import { Camera, LogOut, MoreHorizontal, Plus, X } from 'lucide-react';
+import { Camera, ChevronDown, ChevronRight, LogOut, MoreHorizontal, Plus, X } from 'lucide-react';
 import Image from 'next/image';
 import { SlidingTabIndicator, JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import { travarRolagem } from '@/components/ui/travarRolagem';
@@ -14,11 +14,13 @@ export interface ItemNavegacao<T extends string> {
   id: T;
   label: string;
   curto?: string;
+  dica?: string;
   icon: ComponentType<{ className?: string }>;
-  grupo: 'principal' | 'negocio' | 'sistema';
+  grupo: 'inicio' | 'vender' | 'fechar' | 'entregar' | 'receber' | 'sistema';
 }
 
-const NOMES_GRUPOS = { principal: 'Dia a dia', negocio: 'Negócio', sistema: 'Sistema' } as const;
+const NOMES_GRUPOS = { inicio: '', vender: '1 · Vender', fechar: '2 · Fechar', entregar: '3 · Entregar', receber: '4 · Receber', sistema: 'Sistema' } as const;
+const ORDEM_GRUPOS = ['inicio', 'vender', 'fechar', 'entregar', 'receber', 'sistema'] as const;
 
 function Contador({ valor, pequeno }: { valor: number; pequeno?: boolean }) {
   if (valor <= 0) return null;
@@ -36,7 +38,7 @@ function Contador({ valor, pequeno }: { valor: number; pequeno?: boolean }) {
   );
 }
 
-export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEstudio, avatarUrl, contadores, onNovoContrato, onSair }: {
+export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEstudio, avatarUrl, contadores, onNovoContrato, proximoPasso, onSair }: {
   itens: ItemNavegacao<T>[];
   aba: T;
   onSelecionar: (id: T) => void;
@@ -44,9 +46,22 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
   avatarUrl?: string;
   contadores: Partial<Record<T, number>>;
   onNovoContrato: () => void;
+  proximoPasso?: { texto: string; quantidade: number; aba: T } | null;
   onSair: () => void;
 }) {
-  const grupos = (['principal', 'negocio', 'sistema'] as const).map((grupo) => ({ grupo, itens: itens.filter((item) => item.grupo === grupo) })).filter((g) => g.itens.length > 0);
+  const [fechados, setFechados] = useState<Record<string, boolean>>({ sistema: true });
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try { const salvo = localStorage.getItem('crm:menu-grupos-fechados'); if (salvo) setFechados(JSON.parse(salvo) as Record<string, boolean>); } catch { /* sem armazenamento */ }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const alternarGrupo = (grupo: string) => setFechados((atual) => {
+    const novo = { ...atual, [grupo]: !atual[grupo] };
+    try { localStorage.setItem('crm:menu-grupos-fechados', JSON.stringify(novo)); } catch { /* ignora */ }
+    return novo;
+  });
+  const grupos = ORDEM_GRUPOS.map((grupo) => ({ grupo, itens: itens.filter((item) => item.grupo === grupo) })).filter((g) => g.itens.length > 0);
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.06] bg-sidebar p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:overscroll-contain scrollbar-subtle">
       <div className="mb-6 flex items-center gap-3 px-1">
@@ -54,8 +69,8 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
           {avatarUrl ? <Image src={avatarUrl} alt={`Foto de ${nomeEstudio}`} fill sizes="40px" unoptimized className="object-cover" /> : <Camera className="h-5 w-5" />}
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold tracking-tight text-white">{nomeEstudio}</p>
-          <p className="text-[11px] text-zinc-500">CRM Fotografia & Vídeo</p>
+          <p className="line-clamp-2 text-sm font-bold leading-tight tracking-tight text-white" title={nomeEstudio}>{nomeEstudio}</p>
+          <p className="text-[11px] text-zinc-500">Seu CRM</p>
         </div>
       </div>
 
@@ -68,10 +83,22 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
       </button>
 
       <nav aria-label="Navegação principal" className="flex-1 space-y-5">
-        {grupos.map(({ grupo, itens: lista }) => (
+        {grupos.map(({ grupo, itens: lista }) => {
+          const contemAtivo = lista.some((item) => item.id === aba);
+          const recolhido = grupo !== 'inicio' && Boolean(fechados[grupo]) && !contemAtivo;
+          const pendentes = lista.reduce((soma, item) => soma + (contadores[item.id] || 0), 0);
+          return (
           <div key={grupo}>
-            <p className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-600">{NOMES_GRUPOS[grupo]}</p>
-            <div className="grid gap-0.5">
+            {grupo !== 'inicio' && (
+              <button type="button" onClick={() => alternarGrupo(grupo)} aria-expanded={!recolhido} className="obs-focus mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-zinc-500 hover:text-zinc-300">
+                <span>{NOMES_GRUPOS[grupo]}</span>
+                <span className="flex items-center gap-1.5">
+                  {recolhido && pendentes > 0 && <span className="h-2 w-2 rounded-full bg-emerald-400" aria-label={`${pendentes} pendente(s)`} />}
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${recolhido ? '-rotate-90' : ''}`} />
+                </span>
+              </button>
+            )}
+            {!recolhido && <div className="grid gap-0.5">
               {lista.map((item) => {
                 const Icon = item.icon;
                 const ativo = aba === item.id;
@@ -79,6 +106,7 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
                   <button
                     key={item.id}
                     type="button"
+                    title={item.dica}
                     onClick={() => onSelecionar(item.id)}
                     aria-current={ativo ? 'page' : undefined}
                     className={`obs-press obs-focus group relative flex min-h-11 items-center gap-3 rounded-[var(--obs-radius-sm)] px-3 text-left text-sm font-medium ${ativo ? 'text-emerald-50' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-100'}`}
@@ -94,10 +122,19 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
                   </button>
                 );
               })}
-            </div>
+            </div>}
           </div>
-        ))}
+          );
+        })}
       </nav>
+
+      {proximoPasso && (
+        <button type="button" onClick={() => onSelecionar(proximoPasso.aba)} className="obs-press obs-focus mt-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] p-3 text-left hover:bg-emerald-500/[0.14]">
+          <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">Próximo passo</span>
+          <span className="mt-1 block text-sm font-semibold leading-snug text-white">{proximoPasso.quantidade} · {proximoPasso.texto}</span>
+          <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">Ver agora <ChevronRight className="h-3.5 w-3.5" /></span>
+        </button>
+      )}
 
       <button type="button" onClick={onSair} className="obs-press obs-focus mt-6 flex min-h-11 items-center gap-2 rounded-[var(--obs-radius-sm)] px-3 text-xs font-medium text-zinc-500 hover:bg-rose-500/10 hover:text-rose-300">
         <LogOut className="h-4 w-4" /> Sair da conta
