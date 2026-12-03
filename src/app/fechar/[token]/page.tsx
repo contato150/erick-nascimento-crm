@@ -118,6 +118,7 @@ function FecharContratoComToken() {
   const [cliente, setCliente] = useState<DadosCliente>(clienteInicial);
   const [extraCliente, setExtraCliente] = useState(extraVazio());
   const [etapa, setEtapa] = useState<1 | 2 | 3>(1);
+  const [tentou, setTentou] = useState(false);
   const [aceiteContrato, setAceiteContrato] = useState(false);
   const [aceiteImagem, setAceiteImagem] = useState(false);
   const [aceiteLgpd, setAceiteLgpd] = useState(false);
@@ -250,6 +251,18 @@ function FecharContratoComToken() {
     : !cliente.numero_endereco.trim() ? 'o número do endereço'
     : '';
   const dadosProntos = !faltaNoLink && !erroDocumento && aceiteLgpd;
+  const MSG = 'Preencha este campo';
+  const erroNome = tentou && !cliente.nome.trim() ? MSG : '';
+  const erroZap = tentou && somenteDigitos(cliente.whatsapp).length < 10 ? 'Informe o WhatsApp com DDD' : '';
+  const erroCep = tentou && somenteDigitos(cliente.cep).length !== 8 ? 'Informe o CEP com 8 números' : '';
+  const erroNumero = tentou && !cliente.numero_endereco.trim() ? MSG : '';
+  const erroLgpd = tentou && !aceiteLgpd;
+  const faltamItens = [!cliente.nome.trim(), somenteDigitos(cliente.whatsapp).length < 10, Boolean(erroDocumento), somenteDigitos(cliente.cep).length !== 8, !cliente.numero_endereco.trim(), !aceiteLgpd].filter(Boolean).length;
+  function tentarContinuar() {
+    if (dadosProntos) { void continuarParaContrato(); return; }
+    setTentou(true);
+    setTimeout(() => document.querySelector('[data-erro="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  }
 
   const textoContrato = useMemo(() => {
     if (!dadosPublicos) return '';
@@ -465,17 +478,17 @@ function FecharContratoComToken() {
                   })}
                 </div>
               </div>
-              <Field label={tipoDocumento === 'cnpj' ? 'Nome da empresa (razão social) *' : 'Nome completo *'} className="sm:col-span-2">
+              <Field label={tipoDocumento === 'cnpj' ? 'Nome da empresa (razão social) *' : 'Nome completo *'} className="sm:col-span-2" erro={erroNome}>
                 <input autoComplete={tipoDocumento === 'cnpj' ? 'organization' : 'name'} required value={cliente.nome} onChange={(event) => atualizarCliente('nome', event.target.value)} className={inputClass} placeholder={tipoDocumento === 'cnpj' ? 'Nome da empresa' : 'Seu nome completo'} />
               </Field>
               {tipoDocumento !== 'cnpj' && (
-                <Field label="CPF *">
+                <Field label="CPF *" erro={tentou && somenteDigitos(docCpf).length !== 11 && !avisoCampoDocumento('cpf', docCpf) ? MSG : ''}>
                   <input required inputMode="numeric" autoComplete="off" value={docCpf} onChange={(event) => setDocCpf(mascararCpf(event.target.value))} className={inputClass} placeholder="000.000.000-00" aria-invalid={Boolean(avisoCampoDocumento('cpf', docCpf))} />
                   {avisoCampoDocumento('cpf', docCpf) && <span className="text-xs font-medium text-rose-600">{avisoCampoDocumento('cpf', docCpf)}</span>}
                 </Field>
               )}
               {tipoDocumento !== 'cpf' && (
-                <Field label={tipoDocumento === 'ambos' ? 'CNPJ da empresa *' : 'CNPJ *'}>
+                <Field label={tipoDocumento === 'ambos' ? 'CNPJ da empresa *' : 'CNPJ *'} erro={tentou && somenteDigitos(docCnpj).length !== 14 && !avisoCampoDocumento('cnpj', docCnpj) ? MSG : ''}>
                   <input required inputMode="numeric" autoComplete="off" value={docCnpj} onChange={(event) => setDocCnpj(mascararCnpj(event.target.value))} className={inputClass} placeholder="00.000.000/0000-00" aria-invalid={Boolean(avisoCampoDocumento('cnpj', docCnpj))} />
                   {avisoCampoDocumento('cnpj', docCnpj) && <span className="text-xs font-medium text-rose-600">{avisoCampoDocumento('cnpj', docCnpj)}</span>}
                 </Field>
@@ -488,20 +501,20 @@ function FecharContratoComToken() {
               <Field label="E-mail">
                 <input type="email" autoComplete="email" value={cliente.email} onChange={(event) => atualizarCliente('email', event.target.value)} className={inputClass} placeholder="voce@email.com" />
               </Field>
-              <Field label="WhatsApp *">
+              <Field label="WhatsApp *" erro={erroZap}>
                 <input type="tel" autoComplete="tel" value={cliente.whatsapp} onChange={(event) => atualizarCliente('whatsapp', event.target.value)} className={inputClass} placeholder="(00) 00000-0000" />
               </Field>
               <Field label="Instagram">
                 <input value={cliente.instagram} onChange={(event) => atualizarCliente('instagram', event.target.value)} className={inputClass} placeholder="@seuusuario" />
               </Field>
-              <Field label="CEP *">
+              <Field label="CEP *" erro={erroCep}>
                 <input inputMode="numeric" autoComplete="postal-code" value={cliente.cep} onChange={(event) => atualizarCliente('cep', mascararCep(event.target.value))} className={inputClass} placeholder="00000-000" />
                 {buscandoCep && <span className="text-xs text-slate-500">Consultando CEP...</span>}
               </Field>
               <Field label="Rua / Avenida">
                 <input autoComplete="address-line1" value={cliente.rua} onChange={(event) => atualizarCliente('rua', event.target.value)} className={inputClass} />
               </Field>
-              <Field label="Número *">
+              <Field label="Número *" erro={erroNumero}>
                 <input value={cliente.numero_endereco} onChange={(event) => atualizarCliente('numero_endereco', event.target.value)} className={inputClass} />
               </Field>
               <Field label="Complemento">
@@ -529,18 +542,17 @@ function FecharContratoComToken() {
                 />
               </div>
             </div>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-relaxed text-sky-950">
+            <label data-erro={erroLgpd ? 'true' : undefined} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm leading-relaxed ${erroLgpd ? 'border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-500/20' : 'border-sky-200 bg-sky-50 text-sky-950'}`}>
               <input type="checkbox" checked={aceiteLgpd} onChange={(event) => setAceiteLgpd(event.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
               <span>Estou ciente de que meus dados pessoais serão tratados para elaborar, formalizar e executar este contrato, conforme a legislação de proteção de dados (LGPD).</span>
             </label>
             <p className="text-xs text-slate-500"><span className="text-rose-600">*</span> obrigatório</p>
-            {!dadosProntos && faltaNoLink && <p className="text-sm text-slate-500">Falta preencher {faltaNoLink}.</p>}
-            {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
+                        {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
             {!dadosProntos && cliente.nome.trim() && erroDocumento && (somenteDigitos(docCpf).length > 0 || somenteDigitos(docCnpj).length > 0) && (
               <p className="text-sm text-slate-500">{erroDocumento}</p>
             )}
-            <button type="button" disabled={!dadosProntos || salvandoDadosCliente} onClick={() => void continuarParaContrato()} className="min-h-12 w-full rounded-xl bg-[#15803D] px-4 text-sm font-bold text-white hover:bg-[#166534] disabled:cursor-not-allowed disabled:opacity-50">
-              {salvandoDadosCliente ? 'Salvando seus dados...' : 'Continuar para o Contrato →'}
+            <button type="button" disabled={salvandoDadosCliente} onClick={tentarContinuar} className={`min-h-12 w-full rounded-xl px-4 text-sm font-bold text-white disabled:opacity-50 ${!dadosProntos && tentou ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#15803D] hover:bg-[#166534]'}`}>
+              {salvandoDadosCliente ? 'Salvando seus dados...' : !dadosProntos && tentou ? `Faltam ${faltamItens} ${faltamItens === 1 ? 'item' : 'itens'} · toque para ver` : 'Continuar para o Contrato →'}
             </button>
           </section>
         )}
@@ -646,6 +658,6 @@ function Summary({ label, value, escuro = false }: { label: string; value: strin
   return <p className="min-w-0"><span className={escuro ? 'text-slate-400' : 'text-slate-500'}>{label}: </span><span className={`font-medium ${escuro ? 'text-white' : 'text-slate-800'}`}>{value}</span></p>;
 }
 
-function Field({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
-  return <label className={`block space-y-1.5 ${className}`}><span className="text-xs font-semibold text-slate-600">{label.endsWith(' *') ? label.slice(0, -2) : label}{label.endsWith(' *') && <span className="text-rose-600"> *</span>}</span>{children}</label>;
+function Field({ label, className = '', erro = '', children }: { label: string; className?: string; erro?: string; children: React.ReactNode }) {
+  return <label data-erro={erro ? 'true' : undefined} className={`block space-y-1.5 ${className} ${erro ? '[&_input]:border-rose-500 [&_input]:ring-2 [&_input]:ring-rose-500/20' : ''}`}><span className="text-xs font-semibold text-slate-600">{label.endsWith(' *') ? label.slice(0, -2) : label}{label.endsWith(' *') && <span className="text-rose-600"> *</span>}</span>{children}{erro && <span role="alert" className="block text-xs font-semibold text-rose-600">{erro}</span>}</label>;
 }
