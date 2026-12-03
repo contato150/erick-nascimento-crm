@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Camera, Check, ChevronRight, Gem, LogOut, Medal, Settings, Sparkles } from 'lucide-react';
+import { Bell, Camera, Check, ChevronRight, Gem, Lock, LogOut, Medal, Settings, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
 
@@ -139,15 +139,19 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
               <p className="text-xl font-bold text-white">{formatarMoeda(recebidoAno)}</p>
               <p className="mt-1 text-xs text-zinc-300">{proximo ? `Faltam ${formatarMoeda(proximo.desde - recebidoAno)} para o nível ${proximo.nome}.` : 'Você chegou ao nível máximo. Parabéns!'}</p>
               <ul className="mt-3 space-y-1.5">
-                {NIVEIS_ESTUDIO.filter((_, i) => i <= indiceNivel + 2).map((n) => (
-                  <li key={n.nome} className={`flex items-center justify-between text-xs ${n.nome === atual.nome ? 'font-bold text-white' : 'text-zinc-500'}`}>
-                    <span className="inline-flex items-center gap-1.5"><IconeNivel nivel={n} className="h-3.5 w-3.5" />{n.nome}</span>
-                    <span>{n.desde === 0 ? 'início' : compacto(n.desde)}</span>
-                  </li>
-                ))}
-              {NIVEIS_ESTUDIO.length - 1 - (indiceNivel + 2) > 0 ? (
-                  <li className="pt-1 text-xs text-zinc-500">+ {NIVEIS_ESTUDIO.length - 1 - (indiceNivel + 2)} {NIVEIS_ESTUDIO.length - 1 - (indiceNivel + 2) === 1 ? 'nível' : 'níveis'} surpresa mais adiante</li>
-                ) : null}
+                {NIVEIS_ESTUDIO.map((n, i) => ({ n, i })).filter(({ n, i }) => n.desde <= 250000 || i <= indiceNivel + 1).map(({ n, i }) => {
+                  const bloqueado = i > indiceNivel;
+                  return (
+                    <li key={n.nome} className={`flex items-center justify-between text-xs ${i === indiceNivel ? 'font-bold text-white' : bloqueado ? 'text-zinc-500' : 'text-zinc-300'}`}>
+                      <span className="inline-flex items-center gap-1.5"><span className={bloqueado ? 'opacity-40 grayscale' : ''}><IconeNivel nivel={n} className="h-3.5 w-3.5" /></span>{n.nome}</span>
+                      <span className="inline-flex items-center gap-1">{bloqueado && <Lock className="h-3 w-3" />}{n.desde === 0 ? 'início' : bloqueado ? `a partir de ${compacto(n.desde)}` : compacto(n.desde)}</span>
+                    </li>
+                  );
+                })}
+                {(() => {
+                  const ocultos = NIVEIS_ESTUDIO.filter((n, k) => !(n.desde <= 250000 || k <= indiceNivel + 1)).length;
+                  return ocultos > 0 ? <li className="pt-1 text-xs text-zinc-500">+ {ocultos} {ocultos === 1 ? 'nível' : 'níveis'} surpresa mais adiante</li> : null;
+                })()}
               </ul>
               <p className="mt-3 text-[11px] text-zinc-500">Conta só o dinheiro que você já marcou como recebido.</p>
             </div>
