@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Camera, Check, ChevronRight, Gem, Lock, LogOut, Medal, Settings, Sparkles, X } from 'lucide-react';
+import { iniciaisDoNome } from '@/components/ui/NavegacaoCRM';
+import { Bell, Check, ChevronRight, Gem, Lock, LogOut, Medal, Settings, Sparkles, X } from 'lucide-react';
 import Image from 'next/image';
 import { formatarMoeda } from '@/lib/crm-format';
 
@@ -205,7 +206,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
 
       <div ref={refMenu} className="relative">
         <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label={`Menu da conta de ${nomeEstudio}`} className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/[0.15] bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-emerald-300">
-          {avatarUrl ? <Image src={avatarUrl} alt="" fill sizes="40px" unoptimized className="object-cover" /> : <Camera className="h-4 w-4" />}
+          {avatarUrl ? <Image src={avatarUrl} alt="" fill sizes="40px" unoptimized className="object-cover" /> : <span className="text-xs font-extrabold">{iniciaisDoNome(nomeEstudio)}</span>}
         </button>
         {menu && (
           <div className={`${painel} w-60`}>

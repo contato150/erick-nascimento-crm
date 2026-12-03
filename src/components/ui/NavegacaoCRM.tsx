@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type ComponentType } from 'react';
-import { Camera, ChevronDown, ChevronRight, LogOut, MoreHorizontal, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, LogOut, MoreHorizontal, Plus, X } from 'lucide-react';
 import Image from 'next/image';
 import { SlidingTabIndicator, JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import { travarRolagem } from '@/components/ui/travarRolagem';
@@ -16,11 +16,18 @@ export interface ItemNavegacao<T extends string> {
   curto?: string;
   dica?: string;
   icon: ComponentType<{ className?: string }>;
-  grupo: 'inicio' | 'vender' | 'fechar' | 'entregar' | 'receber' | 'sistema';
+  grupo: 'inicio' | 'atendimento' | 'trabalhos' | 'dinheiro' | 'sistema';
 }
 
-const NOMES_GRUPOS = { inicio: '', vender: '1 · Vender', fechar: '2 · Fechar', entregar: '3 · Entregar', receber: '4 · Receber', sistema: 'Sistema' } as const;
-const ORDEM_GRUPOS = ['inicio', 'vender', 'fechar', 'entregar', 'receber', 'sistema'] as const;
+const NOMES_GRUPOS = { inicio: '', atendimento: 'Atendimento', trabalhos: 'Trabalhos', dinheiro: 'Dinheiro', sistema: 'Ajustes' } as const;
+const ORDEM_GRUPOS = ['inicio', 'atendimento', 'trabalhos', 'dinheiro', 'sistema'] as const;
+
+/** Iniciais do nome do negócio, para quando ainda não há foto. */
+export function iniciaisDoNome(nome: string) {
+  const palavras = nome.replace(/[—–-]/g, ' ').split(/\s+/).filter((p) => p.length > 1 || /\p{L}/u.test(p));
+  const letras = palavras.slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('');
+  return letras || 'CRM';
+}
 
 function Contador({ valor, pequeno }: { valor: number; pequeno?: boolean }) {
   if (valor <= 0) return null;
@@ -64,15 +71,15 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
   const grupos = ORDEM_GRUPOS.map((grupo) => ({ grupo, itens: itens.filter((item) => item.grupo === grupo) })).filter((g) => g.itens.length > 0);
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-white/[0.06] bg-sidebar p-4 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto lg:overscroll-contain scrollbar-subtle">
-      <div className="mb-6 flex items-center gap-3 px-1">
-        <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-emerald-300 shadow-[var(--obs-emerald-glow)]">
-          {avatarUrl ? <Image src={avatarUrl} alt={`Foto de ${nomeEstudio}`} fill sizes="40px" unoptimized className="object-cover" /> : <Camera className="h-5 w-5" />}
-        </div>
-        <div className="min-w-0">
-          <p className="line-clamp-2 text-sm font-bold leading-tight tracking-tight text-white" title={nomeEstudio}>{nomeEstudio}</p>
-          <p className="text-[11px] text-zinc-500">Seu CRM</p>
-        </div>
-      </div>
+      <button type="button" onClick={() => onSelecionar('configuracoes' as T)} title="Abrir meu perfil e trocar a foto" className="obs-press obs-focus -mx-1 mb-6 flex items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white/[0.04]">
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-sm font-extrabold text-emerald-200 shadow-[var(--obs-emerald-glow)]">
+          {avatarUrl ? <Image src={avatarUrl} alt={`Foto de ${nomeEstudio}`} fill sizes="40px" unoptimized className="object-cover" /> : iniciaisDoNome(nomeEstudio)}
+        </span>
+        <span className="min-w-0">
+          <span className="line-clamp-2 block text-sm font-bold leading-tight tracking-tight text-white" title={nomeEstudio}>{nomeEstudio}</span>
+          <span className="block text-[11px] text-zinc-500">Meu perfil</span>
+        </span>
+      </button>
 
       <button
         type="button"
@@ -147,7 +154,7 @@ export function CabecalhoCelular({ nomeEstudio, titulo, acoes }: { nomeEstudio: 
   return (
     <header className="sticky top-0 z-20 -mx-4 -mt-4 flex items-center justify-between gap-3 border-b border-white/[0.06] bg-obsidian/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:-mx-6 sm:px-6 lg:hidden">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-emerald-300"><Camera className="h-4 w-4" /></span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-emerald-300">{iniciaisDoNome(nomeEstudio)}</span>
         <div className="min-w-0">
           <p className="truncate text-[11px] font-medium text-zinc-500">{nomeEstudio}</p>
           <AnimatePresence mode="wait" initial={false}>
