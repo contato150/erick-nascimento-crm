@@ -185,7 +185,7 @@ function CadastroClienteComToken() {
         <div className="obs-entrar max-w-md rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
           <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
           <h1 className="mt-4 text-xl font-bold">Dados enviados!</h1>
-          <p className="mt-2 text-sm text-slate-600">Recebi tudo certinho. Agora é só aguardar meu retorno pelo WhatsApp. Se precisar corrigir algo, abra este mesmo link de novo.</p>
+          <p className="mt-2 text-sm text-slate-600">Recebi tudo certinho. Agora é só aguardar o nosso retorno pelo WhatsApp. Se precisar corrigir algo, abra este mesmo link de novo.</p>
         </div>
       </main>
     );
@@ -199,8 +199,8 @@ function CadastroClienteComToken() {
       <div className="obs-entrar mx-auto max-w-2xl space-y-4">
         <header className="rounded-3xl bg-slate-900 p-5 text-white shadow-lg sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Cadastro rápido</p>
-          <h1 className="mt-1 text-xl font-bold sm:text-2xl">{primeiroNome ? `Olá, ${primeiroNome}!` : 'Olá!'} Vamos deixar tudo pronto?</h1>
-          <p className="mt-1 text-sm text-slate-300">Preencha seus dados uma única vez. Leva cerca de 2 minutos e o contrato já sai completo.</p>
+          <h1 className="mt-1 text-xl font-bold sm:text-2xl">{primeiroNome ? `Olá, ${primeiroNome}!` : 'Olá!'} Vamos fazer seu cadastro?</h1>
+          <p className="mt-1 text-sm text-slate-300">Preencha seus dados uma única vez. Leva cerca de 2 minutos.</p>
           <div className="mt-4">
             <div className="flex items-center justify-between text-xs text-slate-300">
               <span>{faltam === 0 ? 'Tudo preenchido, pode enviar' : `${feitos} de ${checks.length} itens obrigatórios`}</span>
@@ -258,7 +258,7 @@ function CadastroClienteComToken() {
             </Campo>
           </div>
           <div className="border-t border-slate-100 pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">{pj ? 'Quem assina pela empresa' : 'Mais informações para o contrato'}</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">{pj ? 'Quem assina pela empresa' : 'Mais informações'}</p>
             <CamposExtraClienteForm
               tipo={tipo}
               valores={extra}
@@ -297,7 +297,7 @@ function CadastroClienteComToken() {
         <Bloco numero={5} icone={<Users className="h-5 w-5" />} titulo="Testemunha" subtitulo="Opcional">
           <label className="flex items-start gap-3 text-sm text-slate-700">
             <input type="checkbox" checked={temTestemunha} onChange={(e) => setTemTestemunha(e.target.checked)} className="mt-0.5 h-5 w-5 accent-emerald-600" />
-            Quero incluir uma testemunha no contrato
+            Quero informar uma testemunha
           </label>
           {temTestemunha && (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -309,7 +309,7 @@ function CadastroClienteComToken() {
 
         <label data-erro={ruim(lgpd) ? 'true' : undefined} className={`flex items-start gap-3 rounded-2xl border bg-white p-4 text-sm text-slate-700 ${ruim(lgpd) ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-slate-200'}`}>
           <input type="checkbox" checked={lgpd} onChange={(e) => setLgpd(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" />
-          <span><ShieldCheck className="mr-1 inline h-4 w-4 text-emerald-700" /><span className="text-rose-600">* </span>Autorizo o uso destes dados apenas para elaborar o orçamento, o contrato e o atendimento, conforme a LGPD.{ruim(lgpd) && <span className="mt-1 block text-xs font-semibold text-rose-600">Marque para poder enviar</span>}</span>
+          <span><ShieldCheck className="mr-1 inline h-4 w-4 text-emerald-700" /><span className="text-rose-600">* </span>Autorizo o uso destes dados apenas para o meu atendimento, orçamento e, se eu fechar, o contrato, conforme a LGPD.{ruim(lgpd) && <span className="mt-1 block text-xs font-semibold text-rose-600">Marque para poder enviar</span>}</span>
         </label>
 
         {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
