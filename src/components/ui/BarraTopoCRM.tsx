@@ -1,23 +1,29 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Camera, ChevronRight, Gem, LogOut, Settings } from 'lucide-react';
+import { Bell, Camera, ChevronRight, Gem, LogOut, Medal, Settings, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
 
 /** Níveis do estúdio, pelo valor já recebido no ano. */
 export const NIVEIS_ESTUDIO = [
-  { nome: 'Bronze', desde: 0, cor: 'text-orange-300', barra: 'bg-orange-400' },
-  { nome: 'Prata', desde: 10000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
-  { nome: 'Ouro', desde: 20000, cor: 'text-amber-300', barra: 'bg-amber-400' },
-  { nome: 'Platina', desde: 50000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
-  { nome: 'Esmeralda', desde: 100000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
-  { nome: 'Safira', desde: 250000, cor: 'text-blue-300', barra: 'bg-blue-400' },
-  { nome: 'Rubi', desde: 500000, cor: 'text-rose-300', barra: 'bg-rose-400' },
-  { nome: 'Diamante', desde: 1000000, cor: 'text-sky-300', barra: 'bg-sky-400' },
-  { nome: 'Diamante Negro', desde: 5000000, cor: 'text-violet-300', barra: 'bg-violet-400' },
-  { nome: 'Lenda', desde: 10000000, cor: 'text-yellow-200', barra: 'bg-yellow-300' },
+  { icone: 'medalha' as const, nome: 'Bronze', desde: 0, cor: 'text-orange-300', barra: 'bg-orange-400' },
+  { icone: 'medalha' as const, nome: 'Prata', desde: 10000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
+  { icone: 'medalha' as const, nome: 'Ouro', desde: 20000, cor: 'text-amber-300', barra: 'bg-amber-400' },
+  { icone: 'medalha' as const, nome: 'Platina', desde: 50000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
+  { icone: 'gema' as const, nome: 'Esmeralda', desde: 100000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
+  { icone: 'gema' as const, nome: 'Safira', desde: 250000, cor: 'text-blue-300', barra: 'bg-blue-400' },
+  { icone: 'gema' as const, nome: 'Rubi', desde: 500000, cor: 'text-rose-300', barra: 'bg-rose-400' },
+  { icone: 'gema' as const, nome: 'Diamante', desde: 1000000, cor: 'text-sky-200', barra: 'bg-sky-300' },
+  { icone: 'gema' as const, nome: 'Diamante Negro', desde: 5000000, cor: 'text-violet-400', barra: 'bg-violet-500' },
+  { icone: 'lenda' as const, nome: 'Lenda', desde: 10000000, cor: 'text-sky-300', barra: 'bg-sky-400' },
 ] as const;
+
+export function IconeNivel({ nivel, className }: { nivel: { icone: 'medalha' | 'gema' | 'lenda'; cor: string }; className: string }) {
+  if (nivel.icone === 'medalha') return <Medal className={`${className} ${nivel.cor}`} />;
+  if (nivel.icone === 'lenda') return <span className="relative inline-flex"><Gem className={`${className} text-sky-400 drop-shadow-[0_0_6px_rgba(56,189,248,0.9)]`} /><Sparkles className="absolute -right-1 -top-1 h-2.5 w-2.5 text-white" /></span>;
+  return <Gem className={`${className} ${nivel.cor}`} />;
+}
 
 export function nivelDoEstudio(recebido: number) {
   let indice = 0;
@@ -74,7 +80,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
     <div className={`flex items-center justify-end gap-2 sm:gap-4 ${className}`}>
       <div ref={refNivel} className="relative">
         <button type="button" onClick={() => setNivelAberto((v) => !v)} aria-expanded={nivelAberto} aria-label={`Nível ${atual.nome}, ${compacto(recebidoAno)} recebidos no ano`} className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 transition hover:bg-white/[0.05]">
-          <Gem className={`h-5 w-5 shrink-0 ${atual.cor}`} />
+          <IconeNivel nivel={atual} className="h-5 w-5 shrink-0" />
           <span className="hidden text-left sm:block">
             <span className="flex items-baseline gap-2">
               <span className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${atual.cor}`}>{atual.nome}</span>
@@ -92,7 +98,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
               <ul className="mt-3 space-y-1.5">
                 {NIVEIS_ESTUDIO.map((n) => (
                   <li key={n.nome} className={`flex items-center justify-between text-xs ${n.nome === atual.nome ? 'font-bold text-white' : 'text-zinc-500'}`}>
-                    <span className="inline-flex items-center gap-1.5"><Gem className={`h-3.5 w-3.5 ${n.cor}`} />{n.nome}</span>
+                    <span className="inline-flex items-center gap-1.5"><IconeNivel nivel={n} className="h-3.5 w-3.5" />{n.nome}</span>
                     <span>{n.desde === 0 ? 'início' : compacto(n.desde)}</span>
                   </li>
                 ))}
