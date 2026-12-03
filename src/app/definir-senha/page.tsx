@@ -22,6 +22,8 @@ export default function DefinirSenhaPage() {
   const [confirmar, setConfirmar] = useState('');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [precisaCodigo, setPrecisaCodigo] = useState(false);
+  const [codigo, setCodigo] = useState('');
 
   useEffect(() => {
     let ativo = true;
@@ -86,10 +88,24 @@ export default function DefinirSenhaPage() {
     setErro('');
     if (senha.length < 8) { setErro('A senha precisa ter pelo menos 8 caracteres.'); return; }
     if (senha !== confirmar) { setErro('As duas senhas não estão iguais.'); return; }
+    if (precisaCodigo && !/^\d{6}$/.test(codigo.trim())) { setErro('Digite o código de 6 números do seu app autenticador.'); return; }
     setSalvando(true);
     try {
+      if (precisaCodigo) {
+        // Conta com verificação em duas etapas: confirma o código antes de trocar a senha.
+        const { data: fatores } = await supabase.auth.mfa.listFactors();
+        const fator = fatores?.totp?.find((f) => f.status === 'verified');
+        if (!fator) { setErro('Não encontrei o autenticador desta conta. Peça ajuda a quem administra.'); return; }
+        const { error: erroCodigo } = await supabase.auth.mfa.challengeAndVerify({ factorId: fator.id, code: codigo.trim() });
+        if (erroCodigo) { setErro('Código incorreto ou vencido. Digite o código atual do app.'); return; }
+      }
       const { error } = await supabase.auth.updateUser({ password: senha });
       if (error) {
+        if (/aal2/i.test(error.message)) {
+          setPrecisaCodigo(true);
+          setErro('Sua conta tem verificação em duas etapas. Digite o código de 6 números do app autenticador e toque em salvar de novo.');
+          return;
+        }
         setErro(/different|same/i.test(error.message)
           ? 'Escolha uma senha diferente da anterior.'
           : 'Não foi possível salvar a senha. Tente de novo.');
@@ -148,6 +164,12 @@ export default function DefinirSenhaPage() {
               <label htmlFor="confirmar-senha" className="mb-1.5 block text-xs font-medium text-zinc-300">Repita a senha</label>
               <input id="confirmar-senha" type="password" required minLength={8} autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} className={INPUT} />
             </div>
+            {precisaCodigo && (
+              <div>
+                <label htmlFor="codigo-mfa" className="mb-1.5 block text-xs font-medium text-zinc-300">Código do app autenticador</label>
+                <input id="codigo-mfa" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="6 números" className={INPUT} />
+              </div>
+            )}
             {erro && <p key={erro} role="alert" className="obs-shake rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
             <button type="submit" disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50">
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
