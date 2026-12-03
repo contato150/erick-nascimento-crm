@@ -10,28 +10,28 @@ import {
   somenteDigitos, type TipoDocumento,
 } from '@/lib/documento-cliente';
 
-const inputClass = 'min-h-12 w-full rounded-xl border border-slate-200 bg-white px-3 text-base text-[#18181B] outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 sm:text-sm';
+const inputClass = 'min-h-12 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm';
 
 const inputErro = `${inputClass} !border-rose-500 !ring-2 !ring-rose-500/20`;
 
 function Campo({ rotulo, obrigatorio, erro, dica, className = '', children }: { rotulo: string; obrigatorio?: boolean; erro?: boolean; dica?: string; className?: string; children: ReactNode }) {
   return (
-    <label data-erro={erro ? 'true' : undefined} className={`grid content-start gap-1.5 text-sm font-medium text-slate-700 ${className}`}>
-      <span>{rotulo}{obrigatorio && <span className="text-rose-600"> *</span>}</span>
+    <label data-erro={erro ? 'true' : undefined} className={`grid content-start gap-1.5 text-sm font-medium text-zinc-200 ${className}`}>
+      <span>{rotulo}{obrigatorio && <span className="text-rose-400"> *</span>}</span>
       {children}
-      {erro ? <span className="text-xs font-semibold text-rose-600">{dica || 'Preencha este campo'}</span> : null}
+      {erro ? <span className="text-xs font-semibold text-rose-400">{dica || 'Preencha este campo'}</span> : null}
     </label>
   );
 }
 
 function Bloco({ numero, icone, titulo, subtitulo, children }: { numero: number; icone: ReactNode; titulo: string; subtitulo?: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.12)] sm:p-6">
+    <section className="obs-card rounded-3xl border border-white/[0.08] p-5 sm:p-6">
       <div className="mb-4 flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">{icone}</span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-300">{icone}</span>
         <div className="min-w-0">
-          <h2 className="text-base font-bold leading-tight text-slate-900"><span className="mr-1.5 text-emerald-700">{numero}.</span>{titulo}</h2>
-          {subtitulo && <p className="text-xs text-slate-500">{subtitulo}</p>}
+          <h2 className="text-base font-bold leading-tight text-white"><span className="mr-1.5 text-emerald-300">{numero}.</span>{titulo}</h2>
+          {subtitulo && <p className="text-xs text-zinc-400">{subtitulo}</p>}
         </div>
       </div>
       <div className="space-y-4">{children}</div>
@@ -41,7 +41,7 @@ function Bloco({ numero, icone, titulo, subtitulo, children }: { numero: number;
 
 export default function CadastroClientePage() {
   return (
-    <Suspense fallback={<main className="public-paper flex min-h-dvh items-center justify-center bg-[#FAF8F5] text-slate-600">Abrindo formulário...</main>}>
+    <Suspense fallback={<main className="flex min-h-dvh items-center justify-center bg-obsidian text-zinc-400">Abrindo formulário...</main>}>
       <CadastroClienteComToken />
     </Suspense>
   );
@@ -176,16 +176,16 @@ function CadastroClienteComToken() {
     }
   }
 
-  const base = 'public-paper min-h-dvh bg-[#FAF8F5] px-4 py-6 text-[#18181B] sm:py-10';
-  if (carregando) return <main className={`${base} flex items-center justify-center gap-2 text-slate-600`}><LoaderCircle className="h-5 w-5 animate-spin text-emerald-600" />Abrindo formulário...</main>;
-  if (erroCarga) return <main className={`${base} flex items-center justify-center`}><p role="alert" className="max-w-md text-center text-rose-700">{erroCarga}</p></main>;
+  const base = 'min-h-dvh bg-obsidian px-4 py-6 text-zinc-100 sm:py-10';
+  if (carregando) return <main className={`${base} flex items-center justify-center gap-2 text-zinc-300`}><LoaderCircle className="h-5 w-5 animate-spin text-emerald-300" />Abrindo formulário...</main>;
+  if (erroCarga) return <main className={`${base} flex items-center justify-center`}><p role="alert" className="max-w-md text-center text-rose-300">{erroCarga}</p></main>;
   if (enviado) {
     return (
       <main className={`${base} flex items-center justify-center`}>
-        <div className="obs-entrar max-w-md rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
-          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+        <div className="obs-entrar obs-card max-w-md rounded-3xl border border-emerald-400/30 p-8 text-center">
+          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-300" />
           <h1 className="mt-4 text-xl font-bold">Dados enviados!</h1>
-          <p className="mt-2 text-sm text-slate-600">Recebi tudo certinho. Agora é só aguardar o nosso retorno pelo WhatsApp. Se precisar corrigir algo, abra este mesmo link de novo.</p>
+          <p className="mt-2 text-sm text-zinc-300">Recebi tudo certinho. Agora é só aguardar o nosso retorno pelo WhatsApp. Se precisar corrigir algo, abra este mesmo link de novo.</p>
         </div>
       </main>
     );
@@ -197,12 +197,12 @@ function CadastroClienteComToken() {
   return (
     <main className={`${base} pb-28`}>
       <div className="obs-entrar mx-auto max-w-2xl space-y-4">
-        <header className="rounded-3xl bg-slate-900 p-5 text-white shadow-lg sm:p-6">
+        <header className="obs-hero rounded-3xl p-5 text-white sm:p-6">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Cadastro rápido</p>
           <h1 className="mt-1 text-xl font-bold sm:text-2xl">{primeiroNome ? `Olá, ${primeiroNome}!` : 'Olá!'} Vamos fazer seu cadastro?</h1>
-          <p className="mt-1 text-sm text-slate-300">Preencha seus dados uma única vez. Leva cerca de 2 minutos.</p>
+          <p className="mt-1 text-sm text-zinc-300">Preencha seus dados uma única vez. Leva cerca de 2 minutos.</p>
           <div className="mt-4">
-            <div className="flex items-center justify-between text-xs text-slate-300">
+            <div className="flex items-center justify-between text-xs text-zinc-300">
               <span>{faltam === 0 ? 'Tudo preenchido, pode enviar' : `${feitos} de ${checks.length} itens obrigatórios`}</span>
               <span className="font-semibold text-emerald-300">{pct}%</span>
             </div>
@@ -210,7 +210,7 @@ function CadastroClienteComToken() {
               <div className="h-full rounded-full bg-emerald-400 transition-all duration-300" style={{ width: `${pct}%` }} />
             </div>
           </div>
-          <p className="mt-3 text-xs text-slate-400"><span className="font-bold text-rose-400">*</span> campo obrigatório</p>
+          <p className="mt-3 text-xs text-zinc-500"><span className="font-bold text-rose-400">*</span> campo obrigatório</p>
         </header>
 
         <Bloco numero={1} icone={pj ? <Building2 className="h-5 w-5" /> : <UserRound className="h-5 w-5" />} titulo="Quem vai contratar?" subtitulo="Escolha uma opção">
@@ -219,9 +219,9 @@ function CadastroClienteComToken() {
               const ativo = tipo === o.id;
               return (
                 <button key={o.id} type="button" role="radio" aria-checked={ativo} onClick={() => setTipo(o.id)}
-                  className={`min-h-16 rounded-2xl border px-2 py-2 text-center text-sm transition ${ativo ? 'border-[#15803D] bg-emerald-50 font-bold text-[#15803D] ring-2 ring-emerald-500/20' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}>
+                  className={`min-h-16 rounded-2xl border px-2 py-2 text-center text-sm transition ${ativo ? 'border-emerald-400 bg-emerald-500/10 font-bold text-emerald-200 ring-2 ring-emerald-500/20' : 'border-white/[0.12] bg-transparent text-zinc-300 hover:border-white/25'}`}>
                   <span className="block">{o.id === 'cnpj' ? 'Sou empresa' : 'Sou pessoa física'}</span>
-                  <span className="block text-xs font-normal text-slate-500">uso {o.dica}</span>
+                  <span className="block text-xs font-normal text-zinc-400">uso {o.dica}</span>
                 </button>
               );
             })}
@@ -257,14 +257,14 @@ function CadastroClienteComToken() {
               <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@seuperfil" className={inputClass} />
             </Campo>
           </div>
-          <div className="border-t border-slate-100 pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">{pj ? 'Quem assina pela empresa' : 'Mais informações'}</p>
+          <div className="border-t border-white/[0.08] pt-4">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-400">{pj ? 'Quem assina pela empresa' : 'Mais informações'}</p>
             <CamposExtraClienteForm
               tipo={tipo}
               valores={extra}
               onChange={(c, v) => setExtra((a) => ({ ...a, [c]: v }))}
               classeCampo={inputClass}
-              classeRotulo="text-sm font-medium text-slate-700"
+              classeRotulo="text-sm font-medium text-zinc-200"
               mostrarEmergencia={false}
               obrigatorios={pj ? ['responsavel_nome', 'responsavel_cpf'] : []}
               erros={erroExtra}
@@ -277,7 +277,7 @@ function CadastroClienteComToken() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo rotulo="CEP" obrigatorio erro={ruim(cepOk)} dica="Informe os 8 números do CEP">
               <input value={cep} inputMode="numeric" onChange={(e) => setCep(mascararCep(e.target.value))} placeholder="00000-000" className={ruim(cepOk) ? inputErro : inputClass} />
-              {buscandoCep && <span className="text-xs text-slate-500">Buscando endereço...</span>}
+              {buscandoCep && <span className="text-xs text-zinc-400">Buscando endereço...</span>}
             </Campo>
             <Campo rotulo="Número" obrigatorio erro={ruim(numeroOk)} dica="Informe o número (ou S/N)"><input value={numero} onChange={(e) => setNumero(e.target.value)} className={ruim(numeroOk) ? inputErro : inputClass} /></Campo>
             <Campo rotulo="Rua" className="sm:col-span-2"><input value={rua} onChange={(e) => setRua(e.target.value)} className={inputClass} /></Campo>
@@ -295,7 +295,7 @@ function CadastroClienteComToken() {
         </Bloco>
 
         <Bloco numero={5} icone={<Users className="h-5 w-5" />} titulo="Testemunha" subtitulo="Opcional">
-          <label className="flex items-start gap-3 text-sm text-slate-700">
+          <label className="flex items-start gap-3 text-sm text-zinc-200">
             <input type="checkbox" checked={temTestemunha} onChange={(e) => setTemTestemunha(e.target.checked)} className="mt-0.5 h-5 w-5 accent-emerald-600" />
             Quero informar uma testemunha
           </label>
@@ -307,19 +307,19 @@ function CadastroClienteComToken() {
           )}
         </Bloco>
 
-        <label data-erro={ruim(lgpd) ? 'true' : undefined} className={`flex items-start gap-3 rounded-2xl border bg-white p-4 text-sm text-slate-700 ${ruim(lgpd) ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-slate-200'}`}>
+        <label data-erro={ruim(lgpd) ? 'true' : undefined} className={`flex items-start gap-3 rounded-2xl border bg-card p-4 text-sm text-zinc-200 ${ruim(lgpd) ? 'border-rose-500 ring-2 ring-rose-500/20' : 'border-white/[0.08]'}`}>
           <input type="checkbox" checked={lgpd} onChange={(e) => setLgpd(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" />
-          <span><ShieldCheck className="mr-1 inline h-4 w-4 text-emerald-700" /><span className="text-rose-600">* </span>Autorizo o uso destes dados apenas para o meu atendimento, orçamento e, se eu fechar, o contrato, conforme a LGPD.{ruim(lgpd) && <span className="mt-1 block text-xs font-semibold text-rose-600">Marque para poder enviar</span>}</span>
+          <span><ShieldCheck className="mr-1 inline h-4 w-4 text-emerald-300" /><span className="text-rose-400">* </span>Autorizo o uso destes dados apenas para o meu atendimento, orçamento e, se eu fechar, o contrato, conforme a LGPD.{ruim(lgpd) && <span className="mt-1 block text-xs font-semibold text-rose-400">Marque para poder enviar</span>}</span>
         </label>
 
-        {erro && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{erro}</p>}
+        {erro && <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.08] bg-obsidian/95 px-4 py-3">
         <div className="mx-auto max-w-2xl">
-          {tentou && faltam > 0 && <p role="alert" className="mb-2 text-center text-xs font-semibold text-rose-600">Faltam {faltam} {faltam === 1 ? 'item obrigatório' : 'itens obrigatórios'}. Os campos em vermelho precisam ser preenchidos.</p>}
+          {tentou && faltam > 0 && <p role="alert" className="mb-2 text-center text-xs font-semibold text-rose-400">Faltam {faltam} {faltam === 1 ? 'item obrigatório' : 'itens obrigatórios'}. Os campos em vermelho precisam ser preenchidos.</p>}
           <button type="button" onClick={() => void enviar()} disabled={enviando}
-            className={`min-h-14 w-full rounded-2xl px-5 text-base font-bold transition ${faltam === 0 ? 'bg-[#15803D] text-white hover:bg-[#166534]' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}>
+            className={`min-h-14 w-full rounded-2xl px-5 text-base font-bold transition ${faltam === 0 ? 'bg-emerald-500 text-black hover:bg-emerald-400' : 'bg-white/10 text-zinc-300 hover:bg-white/15'}`}>
             {enviando ? 'Enviando...' : faltam === 0 ? 'Enviar meus dados' : `Faltam ${faltam} ${faltam === 1 ? 'item' : 'itens'} · toque para ver`}
           </button>
         </div>
