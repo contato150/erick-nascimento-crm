@@ -8,10 +8,15 @@ import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
 /** Níveis do estúdio, pelo valor já recebido no ano. */
 export const NIVEIS_ESTUDIO = [
   { nome: 'Bronze', desde: 0, cor: 'text-orange-300', barra: 'bg-orange-400' },
-  { nome: 'Prata', desde: 20000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
-  { nome: 'Ouro', desde: 50000, cor: 'text-amber-300', barra: 'bg-amber-400' },
+  { nome: 'Prata', desde: 10000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
+  { nome: 'Ouro', desde: 20000, cor: 'text-amber-300', barra: 'bg-amber-400' },
+  { nome: 'Platina', desde: 50000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
   { nome: 'Esmeralda', desde: 100000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
-  { nome: 'Diamante', desde: 250000, cor: 'text-sky-300', barra: 'bg-sky-400' },
+  { nome: 'Safira', desde: 250000, cor: 'text-blue-300', barra: 'bg-blue-400' },
+  { nome: 'Rubi', desde: 500000, cor: 'text-rose-300', barra: 'bg-rose-400' },
+  { nome: 'Diamante', desde: 1000000, cor: 'text-sky-300', barra: 'bg-sky-400' },
+  { nome: 'Diamante Negro', desde: 5000000, cor: 'text-violet-300', barra: 'bg-violet-400' },
+  { nome: 'Lenda', desde: 10000000, cor: 'text-yellow-200', barra: 'bg-yellow-300' },
 ] as const;
 
 export function nivelDoEstudio(recebido: number) {
