@@ -8,11 +8,11 @@ import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
 /** Níveis do estúdio, pelo valor já recebido no ano. */
 export const NIVEIS_ESTUDIO = [
   { icone: 'medalha' as const, nome: 'Bronze', desde: 0, cor: 'text-orange-300', barra: 'bg-orange-400' },
-  { icone: 'medalha' as const, nome: 'Prata', desde: 10000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
-  { icone: 'medalha' as const, nome: 'Ouro', desde: 20000, cor: 'text-amber-300', barra: 'bg-amber-400' },
-  { icone: 'medalha' as const, nome: 'Platina', desde: 50000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
-  { icone: 'gema' as const, nome: 'Esmeralda', desde: 100000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
-  { icone: 'gema' as const, nome: 'Safira', desde: 250000, cor: 'text-blue-300', barra: 'bg-blue-400' },
+  { icone: 'medalha' as const, nome: 'Prata', desde: 5000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
+  { icone: 'medalha' as const, nome: 'Ouro', desde: 15000, cor: 'text-amber-300', barra: 'bg-amber-400' },
+  { icone: 'medalha' as const, nome: 'Platina', desde: 30000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
+  { icone: 'gema' as const, nome: 'Esmeralda', desde: 60000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
+  { icone: 'gema' as const, nome: 'Safira', desde: 120000, cor: 'text-blue-300', barra: 'bg-blue-400' },
   { icone: 'gema' as const, nome: 'Rubi', desde: 500000, cor: 'text-rose-300', barra: 'bg-rose-400' },
   { icone: 'gema' as const, nome: 'Diamante', desde: 1000000, cor: 'text-sky-200', barra: 'bg-sky-300' },
   { icone: 'gema' as const, nome: 'Diamante Negro', desde: 5000000, cor: 'text-violet-400', barra: 'bg-violet-500' },
@@ -138,12 +138,15 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
               <p className="text-xl font-bold text-white">{formatarMoeda(recebidoAno)}</p>
               <p className="mt-1 text-xs text-zinc-300">{proximo ? `Faltam ${formatarMoeda(proximo.desde - recebidoAno)} para o nível ${proximo.nome}.` : 'Você chegou ao nível máximo. Parabéns!'}</p>
               <ul className="mt-3 space-y-1.5">
-                {NIVEIS_ESTUDIO.map((n) => (
+                {NIVEIS_ESTUDIO.filter((_, i) => i <= indiceNivel + 2).map((n) => (
                   <li key={n.nome} className={`flex items-center justify-between text-xs ${n.nome === atual.nome ? 'font-bold text-white' : 'text-zinc-500'}`}>
                     <span className="inline-flex items-center gap-1.5"><IconeNivel nivel={n} className="h-3.5 w-3.5" />{n.nome}</span>
                     <span>{n.desde === 0 ? 'início' : compacto(n.desde)}</span>
                   </li>
                 ))}
+              {NIVEIS_ESTUDIO.length - 1 - (indiceNivel + 2) > 0 ? (
+                  <li className="pt-1 text-xs text-zinc-500">+ {NIVEIS_ESTUDIO.length - 1 - (indiceNivel + 2)} {NIVEIS_ESTUDIO.length - 1 - (indiceNivel + 2) === 1 ? 'nível' : 'níveis'} surpresa mais adiante</li>
+                ) : null}
               </ul>
               <p className="mt-3 text-[11px] text-zinc-500">Conta só o dinheiro que você já marcou como recebido.</p>
             </div>
