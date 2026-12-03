@@ -97,7 +97,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
         </div>
       ) : null}
       {fiscal?.regime === 'mei' && (() => {
-        const ano = String(new Date().getFullYear());
+        const ano = dataLocalHoje().slice(0, 4);
         const total = notas.filter((n) => n.status === 'emitida' && (n.data_emissao || n.created_at || '').slice(0, 4) === ano).reduce((s, n) => s + (Number(n.valor) || 0), 0);
         const pct = Math.min(100, Math.round((total / LIMITE_MEI_ANUAL) * 100));
         return (

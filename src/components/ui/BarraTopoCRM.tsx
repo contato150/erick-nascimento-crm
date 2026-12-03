@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Camera, ChevronRight, Gem, LogOut, Settings } from 'lucide-react';
 import Image from 'next/image';
-import { formatarMoeda } from '@/lib/crm-format';
+import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
 
 /** Níveis do estúdio, pelo valor já recebido no ano. */
 export const NIVEIS_ESTUDIO = [
@@ -81,7 +81,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
         {nivelAberto && (
           <div className={painel}>
             <div className="p-3">
-              <p className="text-xs text-zinc-400">Recebido em {new Date().getFullYear()}</p>
+              <p className="text-xs text-zinc-400">Recebido em {dataLocalHoje().slice(0, 4)}</p>
               <p className="text-xl font-bold text-white">{formatarMoeda(recebidoAno)}</p>
               <p className="mt-1 text-xs text-zinc-300">{proximo ? `Faltam ${formatarMoeda(proximo.desde - recebidoAno)} para o nível ${proximo.nome}.` : 'Você chegou ao nível máximo. Parabéns!'}</p>
               <ul className="mt-3 space-y-1.5">

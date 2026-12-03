@@ -299,7 +299,7 @@ export default function CRMPage() {
 
   // Topo: valor recebido no ano (nível do estúdio) e avisos do sino
   const recebidoAno = useMemo(() => {
-    const ano = String(new Date().getFullYear());
+    const ano = dataLocalHoje().slice(0, 4);
     return financeiro
       .filter((l) => l.tipo === 'receita' && l.status === 'pago' && (l.data_pagamento || l.data_vencimento || '').slice(0, 4) === ano)
       .reduce((soma, l) => soma + (Number(l.valor) || 0), 0);
