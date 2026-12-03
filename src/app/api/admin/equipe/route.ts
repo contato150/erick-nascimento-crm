@@ -5,6 +5,13 @@ import { papelValido, type Papel } from '@/lib/admin-permissoes';
 // Equipe da administração: só o dono vê e mexe.
 // Adicionar, mudar papel e remover pedem código novo do autenticador e motivo.
 
+/** Link que só gasta o código quando a pessoa toca no botão da página.
+ *  O link direto do Supabase é aberto sozinho por prévias do WhatsApp e antivírus, o que o invalida. */
+function linkProtegido(site: string, propriedades: { hashed_token?: string; action_link?: string } | undefined, tipo: 'invite' | 'recovery') {
+  if (propriedades?.hashed_token) return `${site}/definir-senha?token_hash=${encodeURIComponent(propriedades.hashed_token)}&type=${tipo}`;
+  return propriedades?.action_link || '';
+}
+
 function enderecoDoSite(request: NextRequest) {
   const configurado = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
   return configurado || request.nextUrl.origin;
@@ -71,7 +78,7 @@ export async function POST(request: NextRequest) {
       });
       if (erroConvite || !convite.user || !convite.properties?.action_link) return respostaJson({ ok: false, error: 'Não foi possível criar o acesso dessa pessoa.' }, 500);
       alvoId = convite.user.id;
-      link = convite.properties.action_link;
+      link = linkProtegido(enderecoDoSite(request), convite.properties, 'invite');
     }
 
     const registrado = await registrarAuditoria(sessao, request, { acao: 'equipe_adicionar', contaAlvo: alvoId, contaAlvoEmail: email, motivo, detalhes: { papel, conta_nova: Boolean(link) } });

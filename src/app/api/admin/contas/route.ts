@@ -14,6 +14,13 @@ function texto(valor: unknown, limite: number) {
   return typeof valor === 'string' ? valor.trim().slice(0, limite) : '';
 }
 
+/** Link que só gasta o código quando a pessoa toca no botão da página.
+ *  O link direto do Supabase é aberto sozinho por prévias do WhatsApp e antivírus, o que o invalida. */
+function linkProtegido(site: string, propriedades: { hashed_token?: string; action_link?: string } | undefined, tipo: 'invite' | 'recovery') {
+  if (propriedades?.hashed_token) return `${site}/definir-senha?token_hash=${encodeURIComponent(propriedades.hashed_token)}&type=${tipo}`;
+  return propriedades?.action_link || '';
+}
+
 function enderecoDoSite(request: NextRequest) {
   const configurado = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, '');
   return configurado || request.nextUrl.origin;
@@ -114,7 +121,7 @@ export async function POST(request: NextRequest) {
       return json({ ok: false, error: 'Não encontrei uma conta com esse e-mail.' }, 404);
     }
     await registrarAuditoria(sessao, request, { acao: 'novo_link_acesso', contaAlvo: data.user?.id, contaAlvoEmail: email });
-    return json({ ok: true, link: data.properties.action_link });
+    return json({ ok: true, link: linkProtegido(enderecoDoSite(request), data.properties, 'recovery') });
   }
 
   const nomeEstudio = texto(body.nome_estudio, 120);
@@ -156,5 +163,5 @@ export async function POST(request: NextRequest) {
     contaAlvoEmail: email,
     detalhes: { nome_estudio: nomeEstudio, nome_responsavel: nomeResponsavel || null },
   });
-  return json({ ok: true, link: data.properties.action_link, userId: data.user.id });
+  return json({ ok: true, link: linkProtegido(enderecoDoSite(request), data.properties, 'invite'), userId: data.user.id });
 }

@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 // Página do link de acesso: o cliente convidado (ou quem pediu senha nova)
 // chega aqui com a sessão no endereço e cria a própria senha.
 
-type Fase = 'carregando' | 'pronto' | 'invalido';
+type Fase = 'carregando' | 'confirmar' | 'pronto' | 'invalido';
 
 const INPUT = 'min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white obs-focus focus:border-emerald-500 sm:text-sm';
 
@@ -26,6 +26,13 @@ export default function DefinirSenhaPage() {
   useEffect(() => {
     let ativo = true;
     void (async () => {
+      const consulta = new URLSearchParams(window.location.search);
+      if (consulta.get('token_hash')) {
+        // Link novo: só gasta o código quando a pessoa toca em "Continuar".
+        setConvite(consulta.get('type') !== 'recovery');
+        setFase('confirmar');
+        return;
+      }
       const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
       const accessToken = params.get('access_token');
       const refreshToken = params.get('refresh_token');
@@ -50,6 +57,29 @@ export default function DefinirSenhaPage() {
     })();
     return () => { ativo = false; };
   }, [supabase]);
+
+  async function confirmarLink() {
+    setErro('');
+    setSalvando(true);
+    try {
+      const consulta = new URLSearchParams(window.location.search);
+      const tipo = consulta.get('type') === 'recovery' ? 'recovery' : 'invite';
+      const { error } = await supabase.auth.verifyOtp({ token_hash: consulta.get('token_hash') || '', type: tipo });
+      if (error) {
+        setErro('Esse link já foi usado ou expirou. Peça um link novo para quem te convidou.');
+        setFase('invalido');
+        return;
+      }
+      window.history.replaceState(null, '', window.location.pathname);
+      const { data: { user } } = await supabase.auth.getUser();
+      setEmail(user?.email || '');
+      setFase('pronto');
+    } catch {
+      setErro('Não foi possível conectar agora. Verifique sua internet e tente de novo.');
+    } finally {
+      setSalvando(false);
+    }
+  }
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
@@ -82,12 +112,23 @@ export default function DefinirSenhaPage() {
           </div>
           <h1 className="text-xl font-bold text-white">{convite ? 'Bem-vindo ao CRM' : 'Criar nova senha'}</h1>
           <p className="mt-1 text-xs text-zinc-400">
-            {fase === 'pronto' ? `Crie a senha da conta ${email}` : 'Fotografia & Filmagem'}
+            {fase === 'pronto' ? `Crie a senha da conta ${email}` : 'Seu CRM'}
           </p>
         </div>
 
         {fase === 'carregando' && (
           <p className="flex items-center justify-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o link…</p>
+        )}
+
+        {fase === 'confirmar' && (
+          <div className="space-y-4">
+            <p className="text-center text-sm text-zinc-300">Toque no botão para liberar a criação da sua senha.</p>
+            {erro && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
+            <button type="button" onClick={() => void confirmarLink()} disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50">
+              {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+              {salvando ? 'Conferindo…' : 'Continuar'}
+            </button>
+          </div>
         )}
 
         {fase === 'invalido' && (
