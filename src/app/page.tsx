@@ -299,9 +299,9 @@ export default function CRMPage() {
 
   // Topo: valor recebido no ano (nível do estúdio) e avisos do sino
   const recebidoAno = useMemo(() => {
-    const ano = dataLocalHoje().slice(0, 4);
+    // A data de hoje é lida só dentro do filtro (nunca na montagem estática da página).
     return financeiro
-      .filter((l) => l.tipo === 'receita' && l.status === 'pago' && (l.data_pagamento || l.data_vencimento || '').slice(0, 4) === ano)
+      .filter((l) => l.tipo === 'receita' && l.status === 'pago' && (l.data_pagamento || l.data_vencimento || '').slice(0, 4) === dataLocalHoje().slice(0, 4))
       .reduce((soma, l) => soma + (Number(l.valor) || 0), 0);
   }, [financeiro]);
   const avisosSino = useMemo<AvisoSino<Aba>[]>(() => [
