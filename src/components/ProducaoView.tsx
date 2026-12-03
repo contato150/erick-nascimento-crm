@@ -288,12 +288,12 @@ function Entrega({ t, onFechar, onConfirmar }: { t: TrabalhoEdicaoCRM; onFechar:
   return (
     <ObsidianModal open onClose={onFechar} title="Entregar ao cliente" description={t.nome}>
       <div className="space-y-3">
-        <label className="block text-sm text-zinc-300">Link da galeria ou pasta <span className="text-rose-400">*</span><input value={link} onChange={(e) => setLink(e.target.value)} className={`${campo} mt-1`} placeholder="https://..." /></label>
-        <p className="text-xs text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+        <label className="block text-sm text-zinc-300">Link da galeria ou pasta <span className="text-zinc-500">(opcional)</span><input value={link} onChange={(e) => setLink(e.target.value)} className={`${campo} mt-1`} placeholder="https://..." /></label>
+        <p className="text-xs text-zinc-400">Já entregou por outro meio (por exemplo, a galeria é do cliente)? Pode marcar como entregue sem link.</p>
         {link.trim() && <p className="rounded-xl bg-white/[0.04] p-3 text-xs text-zinc-300">{mensagem}</p>}
         <div className="flex flex-col gap-2 sm:flex-row">
           <a href={link.trim() ? `https://wa.me/?text=${encodeURIComponent(mensagem)}` : undefined} target="_blank" rel="noreferrer" aria-disabled={Boolean(falta)} className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 text-sm font-semibold text-emerald-200 ${falta ? 'pointer-events-none opacity-40' : ''}`}><MessageCircle className="h-4 w-4" /> Abrir no WhatsApp</a>
-          <button type="button" disabled={Boolean(falta)} onClick={() => onConfirmar(link.trim())} className="min-h-12 flex-1 rounded-xl bg-emerald-500 text-sm font-bold text-black disabled:bg-white/10 disabled:text-zinc-400">{falta || 'Marcar como entregue'}</button>
+          <button type="button" onClick={() => onConfirmar(link.trim())} className="min-h-12 flex-1 rounded-xl bg-emerald-500 text-sm font-bold text-black">{falta ? 'Marcar como entregue (sem link)' : 'Marcar como entregue'}</button>
         </div>
       </div>
     </ObsidianModal>

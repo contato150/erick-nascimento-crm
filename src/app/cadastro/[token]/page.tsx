@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { CheckCircle2, LoaderCircle } from 'lucide-react';
 import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
@@ -31,6 +31,14 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 export default function CadastroClientePage() {
+  return (
+    <Suspense fallback={<main className="public-paper flex min-h-dvh items-center justify-center bg-[#FAF8F5] text-slate-600">Abrindo formulário...</main>}>
+      <CadastroClienteComToken />
+    </Suspense>
+  );
+}
+
+function CadastroClienteComToken() {
   const { token } = useParams<{ token: string }>();
   const [carregando, setCarregando] = useState(true);
   const [erroCarga, setErroCarga] = useState('');
