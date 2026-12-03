@@ -868,7 +868,8 @@ export function AgendaCalendar({
           categoria: form.categoria,
           descricao: form.descricao,
           observacoesTecnicas: form.observacoesTecnicas,
-          sincronizarGoogle: form.sincronizarGoogle,
+          sincronizarGoogle: form.sincronizarGoogle && conectadoGoogle,
+          ignorarGoogleSeDesconectado: true,
           prioridade: form.prioridade,
           status: form.status,
           bufferMinutos: form.bufferMinutos,
@@ -1058,7 +1059,8 @@ export function AgendaCalendar({
           categoria: form.categoria,
           descricao: form.descricao,
           observacoesTecnicas: form.observacoesTecnicas,
-          sincronizarGoogle: form.sincronizarGoogle,
+          sincronizarGoogle: form.sincronizarGoogle && conectadoGoogle,
+          ignorarGoogleSeDesconectado: true,
           prioridade: form.prioridade,
           status: form.status,
           bufferMinutos: form.bufferMinutos,
@@ -1231,7 +1233,7 @@ export function AgendaCalendar({
               <span className={`h-2 w-2 shrink-0 rounded-full ${statusConexaoGoogle === 'erro_api' || statusConexaoGoogle === 'token_expirado' ? 'bg-rose-400' : 'bg-[#D4AF37]'}`} />
               <span className="truncate">
                 <span className="sm:hidden">Reconectar Google</span>
-                <span className="hidden sm:inline">{statusConexaoGoogle === 'token_expirado' ? 'Google expirou · clique para reconectar' : statusConexaoGoogle === 'erro_api' ? 'Erro no Google · clique para reconectar' : 'Google desconectado · clique para reconectar'}</span>
+                <span className="hidden sm:inline">{statusConexaoGoogle === 'token_expirado' ? 'Google expirou · clique para reconectar' : statusConexaoGoogle === 'erro_api' ? 'Erro no Google · clique para reconectar' : 'Google Agenda opcional · clique para conectar'}</span>
               </span>
             </a>
           )}
@@ -1777,9 +1779,10 @@ export function AgendaCalendar({
                   <textarea rows={3} value={form.observacoesTecnicas} onChange={(event) => setForm({ ...form, observacoesTecnicas: event.target.value })} placeholder="Briefing, referências, cronograma, observações de produção..." className="w-full resize-y rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
                 </label>}
                 {!form.edicaoId && !form.edicaoGoogle && <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm text-zinc-300">
-                  <input type="checkbox" checked={form.sincronizarGoogle} onChange={(event) => setForm({ ...form, sincronizarGoogle: event.target.checked })} className="h-4 w-4 accent-emerald-600" />
+                  <input type="checkbox" checked={form.sincronizarGoogle && conectadoGoogle} disabled={!conectadoGoogle} onChange={(event) => setForm({ ...form, sincronizarGoogle: event.target.checked })} className="h-4 w-4 accent-emerald-600 disabled:opacity-50" />
                   <span>Sincronizar com Google Agenda</span>
                 </label>}
+                {!form.edicaoId && !form.edicaoGoogle && !conectadoGoogle && <p className="text-xs text-zinc-400">Seu Google Agenda não está conectado, e tudo bem: o evento fica salvo só no CRM. Se quiser, conecte depois em Integrações.</p>}
                 {form.edicaoId && form.sincronizarGoogle && <p className="text-xs text-zinc-400">As alterações também serão enviadas ao Google Agenda.</p>}
               </section>
             </div>
