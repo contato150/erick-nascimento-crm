@@ -72,12 +72,40 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
   const refMenu = useFecharAoClicarFora(menu, () => setMenu(false));
   const refNivel = useFecharAoClicarFora(nivelAberto, () => setNivelAberto(false));
   const { atual, proximo, pct } = nivelDoEstudio(recebidoAno);
+  const indiceNivel = NIVEIS_ESTUDIO.findIndex((n) => n.nome === atual.nome);
+  const [parabens, setParabens] = useState<number | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        const guardado = localStorage.getItem('crm:nivel-estudio');
+        const visto = guardado === null ? -1 : Number(guardado);
+        if (guardado === null) localStorage.setItem('crm:nivel-estudio', String(indiceNivel));
+        else if (indiceNivel > visto) setParabens(indiceNivel);
+      } catch { /* sem armazenamento: sem comemoração */ }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [indiceNivel]);
+  const fecharParabens = () => {
+    try { if (parabens !== null) localStorage.setItem('crm:nivel-estudio', String(parabens)); } catch { /* ignora */ }
+    setParabens(null);
+  };
   const total = avisos.reduce((s, a) => s + a.quantidade, 0);
   const itensAvisos = avisos.filter((a) => a.quantidade > 0);
   const painel = 'absolute right-0 top-full z-40 mt-2 w-72 overflow-hidden rounded-2xl border border-white/[0.1] bg-elevated p-1.5 shadow-2xl shadow-black/60';
 
   return (
     <div className={`flex items-center justify-end gap-2 sm:gap-4 ${className}`}>
+      {parabens !== null && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-4" onClick={fecharParabens} role="dialog" aria-modal="true">
+          <div className="obs-card w-full max-w-sm rounded-3xl border border-white/[0.1] p-7 text-center" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/[0.06]"><IconeNivel nivel={NIVEIS_ESTUDIO[parabens]} className="h-10 w-10" /></div>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-zinc-400">Novo nível!</p>
+            <h2 className={`mt-1 text-2xl font-extrabold ${NIVEIS_ESTUDIO[parabens].cor}`}>{NIVEIS_ESTUDIO[parabens].nome}</h2>
+            <p className="mt-2 text-sm text-zinc-300">Parabéns! Seu estúdio chegou a {compacto(NIVEIS_ESTUDIO[parabens].desde)} recebidos no ano.</p>
+            <button type="button" onClick={fecharParabens} className="mt-5 min-h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-bold text-black hover:bg-emerald-400">Continuar</button>
+          </div>
+        </div>
+      )}
       <div ref={refNivel} className="relative">
         <button type="button" onClick={() => setNivelAberto((v) => !v)} aria-expanded={nivelAberto} aria-label={`Nível ${atual.nome}, ${compacto(recebidoAno)} recebidos no ano`} className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 transition hover:bg-white/[0.05]">
           <IconeNivel nivel={atual} className="h-5 w-5 shrink-0" />
