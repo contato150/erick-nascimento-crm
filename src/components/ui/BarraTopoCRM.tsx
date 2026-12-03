@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Camera, ChevronRight, Gem, LogOut, Medal, Settings, Sparkles } from 'lucide-react';
+import { Bell, Camera, Check, ChevronRight, Gem, LogOut, Medal, Settings, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
 
@@ -89,6 +89,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
     try { if (parabens !== null) localStorage.setItem('crm:nivel-estudio', String(parabens)); } catch { /* ignora */ }
     setParabens(null);
   };
+  const [marcouTudo, setMarcouTudo] = useState(false);
   const [vistos, setVistos] = useState<Record<string, number>>({});
   useEffect(() => {
     const t = setTimeout(() => {
@@ -155,7 +156,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
       </div>
 
       <div ref={refSino} className="relative">
-        <button type="button" onClick={() => setSino((v) => !v)} aria-expanded={sino} aria-label={total ? `Avisos: ${total} pendentes` : 'Avisos'} className="relative flex h-11 w-11 items-center justify-center rounded-xl text-zinc-200 transition hover:bg-white/[0.05]">
+        <button type="button" onClick={() => { setSino((v) => !v); setMarcouTudo(false); }} aria-expanded={sino} aria-label={total ? `Avisos: ${total} pendentes` : 'Avisos'} className="relative flex h-11 w-11 items-center justify-center rounded-xl text-zinc-200 transition hover:bg-white/[0.05]">
           <Bell className="h-5 w-5" />
           {total > 0 && <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{total > 9 ? '9+' : total}</span>}
         </button>
@@ -163,7 +164,11 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
           <div className={painel}>
             <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">O que precisa de você</p>
             {itensAvisos.length === 0 ? (
+              marcouTudo ? (
+              <p className="flex items-center gap-2 px-3 pb-3 text-sm font-semibold text-emerald-300"><Check className="h-4 w-4" />Tudo marcado como visto</p>
+            ) : (
               <p className="px-3 pb-3 text-sm text-zinc-400">Tudo em dia. Nenhum aviso agora.</p>
+            )
             ) : itensAvisos.map((a) => (
               <button key={a.id} type="button" onClick={() => { setSino(false); marcarVisto([a]); onIr(a.aba); }} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-zinc-100 transition hover:bg-white/[0.06]">
                 <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-500/20 px-1.5 text-xs font-bold text-rose-300">{a.quantidade}</span>
@@ -172,7 +177,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
               </button>
             ))}
             {itensAvisos.length > 1 && (
-              <button type="button" onClick={() => marcarVisto(itensAvisos)} className="mt-1 min-h-10 w-full rounded-xl px-3 text-center text-xs font-semibold text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200">Marcar tudo como visto</button>
+              <button type="button" onClick={() => { marcarVisto(itensAvisos); setMarcouTudo(true); }} className="mt-1 min-h-10 w-full rounded-xl px-3 text-center text-xs font-semibold text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200">Marcar tudo como visto</button>
             )}
           </div>
         )}
