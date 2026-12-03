@@ -8,14 +8,13 @@ import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
 /** Níveis do estúdio, pelo valor já recebido no ano. */
 export const NIVEIS_ESTUDIO = [
   { icone: 'medalha' as const, nome: 'Bronze', desde: 0, cor: 'text-orange-300', barra: 'bg-orange-400' },
-  { icone: 'medalha' as const, nome: 'Prata', desde: 5000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
-  { icone: 'medalha' as const, nome: 'Ouro', desde: 15000, cor: 'text-amber-300', barra: 'bg-amber-400' },
-  { icone: 'medalha' as const, nome: 'Platina', desde: 30000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
-  { icone: 'gema' as const, nome: 'Esmeralda', desde: 60000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
-  { icone: 'gema' as const, nome: 'Safira', desde: 120000, cor: 'text-blue-300', barra: 'bg-blue-400' },
-  { icone: 'gema' as const, nome: 'Rubi', desde: 500000, cor: 'text-rose-300', barra: 'bg-rose-400' },
-  { icone: 'gema' as const, nome: 'Diamante', desde: 1000000, cor: 'text-sky-200', barra: 'bg-sky-300' },
-  { icone: 'gema' as const, nome: 'Diamante Negro', desde: 5000000, cor: 'text-violet-400', barra: 'bg-violet-500' },
+  { icone: 'medalha' as const, nome: 'Prata', desde: 10000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
+  { icone: 'medalha' as const, nome: 'Ouro', desde: 50000, cor: 'text-amber-300', barra: 'bg-amber-400' },
+  { icone: 'medalha' as const, nome: 'Platina', desde: 100000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
+  { icone: 'gema' as const, nome: 'Esmeralda', desde: 250000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
+  { icone: 'gema' as const, nome: 'Safira', desde: 500000, cor: 'text-blue-300', barra: 'bg-blue-400' },
+  { icone: 'gema' as const, nome: 'Rubi', desde: 1000000, cor: 'text-rose-300', barra: 'bg-rose-400' },
+  { icone: 'gema' as const, nome: 'Diamante', desde: 5000000, cor: 'text-sky-200', barra: 'bg-sky-300' },
   { icone: 'lenda' as const, nome: 'Lenda', desde: 10000000, cor: 'text-sky-300', barra: 'bg-sky-400' },
 ] as const;
 
