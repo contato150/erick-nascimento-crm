@@ -31,6 +31,7 @@ import type {
   NovaDespesaInput,
 } from '@/lib/crm-service';
 import { CONFIGURACOES_USUARIO_PADRAO } from '@/lib/crm-service';
+import Recolhivel from '@/components/ui/Recolhivel';
 import {
   chaveDataLocal,
   chaveMesLocal,
@@ -125,6 +126,7 @@ export default function FinanceiroView({
     : contrato.titulo_projeto, [configuracoes.modo_exibicao_contrato]);
   const hoje = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
   const [periodoEscolhido, setPeriodoEscolhido] = useState('');
+  const [fluxoAberto, setFluxoAberto] = useState(false);
   const [filtro, setFiltro] = useState<FiltroLancamento>('todos');
   const [busca, setBusca] = useState('');
   const [modalAberto, setModalAberto] = useState(false);
@@ -387,6 +389,7 @@ export default function FinanceiroView({
         <ResumoCard label="Saldo do período" valor={resumo.recebido - resumo.despesas} serie={recorte(fluxoAnual.saldo)} cor="#E5C158" icon={CircleDollarSign} />
       </StaggerGrid>
 
+      <Recolhivel titulo={`Fluxo de caixa ${anoFluxo}`} dica="Gráfico mês a mês de recebido, a receber e despesas." aberto={fluxoAberto} onAlternar={() => setFluxoAberto((v) => !v)}>
       <section className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-6">
         <div className="pointer-events-none absolute -top-24 right-1/4 h-48 w-72 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
         <div className="relative flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -414,6 +417,7 @@ export default function FinanceiroView({
           />
         </div>
       </section>
+      </Recolhivel>
 
       <section className="space-y-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

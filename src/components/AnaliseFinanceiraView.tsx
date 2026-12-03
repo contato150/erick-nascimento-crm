@@ -23,6 +23,8 @@ import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-type
 import type { ConfiguracoesFinanceiras } from '@/lib/crm-service';
 import { chaveDataLocal, dataLocalHoje, formatarDataLocal, formatarMoeda, parseLocalDate } from '@/lib/crm-format';
 import { AnimatedCurrency, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
+import Recolhivel from '@/components/ui/Recolhivel';
+import AjudaTermo from '@/components/ui/AjudaTermo';
 
 type Periodo = 'mes_atual' | 'mes_anterior' | 'ultimos_3_meses' | 'ano_atual';
 type FaixaDatas = { inicio: string; fim: string };
@@ -424,13 +426,13 @@ const TONS_AVISO: Record<Aviso['tom'], string> = {
   info: 'border-[#D4AF37]/30 bg-[#D4AF37]/10 text-amber-50',
 };
 
-function LinhaResultado({ rotulo, explicacao, valor, sinal, destaque = false }: { rotulo: string; explicacao?: string; valor: number; sinal: '+' | '−' | '='; destaque?: boolean }) {
+function LinhaResultado({ rotulo, explicacao, valor, sinal, destaque = false, ajuda }: { rotulo: string; explicacao?: string; valor: number; sinal: '+' | '−' | '='; destaque?: boolean; ajuda?: string }) {
   const corValor = sinal === '+' ? 'text-emerald-200' : sinal === '−' ? 'text-rose-200' : valor >= 0 ? 'text-white' : 'text-rose-200';
   return (
     <div className={`flex items-start justify-between gap-3 ${destaque ? 'rounded-xl bg-white/[0.04] px-3 py-2.5' : 'px-3 py-1.5'}`}>
       <span className="min-w-0">
         <span className={`block text-sm ${destaque ? 'font-bold text-white' : 'text-zinc-200'}`}>
-          <span className="mr-1.5 inline-block w-3 text-center text-zinc-400" aria-hidden="true">{sinal}</span>{rotulo}
+          <span className="mr-1.5 inline-block w-3 text-center text-zinc-400" aria-hidden="true">{sinal}</span>{rotulo}{ajuda && <> <AjudaTermo termo={rotulo} texto={ajuda} /></>}
         </span>
         {explicacao && <span className="ml-[1.125rem] block text-[11px] leading-relaxed text-zinc-400">{explicacao}</span>}
       </span>
@@ -468,6 +470,8 @@ export default function AnaliseFinanceiraView({
   const [categoriaHover, setCategoriaHover] = useState<string | null>(null);
   const [todasCategorias, setTodasCategorias] = useState(false);
   const [detalhesAbertos, setDetalhesAbertos] = useState(false);
+  const [graficoAberto, setGraficoAberto] = useState(false);
+  const [gastosAberto, setGastosAberto] = useState(false);
   const [baldeEscolhido, setBaldeEscolhido] = useState<{ periodo: Periodo; indice: number } | null>(null);
 
   const faixas = useMemo(() => obterFaixas(periodo, hoje), [periodo, hoje]);
@@ -537,7 +541,7 @@ export default function AnaliseFinanceiraView({
     [],
   );
 
-  const irParaGastos = () => document.getElementById('analise-para-onde-foi')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const irParaGastos = () => { setGastosAberto(true); window.setTimeout(() => document.getElementById('analise-para-onde-foi')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
   const sobraCaixa = atual.recebido - atual.gasto;
 
   const avisos: Aviso[] = [];
@@ -746,6 +750,7 @@ export default function AnaliseFinanceiraView({
           </section>
 
           {/* ----------------------------------------------------- Gráfico */}
+          <Recolhivel titulo={tituloGrafico} dica="Veja quanto entrou e saiu em cada período." aberto={graficoAberto} onAlternar={() => setGraficoAberto((v) => !v)}>
           <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-6">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -834,9 +839,11 @@ export default function AnaliseFinanceiraView({
               </div>
             )}
           </section>
+          </Recolhivel>
 
           {/* ------------------------------------------- Para onde foi */}
-          <section id="analise-para-onde-foi" className="scroll-mt-24 rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-6">
+          <Recolhivel id="analise-para-onde-foi" titulo="Para onde foi o dinheiro" dica="Veja os gastos por categoria, despesa por despesa." aberto={gastosAberto} onAlternar={() => setGastosAberto((v) => !v)}>
+          <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-6">
             <h3 className="text-lg font-bold text-zinc-50">Para onde foi o dinheiro</h3>
             <p className="mt-1 text-sm text-zinc-400">Escolha uma categoria para ver despesa por despesa.</p>
 
@@ -997,6 +1004,7 @@ export default function AnaliseFinanceiraView({
               </div>
             )}
           </section>
+          </Recolhivel>
 
           {/* ------------------------------------------- Detalhes */}
           <section className="rounded-2xl border border-white/[0.08] obs-card">
@@ -1029,7 +1037,7 @@ export default function AnaliseFinanceiraView({
                   </p>
                 </div>
                 <div className="rounded-xl bg-white/[0.03] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Gastos fixos do negócio</p>
+                  <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Gastos fixos do negócio <AjudaTermo termo="Gastos fixos" texto="Contas que você paga todo mês, mesmo sem nenhum trabalho: programas, internet, aluguel." /></p>
                   <p className="mt-2 text-2xl font-bold text-zinc-50 tabular-nums">{formatarMoeda(atual.gastosFixos)}</p>
                   <p className="mt-1 text-xs leading-relaxed text-zinc-400">Gastos que existem mesmo sem trabalho marcado, como programas e internet.</p>
                   {custosFixosCadastrados > 0 && <p className="mt-1.5 text-xs text-zinc-300">Cadastrados: {formatarMoeda(custosFixosCadastrados)} por mês</p>}
@@ -1089,18 +1097,20 @@ export default function AnaliseFinanceiraView({
                   <p className="flex items-center gap-2 text-base font-bold text-zinc-50">
                     <Scale className="h-5 w-5 text-emerald-300" aria-hidden="true" /> Resultado do período
                     <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">DRE</span>
+                    <AjudaTermo termo="DRE" texto="É o resumo do período: tudo o que entrou, menos impostos e gastos, até chegar no lucro." />
                   </p>
                   <p className="mt-1 text-xs text-zinc-400">{capitalizar(nomePeriodo)}: do dinheiro que entrou até o lucro de verdade, passo a passo.</p>
                   <div className="mt-3 space-y-1">
                     <LinhaResultado sinal="+" rotulo="Dinheiro recebido" valor={atual.recebido} />
                     <LinhaResultado sinal="−" rotulo="Impostos" valor={atual.imposto} />
                     <LinhaResultado sinal="−" rotulo="Custos dos trabalhos" explicacao="Equipe, locação, deslocamento" valor={atual.custosTrabalhos} />
-                    <LinhaResultado sinal="=" destaque rotulo="Sobra depois dos custos de cada trabalho" valor={atual.recebido - atual.imposto - atual.custosTrabalhos} />
+                    <LinhaResultado sinal="=" destaque rotulo="Sobra depois dos custos de cada trabalho" ajuda="Dinheiro que sobrou depois de pagar imposto e os custos de cada trabalho, antes dos gastos fixos do mês." valor={atual.recebido - atual.imposto - atual.custosTrabalhos} />
                     <LinhaResultado sinal="−" rotulo="Gastos fixos do negócio" valor={atual.gastosFixos} />
                     <LinhaResultado
                       sinal="="
                       destaque
                       rotulo="Lucro de verdade"
+                      ajuda="O que realmente ficou para você: o que entrou menos impostos, custos dos trabalhos e gastos fixos."
                       explicacao={atual.recebido > 0 ? `${formatarPercentual(Math.max(atual.margem, -999))} do que entrou` : undefined}
                       valor={atual.lucro}
                     />
