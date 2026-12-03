@@ -316,6 +316,14 @@ export default function FinanceiroView({
           </div>
           {visao === 'lancamentos' && (
           <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 p-1" role="group" aria-label="Atalhos de mês">
+              {[{ rotulo: 'Este mês', alvo: periodoAtual }, { rotulo: 'Mês anterior', alvo: periodoAnterior(periodoAtual, -1) }].map((atalho) => {
+                const ativo = !todosPeriodos && periodo === atalho.alvo;
+                return (
+                  <button key={atalho.rotulo} type="button" onClick={() => setPeriodoEscolhido(atalho.alvo)} aria-pressed={ativo} className={`min-h-9 rounded-lg px-3 text-xs font-semibold transition ${ativo ? 'bg-white/10 text-white' : 'text-zinc-400 hover:text-zinc-100'}`}>{atalho.rotulo}</button>
+                );
+              })}
+            </div>
             <div className="flex min-h-11 items-center rounded-xl border border-white/10 bg-white/5 p-1">
               <button
                 type="button"
