@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/client';
 import { digitosTelefone } from '@/lib/caixa-whatsapp';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { OrcamentoFunil } from '@/lib/funil-orcamentos';
+import type { DadosCadastroCliente } from '@/lib/cadastro-cliente';
 
 // Ligações entre as abas: orçamento → contrato → agenda / financeiro / edição.
 
@@ -19,9 +20,11 @@ export interface RascunhoContrato {
   dataEvento: string;
   localizacao: string;
   observacoes: string;
+  /** Dados que o próprio cliente preencheu no link de cadastro (se já respondeu). */
+  cadastro?: Partial<DadosCadastroCliente> | null;
 }
 
-export function rascunhoDoOrcamento(item: OrcamentoFunil): RascunhoContrato {
+export function rascunhoDoOrcamento(item: OrcamentoFunil, cadastro?: Partial<DadosCadastroCliente> | null): RascunhoContrato {
   return {
     orcamentoId: item.id,
     clienteNome: item.cliente_nome || '',
@@ -31,8 +34,9 @@ export function rascunhoDoOrcamento(item: OrcamentoFunil): RascunhoContrato {
     tipoTrabalho: item.tipo_trabalho || '',
     valorTotal: Number(item.valor_estimado) || 0,
     dataEvento: (item.data_evento || '').slice(0, 10),
-    localizacao: item.local_evento || '',
+    localizacao: item.local_evento || cadastro?.local_evento || '',
     observacoes: item.observacoes || '',
+    cadastro: cadastro || null,
   };
 }
 

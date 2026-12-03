@@ -65,6 +65,7 @@ import { listarEquipe } from '@/lib/crm-service';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { rascunhoDoOrcamento, situacaoContrato, type RascunhoContrato, type SituacaoContrato } from '@/lib/comunicacao-abas';
 import type { TipoTrabalhoConfigurado } from '@/lib/crm-service';
+import { listarCadastrosCliente, obterOuCriarCadastroCliente, urlCadastroCliente, type CadastroClienteCRM } from '@/lib/cadastro-cliente';
 
 type Props = {
   onNotificar: (mensagem: string, erro?: boolean) => void;
@@ -85,6 +86,12 @@ type Props = {
 
 /** Situação do contrato ligado a cada orçamento (por id do orçamento). */
 const SituacoesContext = createContext<Map<string, SituacaoContrato>>(new Map());
+const CadastrosContext = createContext<{ mapa: Map<string, CadastroClienteCRM>; copiar: (item: OrcamentoFunil) => void }>({ mapa: new Map(), copiar: () => {} });
+
+function mensagemCadastro(item: OrcamentoFunil, link: string) {
+  const nome = (item.cliente_nome || '').split(' ')[0];
+  return `Olá${nome ? `, ${nome}` : ''}! Para agilizar o seu atendimento, preencha seus dados neste link (leva 2 minutos): ${link}`;
+}
 
 const TONS: Record<string, { ponto: string; cabecalho: string; coluna: string; faixa: string }> = {
   zinc: { ponto: 'bg-zinc-400', cabecalho: 'text-zinc-100', coluna: 'border-white/[0.06]', faixa: 'bg-zinc-500/20' },
@@ -153,11 +160,13 @@ export default function FunilOrcamentos({
   }
   const [followUpsAberto, setFollowUpsAberto] = useState(false);
   const [envioPeloCrm, setEnvioPeloCrm] = useState(false);
+  const [cadastros, setCadastros] = useState<Map<string, CadastroClienteCRM>>(() => new Map());
 
   const buscarDados = useCallback(async () => {
     try {
-      const lista = await listarOrcamentosFunil();
+      const [lista, cads] = await Promise.all([listarOrcamentosFunil(), listarCadastrosCliente()]);
       setOrcamentos(lista);
+      setCadastros(new Map(cads.map((c) => [c.lead_id, c])));
       setErroCarga(null);
     } catch (erro) {
       setErroCarga(erro instanceof Error ? erro.message : 'Erro ao carregar os orçamentos.');
@@ -172,6 +181,19 @@ export default function FunilOrcamentos({
     void buscarDados();
   }, [buscarDados]);
   const recarregarSilencioso = useCallback(() => { void buscarDados(); }, [buscarDados]);
+
+  const copiarCadastro = useCallback(async (item: OrcamentoFunil) => {
+    try {
+      const cad = await obterOuCriarCadastroCliente(item.id);
+      const link = urlCadastroCliente(cad.token);
+      let copiou = true;
+      try { await navigator.clipboard.writeText(link); } catch { copiou = false; }
+      onNotificar(copiou ? 'Link de cadastro copiado. Cole no WhatsApp do cliente.' : `Link gerado: ${link}`);
+      void buscarDados();
+    } catch (erro) {
+      onNotificar(erro instanceof Error ? erro.message : 'Não foi possível gerar o link.', true);
+    }
+  }, [onNotificar, buscarDados]);
 
   // Algo mudou em outra aba (contrato assinado, cancelado...): recarrega o funil.
   const versaoVista = useRef(versaoDados);
@@ -558,6 +580,7 @@ export default function FunilOrcamentos({
       </div>
 
       <SituacoesContext.Provider value={situacoes}>
+      <CadastrosContext.Provider value={{ mapa: cadastros, copiar: copiarCadastro }}>
       {visao === 'lista' && (
         <ListaOrcamentos
           itens={[...filtrados].sort((a, b) => (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0))}
@@ -595,6 +618,7 @@ export default function FunilOrcamentos({
           {arrastando ? <Cartao item={arrastando} agora={agora} sobreposto /> : null}
         </DragOverlay>
       </DndContext>}
+      </CadastrosContext.Provider>
       </SituacoesContext.Provider>
 
       {/* Barra de ações em massa */}
@@ -724,10 +748,12 @@ export default function FunilOrcamentos({
             onCriarContrato={onAbrirNovoContrato ? () => {
               const atual = orcamentos.find((o) => o.id === detalhe.id) || detalhe;
               setDetalhe(null);
-              onAbrirNovoContrato(rascunhoDoOrcamento(atual));
+              onAbrirNovoContrato(rascunhoDoOrcamento(atual, cadastros.get(atual.id)?.preenchido_em ? cadastros.get(atual.id)?.dados : null));
             } : undefined}
             situacao={situacoes.get(detalhe.id)}
             onVerContrato={onVerContrato ? (id) => { setDetalhe(null); onVerContrato(id); } : undefined}
+            cadastro={cadastros.get(detalhe.id) || null}
+            onGerarCadastro={() => void copiarCadastro(detalhe)}
             contratoId={(orcamentos.find((o) => o.id === detalhe.id) || detalhe).contrato_id || contratos.find((c) => c.orcamento_id === detalhe.id)?.id || null}
           />
         )}
@@ -933,6 +959,8 @@ function Cartao({
 }) {
   const etapaAtual = etapa || etapaDoStatus(item.status);
   const situacao = useContext(SituacoesContext).get(item.id);
+  const { mapa: mapaCadastros, copiar: copiarCadastroCard } = useContext(CadastrosContext);
+  const cadastroCard = mapaCadastros.get(item.id);
   const parado = diasDesde(item.etapa_desde || item.updated_at || item.created_at, agora);
   const aberto = etapaAtual !== 'fechado' && etapaAtual !== 'perdido';
   const followUp = item.proximo_followup_em ? Date.parse(item.proximo_followup_em) : NaN;
@@ -941,18 +969,7 @@ function Cartao({
     item.cliente_telefone,
     etapaAtual === 'follow_up' || etapaAtual === 'proposta_enviada' ? mensagemFollowUp(item) : undefined,
   );
-  const [copiado, setCopiado] = useState(false);
   const parar = (e: { stopPropagation: () => void }) => e.stopPropagation();
-  const copiarLink = async (e: { stopPropagation: () => void }) => {
-    parar(e);
-    const link = linkWhatsApp(item.cliente_telefone);
-    if (!link) return;
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopiado(true);
-      window.setTimeout(() => setCopiado(false), 1600);
-    } catch { /* o navegador pode bloquear a cópia */ }
-  };
   const dataCriacao = item.data_evento || item.created_at;
 
   return (
@@ -1002,6 +1019,13 @@ function Cartao({
             <FileSignature className="h-3 w-3" /> Fechado · falta o contrato
           </span>
         )}
+        {etapaAtual !== 'perdido' && !situacao && (
+          cadastroCard?.preenchido_em ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-semibold text-emerald-300"><Check className="h-3 w-3" /> Dados recebidos</span>
+          ) : cadastroCard ? (
+            <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/10 px-1.5 py-0.5 font-semibold text-sky-300"><Clock className="h-3 w-3" /> Aguardando dados</span>
+          ) : null
+        )}
         {!sobreposto && etapaAtual === 'proposta_enviada' && onMover && (
           <button
             type="button"
@@ -1022,15 +1046,15 @@ function Cartao({
         {!sobreposto && (
           <div className="flex shrink-0 items-center gap-1.5">
             {onSelecionar && <CaixaSelecao marcada={Boolean(selecionado)} rotulo={`Selecionar ${item.cliente_nome}`} onAlternar={() => onSelecionar(item.id)} />}
-            {whatsapp && (
+            {aberto && (
               <button
                 type="button"
-                onClick={copiarLink}
-                aria-label={`Copiar link do WhatsApp de ${item.cliente_nome}`}
-                title={copiado ? 'Link copiado' : 'Copiar link do WhatsApp'}
-                className="obs-press flex h-7 w-7 items-center justify-center rounded-full bg-zinc-700 text-zinc-100 transition hover:bg-zinc-600"
+                onClick={(e) => { parar(e); void copiarCadastroCard(item); }}
+                aria-label={`Copiar link para ${item.cliente_nome} preencher os dados`}
+                title="Copiar link para o cliente preencher os dados"
+                className="obs-press inline-flex h-7 items-center gap-1 rounded-full bg-zinc-700 px-2 text-[11px] font-semibold text-zinc-100 transition hover:bg-zinc-600"
               >
-                {copiado ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Link2 className="h-3.5 w-3.5" />}
+                <Link2 className="h-3.5 w-3.5" /> {cadastroCard ? 'Link' : 'Pedir dados'}
               </button>
             )}
             {aberto && onMover && (
@@ -1176,7 +1200,7 @@ function BarraAcoesEmMassa({
 }
 
 function DetalheOrcamento({
-  item, onMover, onExcluir, onCriarContrato, onConversar, situacao, onVerContrato, contratoId,
+  item, onMover, onExcluir, onCriarContrato, onConversar, situacao, onVerContrato, contratoId, cadastro, onGerarCadastro,
 }: {
   item: OrcamentoFunil;
   onMover: (etapa: EtapaFunilId) => void;
@@ -1186,6 +1210,8 @@ function DetalheOrcamento({
   situacao?: SituacaoContrato;
   onVerContrato?: (contratoId: string) => void;
   contratoId?: string | null;
+  cadastro?: CadastroClienteCRM | null;
+  onGerarCadastro?: () => void;
 }) {
   const etapaAtual = etapaDoStatus(item.status);
   const whatsapp = linkWhatsApp(item.cliente_telefone);
@@ -1226,6 +1252,34 @@ function DetalheOrcamento({
               <Info rotulo="Telefone" valor={item.cliente_telefone || '—'} />
             </dl>
           </section>
+          {etapaAtual !== 'perdido' && (
+            <section>
+              <h3 className={SECAO}>Dados do cliente para o contrato</h3>
+              <div className="space-y-2 rounded-xl border border-white/[0.08] bg-obsidian p-3 text-sm">
+                {cadastro?.preenchido_em ? (
+                  <p className="flex items-center gap-2 font-semibold text-emerald-300"><Check className="h-4 w-4" /> O cliente já preencheu: {String(cadastro.dados.tipo_documento === 'cnpj' ? 'empresa' : 'pessoa física')}, {cadastro.dados.cidade || 'endereço informado'}. Ao criar o contrato, tudo já vem preenchido.</p>
+                ) : cadastro ? (
+                  <p className="flex items-center gap-2 text-sky-300"><Clock className="h-4 w-4" /> Link enviado, aguardando o cliente preencher.</p>
+                ) : (
+                  <p className="text-zinc-300">Envie um link para o cliente preencher CPF/CNPJ, endereço e demais dados. Assim o contrato já nasce completo.</p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {cadastro ? (
+                    <>
+                      <button type="button" onClick={onGerarCadastro} className={CLASS_BOTAO_SECUNDARIO}><Link2 className="h-4 w-4" /> Copiar link</button>
+                      {item.cliente_telefone && (
+                        <a href={linkWhatsApp(item.cliente_telefone, mensagemCadastro(item, urlCadastroCliente(cadastro.token))) || '#'} target="_blank" rel="noreferrer" className={CLASS_BOTAO_SECUNDARIO}>
+                          <MessageCircle className="h-4 w-4 text-emerald-300" /> Enviar pelo WhatsApp
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <button type="button" onClick={onGerarCadastro} className={CLASS_BOTAO_SECUNDARIO}><Link2 className="h-4 w-4" /> Gerar e copiar link</button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
           <section>
             <h3 className={SECAO}>Responsável pelo orçamento</h3>
             <dl className="text-sm"><Info rotulo="Responsável" valor={item.responsavel || 'Não definido'} /></dl>

@@ -307,7 +307,10 @@ export default function ContratosView({
   // Orçamento → contrato: quando o funil manda um rascunho, o formulário já abre preenchido.
   if (modalAberto && rascunho && rascunhoAplicado?.orcamentoId !== rascunho.orcamentoId) {
     const existente = clienteComMesmoWhatsapp(contratos, rascunho.clienteWhatsapp);
-    const documentos = separarDocumentos(existente?.cpf);
+    const cad = rascunho.cadastro || null;
+    const documentos = cad
+      ? { tipo: cad.tipo_documento === 'cnpj' ? 'cnpj' as const : 'cpf' as const, cpf: cad.cpf || '', cnpj: cad.cnpj || '' }
+      : separarDocumentos(existente?.cpf);
     const tipo = tiposTrabalhoDisponiveis.find((item) => item.toLowerCase() === rascunho.tipoTrabalho.toLowerCase())
       || rascunho.tipoTrabalho
       || tiposTrabalhoDisponiveis[0]
@@ -322,15 +325,21 @@ export default function ContratosView({
       ...formVazio,
       dataVencimentoSinal: hoje,
       numeroContrato: novoNumeroContrato(contratos.length),
-      clienteNome: rascunho.clienteNome,
-      clienteWhatsapp: mascararTelefone(rascunho.clienteWhatsapp),
-      clienteEmail: rascunho.clienteEmail || existente?.email || '',
+      clienteNome: cad?.nome || rascunho.clienteNome,
+      clienteWhatsapp: mascararTelefone(cad?.whatsapp || rascunho.clienteWhatsapp),
+      clienteEmail: cad?.email || rascunho.clienteEmail || existente?.email || '',
       clienteOrigem: rascunho.origem || formVazio.clienteOrigem,
       clienteTipoDocumento: documentos.tipo,
       clienteCpf: documentos.cpf,
       clienteCnpj: documentos.cnpj,
-      clienteRg: existente?.rg || '',
+      clienteRg: cad?.rg || existente?.rg || '',
       clienteEndereco: existente?.endereco || '',
+      ...(cad ? {
+        clienteCep: cad.cep || '', clienteRua: cad.rua || '', clienteNumero: cad.numero || '',
+        clienteComplemento: cad.complemento || '', clienteBairro: cad.bairro || '',
+        clienteCidade: cad.cidade || '', clienteUf: cad.uf || '',
+        clienteExtra: { ...extraVazio(), ...(cad.extra || {}) },
+      } : {}),
       tituloProjeto: [rascunho.tipoTrabalho && rascunho.tipoTrabalho !== 'Não informado' ? rascunho.tipoTrabalho : '', rascunho.clienteNome].filter(Boolean).join(' · '),
       tipoTrabalho: tipo,
       dataEvento: rascunho.dataEvento,
