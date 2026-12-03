@@ -9,6 +9,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [erro, setErro] = useState('');
   const [loading, setLoading] = useState(false);
+  const [aviso, setAviso] = useState('');
   const router = useRouter();
   const supabase = createClient();
 
@@ -18,6 +19,21 @@ export default function LoginPage() {
       window.location.replace(`/definir-senha${window.location.hash}`);
     }
   }, []);
+
+  async function esqueciSenha() {
+    setErro('');
+    setAviso('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErro('Digite seu e-mail acima e toque de novo em "Esqueci minha senha".'); return; }
+    setLoading(true);
+    try {
+      await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/definir-senha` });
+      setAviso('Se esse e-mail tiver conta, enviamos um link para criar uma senha nova. Confira também o spam.');
+    } catch {
+      setErro('Não foi possível enviar agora. Tente de novo em instantes.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +63,7 @@ export default function LoginPage() {
             <Camera className="w-6 h-6" />
           </div>
           <h1 className="text-xl font-bold text-white">Entrar no CRM</h1>
-          <p className="text-xs text-zinc-400 mt-1">CRM Fotografia & Filmagem</p>
+          <p className="text-xs text-zinc-400 mt-1">Seu CRM</p>
         </div>
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
@@ -82,6 +98,7 @@ export default function LoginPage() {
               className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white obs-focus focus:border-emerald-500 sm:text-sm"
             />
           </div>
+          {aviso && <p role="status" className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">{aviso}</p>}
           {erro && <p key={erro} id="login-error" role="alert" className="obs-shake rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
           <button
             type="submit"
@@ -91,6 +108,7 @@ export default function LoginPage() {
             <Lock className="w-4 h-4" />
             {loading ? 'Entrando...' : 'Entrar no CRM'}
           </button>
+          <button type="button" onClick={() => void esqueciSenha()} disabled={loading} className="min-h-11 w-full rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 disabled:opacity-50">Esqueci minha senha</button>
         </form>
       </div>
     </div>
