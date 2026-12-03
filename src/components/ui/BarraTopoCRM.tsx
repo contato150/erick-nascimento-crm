@@ -115,7 +115,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-white/[0.06]"><IconeNivel nivel={NIVEIS_ESTUDIO[parabens]} className="h-10 w-10" /></div>
             <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-zinc-400">Novo nível!</p>
             <h2 className={`mt-1 text-2xl font-extrabold ${NIVEIS_ESTUDIO[parabens].cor}`}>{NIVEIS_ESTUDIO[parabens].nome}</h2>
-            <p className="mt-2 text-sm text-zinc-300">Parabéns! Seu estúdio chegou a {compacto(NIVEIS_ESTUDIO[parabens].desde)} recebidos no ano.</p>
+            <p className="mt-2 text-sm text-zinc-300">Parabéns! Você chegou a {compacto(NIVEIS_ESTUDIO[parabens].desde)} recebidos no ano.</p>
             <button type="button" onClick={fecharParabens} className="mt-5 min-h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-bold text-black hover:bg-emerald-400">Continuar</button>
           </div>
         </div>
