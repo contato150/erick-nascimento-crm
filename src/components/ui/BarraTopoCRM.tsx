@@ -1,21 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Camera, Check, ChevronRight, Gem, Lock, LogOut, Medal, Settings, Sparkles } from 'lucide-react';
+import { Bell, Camera, Check, ChevronRight, Gem, Lock, LogOut, Medal, Settings, Sparkles, X } from 'lucide-react';
 import Image from 'next/image';
-import { dataLocalHoje, formatarMoeda } from '@/lib/crm-format';
+import { formatarMoeda } from '@/lib/crm-format';
 
 /** Níveis do estúdio, pelo valor já recebido no ano. */
 export const NIVEIS_ESTUDIO = [
-  { icone: 'medalha' as const, nome: 'Bronze', desde: 0, cor: 'text-orange-300', barra: 'bg-orange-400' },
-  { icone: 'medalha' as const, nome: 'Prata', desde: 10000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
-  { icone: 'medalha' as const, nome: 'Ouro', desde: 50000, cor: 'text-amber-300', barra: 'bg-amber-400' },
-  { icone: 'medalha' as const, nome: 'Platina', desde: 100000, cor: 'text-cyan-200', barra: 'bg-cyan-300' },
-  { icone: 'gema' as const, nome: 'Esmeralda', desde: 250000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
-  { icone: 'gema' as const, nome: 'Safira', desde: 500000, cor: 'text-blue-300', barra: 'bg-blue-400' },
-  { icone: 'gema' as const, nome: 'Rubi', desde: 1000000, cor: 'text-rose-300', barra: 'bg-rose-400' },
-  { icone: 'gema' as const, nome: 'Diamante', desde: 5000000, cor: 'text-sky-200', barra: 'bg-sky-300' },
-  { icone: 'lenda' as const, nome: 'Lenda', desde: 10000000, cor: 'text-sky-300', barra: 'bg-sky-400' },
+  { icone: 'medalha' as const, nome: 'Bronze', desde: 0, frase: 'Início da jornada. Todo grande estúdio começou aqui.', cor: 'text-orange-300', barra: 'bg-orange-400' },
+  { icone: 'medalha' as const, nome: 'Prata', desde: 10000, frase: 'Primeiros passos consolidados.', cor: 'text-zinc-200', barra: 'bg-zinc-300' },
+  { icone: 'medalha' as const, nome: 'Ouro', desde: 50000, frase: 'Negócio funcionando e ganhando ritmo.', cor: 'text-amber-300', barra: 'bg-amber-400' },
+  { icone: 'medalha' as const, nome: 'Platina', desde: 100000, frase: 'Estúdio estabelecido, crescendo forte.', cor: 'text-cyan-200', barra: 'bg-cyan-300' },
+  { icone: 'gema' as const, nome: 'Esmeralda', desde: 250000, frase: 'Profissional consolidado no mercado.', cor: 'text-emerald-300', barra: 'bg-emerald-400' },
+  { icone: 'gema' as const, nome: 'Safira', desde: 500000, frase: 'Faturamento de elite, você virou referência.', cor: 'text-blue-300', barra: 'bg-blue-400' },
+  { icone: 'gema' as const, nome: 'Rubi', desde: 1000000, frase: 'Poucos chegam até aqui.', cor: 'text-rose-300', barra: 'bg-rose-400' },
+  { icone: 'gema' as const, nome: 'Diamante', desde: 5000000, frase: 'O topo da fotografia.', cor: 'text-sky-200', barra: 'bg-sky-300' },
+  { icone: 'lenda' as const, nome: 'Lenda', desde: 10000000, frase: 'Você entrou para a história.', cor: 'text-sky-300', barra: 'bg-sky-400' },
 ] as const;
 
 export function IconeNivel({ nivel, className }: { nivel: { icone: 'medalha' | 'gema' | 'lenda'; cor: string }; className: string }) {
@@ -132,27 +132,44 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
           </span>
         </button>
         {nivelAberto && (
-          <div className={painel}>
-            <div className="p-3">
-              <p className="text-xs text-zinc-400">Recebido em {dataLocalHoje().slice(0, 4)}</p>
-              <p className="text-xl font-bold text-white">{formatarMoeda(recebidoAno)}</p>
-              <p className="mt-1 text-xs text-zinc-300">{proximo ? `Faltam ${formatarMoeda(proximo.desde - recebidoAno)} para o nível ${proximo.nome}.` : 'Você chegou ao nível máximo. Parabéns!'}</p>
-              <ul className="mt-3 space-y-1.5">
+          <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 p-3" onClick={() => setNivelAberto(false)} role="dialog" aria-modal="true" aria-labelledby="niveis-titulo">
+            <div className="obs-card flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/[0.1]" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-6">
+                <div>
+                  <h2 id="niveis-titulo" className="text-lg font-extrabold uppercase tracking-wide text-white">Níveis do estúdio</h2>
+                  <p className="mt-1 text-sm text-zinc-400">Pelo total que você já recebeu no ano. Hoje: <strong className="text-white">{formatarMoeda(recebidoAno)}</strong></p>
+                </div>
+                <button type="button" onClick={() => setNivelAberto(false)} aria-label="Fechar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14]"><X className="h-4 w-4" /></button>
+              </div>
+              <div className="mx-6 mb-2 rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3">
+                <p className="text-xs font-semibold text-zinc-200">{proximo ? `Próximo passo: faltam ${formatarMoeda(proximo.desde - recebidoAno)} para o nível ${proximo.nome}.` : 'Você chegou ao nível máximo. Parabéns!'}</p>
+                <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/10"><span className={`block h-full rounded-full ${atual.barra}`} style={{ width: `${pct}%` }} /></span>
+              </div>
+              <ul className="min-h-0 flex-1 divide-y divide-white/[0.06] overflow-y-auto px-6">
                 {NIVEIS_ESTUDIO.map((n, i) => ({ n, i })).filter(({ n, i }) => n.desde <= 250000 || i <= indiceNivel + 1).map(({ n, i }) => {
                   const bloqueado = i > indiceNivel;
+                  const prox = NIVEIS_ESTUDIO[i + 1];
                   return (
-                    <li key={n.nome} className={`flex items-center justify-between text-xs ${i === indiceNivel ? 'font-bold text-white' : bloqueado ? 'text-zinc-500' : 'text-zinc-300'}`}>
-                      <span className="inline-flex items-center gap-1.5"><span className={bloqueado ? 'opacity-40 grayscale' : ''}><IconeNivel nivel={n} className="h-3.5 w-3.5" /></span>{n.nome}</span>
-                      <span className="inline-flex items-center gap-1">{bloqueado && <Lock className="h-3 w-3" />}{n.desde === 0 ? 'início' : bloqueado ? `a partir de ${compacto(n.desde)}` : compacto(n.desde)}</span>
+                    <li key={n.nome} className={`flex items-center gap-4 py-4 ${bloqueado ? 'opacity-60' : ''}`}>
+                      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/[0.06] ${bloqueado ? 'grayscale' : ''}`}><IconeNivel nivel={n} className="h-7 w-7" /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className={`text-sm font-extrabold uppercase tracking-wider ${i === indiceNivel ? n.cor : 'text-zinc-200'}`}>{n.nome}</span>
+                          {i === indiceNivel && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">Você está aqui</span>}
+                          {bloqueado && <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-400"><Lock className="h-3 w-3" />Bloqueado</span>}
+                        </span>
+                        <span className="mt-0.5 block text-sm font-semibold tabular-nums text-white">{formatarMoeda(n.desde)}{prox ? ` até ${formatarMoeda(prox.desde)}` : ' ou mais'}</span>
+                        <span className="mt-0.5 block text-xs text-zinc-400">{bloqueado ? `Desbloqueia ao receber ${formatarMoeda(n.desde)} no ano.` : n.frase}</span>
+                      </span>
                     </li>
                   );
                 })}
                 {(() => {
                   const ocultos = NIVEIS_ESTUDIO.filter((n, k) => !(n.desde <= 250000 || k <= indiceNivel + 1)).length;
-                  return ocultos > 0 ? <li className="pt-1 text-xs text-zinc-500">+ {ocultos} {ocultos === 1 ? 'nível' : 'níveis'} surpresa mais adiante</li> : null;
+                  return ocultos > 0 ? <li className="py-4 text-xs text-zinc-500">+ {ocultos} {ocultos === 1 ? 'nível' : 'níveis'} surpresa mais adiante</li> : null;
                 })()}
               </ul>
-              <p className="mt-3 text-[11px] text-zinc-500">Conta só o dinheiro que você já marcou como recebido.</p>
+              <p className="border-t border-white/[0.08] px-6 py-4 text-[11px] text-zinc-500">Conta só o dinheiro que você já marcou como recebido.</p>
             </div>
           </div>
         )}
