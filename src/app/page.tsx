@@ -167,7 +167,7 @@ export default function CRMPage() {
   });
   const [templatesContrato, setTemplatesContrato] = useState<ContratoTemplate[]>([]);
   const [primeiroAcessoPendente, setPrimeiroAcessoPendente] = useState(false);
-  const [visaoFinanceiro, setVisaoFinanceiro] = useState<'lancamentos' | 'analise'>('lancamentos');
+  const [visaoFinanceiro, setVisaoFinanceiro] = useState<'lancamentos' | 'analise'>('analise');
   const [contratos, setContratos] = useState<ContratoCRM[]>([]);
   const [clientes, setClientes] = useState<ClienteAcervo[]>([]);
   const [agendamentos, setAgendamentos] = useState<Agendamento[]>([]);
