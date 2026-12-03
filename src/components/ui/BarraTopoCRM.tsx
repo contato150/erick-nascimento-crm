@@ -7,10 +7,10 @@ import { formatarMoeda } from '@/lib/crm-format';
 
 /** Níveis do estúdio, pelo valor já recebido no ano. */
 export const NIVEIS_ESTUDIO = [
-  { icone: 'medalha' as const, nome: 'Bronze', desde: 0, frase: 'Início da jornada. Todo grande estúdio começou aqui.', cor: 'text-orange-300', barra: 'bg-orange-400' },
+  { icone: 'medalha' as const, nome: 'Bronze', desde: 0, frase: 'Início da jornada. Todo grande negócio começou aqui.', cor: 'text-orange-300', barra: 'bg-orange-400' },
   { icone: 'medalha' as const, nome: 'Prata', desde: 10000, frase: 'Primeiros passos consolidados.', cor: 'text-zinc-200', barra: 'bg-zinc-300' },
   { icone: 'medalha' as const, nome: 'Ouro', desde: 50000, frase: 'Negócio funcionando e ganhando ritmo.', cor: 'text-amber-300', barra: 'bg-amber-400' },
-  { icone: 'medalha' as const, nome: 'Platina', desde: 100000, frase: 'Estúdio estabelecido, crescendo forte.', cor: 'text-cyan-200', barra: 'bg-cyan-300' },
+  { icone: 'medalha' as const, nome: 'Platina', desde: 100000, frase: 'Negócio estabelecido, crescendo forte.', cor: 'text-cyan-200', barra: 'bg-cyan-300' },
   { icone: 'gema' as const, nome: 'Esmeralda', desde: 250000, frase: 'Profissional consolidado no mercado.', cor: 'text-emerald-300', barra: 'bg-emerald-400' },
   { icone: 'gema' as const, nome: 'Safira', desde: 500000, frase: 'Faturamento de elite, você virou referência.', cor: 'text-blue-300', barra: 'bg-blue-400' },
   { icone: 'gema' as const, nome: 'Rubi', desde: 1000000, frase: 'Poucos chegam até aqui.', cor: 'text-rose-300', barra: 'bg-rose-400' },
@@ -136,7 +136,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
             <div className="obs-card flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-white/[0.1]" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-6">
                 <div>
-                  <h2 id="niveis-titulo" className="text-lg font-extrabold uppercase tracking-wide text-white">Níveis do estúdio</h2>
+                  <h2 id="niveis-titulo" className="text-lg font-extrabold uppercase tracking-wide text-white">Níveis de faturamento</h2>
                   <p className="mt-1 text-sm text-zinc-400">Pelo total que você já recebeu no ano. Hoje: <strong className="text-white">{formatarMoeda(recebidoAno)}</strong></p>
                 </div>
                 <button type="button" onClick={() => setNivelAberto(false)} aria-label="Fechar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-zinc-300 hover:bg-white/[0.14]"><X className="h-4 w-4" /></button>
