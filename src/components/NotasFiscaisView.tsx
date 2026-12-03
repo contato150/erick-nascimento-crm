@@ -1,16 +1,22 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Check, Copy, ExternalLink, FileText, Receipt, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, Copy, ExternalLink, FileText, MessageCircle, Receipt, Send, Trash2 } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
 import { dataLocalHoje, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
-import { cancelarNotaFiscal, excluirNotaFiscal, listarNotasFiscais, registrarNotaFiscal, type NotaFiscalCRM } from '@/lib/notas-fiscais';
+import { avisarNotasAtualizadas, cancelarNotaFiscal, excluirNotaFiscal, listarNotasFiscais, marcarNotaEnviada, registrarNotaFiscal, type NotaFiscalCRM } from '@/lib/notas-fiscais';
+import { linkWhatsApp } from '@/lib/funil-orcamentos';
 import type { ContratoCRM } from '@/components/crm-types';
 
 const PORTAL_NFSE = 'https://www.nfse.gov.br/EmissorNacional';
 const campo = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-elevated px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/60';
 
-type Filtro = 'sem' | 'emitidas' | 'todas';
+type Filtro = 'sem' | 'naoenviadas' | 'emitidas' | 'todas';
+
+function mensagemNota(nome: string | null | undefined, nota: NotaFiscalCRM) {
+  const primeiro = (nome || '').split(' ')[0];
+  return `Olá${primeiro ? `, ${primeiro}` : ''}! Segue a sua nota fiscal${nota.numero ? ` nº ${nota.numero}` : ''}.${nota.link_pdf ? ` Acesse aqui: ${nota.link_pdf}` : ''} Qualquer dúvida, é só chamar!`;
+}
 
 function cancelado(status: string) {
   return /cancel|exclu/i.test(status);
@@ -36,9 +42,19 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
   const semNota = ativos.filter((c) => !notaDoContrato(c.id));
   const valorSemNota = semNota.reduce((s, c) => s + (Number(c.valor_total) || 0), 0);
   const emitidas = ativos.filter((c) => notaDoContrato(c.id));
+  const naoEnviadas = emitidas.filter((c) => !notaDoContrato(c.id)?.enviada_ao_cliente_em);
+
+  const alterarEnvio = async (nota: NotaFiscalCRM, enviada: boolean) => {
+    try {
+      const n = await marcarNotaEnviada(nota.id, enviada);
+      setNotas((a) => a.map((i) => (i.id === n.id ? n : i)));
+      avisarNotasAtualizadas();
+      onNotificar(enviada ? 'Nota marcada como enviada ao cliente.' : 'Nota marcada como não enviada.');
+    } catch (e) { onNotificar(e instanceof Error ? e.message : 'Erro ao atualizar.', true); }
+  };
 
   const lista = (() => {
-    const base = filtro === 'sem' ? semNota : filtro === 'emitidas' ? emitidas : ativos;
+    const base = filtro === 'sem' ? semNota : filtro === 'naoenviadas' ? naoEnviadas : filtro === 'emitidas' ? emitidas : ativos;
     const termo = busca.trim().toLowerCase();
     return base.filter((c) => !termo || [c.clientes?.nome, c.titulo_projeto, c.numero_contrato].some((v) => String(v || '').toLowerCase().includes(termo)));
   })();
@@ -49,15 +65,31 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Fiscal</p>
         <h1 className="mt-1 text-2xl font-bold text-zinc-50">Notas Fiscais</h1>
         <p className="mt-1 text-sm text-zinc-400">Veja quais contratos ainda estão sem nota e guarde número e PDF de cada uma.</p>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+        <div className={`mt-4 grid gap-2 text-center ${naoEnviadas.length ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+          {naoEnviadas.length > 0 && (
+            <button type="button" onClick={() => setFiltro('naoenviadas')} className="rounded-xl border border-rose-500/50 bg-rose-500/15 p-3 text-center transition hover:bg-rose-500/20"><p className="text-xl font-bold text-rose-300">{naoEnviadas.length}</p><p className="text-[11px] text-rose-200">Não enviadas ao cliente</p></button>
+          )}
           <div className={`rounded-xl border p-3 ${semNota.length ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/[0.08] bg-white/[0.03]'}`}><p className={`text-xl font-bold ${semNota.length ? 'text-amber-200' : 'text-zinc-50'}`}>{semNota.length}</p><p className="text-[11px] text-zinc-400">Sem nota</p></div>
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-xl font-bold text-zinc-50">{emitidas.length}</p><p className="text-[11px] text-zinc-400">Com nota</p></div>
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-base font-bold text-zinc-50 sm:text-xl">{formatarMoeda(valorSemNota)}</p><p className="text-[11px] text-zinc-400">Falta emitir</p></div>
         </div>
       </header>
 
+      <ol className="grid gap-2 sm:grid-cols-3" aria-label="Como funciona">
+        {[
+          ['1', 'Emitir', 'Toque em "Emitir nota", copie os dados e emita no portal do governo.'],
+          ['2', 'Registrar', 'Volte aqui e guarde o número e o PDF da nota.'],
+          ['3', 'Enviar ao cliente', 'Envie pelo WhatsApp. Enquanto não enviar, a nota fica em vermelho.'],
+        ].map(([n, titulo, texto]) => (
+          <li key={n} className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-sm font-bold text-emerald-300">{n}</span>
+            <span className="text-xs text-zinc-400"><span className="block text-sm font-semibold text-zinc-100">{titulo}</span>{texto}</span>
+          </li>
+        ))}
+      </ol>
+
       <div className="flex flex-wrap items-center gap-2">
-        {([['sem', `Sem nota (${semNota.length})`], ['emitidas', `Com nota (${emitidas.length})`], ['todas', `Todos (${ativos.length})`]] as const).map(([id, rotulo]) => (
+        {([['sem', `Sem nota (${semNota.length})`], ...(naoEnviadas.length ? [['naoenviadas', `Não enviadas (${naoEnviadas.length})`] as const] : []), ['emitidas', `Com nota (${emitidas.length})`], ['todas', `Todos (${ativos.length})`]] as const).map(([id, rotulo]) => (
           <button key={id} type="button" onClick={() => setFiltro(id)} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${filtro === id ? 'border-emerald-400 bg-emerald-500/15 text-emerald-200' : 'border-white/[0.12] text-zinc-300'}`}>{rotulo}</button>
         ))}
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente ou contrato..." className={`${campo} min-w-[200px] flex-1`} />
@@ -65,7 +97,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
 
       {!carregado && <p className="text-sm text-zinc-500">Carregando...</p>}
       <div className="space-y-2.5">
-        {carregado && lista.length === 0 && <p className="rounded-xl border border-dashed border-white/[0.12] p-8 text-center text-sm text-zinc-400">{filtro === 'sem' ? 'Todos os contratos já têm nota.' : 'Nenhum contrato aqui.'}</p>}
+        {carregado && lista.length === 0 && <p className="rounded-xl border border-dashed border-white/[0.12] p-8 text-center text-sm text-zinc-400">{filtro === 'sem' ? 'Todos os contratos já têm nota.' : filtro === 'naoenviadas' ? 'Todas as notas já foram enviadas aos clientes.' : 'Nenhum contrato aqui.'}</p>}
         {lista.map((c) => {
           const nota = notaDoContrato(c.id);
           return (
@@ -77,6 +109,17 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
               {nota ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300">Nota {nota.numero || ''} · {formatarDataLocal(nota.data_emissao)}</span>
+                  {nota.enviada_ao_cliente_em ? (
+                    <button type="button" title="Desfazer: marcar como não enviada" onClick={() => void alterarEnvio(nota, false)} className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300"><Check className="h-3.5 w-3.5" /> Enviada em {formatarDataLocal(nota.enviada_ao_cliente_em)}</button>
+                  ) : (
+                    <>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-300"><AlertTriangle className="h-3.5 w-3.5" /> Não enviada ao cliente</span>
+                      {c.clientes?.whatsapp && (
+                        <a href={linkWhatsApp(c.clientes.whatsapp, mensagemNota(c.clientes.nome, nota)) || '#'} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-400/40 px-3 text-xs font-semibold text-emerald-200"><MessageCircle className="h-3.5 w-3.5" /> Enviar pelo WhatsApp</a>
+                      )}
+                      <button type="button" onClick={() => void alterarEnvio(nota, true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200"><Send className="h-3.5 w-3.5" /> Já enviei</button>
+                    </>
+                  )}
                   {nota.link_pdf && <a href={nota.link_pdf} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200"><FileText className="h-3.5 w-3.5" /> PDF</a>}
                   <button type="button" onClick={async () => { try { const n = await cancelarNotaFiscal(nota.id); setNotas((a) => a.map((i) => (i.id === n.id ? n : i))); onNotificar('Nota marcada como cancelada.'); } catch (e) { onNotificar(e instanceof Error ? e.message : 'Erro ao cancelar.', true); } }} className="min-h-10 rounded-lg px-3 text-xs text-zinc-400 hover:text-rose-300">Cancelar nota</button>
                 </div>
@@ -88,7 +131,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
         })}
       </div>
 
-      {emitindo && <EmitirNota contrato={emitindo} onFechar={() => setEmitindo(null)} onRegistrada={(n) => { setNotas((a) => [n, ...a]); setEmitindo(null); onNotificar('Nota registrada.'); }} onErro={(m) => onNotificar(m, true)} />}
+      {emitindo && <EmitirNota contrato={emitindo} onFechar={() => setEmitindo(null)} onRegistrada={(n) => { setNotas((a) => [n, ...a]); setEmitindo(null); avisarNotasAtualizadas(); onNotificar(n.enviada_ao_cliente_em ? 'Nota registrada.' : 'Nota registrada. Falta enviar ao cliente.'); }} onErro={(m) => onNotificar(m, true)} />}
       {notas.some((n) => n.status === 'cancelada') && (
         <section className="obs-card rounded-2xl p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Notas canceladas</p>
@@ -126,6 +169,7 @@ function EmitirNota({ contrato, onFechar, onRegistrada, onErro }: { contrato: Co
   const [data, setData] = useState(dataLocalHoje());
   const [link, setLink] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [jaEnviada, setJaEnviada] = useState(false);
   const falta = !numero.trim() ? 'Falta o número da nota' : '';
 
   async function registrar(e: FormEvent) {
@@ -133,7 +177,7 @@ function EmitirNota({ contrato, onFechar, onRegistrada, onErro }: { contrato: Co
     if (falta) return;
     setSalvando(true);
     try {
-      onRegistrada(await registrarNotaFiscal({ contrato_id: contrato.id, numero, data_emissao: data, valor: Number(contrato.valor_total) || 0, link_pdf: link }));
+      onRegistrada(await registrarNotaFiscal({ contrato_id: contrato.id, numero, data_emissao: data, valor: Number(contrato.valor_total) || 0, link_pdf: link, jaEnviada }));
     } catch (erro) { onErro(erro instanceof Error ? erro.message : 'Não foi possível registrar.'); setSalvando(false); }
   }
 
@@ -141,7 +185,7 @@ function EmitirNota({ contrato, onFechar, onRegistrada, onErro }: { contrato: Co
     <ObsidianModal open onClose={onFechar} title="Emitir nota fiscal" description={`${cli?.nome || contrato.titulo_projeto} · ${formatarMoeda(contrato.valor_total)}`} widthClassName="sm:max-w-xl">
       <div className="space-y-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">1. Copie os dados e emita no portal</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">1. Copie os dados e emita no portal do governo</p>
           <div className="space-y-1.5">
             <Copiavel rotulo="Nome do cliente" valor={cli?.nome || ''} />
             <Copiavel rotulo="CPF ou CNPJ" valor={cli?.cpf || ''} />
@@ -153,12 +197,13 @@ function EmitirNota({ contrato, onFechar, onRegistrada, onErro }: { contrato: Co
           <a href={PORTAL_NFSE} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/50 text-sm font-semibold text-emerald-200"><ExternalLink className="h-4 w-4" /> Abrir o emissor nacional (gov.br)</a>
         </div>
         <form onSubmit={registrar} className="space-y-3 border-t border-white/[0.08] pt-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">2. Depois de emitir, registre aqui</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">2. Depois de emitir, registre aqui · 3. Marque se já enviou</p>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm text-zinc-300">Número da nota <span className="text-rose-400">*</span><input value={numero} onChange={(e) => setNumero(e.target.value)} className={`${campo} mt-1`} /></label>
             <label className="block text-sm text-zinc-300">Data de emissão<input type="date" value={data} onChange={(e) => setData(e.target.value)} className={`${campo} mt-1`} /></label>
           </div>
           <label className="block text-sm text-zinc-300">Link do PDF (opcional)<input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Link no Drive ou na pasta do cliente" className={`${campo} mt-1`} /></label>
+ <label className="flex items-start gap-3 rounded-xl bg-white/[0.04] p-3 text-sm text-zinc-200"><input type="checkbox" checked={jaEnviada} onChange={(e) => setJaEnviada(e.target.checked)} className="mt-0.5 h-5 w-5 accent-emerald-500" /><span>Esta nota já foi enviada ao cliente<span className="block text-xs text-zinc-500">Se não marcar, ela fica em vermelho como Não enviada até você enviar.</span></span></label>
           <p className="text-xs text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
           <button type="submit" disabled={Boolean(falta) || salvando} className="min-h-12 w-full rounded-xl bg-emerald-500 text-sm font-bold text-black disabled:bg-white/10 disabled:text-zinc-400">{falta || (salvando ? 'Salvando...' : 'Registrar nota emitida')}</button>
         </form>

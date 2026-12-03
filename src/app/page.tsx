@@ -77,6 +77,7 @@ import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import ContratosDigitaisView from '@/components/contratos-digitais/ContratosDigitaisView';
 import ProducaoView from '@/components/ProducaoView';
 import NotasFiscaisView from '@/components/NotasFiscaisView';
+import { contarNotasNaoEnviadas } from '@/lib/notas-fiscais';
 import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition } from '@/components/ui/MotionPrimitives';
@@ -181,6 +182,7 @@ export default function CRMPage() {
   const [orcamentoEmFoco, setOrcamentoEmFoco] = useState<{ id: string; n: number } | null>(null);
   const [versaoDados, setVersaoDados] = useState(0);
   const [naoLidasWhatsapp, setNaoLidasWhatsapp] = useState(0);
+  const [notasNaoEnviadas, setNotasNaoEnviadas] = useState(0);
   const fecharModalContrato = useCallback(() => {
     setModalContrato(false);
     setRascunhoContrato(null);
@@ -290,8 +292,18 @@ export default function CRMPage() {
   const contadoresNavegacao = useMemo<Partial<Record<Aba, number>>>(() => ({
     orcamentos: orcamentosLeads.filter((lead) => etapaDoStatus(lead.status) === 'novo').length + naoLidasWhatsapp,
     // Produção: trabalhos atrasados (o número aparece vermelho no menu).
+    'notas-fiscais': notasNaoEnviadas,
     producao: trabalhosEdicao.filter((t) => t.etapa !== 'entregue' && !t.arquivado && t.prazo_entrega && t.prazo_entrega.slice(0, 10) < dataLocalHoje()).length,
-  }), [orcamentosLeads, naoLidasWhatsapp, trabalhosEdicao]);
+  }), [orcamentosLeads, naoLidasWhatsapp, trabalhosEdicao, notasNaoEnviadas]);
+
+  // Notas fiscais emitidas e ainda não enviadas ao cliente (número no menu)
+  useEffect(() => {
+    let ativo = true;
+    const atualizar = () => { void contarNotasNaoEnviadas().then((n) => { if (ativo) setNotasNaoEnviadas(n); }); };
+    atualizar();
+    window.addEventListener('crm:notas-atualizadas', atualizar);
+    return () => { ativo = false; window.removeEventListener('crm:notas-atualizadas', atualizar); };
+  }, [versaoDados]);
 
   // Mensagens de clientes ainda não lidas no WhatsApp (menu e título da aba)
   useEffect(() => {
