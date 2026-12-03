@@ -245,6 +245,20 @@ export default function PlanejamentoProdutora({
       .sort((a, b) => String(b.data_pagamento || b.data_vencimento).localeCompare(String(a.data_pagamento || a.data_vencimento))),
     [periodoDivisao, receitasPagas],
   );
+  // Um contrato = uma linha: sinal e parcelas do mesmo trabalho aparecem somados, com o detalhe embaixo.
+  const entradasAgrupadas = useMemo(() => {
+    const grupos = new Map<string, { id: string; descricao: string; valor: number; data_pagamento?: string | null; data_vencimento: string; partes: string[] }>();
+    entradasDoMes.forEach((item) => {
+      const nome = (item.descricao || 'Recebimento').replace(/^(Sinal|Parcela\s+\d+\/\d+)\s*-\s*/i, '').trim() || 'Recebimento';
+      const parte = /^Sinal/i.test(item.descricao || '') ? 'Sinal' : (item.descricao || '').match(/^Parcela\s+\d+\/\d+/i)?.[0] || '';
+      const chave = item.contrato_id || nome.toLowerCase();
+      const atual = grupos.get(chave) || { id: chave, descricao: nome, valor: 0, data_pagamento: item.data_pagamento, data_vencimento: item.data_vencimento, partes: [] };
+      atual.valor += valorNumerico(item.valor);
+      atual.partes.push(`${parte || 'Recebimento'} ${formatarMoeda(valorNumerico(item.valor))}`);
+      grupos.set(chave, atual);
+    });
+    return [...grupos.values()];
+  }, [entradasDoMes]);
   const recebidoMes = recebidosPorMes.get(periodoDivisao) || 0;
   const ultimosMeses = useMemo(() => {
     if (!periodo) return [];
@@ -1326,14 +1340,14 @@ export default function PlanejamentoProdutora({
                 <h3 className="text-sm font-semibold text-emerald-200">Entradas de {formatarMesLocal(periodoDivisao)}</h3>
                 <p className="mt-0.5 text-[11px] text-zinc-400">Quanto de cada entrada vai para cada pote.</p>
                 <ul className="mt-3 divide-y divide-white/[0.06]">
-                  {entradasDoMes.map((entrada) => {
+                  {entradasAgrupadas.map((entrada) => {
                     const fracao = recebidoMes > 0 ? valorNumerico(entrada.valor) / recebidoMes : 0;
                     return (
                       <li key={entrada.id} className="py-2.5">
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-zinc-100">{entrada.descricao || 'Recebimento'}</p>
-                            <p className="text-[11px] text-zinc-500">{chaveDataLocal(entrada.data_pagamento || entrada.data_vencimento).split('-').reverse().join('/')}</p>
+                            <p className="text-[11px] text-zinc-500">{chaveDataLocal(entrada.data_pagamento || entrada.data_vencimento).split('-').reverse().join('/')}{entrada.partes.length > 1 ? ` · ${entrada.partes.join(' + ')}` : ''}</p>
                           </div>
                           <strong className="shrink-0 text-sm tabular-nums text-white">{formatarMoeda(valorNumerico(entrada.valor))}</strong>
                         </div>
