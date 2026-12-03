@@ -2332,9 +2332,11 @@ function InsightFechamento({
     <div className="rounded-xl border border-white/[0.06] bg-elevated/70 p-3">
       <h4 className="text-sm font-bold text-zinc-100">{titulo}</h4>
       <p className="mt-1 text-xs leading-relaxed text-zinc-400">{descricao}</p>
-      <p className="mt-2 border-l-2 border-emerald-500/30 pl-2 text-[11px] italic leading-relaxed text-zinc-400">
-        {exemplo ? `“${exemplo.slice(0, 160)}${exemplo.length > 160 ? '…' : ''}”` : 'Exemplo real: ainda não há conversa registrada para ilustrar este padrão.'}
-      </p>
+      {exemplo && (
+        <p className="mt-2 border-l-2 border-emerald-500/30 pl-2 text-[11px] italic leading-relaxed text-zinc-400">
+          {`“${exemplo.slice(0, 160)}${exemplo.length > 160 ? '…' : ''}”`}
+        </p>
+      )}
     </div>
   );
 }

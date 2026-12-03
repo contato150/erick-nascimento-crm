@@ -150,7 +150,7 @@ export default function ContratosDigitaisView({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { rotulo: 'Em circulação', valor: String(resumo.emCirculacao), nota: 'contratos enviados', icone: Send, cor: 'text-sky-300' },
+          { rotulo: 'Em circulação', valor: String(resumo.emCirculacao), nota: 'aguardando ou já enviados', icone: Send, cor: 'text-sky-300' },
           { rotulo: 'Esperando assinatura', valor: String(resumo.esperando), nota: 'estão com o cliente', icone: Clock3, cor: 'text-amber-300' },
           { rotulo: 'Assinados no mês', valor: String(resumo.assinadosNoMes), nota: 'fechados e confirmados', icone: CheckCircle2, cor: 'text-emerald-300' },
           { rotulo: 'Taxa de assinatura', valor: `${resumo.taxa}%`, nota: 'voltaram assinados', icone: TrendingUp, cor: 'text-gold-text' },

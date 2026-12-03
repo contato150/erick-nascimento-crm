@@ -262,8 +262,8 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
 
   const botaoTopo = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50';
   const cabecalho = (campo: string, rotulo: string, extra = '') => (
-    <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-800 ${extra}`}>
-      {rotulo}<ArrowUpDown className={`h-3 w-3 ${ordem.campo === campo ? 'text-emerald-700' : 'text-slate-500'}`} />
+    <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300 ${extra}`}>
+      {rotulo}<ArrowUpDown className={`h-3 w-3 ${ordem.campo === campo ? 'text-emerald-300' : 'text-zinc-500'}`} />
     </button>
   );
 
@@ -336,20 +336,20 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
           {clientes.length === 0 ? 'Nenhum cliente ainda. Clique em "Novo", importe um arquivo CSV ou crie um contrato.' : 'Nenhum cliente com esses filtros.'}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/[0.1] bg-white text-slate-800 shadow-xl">
+        <div className="overflow-hidden rounded-2xl border border-white/[0.1] obs-card text-zinc-200">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] border-collapse text-sm">
               <thead>
-                <tr className="bg-gradient-to-r from-lime-100 via-teal-100 to-sky-200 text-left">
-                  <th className="w-10 px-4 py-3"><input type="checkbox" aria-label="Selecionar todos" checked={todosMarcados} onChange={() => setMarcados(todosMarcados ? [] : lista.map((c) => c.id))} className="h-4 w-4 accent-emerald-600" /></th>
+                <tr className="bg-white/[0.04] text-left">
+                  <th className="w-10 px-4 py-3"><input type="checkbox" aria-label="Selecionar todos" checked={todosMarcados} onChange={() => setMarcados(todosMarcados ? [] : lista.map((c) => c.id))} className="h-4 w-4 accent-emerald-500" /></th>
                   <th className="px-3 py-3">{cabecalho('nome', 'Cliente')}</th>
-                  {mostrar('contato') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-800">Contato</th>}
-                  {mostrar('tags') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-800">Tags</th>}
+                  {mostrar('contato') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300">Contato</th>}
+                  {mostrar('tags') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300">Tags</th>}
                   {mostrar('ultimo') && <th className="px-3 py-3">{cabecalho('ultimo', 'Último trabalho')}</th>}
                   {mostrar('contratos') && <th className="px-3 py-3 text-center">{cabecalho('contratos', 'Contratos')}</th>}
                   {mostrar('valor') && <th className="px-3 py-3 text-right">{cabecalho('valor', 'Valor total')}</th>}
-                  {mostrar('status') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-800">Status</th>}
-                  <th className="px-3 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Ações</th>
+                  {mostrar('status') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300">Status</th>}
+                  <th className="px-3 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -358,27 +358,27 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                   const zap = somenteDigitos(c.whatsapp);
                   const st = statusDe(c);
                   return (
-                    <tr key={c.id} onClick={() => setEditando(c)} className="cursor-pointer border-t border-slate-200 transition hover:bg-slate-50">
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Selecionar ${c.nome}`} checked={marcados.includes(c.id)} onChange={() => setMarcados((m) => (m.includes(c.id) ? m.filter((x) => x !== c.id) : [...m, c.id]))} className="h-4 w-4 accent-emerald-600" /></td>
+                    <tr key={c.id} onClick={() => setEditando(c)} className="cursor-pointer border-t border-white/[0.06] transition hover:bg-white/[0.03]">
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Selecionar ${c.nome}`} checked={marcados.includes(c.id)} onChange={() => setMarcados((m) => (m.includes(c.id) ? m.filter((x) => x !== c.id) : [...m, c.id]))} className="h-4 w-4 accent-emerald-500" /></td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-3">
-                          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-slate-700 ring-1 ring-black/5`}>{iniciais(c.nome)}</span>
+                          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-zinc-300 ring-1 ring-black/5`}>{iniciais(c.nome)}</span>
                           <div className="min-w-0">
-                            <p className="max-w-[14rem] break-words font-bold leading-tight text-slate-900">{c.nome}</p>
-                            <p className="text-xs text-emerald-800">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
+                            <p className="max-w-[14rem] break-words font-bold leading-tight text-zinc-50">{c.nome}</p>
+                            <p className="text-xs text-emerald-300">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
                           </div>
                         </div>
                       </td>
-                      {mostrar('contato') && <td className="px-3 py-3 text-xs text-slate-700">{c.email && <p className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{c.email}</span></p>}{c.whatsapp ? <p className="mt-1 flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 shrink-0" />{c.whatsapp}</p> : !c.email && '—'}</td>}
-                      {mostrar('tags') && <td className="px-3 py-3 text-xs">{c.origem ? <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-600">{c.origem}</span> : <span className="text-slate-400">-</span>}</td>}
-                      {mostrar('ultimo') && <td className="px-3 py-3 text-xs text-sky-800">{relativo(r?.ultimo ?? null)}</td>}
-                      {mostrar('contratos') && <td className="px-3 py-3 text-center text-lg font-extrabold text-slate-900">{r?.qtd || 0}</td>}
+                      {mostrar('contato') && <td className="px-3 py-3 text-xs text-zinc-300">{c.email && <p className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{c.email}</span></p>}{c.whatsapp ? <p className="mt-1 flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 shrink-0" />{c.whatsapp}</p> : !c.email && '—'}</td>}
+                      {mostrar('tags') && <td className="px-3 py-3 text-xs">{c.origem ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 font-semibold text-zinc-400">{c.origem}</span> : <span className="text-zinc-500">-</span>}</td>}
+                      {mostrar('ultimo') && <td className="px-3 py-3 text-xs text-sky-300">{relativo(r?.ultimo ?? null)}</td>}
+                      {mostrar('contratos') && <td className="px-3 py-3 text-center text-lg font-extrabold text-zinc-50">{r?.qtd || 0}</td>}
                       {mostrar('valor') && <td className="px-3 py-3 text-right font-bold text-emerald-700">{formatarMoeda(r?.total || 0)}</td>}
-                      {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st === 'ativo' ? 'bg-emerald-100 text-emerald-800' : st === 'lead' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
+                      {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st === 'ativo' ? 'bg-emerald-100 text-emerald-300' : st === 'lead' ? 'bg-amber-500/15 text-amber-200' : 'bg-white/[0.1] text-zinc-400'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
-                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-600 hover:bg-emerald-50"><MessageCircle className="h-5 w-5" /></a>}
-                          <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-600 text-white hover:bg-slate-500"><Pencil className="h-4 w-4" /></button>
+                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-400 hover:bg-emerald-500/10"><MessageCircle className="h-5 w-5" /></a>}
+                          <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-600 text-white hover:bg-white/[0.03]0"><Pencil className="h-4 w-4" /></button>
                           <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500 text-white hover:bg-rose-400"><Trash2 className="h-4 w-4" /></button>
                         </div>
                       </td>

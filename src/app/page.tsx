@@ -72,7 +72,7 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, UsersRound, ContactRound, FileSignature, Clapperboard } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import ContratosDigitaisView from '@/components/contratos-digitais/ContratosDigitaisView';
 import ProducaoView from '@/components/ProducaoView';
@@ -99,7 +99,6 @@ const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'negocio' },
   { id: 'integracoes', label: 'Integrações', icon: Plug, grupo: 'sistema' },
   { id: 'configuracoes', label: 'Configurações', icon: Settings2, grupo: 'sistema' },
-  { id: 'equipe', label: 'Equipe', icon: UsersRound, grupo: 'sistema' },
   { id: 'admin', label: 'Administração', curto: 'Admin', icon: ShieldCheck, grupo: 'sistema' },
 ];
 /** Barra do celular: 4 atalhos fixos + "Mais". */

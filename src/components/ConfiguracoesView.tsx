@@ -102,14 +102,14 @@ const CARDS: {
   { id: 'dinheiro', titulo: 'Dinheiro', descricao: 'Moeda, metas comerciais e categorias de despesa', icon: CircleDollarSign, cor: 'text-emerald-300 bg-emerald-400/10' },
   { id: 'trabalho', titulo: 'Como você trabalha', descricao: 'Tipos de trabalho, origens, campos, tags e contratos', icon: BriefcaseBusiness, cor: 'text-violet-300 bg-violet-400/10' },
   { id: 'avisos', titulo: 'Avisos', descricao: 'O que o sistema avisa para você e para o seu cliente', icon: Bell, cor: 'text-amber-300 bg-amber-400/10' },
-  { id: 'seguranca', titulo: 'Conta e segurança', descricao: 'Sua senha e segurança de acesso', icon: LockKeyhole, cor: 'text-rose-300 bg-rose-400/10' },
+  { id: 'seguranca', titulo: 'Alterar senha', descricao: 'Troque a senha de acesso ao CRM', icon: LockKeyhole, cor: 'text-rose-300 bg-rose-400/10' },
 ];
 const TITULOS_MODAL: Record<SecaoConfiguracao, { titulo: string; descricao: string }> = {
   perfil: { titulo: 'Meu Perfil', descricao: 'Seus dados aparecem automaticamente nos próximos documentos.' },
   dinheiro: { titulo: 'Dinheiro', descricao: 'Organize metas e despesas para acompanhar seu negócio.' },
   trabalho: { titulo: 'Como você trabalha', descricao: 'Personalize os serviços, origens e informações do cliente.' },
   avisos: { titulo: 'Avisos', descricao: 'Escolha quais avisos o sistema deve preparar para você e seus clientes.' },
-  seguranca: { titulo: 'Conta e segurança', descricao: 'Atualize sua senha de acesso com segurança.' },
+  seguranca: { titulo: 'Alterar senha', descricao: 'Atualize sua senha de acesso com segurança.' },
 };
 const PERFIL_VAZIO = CONFIGURACOES_USUARIO_PADRAO;
 
