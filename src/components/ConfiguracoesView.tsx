@@ -13,6 +13,7 @@ import {
   Mail,
   MapPin,
   Plus,
+  Receipt,
   ShieldCheck,
   Trash2,
   UserRound,
@@ -22,6 +23,8 @@ import {
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
 import SegurancaConta from '@/components/integracoes/SegurancaConta';
+import DadosFiscaisModal from '@/components/DadosFiscaisModal';
+import { obterDadosFiscais, type DadosFiscais } from '@/lib/dados-fiscais';
 import {
   CONFIGURACOES_USUARIO_PADRAO,
   PREFERENCIAS_AVISOS_PADRAO,
@@ -49,7 +52,7 @@ import {
 } from '@/lib/crm-service';
 
 type AbaConfiguracoes = 'geral' | 'equipe';
-type SecaoConfiguracao = 'perfil' | 'dinheiro' | 'trabalho' | 'avisos' | 'seguranca';
+type SecaoConfiguracao = 'perfil' | 'dinheiro' | 'trabalho' | 'avisos' | 'seguranca' | 'fiscal';
 type ConfiguracoesCompleta = ConfiguracoesUsuario & ConfiguracoesProdutora & {
   meta_mensal?: number;
   nome_estudio?: string;
@@ -102,6 +105,7 @@ const CARDS: {
   { id: 'dinheiro', titulo: 'Dinheiro', descricao: 'Moeda, metas comerciais e categorias de despesa', icon: CircleDollarSign, cor: 'text-emerald-300 bg-emerald-400/10' },
   { id: 'trabalho', titulo: 'Como você trabalha', descricao: 'Tipos de trabalho, origens, campos, tags e contratos', icon: BriefcaseBusiness, cor: 'text-violet-300 bg-violet-400/10' },
   { id: 'avisos', titulo: 'Avisos', descricao: 'O que o sistema avisa para você e para o seu cliente', icon: Bell, cor: 'text-amber-300 bg-amber-400/10' },
+  { id: 'fiscal', titulo: 'Dados fiscais', descricao: 'MEI, Simples Nacional ou contador: define como você emite notas', icon: Receipt, cor: 'text-teal-300 bg-teal-400/10' },
   { id: 'seguranca', titulo: 'Alterar senha', descricao: 'Troque a senha de acesso ao CRM', icon: LockKeyhole, cor: 'text-rose-300 bg-rose-400/10' },
 ];
 const TITULOS_MODAL: Record<SecaoConfiguracao, { titulo: string; descricao: string }> = {
@@ -110,6 +114,7 @@ const TITULOS_MODAL: Record<SecaoConfiguracao, { titulo: string; descricao: stri
   trabalho: { titulo: 'Como você trabalha', descricao: 'Personalize os serviços, origens e informações do cliente.' },
   avisos: { titulo: 'Avisos', descricao: 'Escolha quais avisos o sistema deve preparar para você e seus clientes.' },
   seguranca: { titulo: 'Alterar senha', descricao: 'Atualize sua senha de acesso com segurança.' },
+  fiscal: { titulo: 'Dados fiscais', descricao: 'Como você emite suas notas fiscais.' },
 };
 const PERFIL_VAZIO = CONFIGURACOES_USUARIO_PADRAO;
 
@@ -244,6 +249,8 @@ export default function ConfiguracoesView({
 }) {
   const [aba, setAba] = useState<AbaConfiguracoes>(abaInicial);
   const [secao, setSecao] = useState<SecaoConfiguracao | null>(null);
+  const [fiscalAberto, setFiscalAberto] = useState(false);
+  const [dadosFiscais, setDadosFiscais] = useState<DadosFiscais | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [perfil, setPerfil] = useState<PerfilUsuarioInput>(() => ({
     ...PERFIL_VAZIO,
@@ -313,6 +320,10 @@ export default function ConfiguracoesView({
   const faturamentoProjetado = dinheiro.meta_contratos_mes * dinheiro.meta_ticket_medio;
 
   const abrirSecao = (id: SecaoConfiguracao) => {
+    if (id === 'fiscal') {
+      void obterDadosFiscais().then((d) => { setDadosFiscais(d); setFiscalAberto(true); });
+      return;
+    }
     setErroImagem('');
     if (id === 'perfil') {
       setPerfil({
@@ -500,6 +511,7 @@ export default function ConfiguracoesView({
 
   return (
     <section className="space-y-6">
+      {fiscalAberto && <DadosFiscaisModal inicial={dadosFiscais} onFechar={() => setFiscalAberto(false)} onSalvo={() => { setFiscalAberto(false); onNotificar('Dados fiscais salvos.'); }} onErro={(m) => onNotificar(m, true)} />}
       <header className="rounded-3xl border border-white/[0.08] bg-card p-5 sm:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-300">Personalize sua conta</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">

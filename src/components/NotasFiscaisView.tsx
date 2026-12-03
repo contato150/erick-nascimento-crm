@@ -6,9 +6,10 @@ import { ObsidianModal } from '@/components/ui/MotionPrimitives';
 import { dataLocalHoje, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
 import { avisarNotasAtualizadas, cancelarNotaFiscal, excluirNotaFiscal, listarNotasFiscais, marcarNotaEnviada, registrarNotaFiscal, type NotaFiscalCRM } from '@/lib/notas-fiscais';
 import { linkWhatsApp } from '@/lib/funil-orcamentos';
+import DadosFiscaisModal from '@/components/DadosFiscaisModal';
+import { LIMITE_MEI_ANUAL, linkDoEmissor, obterDadosFiscais, type DadosFiscais } from '@/lib/dados-fiscais';
 import type { ContratoCRM } from '@/components/crm-types';
 
-const PORTAL_NFSE = 'https://www.nfse.gov.br/EmissorNacional';
 const campo = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-elevated px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/60';
 
 type Filtro = 'sem' | 'naoenviadas' | 'emitidas' | 'todas';
@@ -16,6 +17,11 @@ type Filtro = 'sem' | 'naoenviadas' | 'emitidas' | 'todas';
 function mensagemNota(nome: string | null | undefined, nota: NotaFiscalCRM) {
   const primeiro = (nome || '').split(' ')[0];
   return `Olá${primeiro ? `, ${primeiro}` : ''}! Segue a sua nota fiscal${nota.numero ? ` nº ${nota.numero}` : ''}.${nota.link_pdf ? ` Acesse aqui: ${nota.link_pdf}` : ''} Qualquer dúvida, é só chamar!`;
+}
+
+function textoParaContador(contrato: ContratoCRM, descricao: string) {
+  const cli = contrato.clientes;
+  return ['Olá! Preciso emitir uma nota fiscal:', `Cliente: ${cli?.nome || ''}`, `CPF/CNPJ: ${cli?.cpf || ''}`, `E-mail: ${cli?.email || ''}`, `Endereço: ${[cli?.endereco, cli?.cep && `CEP ${cli.cep}`].filter(Boolean).join(' · ')}`, `Valor: ${formatarMoeda(contrato.valor_total)}`, `Descrição: ${descricao}`].join('\n');
 }
 
 function cancelado(status: string) {
@@ -28,12 +34,16 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
   const [filtro, setFiltro] = useState<Filtro>('sem');
   const [busca, setBusca] = useState('');
   const [emitindo, setEmitindo] = useState<ContratoCRM | null>(null);
+  const [fiscal, setFiscal] = useState<DadosFiscais | null>(null);
+  const [fiscalCarregado, setFiscalCarregado] = useState(false);
+  const [editandoFiscal, setEditandoFiscal] = useState(false);
 
   useEffect(() => {
     let ativo = true;
     void listarNotasFiscais()
       .then((lista) => { if (ativo) { setNotas(lista); setCarregado(true); } })
       .catch(() => { if (ativo) setCarregado(true); });
+    void obterDadosFiscais().then((d) => { if (ativo) { setFiscal(d); setFiscalCarregado(true); } });
     return () => { ativo = false; };
   }, []);
 
@@ -74,6 +84,30 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-base font-bold text-zinc-50 sm:text-xl">{formatarMoeda(valorSemNota)}</p><p className="text-[11px] text-zinc-400">Falta emitir</p></div>
         </div>
       </header>
+
+      {fiscalCarregado && !fiscal ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 p-4">
+          <p className="text-sm text-amber-100"><span className="font-bold">Antes de começar:</span> diga como você emite suas notas (MEI, Simples Nacional ou contador). Leva 20 segundos.</p>
+          <button type="button" onClick={() => setEditandoFiscal(true)} className="min-h-11 rounded-xl bg-amber-300 px-4 text-sm font-bold text-black">Configurar agora</button>
+        </div>
+      ) : fiscal ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-2.5 text-sm text-zinc-300">
+          <span>Você emite como <b className="text-zinc-100">{fiscal.regime === 'mei' ? 'MEI' : fiscal.regime === 'simples' ? 'Simples Nacional (ME/EPP)' : 'cliente do seu contador'}</b>{fiscal.cidade ? ` · ${fiscal.cidade}` : ''}</span>
+          <button type="button" onClick={() => setEditandoFiscal(true)} className="text-xs font-semibold text-emerald-300 hover:text-emerald-200">Alterar</button>
+        </div>
+      ) : null}
+      {fiscal?.regime === 'mei' && (() => {
+        const ano = String(new Date().getFullYear());
+        const total = notas.filter((n) => n.status === 'emitida' && (n.data_emissao || n.created_at || '').slice(0, 4) === ano).reduce((s, n) => s + (Number(n.valor) || 0), 0);
+        const pct = Math.min(100, Math.round((total / LIMITE_MEI_ANUAL) * 100));
+        return (
+          <div className={`rounded-xl border p-3 text-sm ${pct >= 80 ? 'border-rose-500/50 bg-rose-500/10' : 'border-white/[0.08] bg-white/[0.03]'}`}>
+            <p className="text-zinc-200">Notas emitidas em {ano}: <b>{formatarMoeda(total)}</b> de {formatarMoeda(LIMITE_MEI_ANUAL)} (limite anual do MEI)</p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${pct >= 80 ? 'bg-rose-400' : 'bg-emerald-400'}`} style={{ width: `${pct}%` }} /></div>
+            {pct >= 80 && <p className="mt-1.5 text-xs text-rose-200">Você está perto do limite. Fale com seu contador.</p>}
+          </div>
+        );
+      })()}
 
       <ol className="grid gap-2 sm:grid-cols-3" aria-label="Como funciona">
         {[
@@ -131,7 +165,8 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
         })}
       </div>
 
-      {emitindo && <EmitirNota contrato={emitindo} onFechar={() => setEmitindo(null)} onRegistrada={(n) => { setNotas((a) => [n, ...a]); setEmitindo(null); avisarNotasAtualizadas(); onNotificar(n.enviada_ao_cliente_em ? 'Nota registrada.' : 'Nota registrada. Falta enviar ao cliente.'); }} onErro={(m) => onNotificar(m, true)} />}
+      {editandoFiscal && <DadosFiscaisModal inicial={fiscal} onFechar={() => setEditandoFiscal(false)} onSalvo={(d) => { setFiscal(d); setEditandoFiscal(false); onNotificar('Dados fiscais salvos.'); }} onErro={(m) => onNotificar(m, true)} />}
+      {emitindo && <EmitirNota fiscal={fiscal} contrato={emitindo} onFechar={() => setEmitindo(null)} onRegistrada={(n) => { setNotas((a) => [n, ...a]); setEmitindo(null); avisarNotasAtualizadas(); onNotificar(n.enviada_ao_cliente_em ? 'Nota registrada.' : 'Nota registrada. Falta enviar ao cliente.'); }} onErro={(m) => onNotificar(m, true)} />}
       {notas.some((n) => n.status === 'cancelada') && (
         <section className="obs-card rounded-2xl p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Notas canceladas</p>
@@ -162,7 +197,7 @@ function Copiavel({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-function EmitirNota({ contrato, onFechar, onRegistrada, onErro }: { contrato: ContratoCRM; onFechar: () => void; onRegistrada: (n: NotaFiscalCRM) => void; onErro: (m: string) => void }) {
+function EmitirNota({ fiscal, contrato, onFechar, onRegistrada, onErro }: { fiscal: DadosFiscais | null; contrato: ContratoCRM; onFechar: () => void; onRegistrada: (n: NotaFiscalCRM) => void; onErro: (m: string) => void }) {
   const cli = contrato.clientes;
   const descricao = `Prestação de serviços de ${contrato.tipo_trabalho || 'fotografia e filmagem'}${contrato.titulo_projeto ? ` — ${contrato.titulo_projeto}` : ''}${contrato.data_evento ? `, evento em ${formatarDataLocal(contrato.data_evento)}` : ''}${contrato.numero_contrato ? `, conforme contrato ${contrato.numero_contrato}` : ''}.`;
   const [numero, setNumero] = useState('');
@@ -185,7 +220,7 @@ function EmitirNota({ contrato, onFechar, onRegistrada, onErro }: { contrato: Co
     <ObsidianModal open onClose={onFechar} title="Emitir nota fiscal" description={`${cli?.nome || contrato.titulo_projeto} · ${formatarMoeda(contrato.valor_total)}`} widthClassName="sm:max-w-xl">
       <div className="space-y-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">1. Copie os dados e emita no portal do governo</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">{fiscal?.regime === 'contador' ? '1. Envie os dados para o contador emitir' : '1. Copie os dados e emita no portal'}</p>
           <div className="space-y-1.5">
             <Copiavel rotulo="Nome do cliente" valor={cli?.nome || ''} />
             <Copiavel rotulo="CPF ou CNPJ" valor={cli?.cpf || ''} />
@@ -194,7 +229,20 @@ function EmitirNota({ contrato, onFechar, onRegistrada, onErro }: { contrato: Co
             <Copiavel rotulo="Valor" valor={String(Number(contrato.valor_total) || 0).replace('.', ',')} />
             <Copiavel rotulo="Descrição do serviço" valor={descricao} />
           </div>
-          <a href={PORTAL_NFSE} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/50 text-sm font-semibold text-emerald-200"><ExternalLink className="h-4 w-4" /> Abrir o emissor nacional (gov.br)</a>
+          {fiscal?.regime === 'simples' && (
+            <div className="mt-1.5 space-y-1.5">
+              <Copiavel rotulo="Código do serviço" valor={fiscal.codigo_servico} />
+              <Copiavel rotulo="Alíquota (%)" valor={fiscal.aliquota} />
+            </div>
+          )}
+          {fiscal?.regime === 'contador' ? (
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              {fiscal.contador_whatsapp && <a href={linkWhatsApp(fiscal.contador_whatsapp, textoParaContador(contrato, descricao)) || '#'} target="_blank" rel="noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 text-sm font-semibold text-emerald-200"><MessageCircle className="h-4 w-4" /> Enviar para {fiscal.contador_nome || 'o contador'} (WhatsApp)</a>}
+              {fiscal.contador_email && <a href={`mailto:${fiscal.contador_email}?subject=${encodeURIComponent('Emitir nota fiscal')}&body=${encodeURIComponent(textoParaContador(contrato, descricao))}`} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/[0.15] text-sm font-semibold text-zinc-200">Enviar por e-mail</a>}
+            </div>
+          ) : (
+            <a href={linkDoEmissor(fiscal)} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/50 text-sm font-semibold text-emerald-200"><ExternalLink className="h-4 w-4" /> {fiscal?.regime === 'simples' && fiscal.link_emissor.trim() ? 'Abrir o emissor da prefeitura' : 'Abrir o emissor nacional (gov.br)'}</a>
+          )}
         </div>
         <form onSubmit={registrar} className="space-y-3 border-t border-white/[0.08] pt-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">2. Depois de emitir, registre aqui · 3. Marque se já enviou</p>
