@@ -72,10 +72,11 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard, Receipt } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import ContratosDigitaisView from '@/components/contratos-digitais/ContratosDigitaisView';
 import ProducaoView from '@/components/ProducaoView';
+import NotasFiscaisView from '@/components/NotasFiscaisView';
 import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition } from '@/components/ui/MotionPrimitives';
@@ -83,7 +84,7 @@ import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from 
 import { useAviso } from '@/components/ui/Toast';
 import { etapaDoStatus } from '@/lib/funil-orcamentos';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'notas-fiscais', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
@@ -94,6 +95,7 @@ const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'contratos-digitais', label: 'Contratos Digitais', curto: 'Digitais', icon: FileSignature, grupo: 'negocio' },
   { id: 'producao', label: 'Produção', icon: Clapperboard, grupo: 'negocio' },
   { id: 'clientes', label: 'Clientes', icon: ContactRound, grupo: 'negocio' },
+  { id: 'notas-fiscais', label: 'Notas Fiscais', curto: 'Notas', icon: Receipt, grupo: 'negocio' },
   { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'negocio' },
   { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'negocio' },
   { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'negocio' },
@@ -1345,6 +1347,9 @@ export default function CRMPage() {
               observacoes: '',
             })}
           />
+        )}
+        {aba === 'notas-fiscais' && (
+          <NotasFiscaisView contratos={contratos} onNotificar={notificar} />
         )}
         {aba === 'producao' && (
           <ProducaoView
