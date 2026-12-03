@@ -1,4 +1,5 @@
 'use client';
+import { MetaEmbeddedSignupButton } from '@/components/MetaEmbeddedSignupButton';
 
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -466,6 +467,7 @@ export default function IntegracoesView({
           </div>
         </div>
         {configuracoes.whatsapp_instancia_nome && <p className="mt-3 text-xs text-zinc-400">Instância: <span className="font-semibold text-zinc-300">{configuracoes.whatsapp_instancia_nome}</span></p>}
+          <MetaEmbeddedSignupButton />
       </section>
 
       <NumeroWhatsApp />

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowUpDown, Download, Filter, Mail, MessageCircle, Pencil, Phone, Plus, Search, SlidersHorizontal, Trash2, Upload, UsersRound } from 'lucide-react';
+import { ArrowUpDown, Download, Filter, GitMerge, Mail, MessageCircle, Pencil, Phone, Plus, Search, SlidersHorizontal, Trash2, Upload, UsersRound } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
 import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
@@ -84,6 +84,8 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [editando, setEditando] = useState<ClienteAcervo | 'novo' | null>(null);
   const [excluindo, setExcluindo] = useState<ClienteAcervo | null>(null);
+  const [mesclando, setMesclando] = useState<{ manter: ClienteAcervo; remover: ClienteAcervo } | null>(null);
+  const [mesclandoOcupado, setMesclandoOcupado] = useState(false);
   const [apagando, setApagando] = useState(false);
   const [aba, setAba] = useState<'ativo' | 'lead' | 'inativo' | 'todos'>('todos');
   const [filtroOrigem, setFiltroOrigem] = useState('');
@@ -139,6 +141,50 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
       );
     });
   }, [clientes, busca, filtro]);
+
+  // Mesmo nome (sem diferenciar maiúsculas e acentos): provável cadastro repetido.
+  const parDuplicado = useMemo(() => {
+    const chave = (nome: string) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const grupos = new Map<string, ClienteAcervo[]>();
+    clientes.forEach((c) => { const k = chave(c.nome); if (k) grupos.set(k, [...(grupos.get(k) || []), c]); });
+    const mapa = new Map<string, ClienteAcervo>();
+    grupos.forEach((lista) => {
+      if (lista.length < 2) return;
+      lista.forEach((c) => { const outro = lista.find((x) => x.id !== c.id); if (outro) mapa.set(c.id, outro); });
+    });
+    return mapa;
+  }, [clientes]);
+
+  async function mesclar() {
+    if (!mesclando) return;
+    const { manter, remover } = mesclando;
+    setMesclandoOcupado(true);
+    try {
+      const supabase = createClient();
+      const completar: Record<string, unknown> = {};
+      (Object.keys(remover) as Array<keyof ClienteAcervo>).forEach((campo) => {
+        if (['id', 'user_id', 'created_at', 'updated_at', 'telefone_normalizado'].includes(String(campo))) return;
+        if (!manter[campo] && remover[campo]) completar[campo as string] = remover[campo];
+      });
+      if (Object.keys(completar).length) {
+        const { error } = await supabase.from('clientes').update(completar).eq('id', manter.id);
+        if (error) throw error;
+      }
+      const { error: e1 } = await supabase.from('contratos').update({ cliente_id: manter.id }).eq('cliente_id', remover.id);
+      if (e1) throw e1;
+      const { error: e2 } = await supabase.from('orcamentos_leads').update({ cliente_id: manter.id }).eq('cliente_id', remover.id);
+      if (e2) throw e2;
+      const { error: e3 } = await supabase.from('clientes').delete().eq('id', remover.id);
+      if (e3) throw e3;
+      onNotificar(`Cadastros de ${manter.nome} unidos em um só.`);
+      setMesclando(null);
+      await onRecarregar();
+    } catch {
+      onNotificar('Não foi possível unir os cadastros agora. Nada foi apagado.', true);
+    } finally {
+      setMesclandoOcupado(false);
+    }
+  }
 
   async function apagar() {
     if (!excluindo) return;
@@ -364,7 +410,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                         <div className="flex items-center gap-3">
                           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-zinc-300 ring-1 ring-black/5`}>{iniciais(c.nome)}</span>
                           <div className="min-w-0">
-                            <p className="max-w-[14rem] break-words font-bold leading-tight text-zinc-50">{c.nome}</p>
+                            <p className="max-w-[14rem] break-words font-bold leading-tight text-zinc-50">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-200">Possível duplicado</span>}</p>
                             <p className="text-xs text-emerald-300">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
                           </div>
                         </div>
@@ -378,6 +424,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
                           {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-400 hover:bg-emerald-500/10"><MessageCircle className="h-5 w-5" /></a>}
+                          {parDuplicado.has(c.id) && <button type="button" title="Unir este cadastro com o outro do mesmo nome" onClick={() => { const outro = parDuplicado.get(c.id)!; const antigo = (Date.parse(c.created_at || '') || 0) <= (Date.parse(outro.created_at || '') || 0); setMesclando(antigo ? { manter: c, remover: outro } : { manter: outro, remover: c }); }} aria-label={`Unir ${c.nome} com o cadastro repetido`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500 text-zinc-950 hover:bg-amber-400"><GitMerge className="h-4 w-4" /></button>}
                           <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-600 text-white hover:bg-white/[0.03]0"><Pencil className="h-4 w-4" /></button>
                           <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500 text-white hover:bg-rose-400"><Trash2 className="h-4 w-4" /></button>
                         </div>
@@ -405,6 +452,17 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
           onErro={(m) => onNotificar(m, true)}
         />
       )}
+
+      <ObsidianModal open={Boolean(mesclando)} onClose={() => setMesclando(null)} title="Unir cadastros repetidos" description="Confirmar ação">
+        <div className="grid gap-4">
+          <p className="text-sm text-zinc-300">Existem dois cadastros de <strong className="text-white">{mesclando?.manter.nome}</strong>. Vou manter o mais antigo (cliente desde {mesclando?.manter.created_at ? new Date(mesclando.manter.created_at).toLocaleDateString('pt-BR') : '—'}), passar para ele os contratos e orçamentos do outro e completar os dados que estiverem vazios. Depois o cadastro repetido é apagado.</p>
+          <p className="rounded-lg bg-white/[0.04] p-3 text-xs text-zinc-300">Fica: {mesclando?.manter.whatsapp || 'sem WhatsApp'}<br />Sai: {mesclando?.remover.whatsapp || 'sem WhatsApp'}</p>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setMesclando(null)} className={BOTAO_2}>Cancelar</button>
+            <button type="button" onClick={() => void mesclar()} disabled={mesclandoOcupado} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"><GitMerge className="h-4 w-4" />{mesclandoOcupado ? 'Unindo...' : 'Unir cadastros'}</button>
+          </div>
+        </div>
+      </ObsidianModal>
 
       <ObsidianModal open={Boolean(excluindo)} onClose={() => setExcluindo(null)} title="Apagar cliente" description="Confirmar ação">
         <div className="grid gap-4">
