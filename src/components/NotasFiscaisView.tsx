@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { AlertTriangle, Check, Copy, ExternalLink, FileText, MessageCircle, Receipt, Send, Trash2 } from 'lucide-react';
 import { ObsidianModal } from '@/components/ui/MotionPrimitives';
 import { dataLocalHoje, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
-import { avisarNotasAtualizadas, cancelarNotaFiscal, excluirNotaFiscal, listarNotasFiscais, marcarNotaEnviada, registrarNotaFiscal, type NotaFiscalCRM } from '@/lib/notas-fiscais';
+import { avisarNotasAtualizadas, cancelarNotaFiscal, excluirNotaFiscal, listarNotasFiscais, avisoEnvioNotaAtivo, definirAvisoEnvioNota, marcarNotaEnviada, registrarNotaFiscal, type NotaFiscalCRM } from '@/lib/notas-fiscais';
 import { linkWhatsApp } from '@/lib/funil-orcamentos';
 import DadosFiscaisModal from '@/components/DadosFiscaisModal';
 import { LIMITE_MEI_ANUAL, linkDoEmissor, obterDadosFiscais, type DadosFiscais } from '@/lib/dados-fiscais';
@@ -36,6 +36,8 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
   const [emitindo, setEmitindo] = useState<ContratoCRM | null>(null);
   const [fiscal, setFiscal] = useState<DadosFiscais | null>(null);
   const [fiscalCarregado, setFiscalCarregado] = useState(false);
+  const [avisarEnvio, setAvisarEnvio] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setAvisarEnvio(avisoEnvioNotaAtivo()), 0); return () => clearTimeout(t); }, []);
   const [editandoFiscal, setEditandoFiscal] = useState(false);
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
         <p className="mt-1 text-sm text-zinc-400">Veja quais contratos ainda estão sem nota e guarde número e PDF de cada uma.</p>
         <div className={`mt-4 grid gap-2 text-center ${naoEnviadas.length ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
           {naoEnviadas.length > 0 && (
-            <button type="button" onClick={() => setFiltro('naoenviadas')} className="rounded-xl border border-rose-500/50 bg-rose-500/15 p-3 text-center transition hover:bg-rose-500/20"><p className="text-xl font-bold text-rose-300">{naoEnviadas.length}</p><p className="text-[11px] text-rose-200">Não enviadas ao cliente</p></button>
+            <button type="button" onClick={() => setFiltro('naoenviadas')} className={`rounded-xl border p-3 text-center transition ${avisarEnvio ? 'border-rose-500/50 bg-rose-500/15 hover:bg-rose-500/20' : 'border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.06]'}`}><p className={`text-xl font-bold ${avisarEnvio ? 'text-rose-300' : 'text-zinc-50'}`}>{naoEnviadas.length}</p><p className={`text-[11px] ${avisarEnvio ? 'text-rose-200' : 'text-zinc-400'}`}>Não enviadas ao cliente</p></button>
           )}
           <div className={`rounded-xl border p-3 ${semNota.length ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/[0.08] bg-white/[0.03]'}`}><p className={`text-xl font-bold ${semNota.length ? 'text-amber-200' : 'text-zinc-50'}`}>{semNota.length}</p><p className="text-[11px] text-zinc-400">Sem nota</p></div>
           <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-xl font-bold text-zinc-50">{emitidas.length}</p><p className="text-[11px] text-zinc-400">Com nota</p></div>
@@ -111,9 +113,9 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
 
       <ol className="grid gap-2 sm:grid-cols-3" aria-label="Como funciona">
         {[
-          ['1', 'Emitir', 'Toque em "Emitir nota", copie os dados e emita no portal do governo.'],
-          ['2', 'Registrar', 'Volte aqui e guarde o número e o PDF da nota.'],
-          ['3', 'Enviar ao cliente', 'Envie pelo WhatsApp. Enquanto não enviar, a nota fica em vermelho.'],
+          ['1', 'Emitir', 'Toque em Emitir nota. Os dados do cliente já estão prontos para copiar no portal onde você emite.'],
+          ['2', 'Registrar', 'Depois de emitir, volte aqui e guarde o número e o link do PDF. Assim você vê quais contratos já têm nota.'],
+          ['3', 'Enviar ao cliente (opcional)', 'Se quiser, envie pelo WhatsApp. O CRM só registra se foi enviada ou não. Você decide se quer ser avisado.'],
         ].map(([n, titulo, texto]) => (
           <li key={n} className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-sm font-bold text-emerald-300">{n}</span>
@@ -121,6 +123,33 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
           </li>
         ))}
       </ol>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-sm text-zinc-300">
+        <input type="checkbox" checked={avisarEnvio} onChange={(e) => { setAvisarEnvio(e.target.checked); definirAvisoEnvioNota(e.target.checked); }} className="mt-0.5 h-4 w-4 accent-emerald-500" />
+        <span>Me avisar quando uma nota ainda não foi enviada ao cliente. <span className="text-zinc-500">Desligue se você não costuma enviar. O registro de enviada ou não continua nos contratos.</span></span>
+      </label>
+
+      <details className="group rounded-xl border border-white/[0.08] bg-white/[0.03] p-3 text-sm text-zinc-300">
+        <summary className="cursor-pointer list-none font-semibold text-zinc-100">Quais códigos usar na nota? <span className="font-normal text-zinc-500">(CNAE e código do serviço)</span></summary>
+        <div className="mt-3 space-y-3 text-xs leading-relaxed text-zinc-400">
+          <p><b className="text-zinc-200">CNAE</b> é a atividade registrada no seu CNPJ. O <b className="text-zinc-200">código do serviço</b> é o que você escolhe na hora de emitir a nota. São duas coisas diferentes.</p>
+          <div>
+            <p className="font-semibold text-zinc-200">CNAEs mais comuns de fotografia e vídeo</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <li><b>7420-0/01</b> Fotografia (produção de fotografias, exceto aérea e submarina)</li>
+              <li><b>7420-0/04</b> Filmagem de festas e eventos</li>
+              <li><b>7420-0/02</b> Fotografia aérea e submarina (drone, por exemplo)</li>
+              <li><b>5911-1/99</b> Produção de vídeos e conteúdo audiovisual</li>
+              <li><b>5912-0/99</b> Edição e pós-produção de vídeo</li>
+            </ul>
+          </div>
+          <div>
+            <p className="font-semibold text-zinc-200">Código do serviço</p>
+            <p className="mt-1">Fotografia, filmagem e edição costumam usar o item <b>13.02</b> da lista nacional de serviços (Fotografia e cinematografia). No portal nacional ele aparece com mais dígitos, como <b>13.02.01</b>. Anote o que a sua prefeitura pedir em Dados fiscais e use sempre o mesmo.</p>
+          </div>
+          <p className="rounded-lg bg-amber-500/10 p-2 text-amber-200">Atenção: essa lista é um guia geral. Cada prefeitura pode ter nomes e alíquotas próprios, e o MEI só pode emitir para as atividades que constam no seu cadastro. Confirme com seu contador antes de emitir.</p>
+        </div>
+      </details>
 
       <div className="flex flex-wrap items-center gap-2">
         {([['sem', `Sem nota (${semNota.length})`], ...(naoEnviadas.length ? [['naoenviadas', `Não enviadas (${naoEnviadas.length})`] as const] : []), ['emitidas', `Com nota (${emitidas.length})`], ['todas', `Todos (${ativos.length})`]] as const).map(([id, rotulo]) => (
@@ -147,7 +176,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
                     <button type="button" title="Desfazer: marcar como não enviada" onClick={() => void alterarEnvio(nota, false)} className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300"><Check className="h-3.5 w-3.5" /> Enviada em {formatarDataLocal(nota.enviada_ao_cliente_em)}</button>
                   ) : (
                     <>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-1 text-xs font-bold text-rose-300"><AlertTriangle className="h-3.5 w-3.5" /> Não enviada ao cliente</span>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${avisarEnvio ? 'bg-rose-500/15 text-rose-300' : 'bg-white/[0.06] text-zinc-300'}`}>{avisarEnvio && <AlertTriangle className="h-3.5 w-3.5" />} Não enviada ao cliente</span>
                       {c.clientes?.whatsapp && (
                         <a href={linkWhatsApp(c.clientes.whatsapp, mensagemNota(c.clientes.nome, nota)) || '#'} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-emerald-400/40 px-3 text-xs font-semibold text-emerald-200"><MessageCircle className="h-3.5 w-3.5" /> Enviar pelo WhatsApp</a>
                       )}

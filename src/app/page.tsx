@@ -77,7 +77,7 @@ import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import ContratosDigitaisView from '@/components/contratos-digitais/ContratosDigitaisView';
 import ProducaoView from '@/components/ProducaoView';
 import NotasFiscaisView from '@/components/NotasFiscaisView';
-import { contarNotasNaoEnviadas } from '@/lib/notas-fiscais';
+import { avisoEnvioNotaAtivo, contarNotasNaoEnviadas } from '@/lib/notas-fiscais';
 import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition } from '@/components/ui/MotionPrimitives';
@@ -315,7 +315,7 @@ export default function CRMPage() {
   // Notas fiscais emitidas e ainda não enviadas ao cliente (número no menu)
   useEffect(() => {
     let ativo = true;
-    const atualizar = () => { void contarNotasNaoEnviadas().then((n) => { if (ativo) setNotasNaoEnviadas(n); }); };
+    const atualizar = () => { if (!avisoEnvioNotaAtivo()) { setNotasNaoEnviadas(0); return; } void contarNotasNaoEnviadas().then((n) => { if (ativo) setNotasNaoEnviadas(n); }); };
     atualizar();
     window.addEventListener('crm:notas-atualizadas', atualizar);
     return () => { ativo = false; window.removeEventListener('crm:notas-atualizadas', atualizar); };

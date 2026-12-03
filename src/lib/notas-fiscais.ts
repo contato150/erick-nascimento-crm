@@ -76,3 +76,15 @@ export async function contarNotasNaoEnviadas(): Promise<number> {
   const { count, error } = await createClient().from('notas_fiscais').select('id', { count: 'exact', head: true }).eq('status', 'emitida').is('enviada_ao_cliente_em', null);
   return error ? 0 : count || 0;
 }
+
+const CHAVE_AVISO_ENVIO = 'crm:avisar-nota-nao-enviada';
+
+/** Aviso de "nota ainda não enviada ao cliente" é opcional (padrão: ligado). */
+export function avisoEnvioNotaAtivo() {
+  try { return localStorage.getItem(CHAVE_AVISO_ENVIO) !== 'nao'; } catch { return true; }
+}
+
+export function definirAvisoEnvioNota(ativo: boolean) {
+  try { localStorage.setItem(CHAVE_AVISO_ENVIO, ativo ? 'sim' : 'nao'); } catch { /* sem armazenamento */ }
+  avisarNotasAtualizadas();
+}
