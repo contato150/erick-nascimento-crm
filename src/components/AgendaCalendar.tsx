@@ -885,7 +885,7 @@ export function AgendaCalendar({
       criadas += 1;
     });
     return { criadas, falhas };
-  }, [emLotes, form, onEventoCriado]);
+  }, [conectadoGoogle, emLotes, form, onEventoCriado]);
 
   const salvarEvento = useCallback(async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -1093,6 +1093,7 @@ export function AgendaCalendar({
       setSalvando(false);
     }
   }, [
+    conectadoGoogle,
     conflitoConfirmado,
     conflitos.length,
     criarCopiasCRM,
