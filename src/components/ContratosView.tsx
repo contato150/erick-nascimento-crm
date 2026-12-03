@@ -243,6 +243,7 @@ export default function ContratosView({
   moeda = 'BRL',
 }: ContratosViewProps) {
   const acaoEnvioRef = useRef<'registrar' | 'enviar'>('registrar');
+  const [tentouEnviar, setTentouEnviar] = useState(false);
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<StatusFiltro>('todos');
   const [periodo, setPeriodo] = useState<PeriodoFiltro>('todos');
@@ -375,6 +376,7 @@ export default function ContratosView({
   const fecharCancelamento = useCallback(() => setCancelando(null), []);
   const fecharNovo = useCallback(() => {
     setForm({ ...formVazio, dataVencimentoSinal: hoje, numeroContrato: novoNumeroContrato(contratos.length) });
+    setTentouEnviar(false);
     setEditandoContrato(null);
     setTextoManualAtivo(false);
     setTextoManual('');
@@ -706,6 +708,11 @@ export default function ContratosView({
     console.info('[diagnostico-contrato] envio do formulário', { erroValidacao, editando: Boolean(editandoContrato) });
     if (erroValidacao) {
       setAbaModal('configurar');
+      setTentouEnviar(true);
+      setTimeout(() => {
+        const alvo = document.querySelector<HTMLElement>('form[aria-labelledby="novo-contrato-titulo"] :is(input,select,textarea)[required]:invalid');
+        alvo?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
       onNotificar(erroValidacao, true);
       return;
     }
@@ -1091,7 +1098,7 @@ export default function ContratosView({
 
       {modalAberto && (
         <JanelaNoTopo><div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
-          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className="flex h-[90dvh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-7xl sm:rounded-3xl">
+          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className={`${tentouEnviar ? '[&_:is(input,select,textarea)[required]:invalid]:border-rose-500 [&_:is(input,select,textarea)[required]:invalid]:ring-2 [&_:is(input,select,textarea)[required]:invalid]:ring-rose-500/25' : ''} flex h-[90dvh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-7xl sm:rounded-3xl`}>
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3 sm:px-6">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-white">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
               <button type="button" onClick={fecharNovo} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated hover:text-white"><X className="h-5 w-5" /></button>
