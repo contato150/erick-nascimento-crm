@@ -82,8 +82,9 @@ import AdminView from '@/components/AdminView';
 import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition } from '@/components/ui/MotionPrimitives';
 import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from '@/components/ui/NavegacaoCRM';
+import BarraTopoCRM, { type AvisoSino } from '@/components/ui/BarraTopoCRM';
 import { useAviso } from '@/components/ui/Toast';
-import { etapaDoStatus } from '@/lib/funil-orcamentos';
+import { etapaDoStatus, followUpVencido } from '@/lib/funil-orcamentos';
 
 const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'notas-fiscais', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
@@ -295,6 +296,21 @@ export default function CRMPage() {
     'notas-fiscais': notasNaoEnviadas,
     producao: trabalhosEdicao.filter((t) => t.etapa !== 'entregue' && !t.arquivado && t.prazo_entrega && t.prazo_entrega.slice(0, 10) < dataLocalHoje()).length,
   }), [orcamentosLeads, naoLidasWhatsapp, trabalhosEdicao, notasNaoEnviadas]);
+
+  // Topo: valor recebido no ano (nível do estúdio) e avisos do sino
+  const recebidoAno = useMemo(() => {
+    const ano = String(new Date().getFullYear());
+    return financeiro
+      .filter((l) => l.tipo === 'receita' && l.status === 'pago' && (l.data_pagamento || l.data_vencimento || '').slice(0, 4) === ano)
+      .reduce((soma, l) => soma + (Number(l.valor) || 0), 0);
+  }, [financeiro]);
+  const avisosSino = useMemo<AvisoSino<Aba>[]>(() => [
+    { id: 'whatsapp', texto: 'Mensagens novas de clientes', quantidade: naoLidasWhatsapp, aba: 'orcamentos' },
+    { id: 'followup', texto: 'Follow-ups para fazer hoje', quantidade: orcamentosLeads.filter((l) => followUpVencido(l)).length, aba: 'orcamentos' },
+    { id: 'producao', texto: 'Trabalhos de edição atrasados', quantidade: contadoresNavegacao.producao || 0, aba: 'producao' },
+    { id: 'notas', texto: 'Notas fiscais não enviadas ao cliente', quantidade: notasNaoEnviadas, aba: 'notas-fiscais' },
+    { id: 'assinatura', texto: 'Contratos aguardando assinatura', quantidade: contratos.filter((c) => ['aguardando_assinatura', 'pendente'].includes(String(c.status))).length, aba: 'contratos' },
+  ], [naoLidasWhatsapp, orcamentosLeads, contadoresNavegacao, notasNaoEnviadas, contratos]);
 
   // Notas fiscais emitidas e ainda não enviadas ao cliente (número no menu)
   useEffect(() => {
@@ -1250,6 +1266,7 @@ export default function CRMPage() {
           nomeEstudio={conta.nomeEstudio}
           titulo={aba === 'inicio' ? 'Painel' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label || ''}
           acoes={<>
+            <BarraTopoCRM<Aba> nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
             {ehAdmin && (
               <button type="button" onClick={() => selecionarAba('admin')} className="flex h-11 w-11 items-center justify-center rounded-xl text-gold-text transition-colors hover:bg-elevated" aria-label="Abrir Administração">
                 <ShieldCheck className="h-4 w-4" />
@@ -1261,6 +1278,7 @@ export default function CRMPage() {
             </button>
           </>}
         />
+        <BarraTopoCRM<Aba> className="hidden lg:flex" nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
         <AvisoGeralFaixa />
         {config.status_conta === 'somente_leitura' && (
           <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">

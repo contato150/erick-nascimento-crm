@@ -1,0 +1,137 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Bell, Camera, ChevronRight, Gem, LogOut, Settings } from 'lucide-react';
+import Image from 'next/image';
+import { formatarMoeda } from '@/lib/crm-format';
+
+/** Níveis do estúdio, pelo valor já recebido no ano. */
+export const NIVEIS_ESTUDIO = [
+  { nome: 'Bronze', desde: 0, cor: 'text-orange-300', barra: 'bg-orange-400' },
+  { nome: 'Prata', desde: 20000, cor: 'text-zinc-200', barra: 'bg-zinc-300' },
+  { nome: 'Ouro', desde: 50000, cor: 'text-amber-300', barra: 'bg-amber-400' },
+  { nome: 'Esmeralda', desde: 100000, cor: 'text-emerald-300', barra: 'bg-emerald-400' },
+  { nome: 'Diamante', desde: 250000, cor: 'text-sky-300', barra: 'bg-sky-400' },
+] as const;
+
+export function nivelDoEstudio(recebido: number) {
+  let indice = 0;
+  NIVEIS_ESTUDIO.forEach((n, i) => { if (recebido >= n.desde) indice = i; });
+  const atual = NIVEIS_ESTUDIO[indice];
+  const proximo = NIVEIS_ESTUDIO[indice + 1] || null;
+  const pct = proximo ? Math.min(100, Math.round(((recebido - atual.desde) / (proximo.desde - atual.desde)) * 100)) : 100;
+  return { atual, proximo, pct };
+}
+
+function compacto(valor: number) {
+  if (valor >= 1000000) return `R$ ${(valor / 1000000).toFixed(1).replace('.', ',')} mi`;
+  if (valor >= 1000) return `R$ ${Math.round(valor / 1000)} mil`;
+  return formatarMoeda(valor);
+}
+
+export interface AvisoSino<T extends string> { id: string; texto: string; quantidade: number; aba: T }
+
+function useFecharAoClicarFora(aberto: boolean, fechar: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: PointerEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) fechar(); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar(); };
+    document.addEventListener('pointerdown', fora);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('pointerdown', fora); document.removeEventListener('keydown', tecla); };
+  }, [aberto, fechar]);
+  return ref;
+}
+
+/** Topo do CRM: nível do estúdio, sino de avisos e menu da conta. */
+export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl, recebidoAno, avisos, onIr, onSair, className = '' }: {
+  nomeEstudio: string;
+  avatarUrl?: string;
+  recebidoAno: number;
+  avisos: AvisoSino<T>[];
+  onIr: (aba: T) => void;
+  onSair: () => void;
+  className?: string;
+}) {
+  const [sino, setSino] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [nivelAberto, setNivelAberto] = useState(false);
+  const refSino = useFecharAoClicarFora(sino, () => setSino(false));
+  const refMenu = useFecharAoClicarFora(menu, () => setMenu(false));
+  const refNivel = useFecharAoClicarFora(nivelAberto, () => setNivelAberto(false));
+  const { atual, proximo, pct } = nivelDoEstudio(recebidoAno);
+  const total = avisos.reduce((s, a) => s + a.quantidade, 0);
+  const itensAvisos = avisos.filter((a) => a.quantidade > 0);
+  const painel = 'absolute right-0 top-full z-40 mt-2 w-72 overflow-hidden rounded-2xl border border-white/[0.1] bg-elevated p-1.5 shadow-2xl shadow-black/60';
+
+  return (
+    <div className={`flex items-center justify-end gap-2 sm:gap-4 ${className}`}>
+      <div ref={refNivel} className="relative">
+        <button type="button" onClick={() => setNivelAberto((v) => !v)} aria-expanded={nivelAberto} aria-label={`Nível ${atual.nome}, ${compacto(recebidoAno)} recebidos no ano`} className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 transition hover:bg-white/[0.05]">
+          <Gem className={`h-5 w-5 shrink-0 ${atual.cor}`} />
+          <span className="hidden text-left sm:block">
+            <span className="flex items-baseline gap-2">
+              <span className={`text-[11px] font-extrabold uppercase tracking-[0.14em] ${atual.cor}`}>{atual.nome}</span>
+              <span className="text-sm font-bold tabular-nums text-white">{compacto(recebidoAno)}</span>
+            </span>
+            <span className="mt-1 block h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><span className={`block h-full rounded-full ${atual.barra} transition-all duration-500`} style={{ width: `${pct}%` }} /></span>
+          </span>
+        </button>
+        {nivelAberto && (
+          <div className={painel}>
+            <div className="p-3">
+              <p className="text-xs text-zinc-400">Recebido em {new Date().getFullYear()}</p>
+              <p className="text-xl font-bold text-white">{formatarMoeda(recebidoAno)}</p>
+              <p className="mt-1 text-xs text-zinc-300">{proximo ? `Faltam ${formatarMoeda(proximo.desde - recebidoAno)} para o nível ${proximo.nome}.` : 'Você chegou ao nível máximo. Parabéns!'}</p>
+              <ul className="mt-3 space-y-1.5">
+                {NIVEIS_ESTUDIO.map((n) => (
+                  <li key={n.nome} className={`flex items-center justify-between text-xs ${n.nome === atual.nome ? 'font-bold text-white' : 'text-zinc-500'}`}>
+                    <span className="inline-flex items-center gap-1.5"><Gem className={`h-3.5 w-3.5 ${n.cor}`} />{n.nome}</span>
+                    <span>{n.desde === 0 ? 'início' : compacto(n.desde)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[11px] text-zinc-500">Conta só o dinheiro que você já marcou como recebido.</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div ref={refSino} className="relative">
+        <button type="button" onClick={() => setSino((v) => !v)} aria-expanded={sino} aria-label={total ? `Avisos: ${total} pendentes` : 'Avisos'} className="relative flex h-11 w-11 items-center justify-center rounded-xl text-zinc-200 transition hover:bg-white/[0.05]">
+          <Bell className="h-5 w-5" />
+          {total > 0 && <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">{total > 9 ? '9+' : total}</span>}
+        </button>
+        {sino && (
+          <div className={painel}>
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">O que precisa de você</p>
+            {itensAvisos.length === 0 ? (
+              <p className="px-3 pb-3 text-sm text-zinc-400">Tudo em dia. Nenhum aviso agora.</p>
+            ) : itensAvisos.map((a) => (
+              <button key={a.id} type="button" onClick={() => { setSino(false); onIr(a.aba); }} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-zinc-100 transition hover:bg-white/[0.06]">
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-500/20 px-1.5 text-xs font-bold text-rose-300">{a.quantidade}</span>
+                <span className="min-w-0 flex-1">{a.texto}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div ref={refMenu} className="relative">
+        <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label={`Menu da conta de ${nomeEstudio}`} className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/[0.15] bg-gradient-to-br from-emerald-500/25 to-emerald-500/5 text-emerald-300">
+          {avatarUrl ? <Image src={avatarUrl} alt="" fill sizes="40px" unoptimized className="object-cover" /> : <Camera className="h-4 w-4" />}
+        </button>
+        {menu && (
+          <div className={`${painel} w-60`}>
+            <p className="truncate px-3 pb-1 pt-2 text-xs text-zinc-400">{nomeEstudio}</p>
+            <button type="button" onClick={() => { setMenu(false); onIr('configuracoes' as T); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-zinc-100 hover:bg-white/[0.06]"><Settings className="h-4 w-4 text-zinc-300" />Configurações</button>
+            <div className="my-1 h-px bg-white/[0.08]" />
+            <button type="button" onClick={() => { setMenu(false); onSair(); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-rose-300 hover:bg-rose-500/10"><LogOut className="h-4 w-4" />Sair</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
