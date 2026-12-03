@@ -89,8 +89,22 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
     try { if (parabens !== null) localStorage.setItem('crm:nivel-estudio', String(parabens)); } catch { /* ignora */ }
     setParabens(null);
   };
-  const total = avisos.reduce((s, a) => s + a.quantidade, 0);
-  const itensAvisos = avisos.filter((a) => a.quantidade > 0);
+  const [vistos, setVistos] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try { setVistos(JSON.parse(localStorage.getItem('crm:avisos-vistos') || '{}') as Record<string, number>); } catch { /* sem armazenamento */ }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  const marcarVisto = (itens: AvisoSino<T>[]) => {
+    const novo = { ...vistos };
+    itens.forEach((a) => { novo[a.id] = a.quantidade; });
+    setVistos(novo);
+    try { localStorage.setItem('crm:avisos-vistos', JSON.stringify(novo)); } catch { /* ignora */ }
+  };
+  // Um aviso some depois que você abre; só volta se chegar algo novo (a quantidade subir).
+  const itensAvisos = avisos.filter((a) => a.quantidade > (vistos[a.id] ?? 0));
+  const total = itensAvisos.reduce((s, a) => s + a.quantidade, 0);
   const painel = 'absolute right-0 top-full z-40 mt-2 w-72 overflow-hidden rounded-2xl border border-white/[0.1] bg-elevated p-1.5 shadow-2xl shadow-black/60';
 
   return (
@@ -148,12 +162,15 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
             {itensAvisos.length === 0 ? (
               <p className="px-3 pb-3 text-sm text-zinc-400">Tudo em dia. Nenhum aviso agora.</p>
             ) : itensAvisos.map((a) => (
-              <button key={a.id} type="button" onClick={() => { setSino(false); onIr(a.aba); }} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-zinc-100 transition hover:bg-white/[0.06]">
+              <button key={a.id} type="button" onClick={() => { setSino(false); marcarVisto([a]); onIr(a.aba); }} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-zinc-100 transition hover:bg-white/[0.06]">
                 <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-500/20 px-1.5 text-xs font-bold text-rose-300">{a.quantidade}</span>
                 <span className="min-w-0 flex-1">{a.texto}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" />
               </button>
             ))}
+            {itensAvisos.length > 1 && (
+              <button type="button" onClick={() => marcarVisto(itensAvisos)} className="mt-1 min-h-10 w-full rounded-xl px-3 text-center text-xs font-semibold text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200">Marcar tudo como visto</button>
+            )}
           </div>
         )}
       </div>
