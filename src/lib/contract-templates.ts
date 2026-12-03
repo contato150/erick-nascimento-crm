@@ -29,6 +29,10 @@ export interface DadosContratoTemplate extends Record<string, string | number | 
   responsavel_cargo_cliente?: string;
   inscricao_cliente?: string;
   email_financeiro_cliente?: string;
+  testemunha_nome?: string;
+  testemunha_cpf?: string;
+  /** Nome e CPF da testemunha numa frase só, ou vazio. */
+  testemunha?: string;
   /** Frase pronta de qualificação do contratante (pessoa física ou empresa), só com o que foi preenchido. */
   qualificacao_cliente?: string;
   estado_civil_cliente?: string;
@@ -80,6 +84,9 @@ export const VARIAVEIS_CONTRATO = [
   { chave: 'responsavel_cargo_cliente', titulo: 'Cargo do responsável (empresa)' },
   { chave: 'inscricao_cliente', titulo: 'Inscrição estadual ou municipal (empresa)' },
   { chave: 'email_financeiro_cliente', titulo: 'E-mail financeiro (empresa)' },
+  { chave: 'testemunha', titulo: 'Testemunha (nome e CPF, se houver)' },
+  { chave: 'testemunha_nome', titulo: 'Nome da testemunha' },
+  { chave: 'testemunha_cpf', titulo: 'CPF da testemunha' },
   { chave: 'estado_civil_cliente', titulo: 'Estado civil (pessoa física)' },
   { chave: 'profissao_cliente', titulo: 'Profissão (pessoa física)' },
   { chave: 'nacionalidade_cliente', titulo: 'Nacionalidade (pessoa física)' },
@@ -182,6 +189,9 @@ export function renderizarTextoContrato(
     ...dados,
     documento_cliente: dados.documento_cliente ?? descreverDocumentos(String(dados.cpf_cliente ?? '')),
   };
+  if (!String(valores.testemunha ?? '').trim() && String(valores.testemunha_nome ?? '').trim()) {
+    valores.testemunha = `${String(valores.testemunha_nome).trim()}${String(valores.testemunha_cpf ?? '').trim() ? `, CPF ${String(valores.testemunha_cpf).trim()}` : ''}`;
+  }
   valores.qualificacao_cliente = String(dados.qualificacao_cliente ?? '').trim() || qualificarCliente(valores);
   return texto.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (variavel, chave: string) => {
     const valor = valores[chave];
@@ -191,4 +201,15 @@ export function renderizarTextoContrato(
     }
     return '';
   });
+}
+
+/** Grava a testemunha direto no texto do contrato, para ela aparecer igual na página de assinatura. */
+export function fixarTestemunhaNoTexto(texto: string, nome: string, cpf: string) {
+  const n = nome.trim();
+  const c = cpf.trim();
+  const frase = n ? `${n}${c ? `, CPF ${c}` : ''}` : '';
+  return texto
+    .replace(/\{\{\s*testemunha\s*\}\}/g, frase)
+    .replace(/\{\{\s*testemunha_nome\s*\}\}/g, n)
+    .replace(/\{\{\s*testemunha_cpf\s*\}\}/g, c);
 }

@@ -16,6 +16,7 @@ const GRUPOS: Array<{ titulo: string; chaves: string[] }> = [
   { titulo: 'Cliente', chaves: ['qualificacao_cliente', 'nome_cliente', 'documento_cliente', 'rg_cliente', 'email_cliente', 'telefone_cliente', 'endereco_cliente', 'instagram_cliente'] },
   { titulo: 'Cliente: pessoa física', chaves: ['nacionalidade_cliente', 'estado_civil_cliente', 'profissao_cliente', 'data_nascimento_cliente', 'orgao_emissor_rg_cliente'] },
   { titulo: 'Cliente: empresa', chaves: ['razao_social_cliente', 'nome_fantasia_cliente', 'inscricao_cliente', 'responsavel_nome_cliente', 'responsavel_cpf_cliente', 'responsavel_cargo_cliente', 'email_financeiro_cliente'] },
+  { titulo: 'Testemunha', chaves: ['testemunha', 'testemunha_nome', 'testemunha_cpf'] },
   { titulo: 'Trabalho e datas', chaves: ['numero_contrato', 'tipo_trabalho', 'data_evento', 'horario_evento', 'local_evento', 'data_atual'] },
   { titulo: 'Valores e pagamento', chaves: ['valor_total', 'valor_sinal', 'saldo_restante', 'quantidade_parcelas', 'valor_parcela', 'vencimento_sinal', 'forma_pagamento'] },
   { titulo: 'Sua empresa (contratada)', chaves: ['nome_produtora', 'documento_produtora', 'endereco_produtora', 'telefone_produtora', 'email_produtora', 'cidade_foro', 'instagram_produtora', 'site_produtora'] },

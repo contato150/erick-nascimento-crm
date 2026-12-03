@@ -31,6 +31,7 @@ import {
   type NovoContratoInput,
 } from '@/lib/crm-service';
 import {
+  fixarTestemunhaNoTexto,
   renderizarTextoContrato,
   VARIAVEIS_CONTRATO,
   type ContratoTemplate,
@@ -114,6 +115,8 @@ interface FormContrato {
   clienteCnpj: string;
   clienteRg: string;
   clienteExtra: CamposExtraCliente;
+  testemunhaNome: string;
+  testemunhaCpf: string;
   /** Endereço antigo (texto livre) de contratos criados antes dos campos separados. */
   clienteEndereco: string;
   clienteCep: string;
@@ -171,6 +174,8 @@ const formVazio: FormContrato = {
   pagamentoInicial: 'nenhum',
   dataPrimeiraParcela: '',
   clienteExtra: extraVazio(),
+  testemunhaNome: '',
+  testemunhaCpf: '',
   dataVencimentoSinal: '',
   qtdParcelas: '1',
   templateId: 'padrao-casamento',
@@ -340,6 +345,8 @@ export default function ContratosView({
         clienteComplemento: cad.complemento || '', clienteBairro: cad.bairro || '',
         clienteCidade: cad.cidade || '', clienteUf: cad.uf || '',
         clienteExtra: { ...extraVazio(), ...(cad.extra || {}) },
+        testemunhaNome: String((cad as { testemunha_nome?: string }).testemunha_nome || ''),
+        testemunhaCpf: String((cad as { testemunha_cpf?: string }).testemunha_cpf || ''),
       } : {}),
       tituloProjeto: [rascunho.tipoTrabalho && rascunho.tipoTrabalho !== 'Não informado' ? rascunho.tipoTrabalho : '', rascunho.clienteNome].filter(Boolean).join(' · '),
       tipoTrabalho: tipo,
@@ -434,7 +441,8 @@ export default function ContratosView({
 
   const templateSelecionado = templatesContrato.find((template) => template.id === form.templateId)
     || templatesContrato[0];
-  const textoFonte = textoManualAtivo ? textoManual : templateSelecionado?.texto || '';
+  const textoFonteBruto = textoManualAtivo ? textoManual : templateSelecionado?.texto || '';
+  const textoFonte = fixarTestemunhaNoTexto(textoFonteBruto, form.testemunhaNome, form.testemunhaCpf);
   const valorSinal = Number(form.valorSinal) || 0;
   const valorTotal = Number(form.valorTotal) || 0;
   const quantidadeParcelas = Math.max(1, Number(form.qtdParcelas) || 1);
@@ -1224,6 +1232,10 @@ export default function ContratosView({
                               classeRotulo="text-xs font-medium text-zinc-400"
                               obrigatorios={[]}
                             />
+                            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                              <FormField label="Testemunha (opcional)"><input value={form.testemunhaNome} onChange={(event) => atualizarCampo('testemunhaNome', event.target.value)} placeholder="Nome completo da testemunha" className={classesInput} /></FormField>
+                              <FormField label="CPF da testemunha (opcional)"><input inputMode="numeric" value={form.testemunhaCpf} onChange={(event) => atualizarCampo('testemunhaCpf', mascararCpf(event.target.value))} placeholder="000.000.000-00" className={classesInput} /></FormField>
+                            </div>
                             <p className="mt-2 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório. Para só registrar a venda, bastam nome e WhatsApp. Para enviar o contrato, todos os campos com asterisco.</p>
                           </div>
                         )}
