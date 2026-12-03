@@ -11,13 +11,13 @@ import { useAviso } from '@/components/ui/Toast';
 // Demonstração da estrutura nova (menu, cabeçalho, barra do celular) sem dados reais.
 type Aba = 'inicio' | 'agenda' | 'orcamentos' | 'contratos' | 'vendas' | 'financeiro' | 'precificacao' | 'integracoes' | 'admin';
 const ITENS: ItemNavegacao<Aba>[] = [
-  { id: 'inicio', label: 'Início', icon: LayoutDashboard, grupo: 'atendimento' },
-  { id: 'agenda', label: 'Agenda', icon: Calendar, grupo: 'atendimento' },
-  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox, grupo: 'atendimento' },
-  { id: 'contratos', label: 'Contratos', icon: FileText, grupo: 'trabalhos' },
-  { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'trabalhos' },
-  { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'trabalhos' },
-  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'trabalhos' },
+  { id: 'inicio', label: 'Início', icon: LayoutDashboard, grupo: 'vendas' },
+  { id: 'agenda', label: 'Agenda', icon: Calendar, grupo: 'vendas' },
+  { id: 'orcamentos', label: 'Orçamentos', icon: Inbox, grupo: 'vendas' },
+  { id: 'contratos', label: 'Contratos', icon: FileText, grupo: 'financeiro' },
+  { id: 'vendas', label: 'Vendas', icon: BarChart3, grupo: 'financeiro' },
+  { id: 'financeiro', label: 'Financeiro', icon: DollarSign, grupo: 'financeiro' },
+  { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', icon: Calculator, grupo: 'financeiro' },
   { id: 'integracoes', label: 'Integrações', icon: Plug, grupo: 'sistema' },
   { id: 'admin', label: 'Administração', icon: ShieldCheck, grupo: 'sistema' },
 ];

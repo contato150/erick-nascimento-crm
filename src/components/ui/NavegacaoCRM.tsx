@@ -16,11 +16,11 @@ export interface ItemNavegacao<T extends string> {
   curto?: string;
   dica?: string;
   icon: ComponentType<{ className?: string }>;
-  grupo: 'inicio' | 'atendimento' | 'trabalhos' | 'dinheiro' | 'sistema';
+  grupo: 'inicio' | 'vendas' | 'financeiro' | 'sistema';
 }
 
-const NOMES_GRUPOS = { inicio: '', atendimento: 'Atendimento', trabalhos: 'Trabalhos', dinheiro: 'Dinheiro', sistema: 'Ajustes' } as const;
-const ORDEM_GRUPOS = ['inicio', 'atendimento', 'trabalhos', 'dinheiro', 'sistema'] as const;
+const NOMES_GRUPOS = { inicio: '', vendas: 'Vendas', financeiro: 'Financeiro', sistema: 'Gestão' } as const;
+const ORDEM_GRUPOS = ['inicio', 'vendas', 'financeiro', 'sistema'] as const;
 
 /** Iniciais do nome do negócio, para quando ainda não há foto. */
 export function iniciaisDoNome(nome: string) {
@@ -56,7 +56,7 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
   proximoPasso?: { texto: string; quantidade: number; aba: T } | null;
   onSair: () => void;
 }) {
-  const [fechados, setFechados] = useState<Record<string, boolean>>({ sistema: true });
+  const [fechados, setFechados] = useState<Record<string, boolean>>({});
   useEffect(() => {
     const t = setTimeout(() => {
       try { const salvo = localStorage.getItem('crm:menu-grupos-fechados'); if (salvo) setFechados(JSON.parse(salvo) as Record<string, boolean>); } catch { /* sem armazenamento */ }
