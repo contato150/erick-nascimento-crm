@@ -5,7 +5,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  Copy,
   ExternalLink,
   FolderKanban,
   Plus,
@@ -405,6 +404,8 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
   async function gerarLinkAprovacao(entrega: EntregaItem) {
     if (!uid) return;
+    // Abre a janela já no clique, senão o navegador bloqueia o WhatsApp depois da espera.
+    const janelaWhatsApp = window.open('about:blank', '_blank');
     const { data: existente } = await supabase
       .from('aprovacoes')
       .select('token')
@@ -419,6 +420,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
         .select('token')
         .single();
       if (error || !nova) {
+        janelaWhatsApp?.close();
         setFeedback('Não foi possível gerar o link de aprovação.');
         return;
       }
@@ -431,11 +433,14 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
     );
 
     const url = `${window.location.origin}/aprovar/${token}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setFeedback(`Link de aprovação copiado: ${url}`);
-    } catch {
-      setFeedback(`Link de aprovação: ${url}`);
+    const primeiroNome = entrega.cliente_nome.trim().split(' ')[0] || '';
+    const mensagem = `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! O material "${entrega.titulo}" está pronto para a sua aprovação. É só abrir o link, conferir e aprovar ou pedir ajuste: ${url}`;
+    const enderecoWhatsApp = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+    if (janelaWhatsApp) {
+      janelaWhatsApp.location.href = enderecoWhatsApp;
+      setFeedback('WhatsApp aberto com a mensagem pronta. Escolha o contato e envie.');
+    } else {
+      setFeedback(`Seu navegador bloqueou a janela. Copie e envie este link ao cliente: ${url}`);
     }
   }
 
@@ -667,8 +672,8 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                           onClick={() => gerarLinkAprovacao(item)}
                           className="flex-1 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-zinc-100 flex items-center justify-center gap-1.5 transition"
                         >
-                          <Copy className="w-3.5 h-3.5 text-emerald-400" />
-                          Link aprovação
+                          <Send className="w-3.5 h-3.5 text-emerald-400" />
+                          Enviar aprovação no WhatsApp
                         </button>
 
                         {item.link_material && (
@@ -833,7 +838,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                       className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-zinc-200 flex items-center gap-1"
                     >
                       <Send className="w-3 h-3 text-emerald-400" />
-                      Link
+                      Enviar no WhatsApp
                     </button>
                   </div>
                 </div>
