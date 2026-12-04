@@ -37,6 +37,7 @@ import {
 import type { AgendamentoCRM, EventoGoogle } from '@/components/AgendaCalendar';
 import { buildAgendaWorkspaceItems } from '@/components/AgendaWorkspace';
 import MiniAgenda from '@/components/ui/MiniAgenda';
+import ResumoProjetosInicio from '@/components/ResumoProjetosInicio';
 import { AreaComparisonChart, RadialProgress, Sparkline } from '@/components/ui/ObsidianCharts';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type {
@@ -249,7 +250,7 @@ export default function DashboardInicio({
   trabalhosEdicao: TrabalhoEdicaoCRM[];
   metaMensal: number;
   onNovoContrato: () => void;
-  onNavegarAba: (aba: 'agenda' | 'financeiro' | 'producao') => void;
+  onNavegarAba: (aba: 'agenda' | 'financeiro' | 'producao' | 'projetos') => void;
   carregandoAgenda?: boolean;
   onSolicitarNovoAgendamento: (data: string) => void;
   onAbrirEventoAgenda: (eventoId: string) => void;
@@ -652,6 +653,8 @@ export default function DashboardInicio({
               );
             })()}
           </motion.section>
+
+          <ResumoProjetosInicio onAbrirProjetos={() => onNavegarAba('projetos')} />
         </div>
 
         {/* Coluna direita */}
