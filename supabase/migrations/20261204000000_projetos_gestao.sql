@@ -1,6 +1,3 @@
--- Aba Projetos: clientes mensais, entregas e aprovação do cliente por link.
--- Pode rodar mais de uma vez sem problema.
-
 create table if not exists public.servicos_recorrentes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -73,7 +70,6 @@ begin
   end loop;
 end $$;
 
--- Página pública de aprovação: o cliente só enxerga a entrega do próprio link.
 create or replace function public.obter_aprovacao_publica(p_token text)
 returns jsonb
 language plpgsql
