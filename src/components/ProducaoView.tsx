@@ -78,9 +78,9 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
     onTrabalhosChange((atuais) => atuais.map((i) => (i.id === t.id ? t : i)));
   }
 
-  async function mover(t: TrabalhoEdicaoCRM, para: EtapaTrabalhoEdicao, extras: Parameters<typeof moverTrabalhoEdicao>[4] = {}) {
+  async function mover(t: TrabalhoEdicaoCRM, para: EtapaTrabalhoEdicao, extras: Parameters<typeof moverTrabalhoEdicao>[4] = {}, entregaConfirmada = false) {
     if (t.etapa === para) return;
-    if (para === 'entregue' && !extras.link_material && !t.link_material) { setEntregando(t); return; }
+    if (para === 'entregue' && !entregaConfirmada && !extras.link_material && !t.link_material) { setEntregando(t); return; }
     try {
       const checklist = checklistAoEntrar(lerChecklist(t), t.tipo, para);
       const atualizado = await moverTrabalhoEdicao(t.id, t.etapa, para, nomeUsuario || 'Você', { checklist, ...extras });
@@ -187,7 +187,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
 
       {novo && <NovoTrabalho equipe={equipe} hoje={hoje} onFechar={() => setNovo(false)} onCriado={(t) => { onTrabalhosChange((a) => [t, ...a]); setNovo(false); onNotificar('Trabalho criado em Backup.'); }} onErro={(m) => onNotificar(m, true)} />}
       {detalhe && <DetalheTrabalho key={detalhe.id} t={detalhe} equipe={equipe} hoje={hoje} nomeUsuario={nomeUsuario} onFechar={() => setDetalheId(null)} onSalvo={substituir} onMover={(e) => void mover(detalhe, e)} onExcluir={async () => { try { await excluirTrabalhoEdicao(detalhe.id); onTrabalhosChange((a) => a.filter((i) => i.id !== detalhe.id)); setDetalheId(null); onNotificar('Trabalho removido.'); } catch (e) { onNotificar(e instanceof Error ? e.message : 'Não foi possível remover.', true); } }} onNotificar={onNotificar} />}
-      {entregando && <Entrega t={entregando} onFechar={() => setEntregando(null)} onConfirmar={(link) => { const t = entregando; setEntregando(null); void mover(t, 'entregue', { link_material: link }); }} />}
+      {entregando && <Entrega t={entregando} onFechar={() => setEntregando(null)} onConfirmar={(link) => { const t = entregando; setEntregando(null); void mover(t, 'entregue', { link_material: link }, true); }} />}
     </div>
   );
 }
