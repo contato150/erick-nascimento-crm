@@ -146,7 +146,7 @@ function CartaoNumero({ rotulo, valor, icone, tom, onClick, rodape }: { rotulo: 
 
 function Bloco({ titulo, icone, ir, irPara, children }: { titulo: string; icone: ReactNode; ir: SubAbaConteudo; irPara: (a: SubAbaConteudo) => void; children: ReactNode }) {
   return (
-    <section className="obs-card rounded-2xl border border-white/[0.08] p-4">
+    <section className="obs-card min-w-0 rounded-2xl border border-white/[0.08] p-4">
       <TituloSecao icone={icone} acao={<button type="button" onClick={() => irPara(ir)} className="obs-focus inline-flex min-h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10">Ver tudo <ChevronRight className="h-3.5 w-3.5" /></button>}>{titulo}</TituloSecao>
       {children}
     </section>

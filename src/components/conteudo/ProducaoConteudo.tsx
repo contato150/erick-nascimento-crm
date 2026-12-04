@@ -57,14 +57,14 @@ export default function ProducaoConteudo() {
         <label className="min-w-[9rem] flex-1 sm:flex-none">
           <span className="sr-only">Formato</span>
           <select value={formato} onChange={(e) => setFormato(e.target.value as FormatoConteudo | 'todos')} className={ESTILO_CAMPO}>
-            <option value="todos">Todos os formatos</option>
+            <option value="todos">Formato: todos</option>
             {FORMATOS.map((f) => <option key={f.chave} value={f.chave}>{f.rotulo}</option>)}
           </select>
         </label>
         <label className="min-w-[9rem] flex-1 sm:flex-none">
           <span className="sr-only">Responsável</span>
           <select value={resp} onChange={(e) => setResp(e.target.value)} className={ESTILO_CAMPO}>
-            <option value="todos">Toda a equipe</option>
+            <option value="todos">Equipe: todos</option>
             <option value="sem">Sem responsável</option>
             {equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
           </select>

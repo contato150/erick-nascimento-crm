@@ -36,7 +36,7 @@ export default function PerfisConteudo() {
           const doMes = todosItens.filter((i) => i.perfil_id === p.id && contaParaMeta(i) && i.data_publicacao?.startsWith(mes)).length;
           const cliente = clientes.find((c) => c.id === p.cliente_id);
           return (
-            <li key={p.id} className={`obs-card rounded-2xl border border-white/[0.08] p-4 ${p.ativo ? '' : 'opacity-60'}`}>
+            <li key={p.id} className={`obs-card min-w-0 rounded-2xl border border-white/[0.08] p-4 ${p.ativo ? '' : 'opacity-60'}`}>
               <div className="flex items-start gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-base font-extrabold text-zinc-950" style={{ background: p.cor }}>{p.nome.trim()[0]?.toUpperCase() || '?'}</span>
                 <div className="min-w-0 flex-1">

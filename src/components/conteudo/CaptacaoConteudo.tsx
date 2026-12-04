@@ -79,7 +79,7 @@ function CartaoCaptacao({ c, hoje, onAbrir, onGravada }: { c: CaptacaoConteudo; 
   const atrasada = c.status === 'agendada' && Boolean(hoje) && c.data < hoje;
   const ehHoje = c.data === hoje;
   return (
-    <li className={`obs-card rounded-2xl border p-4 ${atrasada ? 'border-rose-500/40' : ehHoje ? 'border-emerald-500/50' : 'border-white/[0.08]'}`}>
+    <li className={`obs-card min-w-0 rounded-2xl border p-4 ${atrasada ? 'border-rose-500/40' : ehHoje ? 'border-emerald-500/50' : 'border-white/[0.08]'}`}>
       <button type="button" onClick={onAbrir} className="obs-focus block w-full rounded-lg text-left">
         <div className="flex items-start gap-3">
           <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border text-center ${ehHoje ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-100' : 'border-white/[0.1] bg-white/[0.03] text-zinc-200'}`}>

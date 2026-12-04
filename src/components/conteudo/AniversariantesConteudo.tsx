@@ -148,7 +148,7 @@ export default function AniversariantesConteudo() {
         <>
           <div className="scrollbar-subtle -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Mês">
             {MESES.map((nome, i) => (
-              <button key={nome} type="button" role="tab" aria-selected={mes0 === i} onClick={() => setMes0(i)} className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold capitalize ${mes0 === i ? 'border-pink-400 bg-pink-500 text-zinc-950' : 'border-white/[0.12] text-zinc-300'}`}>
+              <button key={nome} type="button" role="tab" aria-selected={mes0 === i} onClick={() => setMes0(i)} ref={mes0 === i ? (el) => { el?.scrollIntoView({ block: 'nearest', inline: 'center' }); } : undefined} className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold capitalize ${mes0 === i ? 'border-pink-400 bg-pink-500 text-zinc-950' : 'border-white/[0.12] text-zinc-300'}`}>
                 {nome.slice(0, 3)}
               </button>
             ))}
@@ -177,7 +177,7 @@ export default function AniversariantesConteudo() {
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Botao tamanho="pequeno" icone={<MessageCircle className="h-4 w-4" />} onClick={() => setMensagem({ a, texto: mensagemAniversario(a) })} className="flex-1 sm:flex-none">Mensagem no WhatsApp</Botao>
+                      <Botao tamanho="pequeno" icone={<MessageCircle className="h-4 w-4" />} onClick={() => setMensagem({ a, texto: mensagemAniversario(a) })} className="flex-1 sm:flex-none" aria-label={`Mensagem no WhatsApp para ${a.nome}`}><span className="sm:hidden">WhatsApp</span><span className="hidden sm:inline">Mensagem no WhatsApp</span></Botao>
                       <Botao tamanho="pequeno" variante="secundario" icone={<CalendarHeart className="h-4 w-4" />} onClick={() => criarPauta(a)} className="flex-1 sm:flex-none">Criar pauta</Botao>
                     </div>
                   </li>

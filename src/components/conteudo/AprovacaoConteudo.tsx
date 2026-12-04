@@ -145,10 +145,10 @@ export default function AprovacaoConteudo() {
           <TituloSecao icone={<Clock className="h-3.5 w-3.5" />}>Prontos, ainda não enviados</TituloSecao>
           <ul className="grid gap-2 sm:grid-cols-2">
             {prontos.map((i) => (
-              <li key={i.id} className="obs-card flex items-center gap-3 rounded-xl border border-white/[0.06] p-2">
+              <li key={i.id} className="obs-card flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.06] p-2">
                 <button type="button" onClick={() => abrirEditor(i)} className="obs-focus flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left">
                   <Miniatura item={i} className="h-11 w-11 rounded-lg" />
-                  <span className="min-w-0 truncate text-sm font-semibold text-zinc-100">{i.titulo}</span>
+                  <span className="line-clamp-2 min-w-0 text-sm font-semibold text-zinc-100">{i.titulo}</span>
                 </button>
                 <Botao tamanho="pequeno" variante="secundario" onClick={() => void moverEtapa(i, 'aprovacao')}>Mandar p/ aprovação</Botao>
               </li>

@@ -116,9 +116,9 @@ export default function CronogramaConteudo() {
       </div>
 
       {campanhas.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-2 sm:grid-cols-2">
           {campanhas.map((c) => (
-            <div key={c.nome} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border p-3 sm:flex-none" style={{ borderColor: `${COR_TIPO_DATA.campanha}55`, background: `${COR_TIPO_DATA.campanha}14` }}>
+            <div key={c.nome} className="flex min-w-0 items-center gap-3 rounded-2xl border p-3" style={{ borderColor: `${COR_TIPO_DATA.campanha}55`, background: `${COR_TIPO_DATA.campanha}14` }}>
               <Megaphone className="h-4 w-4 shrink-0" style={{ color: COR_TIPO_DATA.campanha }} aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-zinc-50">{c.nome}</p>

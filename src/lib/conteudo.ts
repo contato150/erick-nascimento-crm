@@ -152,10 +152,12 @@ export const CORES_PERFIL = ['#10B981', '#D4AF37', '#38BDF8', '#F472B6', '#A78BF
 
 const CORES_TEMA = ['#38BDF8', '#F472B6', '#A78BFA', '#F59E0B', '#10B981', '#FB7185', '#22D3EE', '#84CC16', '#E879F9', '#D4AF37'];
 
-/** Cor fixa para cada tema (o mesmo tema tem sempre a mesma cor). */
-export function corDoTema(tema: string) {
+/** Cor de cada tema. Com a lista de todos os temas, cada um ganha uma cor diferente (até 10). */
+export function corDoTema(tema: string, todosTemas?: string[]) {
   const texto = tema.trim().toLowerCase();
   if (!texto) return '#71717A';
+  const posicao = todosTemas ? todosTemas.findIndex((t) => t.trim().toLowerCase() === texto) : -1;
+  if (posicao >= 0) return CORES_TEMA[posicao % CORES_TEMA.length];
   let soma = 0;
   for (let i = 0; i < texto.length; i += 1) soma = (soma * 31 + texto.charCodeAt(i)) >>> 0;
   return CORES_TEMA[soma % CORES_TEMA.length];
