@@ -72,7 +72,7 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard, Receipt } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard, Receipt, FolderKanban } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import ContratosDigitaisView from '@/components/contratos-digitais/ContratosDigitaisView';
 import ProducaoView from '@/components/ProducaoView';
@@ -85,14 +85,16 @@ import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from 
 import BarraTopoCRM, { type AvisoSino } from '@/components/ui/BarraTopoCRM';
 import { useAviso } from '@/components/ui/Toast';
 import { etapaDoStatus, followUpVencido } from '@/lib/funil-orcamentos';
+import { ProjetosGestaoView } from '@/components/ProjetosGestaoView';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'notas-fiscais', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'notas-fiscais', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin', 'projetos'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'inicio', label: 'Início', dica: 'Resumo do seu mês e o que fazer agora', icon: LayoutDashboard, grupo: 'inicio' },
   { id: 'orcamentos', label: 'Orçamentos', dica: 'Pedidos de clientes e conversas do WhatsApp', icon: Inbox, grupo: 'vendas' },
   { id: 'contratos', label: 'Contratos Fechados', curto: 'Contratos', dica: 'Vendas já fechadas e pagamentos de cada uma', icon: FileText, grupo: 'vendas' },
+  { id: 'projetos', label: 'Projetos', dica: 'Entregas, clientes mensais e aprovação do cliente', icon: FolderKanban, grupo: 'vendas' },
   { id: 'agenda', label: 'Agenda', dica: 'Seus trabalhos e compromissos por data', icon: Calendar, grupo: 'vendas' },
   { id: 'clientes', label: 'Clientes', dica: 'Todos os seus clientes e dados de contato', icon: ContactRound, grupo: 'vendas' },
   { id: 'vendas', label: 'Vendas', dica: 'Números e resultado das suas vendas', icon: BarChart3, grupo: 'vendas' },
@@ -1412,6 +1414,11 @@ export default function CRMPage() {
             onRecarregar={recarregar}
           />
         )}
+        
+        {aba === 'projetos' && (
+          <ProjetosGestaoView />
+        )}
+
         {aba === 'contratos' && (
           <ContratosView
             clientes={clientes}
