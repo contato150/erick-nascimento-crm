@@ -72,7 +72,7 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard, Receipt, FolderKanban } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard, Receipt, FolderKanban, Megaphone } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import ContratosDigitaisView from '@/components/contratos-digitais/ContratosDigitaisView';
 import ProducaoView from '@/components/ProducaoView';
@@ -86,8 +86,10 @@ import BarraTopoCRM, { type AvisoSino } from '@/components/ui/BarraTopoCRM';
 import { useAviso } from '@/components/ui/Toast';
 import { etapaDoStatus, followUpVencido } from '@/lib/funil-orcamentos';
 import { ProjetosGestaoView } from '@/components/ProjetosGestaoView';
+import ConteudoView from '@/components/conteudo/ConteudoView';
+import { EVENTO_CONTEUDO_ATUALIZADO, contarRespostasNovasConteudo } from '@/lib/conteudo';
 
-const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'notas-fiscais', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin', 'projetos'] as const;
+const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'notas-fiscais', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin', 'projetos', 'conteudo'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
@@ -98,6 +100,7 @@ const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'agenda', label: 'Agenda', dica: 'Seus trabalhos e compromissos por data', icon: Calendar, grupo: 'vendas' },
   { id: 'clientes', label: 'Clientes', dica: 'Todos os seus clientes e dados de contato', icon: ContactRound, grupo: 'vendas' },
   { id: 'vendas', label: 'Vendas', dica: 'Números e resultado das suas vendas', icon: BarChart3, grupo: 'vendas' },
+  { id: 'conteudo', label: 'Conteúdo', dica: 'Pautas, cronograma, aprovação e feed das redes sociais', icon: Megaphone, grupo: 'marketing' },
   { id: 'financeiro', label: 'Financeiro', dica: 'Entradas, gastos e quanto sobra', icon: DollarSign, grupo: 'financeiro' },
   { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', dica: 'Quanto cobrar e como dividir o dinheiro', icon: Calculator, grupo: 'financeiro' },
   { id: 'notas-fiscais', label: 'Notas Fiscais', curto: 'Notas', dica: 'Emitir e enviar a nota de cada serviço', icon: Receipt, grupo: 'financeiro' },
@@ -186,6 +189,7 @@ export default function CRMPage() {
   const [versaoDados, setVersaoDados] = useState(0);
   const [naoLidasWhatsapp, setNaoLidasWhatsapp] = useState(0);
   const [notasNaoEnviadas, setNotasNaoEnviadas] = useState(0);
+  const [respostasConteudo, setRespostasConteudo] = useState(0);
   const fecharModalContrato = useCallback(() => {
     setModalContrato(false);
     setRascunhoContrato(null);
@@ -296,8 +300,9 @@ export default function CRMPage() {
     orcamentos: orcamentosLeads.filter((lead) => etapaDoStatus(lead.status) === 'novo').length + naoLidasWhatsapp,
     // Produção: trabalhos atrasados (o número aparece vermelho no menu).
     'notas-fiscais': notasNaoEnviadas,
+    conteudo: respostasConteudo,
     producao: trabalhosEdicao.filter((t) => t.etapa !== 'entregue' && !t.arquivado && t.prazo_entrega && t.prazo_entrega.slice(0, 10) < dataLocalHoje()).length,
-  }), [orcamentosLeads, naoLidasWhatsapp, trabalhosEdicao, notasNaoEnviadas]);
+  }), [orcamentosLeads, naoLidasWhatsapp, trabalhosEdicao, notasNaoEnviadas, respostasConteudo]);
 
   // Topo: valor recebido no ano (nível do estúdio) e avisos do sino
   const recebidoAno = useMemo(() => {
@@ -311,8 +316,19 @@ export default function CRMPage() {
     { id: 'followup', texto: 'Follow-ups para fazer hoje', quantidade: orcamentosLeads.filter((l) => followUpVencido(l)).length, aba: 'orcamentos' },
     { id: 'producao', texto: 'Trabalhos de edição atrasados', quantidade: contadoresNavegacao.producao || 0, aba: 'producao' },
     { id: 'notas', texto: 'Notas fiscais não enviadas ao cliente', quantidade: notasNaoEnviadas, aba: 'notas-fiscais' },
+    { id: 'conteudo', texto: 'Respostas de clientes na aprovação de conteúdo', quantidade: respostasConteudo, aba: 'conteudo' },
     { id: 'assinatura', texto: 'Contratos aguardando assinatura', quantidade: contratos.filter((c) => ['aguardando_assinatura', 'pendente'].includes(String(c.status))).length, aba: 'contratos' },
-  ], [naoLidasWhatsapp, orcamentosLeads, contadoresNavegacao, notasNaoEnviadas, contratos]);
+  ], [naoLidasWhatsapp, orcamentosLeads, contadoresNavegacao, notasNaoEnviadas, contratos, respostasConteudo]);
+
+  // Conteúdo: clientes que responderam na página de aprovação e a equipe ainda não viu (sino e menu)
+  useEffect(() => {
+    let ativo = true;
+    const atualizar = () => { void contarRespostasNovasConteudo().then((n) => { if (ativo) setRespostasConteudo(n); }); };
+    atualizar();
+    const aCada = window.setInterval(atualizar, 120000);
+    window.addEventListener(EVENTO_CONTEUDO_ATUALIZADO, atualizar);
+    return () => { ativo = false; window.clearInterval(aCada); window.removeEventListener(EVENTO_CONTEUDO_ATUALIZADO, atualizar); };
+  }, [versaoDados]);
 
   // Notas fiscais emitidas e ainda não enviadas ao cliente (número no menu)
   useEffect(() => {
@@ -1417,6 +1433,15 @@ export default function CRMPage() {
         
         {aba === 'projetos' && (
           <ProjetosGestaoView />
+        )}
+
+        {aba === 'conteudo' && (
+          <ConteudoView
+            clientes={clientes}
+            contratos={contratos}
+            nomeUsuario={config.nome_responsavel?.trim() || conta.nomeEstudio}
+            onNotificar={notificar}
+          />
         )}
 
         {aba === 'contratos' && (

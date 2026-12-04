@@ -16,11 +16,11 @@ export interface ItemNavegacao<T extends string> {
   curto?: string;
   dica?: string;
   icon: ComponentType<{ className?: string }>;
-  grupo: 'inicio' | 'vendas' | 'financeiro' | 'sistema';
+  grupo: 'inicio' | 'vendas' | 'marketing' | 'financeiro' | 'sistema';
 }
 
-const NOMES_GRUPOS = { inicio: '', vendas: 'Vendas', financeiro: 'Financeiro', sistema: 'Gestão' } as const;
-const ORDEM_GRUPOS = ['inicio', 'vendas', 'financeiro', 'sistema'] as const;
+const NOMES_GRUPOS = { inicio: '', vendas: 'Vendas', marketing: 'Marketing', financeiro: 'Financeiro', sistema: 'Gestão' } as const;
+const ORDEM_GRUPOS = ['inicio', 'vendas', 'marketing', 'financeiro', 'sistema'] as const;
 
 /** Iniciais do nome do negócio, para quando ainda não há foto. */
 export function iniciaisDoNome(nome: string) {
