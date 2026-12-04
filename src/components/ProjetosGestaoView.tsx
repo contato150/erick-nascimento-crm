@@ -799,53 +799,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
       {/* VISÃO 3: CALENDÁRIO DE CONTEÚDO */}
       {visao === 'calendario' && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#121216] border border-white/[0.08] space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-white">Calendário Editorial de Conteúdo</h2>
-              <p className="text-xs text-zinc-400">Datas de publicação, rede social, formato e status de aprovação.</p>
-            </div>
-          </div>
-
-          <div className="divide-y divide-white/[0.06]">
-            {entregasFiltradas.map((ev) => {
-              const badge = STATUS_BADGE[ev.status] || STATUS_BADGE.rascunho;
-              const redeCls = COR_REDE[ev.rede_social] || 'border-white/15 bg-white/5 text-zinc-200';
-              return (
-                <div key={ev.id} className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono text-emerald-300 tabular-nums">
-                        {ev.data_publicacao || ev.prazo || 'Sem data'}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-md border text-[11px] ${redeCls}`}>
-                        {ev.rede_social || 'Social'}
-                      </span>
-                      <span className="text-zinc-400 text-[11px]">{ev.formato || ev.tipo}</span>
-                    </div>
-                    <p className="text-sm font-semibold text-white">
-                      {ev.titulo} <span className="text-zinc-400 font-normal">· {ev.cliente_nome}</span>
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${badge.cls}`}>
-                      {badge.label}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => gerarLinkAprovacao(ev)}
-                      className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-zinc-200 flex items-center gap-1"
-                    >
-                      <Send className="w-3 h-3 text-emerald-400" />
-                      Enviar no WhatsApp
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <CalendarioConteudo entregas={entregasFiltradas} hojeStr={hojeStr} onEnviar={gerarLinkAprovacao} />
       )}
 
       {/* MODAL NOVO PROJETO / ENTREGA */}
@@ -1116,6 +1070,155 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           </form>
         </div>
       )}
+    </div>
+  );
+}
+
+
+const NOMES_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const PONTO_REDE: Record<string, string> = {
+  Instagram: 'bg-pink-400',
+  TikTok: 'bg-cyan-400',
+  YouTube: 'bg-rose-400',
+  LinkedIn: 'bg-blue-400',
+};
+
+function dataDaEntrega(e: EntregaItem) {
+  return e.data_publicacao || e.prazo || '';
+}
+
+function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: EntregaItem[]; hojeStr: string; onEnviar: (e: EntregaItem) => void }) {
+  const [mesManual, setMesManual] = useState<string | null>(null);
+  const [diaManual, setDiaManual] = useState<string | null>(null);
+  const mes = mesManual ?? hojeStr.slice(0, 7);
+  const diaSelecionado = diaManual ?? hojeStr;
+
+  const porDia = useMemo(() => {
+    const mapa: Record<string, EntregaItem[]> = {};
+    entregas.forEach((e) => {
+      const dia = dataDaEntrega(e);
+      if (!dia) return;
+      (mapa[dia] ||= []).push(e);
+    });
+    return mapa;
+  }, [entregas]);
+  const semData = useMemo(() => entregas.filter((e) => !dataDaEntrega(e)), [entregas]);
+
+  if (!mes) return <div className="h-40 rounded-2xl bg-[#121216] border border-white/[0.08]" />;
+
+  const [ano, mesNum] = mes.split('-').map(Number);
+  const primeiroDia = new Date(ano, mesNum - 1, 1).getDay();
+  const diasNoMes = new Date(ano, mesNum, 0).getDate();
+  const celulas: (string | null)[] = [
+    ...Array.from({ length: primeiroDia }, () => null),
+    ...Array.from({ length: diasNoMes }, (_, i) => `${mes}-${String(i + 1).padStart(2, '0')}`),
+  ];
+  const mudarMes = (delta: number) => {
+    const d = new Date(ano, mesNum - 1 + delta, 1);
+    setMesManual(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+    setDiaManual(null);
+  };
+  const itensDoDia = (porDia[diaSelecionado] || []).slice();
+  const totalMes = Object.entries(porDia).filter(([dia]) => dia.startsWith(mes)).reduce((n, [, lista]) => n + lista.length, 0);
+
+  return (
+    <div className="space-y-4">
+      <div className="p-4 sm:p-5 rounded-2xl bg-[#121216] border border-white/[0.08] space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-white">Calendário de conteúdo</h2>
+            <p className="text-xs text-zinc-400">{totalMes ? `${totalMes} ${totalMes === 1 ? 'entrega' : 'entregas'} em ${NOMES_MESES[mesNum - 1]}` : 'Nenhuma entrega com data neste mês.'}</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => mudarMes(-1)} aria-label="Mês anterior" className="min-h-10 min-w-10 rounded-xl border border-white/10 text-zinc-200 hover:bg-white/[0.06]">‹</button>
+            <span className="min-w-32 text-center text-sm font-semibold text-white">{NOMES_MESES[mesNum - 1]} {ano}</span>
+            <button type="button" onClick={() => mudarMes(1)} aria-label="Próximo mês" className="min-h-10 min-w-10 rounded-xl border border-white/10 text-zinc-200 hover:bg-white/[0.06]">›</button>
+            <button type="button" onClick={() => { setMesManual(null); setDiaManual(null); }} className="ml-1 min-h-10 rounded-xl border border-white/10 px-3 text-xs font-semibold text-zinc-200 hover:bg-white/[0.06]">Hoje</button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+          {DIAS_SEMANA.map((d) => <span key={d}>{d}</span>)}
+        </div>
+        <div className="grid grid-cols-7 gap-1">
+          {celulas.map((dia, i) => {
+            if (!dia) return <span key={`vazio-${i}`} />;
+            const itens = porDia[dia] || [];
+            const ehHoje = dia === hojeStr;
+            const ativo = dia === diaSelecionado;
+            return (
+              <button
+                key={dia}
+                type="button"
+                onClick={() => setDiaManual(dia)}
+                aria-label={`Dia ${Number(dia.slice(8))}, ${itens.length} ${itens.length === 1 ? 'entrega' : 'entregas'}`}
+                className={`min-h-14 sm:min-h-20 rounded-xl border p-1.5 text-left transition ${ativo ? 'border-emerald-400 bg-emerald-500/10' : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05]'}`}
+              >
+                <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${ehHoje ? 'bg-emerald-500 text-black' : 'text-zinc-200'}`}>{Number(dia.slice(8))}</span>
+                <span className="mt-1 flex flex-wrap gap-1">
+                  {itens.slice(0, 4).map((e) => (
+                    <span key={e.id} className={`h-2 w-2 rounded-full ${PONTO_REDE[e.rede_social] || 'bg-zinc-400'}`} />
+                  ))}
+                  {itens.length > 4 && <span className="text-[10px] text-zinc-400">+{itens.length - 4}</span>}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
+          {Object.entries(PONTO_REDE).map(([rede, cor]) => (
+            <span key={rede} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${cor}`} />{rede}</span>
+          ))}
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-zinc-400" />Outra rede</span>
+        </div>
+      </div>
+
+      <div className="p-4 sm:p-5 rounded-2xl bg-[#121216] border border-white/[0.08] space-y-3">
+        <h3 className="text-sm font-bold text-white">
+          {diaSelecionado ? `${diaSelecionado.slice(8)}/${diaSelecionado.slice(5, 7)}` : 'Dia'} · {itensDoDia.length} {itensDoDia.length === 1 ? 'entrega' : 'entregas'}
+        </h3>
+        {itensDoDia.length === 0 && <p className="text-sm text-zinc-400">Nada marcado para este dia. Para agendar, use o botão &quot;Novo&quot; e escolha a data de publicação.</p>}
+        <div className="divide-y divide-white/[0.06]">
+          {itensDoDia.map((ev) => <LinhaEntregaCalendario key={ev.id} ev={ev} onEnviar={onEnviar} />)}
+        </div>
+      </div>
+
+      {semData.length > 0 && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#121216] border border-amber-500/20 space-y-3">
+          <h3 className="text-sm font-bold text-amber-200">Sem data definida ({semData.length})</h3>
+          <p className="text-xs text-zinc-400">Estas entregas ainda não têm data de publicação nem prazo, por isso não aparecem no calendário.</p>
+          <div className="divide-y divide-white/[0.06]">
+            {semData.map((ev) => <LinhaEntregaCalendario key={ev.id} ev={ev} onEnviar={onEnviar} />)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LinhaEntregaCalendario({ ev, onEnviar }: { ev: EntregaItem; onEnviar: (e: EntregaItem) => void }) {
+  const badge = STATUS_BADGE[ev.status] || STATUS_BADGE.rascunho;
+  const redeCls = COR_REDE[ev.rede_social] || 'border-white/15 bg-white/5 text-zinc-200';
+  return (
+    <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="space-y-1 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className={`px-2 py-0.5 rounded-md border text-[11px] ${redeCls}`}>{ev.rede_social || 'Social'}</span>
+          <span className="text-zinc-400 text-[11px]">{ev.formato || ev.tipo}</span>
+        </div>
+        <p className="text-sm font-semibold text-white break-words">
+          {ev.titulo} <span className="text-zinc-400 font-normal">· {ev.cliente_nome}</span>
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${badge.cls}`}>{badge.label}</span>
+        <button type="button" onClick={() => onEnviar(ev)} className="min-h-9 px-3 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-zinc-200 flex items-center gap-1">
+          <Send className="w-3 h-3 text-emerald-400" />
+          Enviar no WhatsApp
+        </button>
+      </div>
     </div>
   );
 }
