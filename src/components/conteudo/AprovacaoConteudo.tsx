@@ -41,8 +41,8 @@ export default function AprovacaoConteudo() {
   const aguardando = useMemo(() => itens.filter((i) => i.etapa === 'aprovacao' && i.aprovacao_status === 'pendente'), [itens]);
   const prontos = useMemo(() => itens.filter((i) => i.etapa === 'pronto'), [itens]);
   const respondidos = useMemo(() => itens
-    .filter((i) => i.aprovacao_respondida_em && i.aprovacao_status !== 'pendente' && !['postado', 'arquivado'].includes(i.etapa))
-    .sort((a, b) => (b.aprovacao_respondida_em || '').localeCompare(a.aprovacao_respondida_em || '')), [itens]);
+    .filter((i) => novas.has(i.id) || (i.aprovacao_respondida_em && i.aprovacao_status !== 'pendente' && !['postado', 'arquivado'].includes(i.etapa)))
+    .sort((a, b) => Number(novas.has(b.id)) - Number(novas.has(a.id)) || (b.aprovacao_respondida_em || b.updated_at).localeCompare(a.aprovacao_respondida_em || a.updated_at)), [itens, novas]);
 
   const escolhidos = aguardando.filter((i) => selecionados.includes(i.id));
   const perfisEscolhidos = Array.from(new Set(escolhidos.map((i) => i.perfil_id)));
@@ -218,7 +218,7 @@ function LinhaResposta({ item, nova, aberto, onAlternar }: { item: ItemConteudo;
             {nova && <Selo tom="atencao" pulsando>Nova</Selo>}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
-            <Selo tom={status.tom}>{status.rotulo}</Selo>
+            {item.aprovacao_status === 'pendente' ? <Selo tom="info">Cliente comentou</Selo> : <Selo tom={status.tom}>{status.rotulo}</Selo>}
             <SeloEtapa etapa={item.etapa} pequeno />
             <span>{item.aprovacao_nome ? `${item.aprovacao_nome} · ` : ''}{item.aprovacao_respondida_em ? new Date(item.aprovacao_respondida_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
           </div>
