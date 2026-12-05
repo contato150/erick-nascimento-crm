@@ -35,6 +35,7 @@ import { EASE_OUT_EXPO, ObsidianSheet, SlidingTabIndicator } from '@/components/
 import { formatarMoeda, parseLocalDate, type CodigoMoeda } from '@/lib/crm-format';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { situacaoContrato } from '@/lib/comunicacao-abas';
+import { dataDoFim } from '@/lib/horario-evento';
 import AgendaWorkspace, {
   buildAgendaWorkspaceItems,
   calcularDisponibilidadeDia as disponibilidade,
@@ -514,7 +515,7 @@ export function AgendaCalendar({
   const conflitos = useMemo(() => {
     if (form.diaInteiro) return [];
     const inicio = new Date(`${form.data}T${form.horaInicio}:00`).getTime();
-    const fim = new Date(`${form.data}T${form.horaFim}:00`).getTime();
+    const fim = new Date(`${dataDoFim(form.data, form.horaInicio, form.horaFim)}T${form.horaFim}:00`).getTime();
     if (!Number.isFinite(inicio) || !Number.isFinite(fim) || fim <= inicio) return [];
     const margemNova = Math.max(0, Number(form.bufferMinutos)) * 60_000;
     const inicioProtegido = inicio - margemNova;
@@ -685,7 +686,7 @@ export function AgendaCalendar({
         ...atuais,
         [agendamentoId]: {
           data_inicio: new Date(`${data}T${horaInicio}:00`).toISOString(),
-          data_fim: new Date(`${data}T${horaFim}:00`).toISOString(),
+          data_fim: new Date(`${dataDoFim(data, horaInicio, horaFim)}T${horaFim}:00`).toISOString(),
         },
       }));
       try {
@@ -722,7 +723,7 @@ export function AgendaCalendar({
       campos = { data, horaInicio, horaFim };
       otimista = {
         start: { dateTime: new Date(`${data}T${horaInicio}:00`).toISOString() },
-        end: { dateTime: new Date(`${data}T${horaFim}:00`).toISOString() },
+        end: { dateTime: new Date(`${dataDoFim(data, horaInicio, horaFim)}T${horaFim}:00`).toISOString() },
       };
     }
     setAjustesGoogle((atuais) => ({ ...atuais, [chave]: { ...atuais[chave], ...otimista } }));
@@ -1030,7 +1031,7 @@ export function AgendaCalendar({
       titulo: form.titulo,
       tipo_trabalho: form.categoria,
       data_inicio: new Date(`${form.data}T${form.horaInicio}:00`).toISOString(),
-      data_fim: new Date(`${form.data}T${form.horaFim}:00`).toISOString(),
+      data_fim: new Date(`${dataDoFim(form.data, form.horaInicio, form.horaFim)}T${form.horaFim}:00`).toISOString(),
       localizacao: form.local,
       descricao: form.descricao,
       prioridade: form.prioridade,

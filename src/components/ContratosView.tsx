@@ -4,6 +4,7 @@ import type { ClienteAcervo } from '@/components/ClientesView';
 import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra, type CamposExtraCliente } from '@/lib/dados-cliente-extra';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
+import { dataDoFim, descreverDuracao, terminaNoDiaSeguinte } from '@/lib/horario-evento';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
@@ -465,7 +466,7 @@ export default function ContratosView({
     estado_cliente: '',
     tipo_trabalho: form.tipoTrabalho,
     data_evento: form.dataEvento ? formatarDataLocal(form.dataEvento) : '',
-    horario_evento: form.horaInicio && form.horaFim ? `${form.horaInicio} às ${form.horaFim}` : form.horaInicio,
+    horario_evento: form.horaInicio && form.horaFim ? `${form.horaInicio} às ${form.horaFim}${terminaNoDiaSeguinte(form.horaInicio, form.horaFim) ? ' do dia seguinte' : ''}` : form.horaInicio,
     local_evento: form.localizacao,
     valor_total: formatarMoeda(valorTotal, moeda),
     valor_sinal: formatarMoeda(valorSinal, moeda),
@@ -667,7 +668,7 @@ export default function ContratosView({
     if (!form.dataEvento) return 'Preencha a data do evento.';
     if (!dataValida(form.dataEvento)) return 'A data do evento é inválida. Confira o dia, o mês e o ano (entre 2000 e 2100).';
     if (!form.horaInicio || !form.horaFim) return 'Preencha o horário de início e de fim.';
-    if (form.horaFim <= form.horaInicio) return 'O horário de fim precisa ser depois do horário de início.';
+    if (form.horaFim === form.horaInicio) return 'O horário de fim não pode ser igual ao de início.';
     if (!(Number(form.valorTotal) > 0)) return 'Informe o valor total do contrato (maior que zero).';
     if (Number(form.valorSinal) < 0) return 'O valor do sinal não pode ser negativo.';
     if (valorSinal > valorTotal) return 'O sinal não pode ser maior que o valor total do contrato.';
@@ -690,7 +691,7 @@ export default function ContratosView({
       if (!form.dataEvento) return 'Preencha a data do evento.';
       if (!dataValida(form.dataEvento)) return 'A data do evento é inválida.';
       if (!form.horaInicio || !form.horaFim) return 'Preencha o horário de início e de fim.';
-      if (form.horaFim <= form.horaInicio) return 'O horário de fim precisa ser depois do início.';
+      if (form.horaFim === form.horaInicio) return 'O horário de fim não pode ser igual ao de início.';
       return null;
     }
     if (n === 3) {
@@ -1280,6 +1281,12 @@ export default function ContratosView({
                         <FormField label="Início"><input type="time" required value={form.horaInicio} onChange={(event) => atualizarCampo('horaInicio', event.target.value)} className={classesInput} /></FormField>
                         <FormField label="Fim"><input type="time" required value={form.horaFim} onChange={(event) => atualizarCampo('horaFim', event.target.value)} className={classesInput} /></FormField>
                       </div>
+                      {terminaNoDiaSeguinte(form.horaInicio, form.horaFim) && (
+                        <p className="sm:col-span-2 flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+                          <span aria-hidden>🌙</span>
+                          <span>Termina no <strong>dia seguinte</strong>{form.dataEvento && dataValida(form.dataEvento) ? <> ({formatarDataLocal(dataDoFim(form.dataEvento, form.horaInicio, form.horaFim))})</> : null}, às {form.horaFim}. Duração: {descreverDuracao(form.horaInicio, form.horaFim)}. A Agenda e o Google vão mostrar assim.</span>
+                        </p>
+                      )}
                     </div>
                   </FormSection></div>
                   <div className={etapa === 3 ? 'space-y-4' : 'hidden'}><FormSection number="3" title="Valores e pagamentos" description="Mantém a integração com Agenda e Financeiro.">

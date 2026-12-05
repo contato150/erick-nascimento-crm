@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/client';
 import { dataLocalHoje, chaveDataLocal } from '@/lib/crm-format';
+import { dataDoFim, terminaNoDiaSeguinte } from '@/lib/horario-evento';
 import { checklistDaEtapa, prazoPadraoDias, somarDias } from '@/lib/producao';
 import { TEMPLATES_CONTRATO_PADRAO, type ContratoTemplate } from '@/lib/contract-templates';
 
@@ -1048,7 +1049,7 @@ export async function criarContratoIntegrado(input: NovoContratoInput) {
       },
       agendamento: {
         data_inicio: new Date(`${input.dataEvento}T${input.horaInicio}:00`).toISOString(),
-        data_fim: new Date(`${input.dataEvento}T${input.horaFim}:00`).toISOString(),
+        data_fim: new Date(`${dataDoFim(input.dataEvento, input.horaInicio, input.horaFim)}T${input.horaFim}:00`).toISOString(),
       },
       lancamentos,
       orcamento_id: input.orcamentoId || null,
@@ -1189,6 +1190,14 @@ export async function atualizarContratoPendente(
   });
   assertNoSupabaseError(error, 'Não foi possível atualizar o contrato pendente');
   if (data !== true) throw new Error('O contrato não está mais aguardando assinatura e não pode ser editado.');
+  // O banco grava o fim no mesmo dia; se o trabalho passa da meia-noite, corrige para o dia seguinte.
+  if (terminaNoDiaSeguinte(dados.horaInicio, dados.horaFim)) {
+    const { error: erroFim } = await supabase
+      .from('agendamentos')
+      .update({ data_fim: new Date(`${dataDoFim(dados.dataEvento, dados.horaInicio, dados.horaFim)}T${dados.horaFim}:00`).toISOString() })
+      .eq('contrato_id', contratoId);
+    assertNoSupabaseError(erroFim, 'Não foi possível ajustar o horário de fim na Agenda');
+  }
 }
 
 export async function listarTemplatesContrato() {

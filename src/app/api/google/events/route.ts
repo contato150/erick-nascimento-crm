@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { dataDoFim } from '@/lib/horario-evento';
 import {
   googleCalendarRequest,
   googleErrorMessage,
@@ -143,7 +144,7 @@ function buildGoogleEventBody(input: {
       timeZone: input.timeZone,
     },
     end: {
-      dateTime: `${input.data}T${input.horaFim}:00`,
+      dateTime: `${dataDoFim(input.data, input.horaInicio, input.horaFim)}T${input.horaFim}:00`,
       timeZone: input.timeZone,
     },
     reminders: {
@@ -220,8 +221,8 @@ export async function POST(request: NextRequest) {
   if (!validTimeZone(timeZone)) {
     return errorResponse('validacao', 'Fuso horário inválido.', 400);
   }
-  if (`${data}T${horaFim}` <= `${data}T${horaInicio}`) {
-    return errorResponse('validacao', 'O horário de término deve ser posterior ao início.', 400);
+  if (horaFim === horaInicio) {
+    return errorResponse('validacao', 'O horário de término não pode ser igual ao início.', 400);
   }
 
   const prioridade = input.prioridade === undefined ? 'media' : input.prioridade;
@@ -291,7 +292,7 @@ export async function POST(request: NextRequest) {
         titulo: titulo.trim(),
         tipo_trabalho: isNonEmptyString(input.categoria) ? input.categoria.trim() : 'Outro',
         data_inicio: localDateTimeToIso(data, horaInicio, timeZone),
-        data_fim: localDateTimeToIso(data, horaFim, timeZone),
+        data_fim: localDateTimeToIso(dataDoFim(data, horaInicio, horaFim), horaFim, timeZone),
         localizacao: isNonEmptyString(input.local) ? input.local.trim() : null,
         status,
         prioridade,
@@ -517,11 +518,11 @@ async function atualizarEventoSoGoogle(
       if (!dataHoraValida(input.data, input.horaInicio) || !dataHoraValida(input.data, input.horaFim)) {
         return errorResponse('validacao', 'Data ou horário inválido.', 400);
       }
-      if (input.horaFim <= input.horaInicio) {
-        return errorResponse('validacao', 'O horário de término deve ser posterior ao início.', 400);
+      if (input.horaFim === input.horaInicio) {
+        return errorResponse('validacao', 'O horário de término não pode ser igual ao início.', 400);
       }
       corpo.start = { dateTime: `${input.data}T${input.horaInicio}:00`, timeZone, date: null };
-      corpo.end = { dateTime: `${input.data}T${input.horaFim}:00`, timeZone, date: null };
+      corpo.end = { dateTime: `${dataDoFim(input.data, input.horaInicio, input.horaFim)}T${input.horaFim}:00`, timeZone, date: null };
     }
   }
   if (input.titulo !== undefined) {
@@ -594,7 +595,7 @@ async function atualizarEventoSoGoogle(
             corpoSerie.end = { date: new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10), dateTime: null };
           } else {
             corpoSerie.start = { dateTime: `${diaMae}T${input.horaInicio}:00`, timeZone, date: null };
-            corpoSerie.end = { dateTime: `${diaMae}T${input.horaFim}:00`, timeZone, date: null };
+            corpoSerie.end = { dateTime: `${dataDoFim(diaMae, input.horaInicio as string, input.horaFim as string)}T${input.horaFim}:00`, timeZone, date: null };
           }
           // A regra de repetição precisa do "até" no mesmo formato do evento.
           if (Array.isArray(mae.recurrence)) {
@@ -758,8 +759,8 @@ export async function PATCH(request: NextRequest) {
     if (!dataHoraValida(input.data, input.horaInicio) || !dataHoraValida(input.data, input.horaFim)) {
       return errorResponse('validacao', 'Data ou horário inválido.', 400);
     }
-    if (input.horaFim <= input.horaInicio) {
-      return errorResponse('validacao', 'O horário de término deve ser posterior ao início.', 400);
+    if (input.horaFim === input.horaInicio) {
+      return errorResponse('validacao', 'O horário de término não pode ser igual ao início.', 400);
     }
   }
   if (input.titulo !== undefined && !isNonEmptyString(input.titulo)) {
@@ -828,7 +829,7 @@ export async function PATCH(request: NextRequest) {
     }
     if (editaHorario) {
       corpoGoogle.start = { dateTime: `${input.data}T${input.horaInicio}:00`, timeZone };
-      corpoGoogle.end = { dateTime: `${input.data}T${input.horaFim}:00`, timeZone };
+      corpoGoogle.end = { dateTime: `${dataDoFim(input.data as string, input.horaInicio as string, input.horaFim as string)}T${input.horaFim}:00`, timeZone };
     }
     try {
       const response = await googleCalendarRequest(
@@ -863,7 +864,7 @@ export async function PATCH(request: NextRequest) {
   const alteracoes: Record<string, unknown> = { status };
   if (editaHorario) {
     alteracoes.data_inicio = localDateTimeToIso(input.data as string, input.horaInicio as string, timeZone);
-    alteracoes.data_fim = localDateTimeToIso(input.data as string, input.horaFim as string, timeZone);
+    alteracoes.data_fim = localDateTimeToIso(dataDoFim(input.data as string, input.horaInicio as string, input.horaFim as string), input.horaFim as string, timeZone);
   }
   if (input.titulo !== undefined) alteracoes.titulo = titulo;
   if (input.local !== undefined) alteracoes.localizacao = local || null;
