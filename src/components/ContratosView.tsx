@@ -1107,16 +1107,13 @@ export default function ContratosView({
 
       {modalAberto && (
         <JanelaNoTopo><div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
-          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className={`${tentouEnviar ? '[&_:is(input,select,textarea)[required]:invalid]:border-rose-500 [&_:is(input,select,textarea)[required]:invalid]:ring-2 [&_:is(input,select,textarea)[required]:invalid]:ring-rose-500/25' : ''} flex h-[90dvh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-7xl sm:rounded-3xl`}>
+          <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className={`${tentouEnviar ? '[&_:is(input,select,textarea)[required]:invalid]:border-rose-500 [&_:is(input,select,textarea)[required]:invalid]:ring-2 [&_:is(input,select,textarea)[required]:invalid]:ring-rose-500/25' : ''} relative flex h-[90dvh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-3xl sm:rounded-3xl`}>
             <header className="flex shrink-0 items-center justify-between border-b border-white/[0.08] px-4 py-3 sm:px-6">
               <div><p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-white">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
               <button type="button" onClick={fecharNovo} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated hover:text-white"><X className="h-5 w-5" /></button>
             </header>
-            <div className="grid shrink-0 grid-cols-2 border-b border-white/[0.08] lg:hidden">
-              {([['configurar', '1. Configurar'], ['preview', '2. Ver Contrato']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => setAbaModal(id)} className={`min-h-11 text-sm font-semibold ${abaModal === id ? 'border-b-2 border-emerald-400 text-emerald-300' : 'text-zinc-400'}`}>{label}</button>)}
-            </div>
-            <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] overflow-hidden lg:grid-cols-12">
-              <div className={`${abaModal === 'configurar' ? 'flex' : 'hidden'} min-h-0 flex-col overflow-y-auto p-4 sm:p-6 lg:col-span-6 lg:flex`}>
+            <div className="flex min-h-0 flex-1 overflow-hidden">
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6">
                 {rascunhoAplicado && !editandoContrato && (
                   <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border border-[var(--obs-gold-border)] bg-[var(--obs-gold-bg)] p-4">
                     <KanbanSquare className="mt-0.5 h-5 w-5 shrink-0 text-gold-text" />
@@ -1327,15 +1324,17 @@ export default function ContratosView({
                     <select value={form.templateId} onChange={(event) => atualizarCampo('templateId', event.target.value)} className={classesInput}>
                       {templatesContrato.map((template) => <option key={template.id} value={template.id}>{template.nome}</option>)}
                     </select>
-                  </FormField><section className="rounded-2xl border border-white/[0.08] bg-obsidian/40 p-4">
+                  </FormField>
+                  <button type="button" onClick={() => setAbaModal('preview')} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-obsidian/40 px-4 text-sm font-semibold text-zinc-200 hover:bg-elevated">Ver ou editar o texto do contrato{textoManualAtivo && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">editado</span>}</button><section className="rounded-2xl border border-white/[0.08] bg-obsidian/40 p-4">
                     <label className="flex cursor-pointer items-center gap-3 text-sm font-semibold text-white"><input type="checkbox" checked={form.incluirTermoImagem} onChange={(event) => atualizarCampo('incluirTermoImagem', event.target.checked)} className="h-4 w-4 accent-emerald-500" />Incluir Termo de Direito de Imagem</label>
                     {form.incluirTermoImagem && <textarea rows={4} value={form.textoTermoImagem || configuracoesProdutora.termo_imagem_padrao} onChange={(event) => atualizarCampo('textoTermoImagem', event.target.value)} className={`${classesInput} mt-3 resize-y py-3`} />}
                   </section></div>
                 </div>
               </div>
-              <div className={`${abaModal === 'preview' ? 'flex' : 'hidden'} min-h-0 flex-col border-l border-white/[0.08] p-4 sm:p-6 lg:col-span-6 lg:flex`}>
-                <div className="mb-3 flex items-center justify-between">
-                  <div><p className="text-sm font-bold text-white">Preview do documento</p><p className="text-xs text-zinc-400">{textoManualAtivo ? 'Texto específico deste contrato' : 'Atualizado em tempo real'}</p></div>
+              {abaModal === 'preview' && <div className="absolute inset-0 z-20 flex min-h-0 flex-col bg-card p-4 sm:p-6">
+                <button type="button" onClick={() => setAbaModal('configurar')} className="mb-3 inline-flex min-h-10 w-fit items-center gap-2 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-elevated"><X className="h-4 w-4" />Fechar e voltar ao formulário</button>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div><p className="text-sm font-bold text-white">Texto do contrato</p><p className="text-xs text-zinc-400">{textoManualAtivo ? 'Texto específico deste contrato' : 'Atualizado em tempo real'}</p></div>
                   <div className="flex flex-wrap justify-end gap-2">
                     <button type="button" aria-pressed={textoManualAtivo} onClick={() => { if (!textoManualAtivo) setTextoManual(templateSelecionado?.texto || ''); setTextoManualAtivo((atual) => !atual); }} className={`min-h-9 rounded-lg border px-3 text-[11px] font-semibold ${textoManualAtivo ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-white/[0.12] text-zinc-300 hover:bg-elevated'}`}>{textoManualAtivo ? 'Edição manual ativa' : 'Editar texto manualmente'}</button>
                     {textoManualAtivo && <button type="button" onClick={() => setTextoManual(templateSelecionado?.texto || '')} className="min-h-9 rounded-lg border border-white/[0.12] px-3 text-[11px] font-semibold text-zinc-300 hover:bg-elevated">Restaurar do template</button>}
@@ -1349,7 +1348,7 @@ export default function ContratosView({
                       : <pre className="whitespace-pre-wrap font-serif text-[13px] leading-6">{textoPreview.split('[A preencher pelo cliente no link]').map((parte, index, lista) => <span key={index}>{parte}{index < lista.length - 1 && <span className="rounded bg-amber-100 px-1 text-amber-800">[A preencher pelo cliente no link]</span>}</span>)}</pre>}
                   </article>
                 </div>
-              </div>
+              </div>}
             </div>
             <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] bg-card px-4 py-3 sm:px-6">
               {etapa < 4 ? (<>
