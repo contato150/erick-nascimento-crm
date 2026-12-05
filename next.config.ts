@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A Site Key do Turnstile é pública; aceita o nome com ou sem NEXT_PUBLIC_ no Vercel.
+  env: {
+    NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || '',
+  },
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
