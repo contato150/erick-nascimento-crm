@@ -82,7 +82,20 @@ export default function LoginPage() {
     if (CHAVE_TURNSTILE && !captcha) { setErro('Marque a verificação "não sou robô" abaixo e toque de novo em "Esqueci minha senha".'); return; }
     setLoading(true);
     try {
-      await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/definir-senha`, ...(CHAVE_TURNSTILE ? { captchaToken: captcha } : {}) });
+      // Link protegido: só é gasto quando a pessoa toca em "Continuar" (o Gmail abre links sozinho).
+      const resposta = await fetch('/api/recuperar-senha', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), captcha }),
+      });
+      const dados = (await resposta.json().catch(() => ({}))) as { ok?: boolean; usarPadrao?: boolean; error?: string };
+      if (dados.usarPadrao) {
+        await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/definir-senha`, ...(CHAVE_TURNSTILE ? { captchaToken: captcha } : {}) });
+      } else if (!dados.ok) {
+        if (CHAVE_TURNSTILE) renovarCaptcha();
+        setErro(dados.error || 'Não foi possível enviar agora. Tente de novo em instantes.');
+        return;
+      }
       if (CHAVE_TURNSTILE) renovarCaptcha();
       setAviso('Se esse e-mail tiver conta, enviamos um link para criar uma senha nova. Confira também o spam.');
     } catch {

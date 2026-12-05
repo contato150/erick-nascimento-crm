@@ -68,7 +68,9 @@ export default function DefinirSenhaPage() {
       const tipo = consulta.get('type') === 'recovery' ? 'recovery' : 'invite';
       const { error } = await supabase.auth.verifyOtp({ token_hash: consulta.get('token_hash') || '', type: tipo });
       if (error) {
-        setErro('Esse link já foi usado ou expirou. Peça um link novo para quem te convidou.');
+        setErro(tipo === 'recovery'
+          ? 'Esse link já foi usado ou expirou. Volte ao login e toque em "Esqueci minha senha" para receber outro.'
+          : 'Esse link já foi usado ou expirou. Peça um link novo para quem te convidou.');
         setFase('invalido');
         return;
       }
