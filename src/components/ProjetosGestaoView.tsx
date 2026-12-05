@@ -13,6 +13,7 @@ import {
   Send,
   Sparkles,
   Users,
+  Wallet,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
@@ -89,7 +90,7 @@ function detectarModalidade(tipo: string): 'audiovisual' | 'social_media' | 'pad
 export function ProjetosGestaoView({ userId: propUserId }: Props) {
   const [supabase] = useState(() => createClient());
   const [uid, setUid] = useState(propUserId || '');
-  const [visao, setVisao] = useState<'projetos' | 'mensais' | 'calendario'>('mensais');
+  const [visao, setVisao] = useState<'projetos' | 'mensais' | 'calendario' | 'custos'>('mensais');
   const [filtroKpi, setFiltroKpi] = useState<'todos' | 'atrasados' | 'aguardando' | 'entregues_mes'>('todos');
   const [servicos, setServicos] = useState<ServicoRecorrente[]>([]);
   const [entregas, setEntregas] = useState<EntregaItem[]>([]);
@@ -114,6 +115,8 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
   const [dataPublicacao, setDataPublicacao] = useState('');
   const [prazo, setPrazo] = useState('');
   const [valorEstimado, setValorEstimado] = useState('');
+  const [jaRecebido, setJaRecebido] = useState(false);
+  const [dataRecebido, setDataRecebido] = useState('');
   const [servicoRecorrenteId, setServicoRecorrenteId] = useState('');
   const [linkMaterial, setLinkMaterial] = useState('');
   const [legenda, setLegenda] = useState('');
@@ -233,8 +236,13 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
     if (!clienteNome.trim()) faltas.push('Cliente');
     if (!titulo.trim()) faltas.push('Título do projeto/entrega');
     if (!tipo.trim()) faltas.push('Tipo de trabalho');
+    if (jaRecebido && !servicoRecorrenteId) {
+      const v = Number(String(valorEstimado).replace(',', '.'));
+      if (!(v > 0)) faltas.push('Valor recebido');
+      if (!dataRecebido) faltas.push('Data em que recebeu');
+    }
     return faltas;
-  }, [clienteNome, titulo, tipo]);
+  }, [clienteNome, titulo, tipo, jaRecebido, servicoRecorrenteId, valorEstimado, dataRecebido]);
 
   async function criarProjetoOuEntrega(e: React.FormEvent) {
     e.preventDefault();
@@ -276,8 +284,9 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           tipo: 'receita',
           descricao: `Projeto: ${titulo.trim()} — ${clienteNome.trim()}`,
           valor: valorNum,
-          data_vencimento: prazo || hojeStr,
-          status: 'pendente',
+          data_vencimento: jaRecebido ? dataRecebido : prazo || hojeStr,
+          status: jaRecebido ? 'pago' : 'pendente',
+          ...(jaRecebido ? { data_pagamento: dataRecebido } : {}),
           categoria: 'Projetos / Audiovisual',
         });
       }
@@ -291,6 +300,8 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       setDataPublicacao('');
       setPrazo('');
       setValorEstimado('');
+      setJaRecebido(false);
+      setDataRecebido('');
       setServicoRecorrenteId('');
       setLinkMaterial('');
       setLegenda('');
@@ -565,6 +576,17 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
             <Calendar className="w-3.5 h-3.5" />
             Calendário de conteúdo
           </button>
+
+          <button
+            type="button"
+            onClick={() => setVisao('custos')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+              visao === 'custos' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            Custos de freelancer
+          </button>
         </div>
 
         {filtroKpi !== 'todos' && (
@@ -802,6 +824,10 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
         <CalendarioConteudo entregas={entregasFiltradas} hojeStr={hojeStr} onEnviar={gerarLinkAprovacao} />
       )}
 
+      {visao === 'custos' && uid && (
+        <CustosFreelancer uid={uid} entregas={entregas} hojeStr={hojeStr} />
+      )}
+
       {/* MODAL NOVO PROJETO / ENTREGA */}
       {modalAberto && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -916,6 +942,41 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                   className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
                 />
               </div>
+
+              {!servicoRecorrenteId && (
+                <div className="sm:col-span-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 space-y-2">
+                  <label className="flex items-start gap-2 text-zinc-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={jaRecebido}
+                      onChange={(e) => {
+                        setJaRecebido(e.target.checked);
+                        if (e.target.checked && !dataRecebido) setDataRecebido(hojeStr);
+                      }}
+                      className="mt-0.5 h-4 w-4 accent-emerald-500"
+                    />
+                    <span>
+                      Esse projeto já foi fechado e eu já recebi o valor
+                      <span className="block text-[11px] text-zinc-400">
+                        Entra como recebido no Financeiro e soma na meta do mês da data escolhida.
+                      </span>
+                    </span>
+                  </label>
+                  {jaRecebido && (
+                    <div>
+                      <label className="block text-zinc-300 mb-1">
+                        Data em que recebeu <span className="text-red-400">*</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={dataRecebido}
+                        onChange={(e) => setDataRecebido(e.target.value)}
+                        className={`w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border text-base sm:text-xs text-white ${dataRecebido ? 'border-white/15' : 'border-red-500/60'}`}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="sm:col-span-2">
                 <label className="block text-zinc-300 mb-1">Link do material (Drive / Frame / Preview)</label>
@@ -1218,6 +1279,176 @@ function LinhaEntregaCalendario({ ev, onEnviar }: { ev: EntregaItem; onEnviar: (
           <Send className="w-3 h-3 text-emerald-400" />
           Enviar no WhatsApp
         </button>
+      </div>
+    </div>
+  );
+}
+
+
+interface CustoFreela {
+  id: string;
+  descricao: string;
+  valor: number;
+  data_vencimento: string;
+  data_pagamento: string | null;
+  status: string;
+}
+
+function CustosFreelancer({ uid, entregas, hojeStr }: { uid: string; entregas: EntregaItem[]; hojeStr: string }) {
+  const supabase = useMemo(() => createClient(), []);
+  const [itens, setItens] = useState<CustoFreela[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [nome, setNome] = useState('');
+  const [projeto, setProjeto] = useState('');
+  const [valor, setValor] = useState('');
+  const [data, setData] = useState('');
+  const [pago, setPago] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const carregar = useCallback(async () => {
+    const { data: linhas, error } = await supabase
+      .from('lancamentos_financeiros')
+      .select('id, descricao, valor, data_vencimento, data_pagamento, status')
+      .eq('user_id', uid)
+      .eq('tipo', 'despesa')
+      .eq('categoria', 'Freelancer')
+      .order('data_vencimento', { ascending: false })
+      .limit(200);
+    if (error) setMsg(error.message);
+    else setItens((linhas || []) as CustoFreela[]);
+    setCarregando(false);
+  }, [supabase, uid]);
+
+  useEffect(() => {
+    const t = setTimeout(() => { void carregar(); }, 0);
+    return () => clearTimeout(t);
+  }, [carregar]);
+
+  const projetos = useMemo(() => Array.from(new Set(entregas.map((e) => e.titulo))).slice(0, 80), [entregas]);
+  const valorNum = Number(String(valor).replace(',', '.'));
+  const faltas: string[] = [];
+  if (!nome.trim()) faltas.push('Nome do freelancer');
+  if (!(valorNum > 0)) faltas.push('Valor');
+  if (!(data || hojeStr)) faltas.push('Data');
+
+  const mes = hojeStr.slice(0, 7);
+  const doMes = itens.filter((i) => String(i.data_pagamento || i.data_vencimento).slice(0, 7) === mes);
+  const totalMes = doMes.reduce((a, i) => a + Number(i.valor), 0);
+  const aPagar = itens.filter((i) => i.status === 'pendente' || i.status === 'atrasado').reduce((a, i) => a + Number(i.valor), 0);
+  const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    if (faltas.length > 0) return;
+    setSalvando(true);
+    setMsg('');
+    const dia = data || hojeStr;
+    const { error } = await supabase.from('lancamentos_financeiros').insert({
+      user_id: uid,
+      tipo: 'despesa',
+      categoria: 'Freelancer',
+      descricao: `Freelancer ${nome.trim()} — ${projeto || 'Geral'}`,
+      valor: valorNum,
+      data_vencimento: dia,
+      status: pago ? 'pago' : 'pendente',
+      ...(pago ? { data_pagamento: dia } : {}),
+    });
+    setSalvando(false);
+    if (error) { setMsg(error.message); return; }
+    setNome(''); setValor(''); setProjeto(''); setData(''); setPago(false);
+    setMsg('Custo salvo. Ele já aparece nas despesas do Financeiro.');
+    void carregar();
+  }
+
+  async function marcarPago(item: CustoFreela) {
+    const { error } = await supabase
+      .from('lancamentos_financeiros')
+      .update({ status: 'pago', data_pagamento: hojeStr })
+      .eq('id', item.id)
+      .eq('user_id', uid);
+    if (error) setMsg(error.message);
+    else void carregar();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121216] p-4">
+          <p className="text-[11px] text-zinc-400">Gasto com freelancers no mês</p>
+          <p className="text-lg font-bold text-rose-300">{brl(totalMes)}</p>
+        </div>
+        <div className="rounded-2xl border border-white/[0.08] bg-[#121216] p-4">
+          <p className="text-[11px] text-zinc-400">Ainda a pagar</p>
+          <p className="text-lg font-bold text-amber-300">{brl(aPagar)}</p>
+        </div>
+      </div>
+
+      <form onSubmit={salvar} className="rounded-2xl border border-white/[0.08] bg-[#121216] p-4 space-y-3 text-xs">
+        <p className="text-sm font-semibold text-white">Novo custo de freelancer</p>
+        <p className="text-[11px] text-zinc-400"><span className="text-red-400">*</span> obrigatório</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-zinc-300 mb-1">Nome do freelancer <span className="text-red-400">*</span></label>
+            <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: João (editor)"
+              className={`w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border text-base sm:text-xs text-white ${nome.trim() ? 'border-white/15' : 'border-red-500/60'}`} />
+          </div>
+          <div>
+            <label className="block text-zinc-300 mb-1">Projeto</label>
+            <select value={projeto} onChange={(e) => setProjeto(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white">
+              <option value="">Geral (sem projeto)</option>
+              {projetos.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-zinc-300 mb-1">Valor (R$) <span className="text-red-400">*</span></label>
+            <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 300"
+              className={`w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border text-base sm:text-xs text-white ${valorNum > 0 ? 'border-white/15' : 'border-red-500/60'}`} />
+          </div>
+          <div>
+            <label className="block text-zinc-300 mb-1">Data</label>
+            <input type="date" value={data || hojeStr} onChange={(e) => setData(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white" />
+          </div>
+        </div>
+        <label className="flex items-center gap-2 text-zinc-200 cursor-pointer">
+          <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} className="h-4 w-4 accent-emerald-500" />
+          Já paguei esse freelancer
+        </label>
+        {faltas.length > 0 && <p className="text-amber-300">Preencha para liberar: {faltas.join(', ')}.</p>}
+        <button type="submit" disabled={salvando || faltas.length > 0}
+          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white">
+          {salvando ? 'Salvando...' : 'Salvar custo'}
+        </button>
+        {msg && <p className="text-emerald-300">{msg}</p>}
+      </form>
+
+      <div className="rounded-2xl border border-white/[0.08] bg-[#121216] divide-y divide-white/[0.06]">
+        {carregando ? (
+          <p className="p-4 text-xs text-zinc-400">Carregando...</p>
+        ) : itens.length === 0 ? (
+          <p className="p-4 text-xs text-zinc-400">Nenhum custo de freelancer ainda.</p>
+        ) : (
+          itens.map((i) => (
+            <div key={i.id} className="flex items-center justify-between gap-3 p-3 text-xs">
+              <div className="min-w-0">
+                <p className="truncate font-medium text-white">{i.descricao.replace(/^Freelancer /, '')}</p>
+                <p className="text-[11px] text-zinc-400">{String(i.data_pagamento || i.data_vencimento).slice(0, 10).split('-').reverse().join('/')}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-semibold text-rose-300">{brl(Number(i.valor))}</span>
+                {i.status === 'pago' ? (
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">Pago</span>
+                ) : (
+                  <button type="button" onClick={() => marcarPago(i)} className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-300 hover:bg-amber-500/25">
+                    Marcar pago
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );
