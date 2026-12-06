@@ -7,6 +7,7 @@ import { CheckCircle2, FileSignature, LoaderCircle, PenLine } from 'lucide-react
 import { createClient } from '@/lib/supabase/client';
 import { renderizarTextoContrato } from '@/lib/contract-templates';
 import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
+import LogAuditoriaAssinatura from '@/components/contratos-digitais/LogAuditoriaAssinatura';
 import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra } from '@/lib/dados-cliente-extra';
 import { formatarDataHoraLocal, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
 import {
@@ -373,25 +374,26 @@ function FecharContratoComToken() {
     setSalvando(true);
     setErro('');
     try {
-      const ipResponse = await fetch('/api/client-ip');
-      if (!ipResponse.ok) throw new Error('Não foi possível registrar os dados de conexão.');
-      const { ip } = await ipResponse.json() as { ip: string };
-      const { data, error: rpcError } = await supabase.rpc('concluir_fechamento_contrato_v2', {
-        p_token: token,
-        p_cliente_dados: { ...cliente, cpf: documentosCliente, endereco: juntarEndereco(cliente) },
-        p_texto_final: textoContrato,
-        p_assinatura_base64: assinatura,
-        p_assinado_ip: ip,
-        p_user_agent: navigator.userAgent,
-        p_aceitou_termo_imagem: aceiteImagem,
-        p_aceitou_lgpd: aceiteLgpd,
+      // A assinatura passa pelo servidor do CRM, que registra o IP e a localização aproximada.
+      const resposta = await fetch('/api/contratos/assinar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token,
+          cliente_dados: { ...cliente, cpf: documentosCliente, endereco: juntarEndereco(cliente) },
+          texto_final: textoContrato,
+          assinatura_base64: assinatura,
+          aceitou_termo_imagem: aceiteImagem,
+          aceitou_lgpd: aceiteLgpd,
+        }),
       });
-      if (rpcError) throw new Error(rpcError.message);
-      if (!data) throw new Error('O servidor não confirmou a assinatura.');
+      const retorno = await resposta.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+      if (!resposta.ok || !retorno?.ok) throw new Error(retorno?.error || 'O servidor não confirmou a assinatura.');
       await carregar();
       setEtapa(3);
-    } catch {
-      setErro('Não foi possível concluir a assinatura agora. Confira a conexão e tente novamente.');
+    } catch (falha) {
+      const mensagem = falha instanceof Error ? falha.message : '';
+      setErro(/já foi assinado/i.test(mensagem) ? 'Este contrato já foi assinado. Atualize a página para ver o documento.' : 'Não foi possível concluir a assinatura agora. Confira a conexão e tente novamente.');
     } finally {
       setSalvando(false);
     }
@@ -640,6 +642,7 @@ function FecharContratoComToken() {
                 <p className="mt-1 text-xs text-slate-500">{produtora.nome_produtora}{produtora.documento_produtora ? ` · ${produtora.documento_produtora}` : ''}</p>
               </div>
             )}
+            <LogAuditoriaAssinatura token={token} />
             <button type="button" onClick={() => window.print()} className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#15803D] px-5 text-sm font-bold text-white hover:bg-[#166534] print:hidden">
               <PenLine className="h-4 w-4" /> Imprimir / Salvar em PDF
             </button>

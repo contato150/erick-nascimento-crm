@@ -1,5 +1,6 @@
 'use client';
 
+import LogAuditoriaAssinatura from '@/components/contratos-digitais/LogAuditoriaAssinatura';
 import type { ClienteAcervo } from '@/components/ClientesView';
 import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra, type CamposExtraCliente } from '@/lib/dados-cliente-extra';
@@ -1428,6 +1429,7 @@ export default function ContratosView({
               <h1 className="mb-6 text-center text-xl font-bold">{imprimirContrato.numero_contrato || imprimirContrato.titulo_projeto}</h1>
               <pre className="whitespace-pre-wrap font-serif text-sm leading-7">{imprimirContrato.conteudo_final || imprimirContrato.texto_contrato_gerado || 'Documento do contrato não disponível.'}</pre>
               {imprimirContrato.status === 'assinado' && <div className="mt-8 border-t border-slate-300 pt-5"><p className="text-xs font-semibold uppercase tracking-wide">Assinatura digital</p>{imprimirContrato.assinatura_base64 && <Image src={imprimirContrato.assinatura_base64} alt="Assinatura digital" width={600} height={120} unoptimized className="mt-3 h-24 max-w-full object-contain object-left" />}<p className="mt-2 text-xs text-slate-600">{imprimirContrato.assinado_em ? formatarDataHoraLocal(imprimirContrato.assinado_em) : ''}{imprimirContrato.assinado_ip ? ` · IP ${imprimirContrato.assinado_ip}` : ''}</p></div>}
+              {imprimirContrato.status === 'assinado' && imprimirContrato.token_assinatura && <LogAuditoriaAssinatura token={imprimirContrato.token_assinatura} />}
             </article>
             <footer className="flex shrink-0 justify-end gap-3 border-t border-white/[0.08] px-5 py-4 print:hidden"><button type="button" onClick={fecharImprimir} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm text-zinc-300">Fechar</button><button type="button" onClick={() => window.print()} className="min-h-11 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950">Imprimir / Salvar PDF</button></footer>
           </section>

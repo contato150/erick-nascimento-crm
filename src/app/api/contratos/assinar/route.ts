@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient, SupabaseAdminConfigurationError } from '@/lib/supabase/admin';
-import { readIntegrationPayload, WebhookPayloadError } from '@/lib/integration-webhook-payload';
+import { ipDaRequisicao, localizacaoDaRequisicao } from '@/lib/localizacao-ip';
 
 const noCache = { 'Cache-Control': 'no-store' };
 
@@ -30,14 +30,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const tamanho = Number(req.headers.get('content-length') || '0');
+    if (tamanho > 2_500_000) {
+      return NextResponse.json({ error: 'A assinatura enviada é grande demais.' }, { status: 413, headers: noCache });
+    }
     let payload: unknown;
     try {
-      ({ payload } = await readIntegrationPayload(req, 2_500_000));
-    } catch (error) {
-      if (error instanceof WebhookPayloadError) {
-        return NextResponse.json({ error: error.message }, { status: error.status, headers: noCache });
-      }
-      throw error;
+      payload = await req.json();
+    } catch {
+      return NextResponse.json({ error: 'Os dados da assinatura são inválidos.' }, { status: 400, headers: noCache });
     }
     if (!isRecord(payload)) {
       return NextResponse.json({ error: 'Os dados da assinatura são inválidos.' }, { status: 400, headers: noCache });
@@ -54,9 +55,11 @@ export async function POST(req: NextRequest) {
     }
 
     const supabaseAdmin = createAdminClient();
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '';
-    const userAgent = req.headers.get('user-agent') || '';
-    const { data, error } = await supabaseAdmin.rpc('concluir_fechamento_contrato_v2', {
+    // IP e localização vêm do servidor (não do navegador), para valerem no log de auditoria.
+    const ip = ipDaRequisicao(req);
+    const localizacao = localizacaoDaRequisicao(req);
+    const userAgent = (req.headers.get('user-agent') || '').slice(0, 500);
+    const base = {
       p_token: token,
       p_cliente_dados: clienteDados,
       p_texto_final: textoFinal,
@@ -65,10 +68,16 @@ export async function POST(req: NextRequest) {
       p_user_agent: userAgent,
       p_aceitou_termo_imagem: payload.aceitou_termo_imagem === true,
       p_aceitou_lgpd: true,
-    });
+    };
+    let { data, error } = await supabaseAdmin.rpc('concluir_fechamento_contrato_v3', { ...base, p_localizacao: localizacao });
+    if (error && (error.code === 'PGRST202' || /concluir_fechamento_contrato_v3/.test(error.message))) {
+      // O SQL novo ainda não foi aplicado no Supabase: assina do jeito antigo (sem localização).
+      ({ data, error } = await supabaseAdmin.rpc('concluir_fechamento_contrato_v2', base));
+    }
     if (error || !data) {
-      console.error('Falha ao concluir assinatura por endpoint legado.', error?.message || 'Sem resultado da RPC.');
-      return NextResponse.json({ error: 'Não foi possível concluir a assinatura. Confira os dados e os aceites.' }, { status: 400, headers: noCache });
+      console.error('Falha ao concluir assinatura.', error?.message || 'Sem resultado da RPC.');
+      const jaAssinado = /já foi assinado/i.test(error?.message || '');
+      return NextResponse.json({ error: jaAssinado ? 'Este contrato já foi assinado.' : 'Não foi possível concluir a assinatura. Confira os dados e os aceites.' }, { status: 400, headers: noCache });
     }
     return NextResponse.json({ ok: true, resultado: data }, { status: 201, headers: noCache });
   } catch (err) {
