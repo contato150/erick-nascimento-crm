@@ -16,7 +16,7 @@ interface Aviso {
   no_ar: boolean;
 }
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
+const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 
 function dataCurta(valor: string | null) {
   if (!valor) return '';
@@ -80,31 +80,31 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
   const noAr = (aviso: Aviso) => aviso.no_ar;
 
   return (
-    <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
+    <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 p-2.5 text-gold-text"><Megaphone className="h-5 w-5" /></span>
+        <span className="rounded-xl border border-destaque bg-destaque/30 p-2.5 text-texto-destaque"><Megaphone className="h-5 w-5" /></span>
         <div>
-          <h2 className="text-lg font-bold text-zinc-50">Avisos para todos os clientes</h2>
-          <p className="mt-1 text-xs text-zinc-400">A mensagem aparece numa faixa no topo do CRM de todas as contas. O cliente pode fechar a faixa.</p>
+          <h2 className="text-lg font-bold text-texto">Avisos para todos os clientes</h2>
+          <p className="mt-1 text-xs text-texto-suave">A mensagem aparece numa faixa no topo do CRM de todas as contas. O cliente pode fechar a faixa.</p>
         </div>
       </div>
 
-      <form onSubmit={publicar} className="mt-5 space-y-3 rounded-2xl border border-white/[0.08] bg-card/80 p-4">
-        <p className="text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+      <form onSubmit={publicar} className="mt-5 space-y-3 rounded-2xl border border-linha bg-superficie p-4">
+        <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-zinc-300">Mensagem <span className="text-rose-400" aria-hidden="true">*</span></span>
+          <span className="mb-1.5 block text-xs font-medium text-texto">Mensagem <span className="text-alerta" aria-hidden="true">*</span></span>
           <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} rows={2} maxLength={400} placeholder="Ex.: Manutenção domingo às 22h. O CRM pode ficar fora do ar por 10 minutos." className={`${INPUT} py-2`} />
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Tipo</span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Tipo</span>
             <select value={tipo} onChange={(e) => setTipo(e.target.value === 'alerta' ? 'alerta' : 'info')} className={INPUT}>
               <option value="info">Informação (verde)</option>
               <option value="alerta">Atenção (amarelo)</option>
             </select>
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Some sozinho depois de</span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Some sozinho depois de</span>
             <select value={dias} onChange={(e) => setDias(e.target.value)} className={INPUT}>
               <option value="1">1 dia</option>
               <option value="3">3 dias</option>
@@ -114,40 +114,40 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
             </select>
           </label>
         </div>
-        <label className={`flex min-h-11 items-start gap-3 rounded-xl border border-white/[0.08] p-3 ${emailAtivo ? 'cursor-pointer' : 'opacity-60'}`}>
-          <input type="checkbox" checked={porEmail && emailAtivo} disabled={!emailAtivo} onChange={(e) => setPorEmail(e.target.checked)} className="mt-0.5 h-5 w-5 accent-emerald-500" />
-          <span className="text-sm text-zinc-200">
+        <label className={`flex min-h-11 items-start gap-3 rounded-xl border border-linha p-3 ${emailAtivo ? 'cursor-pointer' : 'opacity-60'}`}>
+          <input type="checkbox" checked={porEmail && emailAtivo} disabled={!emailAtivo} onChange={(e) => setPorEmail(e.target.checked)} className="mt-0.5 h-5 w-5 accent-primaria" />
+          <span className="text-sm text-texto">
             Mandar também por e-mail para todos os clientes
-            <span className="mt-0.5 block text-[11px] text-zinc-500">{emailAtivo ? 'Vai para todas as contas ativas (não vai para suspensas nem encerradas).' : 'O envio de e-mail ainda não está ligado (falta a chave do Resend na Vercel).'}</span>
+            <span className="mt-0.5 block text-xs text-texto-suave">{emailAtivo ? 'Vai para todas as contas ativas (não vai para suspensas nem encerradas).' : 'O envio de e-mail ainda não está ligado (falta a chave do Resend na Vercel).'}</span>
           </span>
         </label>
-        {mensagem.trim().length < 3 && <p className="text-xs text-amber-200">Para liberar o botão: escreva a mensagem.</p>}
-        <button type="submit" disabled={mensagem.trim().length < 3 || ocupado === 'criar'} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
+        {mensagem.trim().length < 3 && <p className="text-xs text-aviso">Para liberar o botão: escreva a mensagem.</p>}
+        <button type="submit" disabled={mensagem.trim().length < 3 || ocupado === 'criar'} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">
           {ocupado === 'criar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Megaphone className="h-4 w-4" />} Publicar aviso
         </button>
       </form>
 
-      {resultado && <p role="status" className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-200">{resultado}</p>}
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {resultado && <p role="status" className="mt-4 rounded-xl bg-sucesso/10 p-3 text-sm text-sucesso">{resultado}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
-      {avisos === null && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
-      {avisos && avisos.length === 0 && <p className="mt-4 text-sm text-zinc-500">Nenhum aviso publicado ainda.</p>}
+      {avisos === null && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
+      {avisos && avisos.length === 0 && <p className="mt-4 text-sm text-texto-suave">Nenhum aviso publicado ainda.</p>}
       {avisos && avisos.length > 0 && (
-        <ul className="mt-5 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08]">
+        <ul className="mt-5 divide-y divide-linha overflow-hidden rounded-2xl border border-linha">
           {avisos.map((aviso) => (
             <li key={aviso.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="text-sm text-zinc-100">{aviso.mensagem}</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                <p className="text-sm text-texto">{aviso.mensagem}</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-bold">
                   {noAr(aviso)
-                    ? <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-200">No ar</span>
-                    : <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-500">Fora do ar</span>}
-                  <span className={`rounded-full px-2 py-0.5 ${aviso.tipo === 'alerta' ? 'bg-amber-400/15 text-amber-200' : 'bg-sky-400/10 text-sky-200'}`}>{aviso.tipo === 'alerta' ? 'Atenção' : 'Informação'}</span>
-                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-400">Publicado {dataCurta(aviso.criado_em)}{aviso.expira_em ? ` · some em ${dataCurta(aviso.expira_em)}` : ''}</span>
+                    ? <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-sucesso">No ar</span>
+                    : <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Fora do ar</span>}
+                  <span className={`rounded-full px-2 py-0.5 ${aviso.tipo === 'alerta' ? 'bg-aviso/15 text-aviso' : 'bg-destaque/30 text-texto-suave'}`}>{aviso.tipo === 'alerta' ? 'Atenção' : 'Informação'}</span>
+                  <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Publicado {dataCurta(aviso.criado_em)}{aviso.expira_em ? ` · some em ${dataCurta(aviso.expira_em)}` : ''}</span>
                 </div>
               </div>
               {noAr(aviso) && (
-                <button type="button" disabled={ocupado === aviso.id} onClick={() => void enviar({ acao: 'desativar', id: aviso.id }, aviso.id)} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60 sm:self-center">
+                <button type="button" disabled={ocupado === aviso.id} onClick={() => void enviar({ acao: 'desativar', id: aviso.id }, aviso.id)} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60 sm:self-center">
                   {ocupado === aviso.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Tirar do ar
                 </button>
               )}

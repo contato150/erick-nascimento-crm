@@ -91,52 +91,52 @@ export default function LogAuditoriaAssinatura({ token }: { token: string }) {
   ];
 
   return (
-    <section aria-label="Log de auditoria da assinatura" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 text-left text-slate-800 sm:p-8 print:mt-0 print:break-before-page print:rounded-none print:border-0 print:p-0">
-      <p className="text-right text-xs leading-5 text-slate-500">
+    <section aria-label="Log de auditoria da assinatura" className="mt-8 rounded-2xl border border-linha bg-superficie p-5 text-left text-texto sm:p-8 print:mt-0 print:break-before-page print:rounded-none print:border-0 print:p-0">
+      <p className="text-right text-xs leading-5 text-texto-suave">
         Datas e horários em GMT -03:00 Brasília<br />
         Log gerado em {dataPorExtenso(geradoEm)}.
       </p>
 
-      <h3 className="mt-4 text-xl font-bold text-slate-900">{dados.titulo_projeto || dados.numero_contrato || 'Contrato'}</h3>
-      <p className="mt-2 break-all text-xs text-slate-500">Documento número #{dados.contrato_id}</p>
+      <h3 className="mt-4 text-xl font-bold text-texto">{dados.titulo_projeto || dados.numero_contrato || 'Contrato'}</h3>
+      <p className="mt-2 break-all text-xs text-texto-suave">Documento número #{dados.contrato_id}</p>
       {dados.hash_documento && (
-        <p className="mt-1 break-all text-xs text-slate-500"><strong className="text-slate-600">Hash do documento original (SHA256):</strong> {dados.hash_documento}</p>
+        <p className="mt-1 break-all text-xs text-texto-suave"><strong className="text-texto-suave">Hash do documento original (SHA256):</strong> {dados.hash_documento}</p>
       )}
 
-      <div className="my-6 h-px bg-slate-200" />
+      <div className="my-6 h-px bg-linha" />
 
-      <h4 className="text-lg font-bold text-slate-900">Assinaturas</h4>
+      <h4 className="text-lg font-bold text-texto">Assinaturas</h4>
       <ul className="mt-4 space-y-4">
         <li className="flex gap-3">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sucesso" aria-hidden="true" />
           <div className="min-w-0 text-sm">
-            <p className="font-bold uppercase text-slate-900">{contratada}</p>
-            {dados.contratada_documento && <p className="text-slate-500">{rotuloDocumento(dados.contratada_documento)}: {dados.contratada_documento}</p>}
-            <p className="text-slate-500">Assinou como parte contratada em {dataHora(criadoEm)}</p>
+            <p className="font-bold uppercase text-texto">{contratada}</p>
+            {dados.contratada_documento && <p className="text-texto-suave">{rotuloDocumento(dados.contratada_documento)}: {dados.contratada_documento}</p>}
+            <p className="text-texto-suave">Assinou como parte contratada em {dataHora(criadoEm)}</p>
           </div>
         </li>
         <li className="flex gap-3">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-sucesso" aria-hidden="true" />
           <div className="min-w-0 text-sm">
-            <p className="font-bold uppercase text-slate-900">{contratante}</p>
-            {documento && <p className="text-slate-500">{rotuloDocumento(documento)}: {documento}</p>}
-            <p className="text-slate-500">Assinou como parte contratante em {dataHora(dados.assinado_em)}</p>
+            <p className="font-bold uppercase text-texto">{contratante}</p>
+            {documento && <p className="text-texto-suave">{rotuloDocumento(documento)}: {documento}</p>}
+            <p className="text-texto-suave">Assinou como parte contratante em {dataHora(dados.assinado_em)}</p>
           </div>
         </li>
       </ul>
 
-      <h4 className="mt-8 text-lg font-bold text-slate-900">Log</h4>
-      <ol className="mt-3 divide-y divide-slate-100">
+      <h4 className="mt-8 text-lg font-bold text-texto">Log</h4>
+      <ol className="mt-3 divide-y divide-linha">
         {log.map((item, indice) => (
           <li key={indice} className="grid gap-1 py-2.5 text-sm sm:grid-cols-[11rem_1fr] sm:gap-4 print:grid-cols-[11rem_1fr] print:gap-4">
-            <span className="text-xs text-slate-500 sm:text-sm">{dataHora(item.quando)}</span>
-            <span className="text-slate-800">{item.texto}</span>
+            <span className="text-xs text-texto-suave sm:text-sm">{dataHora(item.quando)}</span>
+            <span className="text-texto">{item.texto}</span>
           </li>
         ))}
       </ol>
 
-      <div className="my-6 h-px bg-slate-200" />
-      <p className="text-xs leading-5 text-slate-500">
+      <div className="my-6 h-px bg-linha" />
+      <p className="text-xs leading-5 text-texto-suave">
         Localização indicada é aproximada, derivada do endereço de IP. As assinaturas eletrônicas têm validade jurídica prevista na Medida Provisória nº 2.200-2/2001. Este Log é parte integrante do documento nº {dados.contrato_id}.
       </p>
     </section>

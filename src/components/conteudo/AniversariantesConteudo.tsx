@@ -112,16 +112,16 @@ export default function AniversariantesConteudo() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="max-w-xl flex-1 text-sm text-zinc-400">Aniversários dos clientes e datas dos trabalhos que você já fez. Ótimo para mandar um carinho e criar conteúdo de relacionamento.</p>
-        <div className="flex rounded-xl border border-white/[0.1] p-0.5" role="group" aria-label="Período">
-          <button type="button" onClick={() => setVisao('mes')} aria-pressed={visao === 'mes'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'mes' ? 'bg-emerald-500/15 text-emerald-100' : 'text-zinc-400'}`}>Mês</button>
-          <button type="button" onClick={() => setVisao('ano')} aria-pressed={visao === 'ano'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'ano' ? 'bg-emerald-500/15 text-emerald-100' : 'text-zinc-400'}`}>12 meses</button>
+        <p className="max-w-xl flex-1 text-sm text-texto-suave">Aniversários dos clientes e datas dos trabalhos que você já fez. Ótimo para mandar um carinho e criar conteúdo de relacionamento.</p>
+        <div className="flex rounded-xl border border-linha p-0.5" role="group" aria-label="Período">
+          <button type="button" onClick={() => setVisao('mes')} aria-pressed={visao === 'mes'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'mes' ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave'}`}>Mês</button>
+          <button type="button" onClick={() => setVisao('ano')} aria-pressed={visao === 'ano'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'ano' ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave'}`}>12 meses</button>
         </div>
       </div>
 
       {semDados && (
-        <div className="flex items-start gap-3 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-3 text-sm text-sky-50">
-          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
+        <div className="flex items-start gap-3 rounded-2xl border border-destaque bg-destaque/30 p-3 text-sm text-texto-suave">
+          <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-texto-suave" />
           <span>Para aparecer gente aqui, preencha a <strong>data de nascimento</strong> no cadastro dos clientes e a <strong>data do evento</strong> nos contratos.</span>
         </div>
       )}
@@ -133,12 +133,12 @@ export default function AniversariantesConteudo() {
             const atual = hoje.slice(5, 7) === String(i + 1).padStart(2, '0');
             return (
               <li key={nome}>
-                <button type="button" onClick={() => { setMes0(i); setVisao('mes'); }} className={`obs-press obs-focus flex h-full w-full flex-col rounded-2xl border p-3 text-left hover:bg-white/[0.04] ${atual ? 'border-emerald-500/50 bg-emerald-500/[0.06]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+                <button type="button" onClick={() => { setMes0(i); setVisao('mes'); }} className={`obs-press obs-focus flex h-full w-full flex-col rounded-2xl border p-3 text-left hover:bg-superficie-suave ${atual ? 'border-sucesso/50 bg-sucesso/[0.06]' : 'border-linha bg-superficie-suave'}`}>
                   <span className="flex items-center justify-between">
-                    <span className="text-sm font-bold capitalize text-zinc-100">{nome}</span>
-                    <span className={`rounded-full px-2 text-xs font-bold tabular-nums ${lista.length ? 'bg-pink-500/20 text-pink-200' : 'bg-white/[0.05] text-zinc-500'}`}>{lista.length}</span>
+                    <span className="text-sm font-bold capitalize text-texto">{nome}</span>
+                    <span className={`rounded-full px-2 text-xs font-bold tabular-nums ${lista.length ? 'bg-destaque/40 text-texto-suave' : 'bg-superficie-suave text-texto-suave'}`}>{lista.length}</span>
                   </span>
-                  <span className="mt-1.5 line-clamp-2 text-[11px] text-zinc-400">{lista.length ? lista.slice(0, 3).map((a) => primeiroNome(a.nome)).join(', ') + (lista.length > 3 ? '...' : '') : 'Ninguém'}</span>
+                  <span className="mt-1.5 line-clamp-2 text-xs text-texto-suave">{lista.length ? lista.slice(0, 3).map((a) => primeiroNome(a.nome)).join(', ') + (lista.length > 3 ? '...' : '') : 'Ninguém'}</span>
                 </button>
               </li>
             );
@@ -148,7 +148,7 @@ export default function AniversariantesConteudo() {
         <>
           <div className="scrollbar-subtle -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Mês">
             {MESES.map((nome, i) => (
-              <button key={nome} type="button" role="tab" aria-selected={mes0 === i} onClick={() => setMes0(i)} ref={mes0 === i ? (el) => { el?.scrollIntoView({ block: 'nearest', inline: 'center' }); } : undefined} className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold capitalize ${mes0 === i ? 'border-pink-400 bg-pink-500 text-zinc-950' : 'border-white/[0.12] text-zinc-300'}`}>
+              <button key={nome} type="button" role="tab" aria-selected={mes0 === i} onClick={() => setMes0(i)} ref={mes0 === i ? (el) => { el?.scrollIntoView({ block: 'nearest', inline: 'center' }); } : undefined} className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold capitalize ${mes0 === i ? 'border-destaque bg-destaque text-sobre-destaque' : 'border-linha text-texto'}`}>
                 {nome.slice(0, 3)}
               </button>
             ))}
@@ -161,19 +161,19 @@ export default function AniversariantesConteudo() {
                 const ehHoje = a.data === hoje;
                 const passou = a.data < hoje;
                 return (
-                  <li key={a.id} className={`obs-card flex flex-col gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center ${ehHoje ? 'border-pink-400/60' : 'border-white/[0.08]'} ${passou ? 'opacity-70' : ''}`}>
+                  <li key={a.id} className={`obs-card flex flex-col gap-3 rounded-2xl border p-3 sm:flex-row sm:items-center ${ehHoje ? 'border-destaque' : 'border-linha'} ${passou ? 'opacity-70' : ''}`}>
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${a.tipo === 'nascimento' ? 'bg-pink-500/15 text-pink-200' : 'bg-[var(--obs-gold-bg)] text-gold-text'}`}>
-                        <span className="text-[9px] font-bold uppercase">{diaDaSemana(a.data)}</span>
+                      <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl ${a.tipo === 'nascimento' ? 'bg-destaque/40 text-texto-suave' : 'bg-[var(--obs-gold-bg)] text-texto-destaque'}`}>
+                        <span className="text-xs font-bold uppercase">{diaDaSemana(a.data)}</span>
                         <span className="text-base font-extrabold leading-none">{a.data.slice(8, 10)}</span>
                       </span>
                       <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-1.5 font-semibold text-zinc-50">
-                          {a.tipo === 'nascimento' ? <Cake className="h-4 w-4 shrink-0 text-pink-300" aria-hidden="true" /> : <Heart className="h-4 w-4 shrink-0 text-gold-text" aria-hidden="true" />}
+                        <p className="flex flex-wrap items-center gap-1.5 font-semibold text-texto">
+                          {a.tipo === 'nascimento' ? <Cake className="h-4 w-4 shrink-0 text-texto-suave" aria-hidden="true" /> : <Heart className="h-4 w-4 shrink-0 text-texto-destaque" aria-hidden="true" />}
                           <span className="truncate">{a.titulo}</span>
                           {ehHoje && <Selo tom="destaque" pulsando icone={<PartyPopper className="h-3 w-3" />}>Hoje</Selo>}
                         </p>
-                        <p className="truncate text-xs text-zinc-400">{a.nome} · {a.detalhe}</p>
+                        <p className="truncate text-xs text-texto-suave">{a.nome} · {a.detalhe}</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -197,7 +197,7 @@ export default function AniversariantesConteudo() {
           footer={(
             <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-end">
               <Botao variante="secundario" onClick={() => setMensagem(null)}>Fechar</Botao>
-              <a href={linkWhatsApp(mensagem.texto, mensagem.a.telefone)} target="_blank" rel="noreferrer" onClick={() => setMensagem(null)} className="obs-press obs-focus inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--obs-radius-md)] bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+              <a href={linkWhatsApp(mensagem.texto, mensagem.a.telefone)} target="_blank" rel="noreferrer" onClick={() => setMensagem(null)} className="obs-press obs-focus inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--obs-radius-md)] bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90">
                 <MessageCircle className="h-4 w-4" /> Abrir no WhatsApp
               </a>
             </div>

@@ -42,9 +42,9 @@ const NOMES_ACOES: Record<string, string> = {
 };
 
 const CORES: Record<Registro['resultado'], string> = {
-  ok: 'bg-emerald-500/10 text-emerald-300',
-  falhou: 'bg-rose-500/10 text-rose-300',
-  alerta: 'bg-amber-400/15 text-amber-200',
+  ok: 'bg-sucesso/10 text-sucesso',
+  falhou: 'bg-alerta/10 text-alerta',
+  alerta: 'bg-aviso/15 text-aviso',
 };
 
 function dataHora(valor: string) {
@@ -103,40 +103,40 @@ export default function RegistroAdmin({ onPrecisaCodigo }: { onPrecisaCodigo: (m
   }
 
   return (
-    <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
+    <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-zinc-50">Registro de ações</h2>
-          <p className="mt-1 text-xs text-zinc-400">Tudo o que foi feito na administração: quem, quando, de onde e por quê. Não pode ser alterado nem apagado.</p>
+          <h2 className="text-lg font-bold text-texto">Registro de ações</h2>
+          <p className="mt-1 text-xs text-texto-suave">Tudo o que foi feito na administração: quem, quando, de onde e por quê. Não pode ser alterado nem apagado.</p>
         </div>
-        <button type="button" onClick={exportar} disabled={!filtrados.length} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-white/[0.05] disabled:opacity-50">
+        <button type="button" onClick={exportar} disabled={!filtrados.length} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-50">
           <Download className="h-4 w-4" /> Baixar planilha (CSV)
         </button>
       </div>
 
-      <label className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] bg-obsidian px-3">
-        <Search className="h-4 w-4 text-zinc-500" />
-        <input value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar por e-mail, ação ou motivo" className="w-full bg-transparent text-base text-white outline-none placeholder:text-zinc-500 sm:text-sm" />
+      <label className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border border-linha bg-fundo px-3">
+        <Search className="h-4 w-4 text-texto-suave" />
+        <input value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar por e-mail, ação ou motivo" className="w-full bg-transparent text-base text-texto outline-none placeholder:text-texto-suave sm:text-sm" />
       </label>
 
-      {erro && <p role="alert" className="mt-4 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
-      {!registros && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
-      {registros && !filtrados.length && <p className="mt-4 text-sm text-zinc-400">Nenhuma ação registrada ainda.</p>}
+      {erro && <p role="alert" className="mt-4 rounded-xl bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+      {!registros && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
+      {registros && !filtrados.length && <p className="mt-4 text-sm text-texto-suave">Nenhuma ação registrada ainda.</p>}
 
       {filtrados.length > 0 && (
-        <ul className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08]">
+        <ul className="mt-4 divide-y divide-linha overflow-hidden rounded-2xl border border-linha">
           {filtrados.map((item) => (
             <li key={item.id} className="p-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-zinc-100">{NOMES_ACOES[item.acao] || item.acao}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${CORES[item.resultado]}`}>
+                <span className="font-semibold text-texto">{NOMES_ACOES[item.acao] || item.acao}</span>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${CORES[item.resultado]}`}>
                   {item.resultado === 'ok' ? 'Feito' : item.resultado === 'falhou' ? 'Falhou' : 'Alerta'}
                 </span>
-                <span className="text-xs text-zinc-500">{dataHora(item.criado_em)}</span>
+                <span className="text-xs text-texto-suave">{dataHora(item.criado_em)}</span>
               </div>
-              {item.conta_alvo_email && <p className="mt-1 text-xs text-zinc-300">Conta: {item.conta_alvo_email}</p>}
-              {item.motivo && <p className="mt-1 text-xs text-zinc-400">Motivo: {item.motivo}</p>}
-              <p className="mt-1 truncate text-[11px] text-zinc-500">{item.ip ? `IP ${item.ip} · ` : ''}{item.navegador || ''}</p>
+              {item.conta_alvo_email && <p className="mt-1 text-xs text-texto">Conta: {item.conta_alvo_email}</p>}
+              {item.motivo && <p className="mt-1 text-xs text-texto-suave">Motivo: {item.motivo}</p>}
+              <p className="mt-1 truncate text-xs text-texto-suave">{item.ip ? `IP ${item.ip} · ` : ''}{item.navegador || ''}</p>
             </li>
           ))}
         </ul>

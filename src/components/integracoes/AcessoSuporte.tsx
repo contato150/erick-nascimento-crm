@@ -66,13 +66,13 @@ export default function AcessoSuporte() {
   if (permitido === null) return null;
 
   return (
-    <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
+    <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="rounded-xl border border-sky-400/25 bg-sky-400/10 p-2.5 text-sky-300"><LifeBuoy className="h-5 w-5" /></span>
+          <span className="rounded-xl border border-destaque bg-destaque/30 p-2.5 text-texto-suave"><LifeBuoy className="h-5 w-5" /></span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-zinc-50">Acesso do suporte</h2>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">
+            <h2 className="text-lg font-bold text-texto">Acesso do suporte</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">
               Ligue quando pedir ajuda: o suporte do CRM poderá <strong>ver</strong> a sua conta por até 30 minutos, sem conseguir alterar nada. Cada acesso aparece aqui embaixo, com o motivo. Você pode desligar a qualquer momento, e o acesso para na hora.
             </p>
           </div>
@@ -84,24 +84,24 @@ export default function AcessoSuporte() {
           aria-label="Permitir acesso do suporte"
           disabled={ocupado}
           onClick={() => void alternar()}
-          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${permitido ? 'bg-sky-500' : 'bg-white/[0.12]'}`}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${permitido ? 'bg-destaque' : 'bg-superficie-suave'}`}
         >
-          <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition-transform ${permitido ? 'translate-x-7' : 'translate-x-1'}`} />
-          {ocupado && <Loader2 className="absolute -left-6 h-4 w-4 animate-spin text-zinc-400" />}
+          <span className={`inline-block h-6 w-6 rounded-full bg-superficie shadow transition-transform ${permitido ? 'translate-x-7' : 'translate-x-1'}`} />
+          {ocupado && <Loader2 className="absolute -left-6 h-4 w-4 animate-spin text-texto-suave" />}
         </button>
       </div>
-      <p className="mt-3 text-xs font-semibold text-zinc-300">{permitido ? 'Permitido: o suporte pode ver a sua conta.' : 'Desligado: o suporte não consegue ver a sua conta.'}</p>
-      {erro && <p role="alert" className="mt-3 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
+      <p className="mt-3 text-xs font-semibold text-texto">{permitido ? 'Permitido: o suporte pode ver a sua conta.' : 'Desligado: o suporte não consegue ver a sua conta.'}</p>
+      {erro && <p role="alert" className="mt-3 rounded-xl bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
 
-      <h3 className="mt-5 text-xs font-bold uppercase tracking-wide text-zinc-500">Histórico de acessos do suporte</h3>
+      <h3 className="mt-5 text-xs font-bold uppercase tracking-wide text-texto-suave">Histórico de acessos do suporte</h3>
       {sessoes.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-400">Nenhum acesso até agora.</p>
+        <p className="mt-2 text-sm text-texto-suave">Nenhum acesso até agora.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08]">
+        <ul className="mt-2 divide-y divide-linha rounded-2xl border border-linha">
           {sessoes.map((sessao) => (
             <li key={sessao.id} className="p-3 text-sm">
-              <p className="text-zinc-100">{formatarDataHoraLocal(sessao.iniciada_em)} · {duracao(sessao)}</p>
-              <p className="text-xs text-zinc-400">Motivo: {sessao.motivo}</p>
+              <p className="text-texto">{formatarDataHoraLocal(sessao.iniciada_em)} · {duracao(sessao)}</p>
+              <p className="text-xs text-texto-suave">Motivo: {sessao.motivo}</p>
             </li>
           ))}
         </ul>

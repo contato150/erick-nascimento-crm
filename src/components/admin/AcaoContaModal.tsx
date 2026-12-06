@@ -63,7 +63,7 @@ const TEXTOS: Record<AcaoConta, { titulo: string; explica: string; botao: string
   },
 };
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
+const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 
 export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
   acao: AcaoConta;
@@ -142,60 +142,60 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
 
   return (
     <JanelaNoTopo>
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4" role="presentation" onClick={onFechar}>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" role="presentation" onClick={onFechar}>
         <form
           role="dialog"
           aria-modal="true"
           aria-labelledby="acao-conta-titulo"
           onClick={(evento) => evento.stopPropagation()}
           onSubmit={enviar}
-          className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.1] bg-card p-5 sm:rounded-3xl sm:p-6"
+          className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-linha bg-superficie p-5 sm:rounded-3xl sm:p-6"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="acao-conta-titulo" className="text-lg font-bold text-white">{textos.titulo}</h2>
-              <p className="truncate text-xs text-zinc-400">{conta.nome} · {conta.email}</p>
+              <h2 id="acao-conta-titulo" className="text-lg font-bold text-texto">{textos.titulo}</h2>
+              <p className="truncate text-xs text-texto-suave">{conta.nome} · {conta.email}</p>
             </div>
-            <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.05]"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-texto-suave hover:bg-superficie-suave"><X className="h-4 w-4" /></button>
           </div>
-          <p className="mt-3 text-sm text-zinc-300">{textos.explica}</p>
+          <p className="mt-3 text-sm text-texto">{textos.explica}</p>
 
-          <p className="mt-3 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+          <p className="mt-3 text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
           <label className="mt-2 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo (fica no registro) <span className="text-rose-400" aria-hidden="true">*</span></span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Motivo (fica no registro) <span className="text-alerta" aria-hidden="true">*</span></span>
             <textarea value={motivo} onChange={(evento) => setMotivo(evento.target.value)} rows={2} maxLength={500} placeholder="Ex.: mensalidade de novembro em atraso" className={`${INPUT} py-2`} />
           </label>
 
           {PEDE_EMAIL.includes(acao) && (
             <label className="mt-3 block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Para confirmar, digite o e-mail da conta <span className="text-rose-400" aria-hidden="true">*</span></span>
+              <span className="mb-1.5 block text-xs font-medium text-texto">Para confirmar, digite o e-mail da conta <span className="text-alerta" aria-hidden="true">*</span></span>
               <input value={confirmacao} onChange={(evento) => setConfirmacao(evento.target.value)} autoCapitalize="none" spellCheck={false} placeholder={conta.email} className={INPUT} />
             </label>
           )}
 
           {AVISA_CLIENTE.includes(acao) && (
-            <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] p-3">
-              <input type="checkbox" checked={avisarCliente} onChange={(evento) => setAvisarCliente(evento.target.checked)} className="mt-0.5 h-5 w-5 accent-emerald-500" />
-              <span className="text-sm text-zinc-200">
+            <label className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-linha p-3">
+              <input type="checkbox" checked={avisarCliente} onChange={(evento) => setAvisarCliente(evento.target.checked)} className="mt-0.5 h-5 w-5 accent-primaria" />
+              <span className="text-sm text-texto">
                 Avisar o cliente por e-mail
-                <span className="mt-0.5 block text-[11px] text-zinc-500">Só sai se o envio de e-mail estiver ligado. O motivo não vai no e-mail.</span>
+                <span className="mt-0.5 block text-xs text-texto-suave">Só sai se o envio de e-mail estiver ligado. O motivo não vai no e-mail.</span>
               </span>
             </label>
           )}
 
           <label className="mt-3 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Código do autenticador (6 números) <span className="text-rose-400" aria-hidden="true">*</span></span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Código do autenticador (6 números) <span className="text-alerta" aria-hidden="true">*</span></span>
             <input value={codigo} onChange={(evento) => setCodigo(evento.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${INPUT} font-mono tracking-[0.3em]`} />
           </label>
 
           {!pronto && !erro && (
-            <p className="mt-3 text-xs text-amber-200">Para liberar o botão: escreva o motivo (pelo menos 5 letras){PEDE_EMAIL.includes(acao) ? ', digite o e-mail da conta' : ''} e o código de 6 números.</p>
+            <p className="mt-3 text-xs text-aviso">Para liberar o botão: escreva o motivo (pelo menos 5 letras){PEDE_EMAIL.includes(acao) ? ', digite o e-mail da conta' : ''} e o código de 6 números.</p>
           )}
-          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05]">Cancelar</button>
-            <button type="submit" disabled={!pronto || ocupado} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${textos.perigo ? 'bg-rose-500 text-white hover:bg-rose-400' : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'}`}>
+            <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+            <button type="submit" disabled={!pronto || ocupado} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${textos.perigo ? 'bg-alerta text-sobre-status hover:bg-alerta/90' : 'bg-primaria text-texto-sobre-primaria hover:bg-primaria/90'}`}>
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} {textos.botao}
             </button>
           </div>

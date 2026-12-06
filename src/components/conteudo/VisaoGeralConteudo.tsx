@@ -43,17 +43,17 @@ export default function VisaoGeralConteudo() {
           icone={<Target className="h-4 w-4" />}
           tom={metaTotal && metaFeitos >= metaTotal ? 'esmeralda' : undefined}
           onClick={() => irPara(perfilAtual ? 'feed' : 'perfis')}
-          rodape={metaTotal ? <BarraProgresso valor={metaFeitos} total={metaTotal} rotulo="Meta de posts do mês" cor={metaFeitos >= metaTotal ? '#10B981' : '#D4AF37'} /> : <span className="text-[10px] text-zinc-500">Defina a meta no perfil</span>}
+          rodape={metaTotal ? <BarraProgresso valor={metaFeitos} total={metaTotal} rotulo="Meta de posts do mês" cor={metaFeitos >= metaTotal ? '#3F7A52' : '#A88F62'} /> : <span className="text-xs text-texto-suave">Defina a meta no perfil</span>}
         />
       </div>
 
       {!perfilAtual && metas.length > 1 && (
-        <section className="obs-card rounded-2xl border border-white/[0.08] p-4">
+        <section className="obs-card rounded-2xl border border-linha p-4">
           <TituloSecao icone={<Target className="h-3.5 w-3.5" />}>Meta do mês por perfil</TituloSecao>
           <ul className="grid gap-3 sm:grid-cols-2">
             {metas.map(({ perfil, feitos }) => (
               <li key={perfil.id} className="space-y-1">
-                <p className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5 font-semibold text-zinc-200"><PontoPerfil perfil={perfil} /><span className="truncate">{perfil.nome}</span></span><span className="font-bold tabular-nums text-zinc-300">{feitos}/{perfil.meta_posts_mes}</span></p>
+                <p className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5 font-semibold text-texto"><PontoPerfil perfil={perfil} /><span className="truncate">{perfil.nome}</span></span><span className="font-bold tabular-nums text-texto">{feitos}/{perfil.meta_posts_mes}</span></p>
                 <BarraProgresso valor={feitos} total={perfil.meta_posts_mes} cor={perfil.cor} rotulo={`Meta de ${perfil.nome}`} />
               </li>
             ))}
@@ -68,7 +68,7 @@ export default function VisaoGeralConteudo() {
           ) : (
             <ul className="space-y-2">{semana.slice(0, 6).map((i) => <li key={i.id}><LinhaPost item={i} hoje={hoje} /></li>)}</ul>
           )}
-          {semana.length > 6 && <p className="mt-2 text-xs text-zinc-500">+{semana.length - 6} no cronograma</p>}
+          {semana.length > 6 && <p className="mt-2 text-xs text-texto-suave">+{semana.length - 6} no cronograma</p>}
         </Bloco>
 
         <Bloco titulo="Esperando o cliente" icone={<Hourglass className="h-3.5 w-3.5" />} ir="aprovacao" irPara={irPara}>
@@ -79,7 +79,7 @@ export default function VisaoGeralConteudo() {
                 return (
                   <li key={i.id} className="relative">
                     <LinhaPost item={i} hoje={hoje} />
-                    <span className={`pointer-events-none absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold ${dias >= 3 ? 'bg-rose-500/20 text-rose-200' : 'bg-amber-400/15 text-amber-100'}`}>{dias === 0 ? 'hoje' : `há ${dias} dia${dias > 1 ? 's' : ''}`}</span>
+                    <span className={`pointer-events-none absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-bold ${dias >= 3 ? 'bg-alerta/20 text-alerta' : 'bg-aviso/15 text-aviso'}`}>{dias === 0 ? 'hoje' : `há ${dias} dia${dias > 1 ? 's' : ''}`}</span>
                   </li>
                 );
               })}
@@ -94,14 +94,14 @@ export default function VisaoGeralConteudo() {
                 const feitos = c.checklist.filter((x) => x.feito).length;
                 return (
                   <li key={c.id}>
-                    <button type="button" onClick={() => irPara('captacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-left hover:bg-white/[0.05]">
-                      <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg ${c.data === hoje ? 'bg-emerald-500/20 text-emerald-100' : 'bg-white/[0.05] text-zinc-200'}`}>
-                        <span className="text-[9px] font-bold uppercase">{diaDaSemana(c.data)}</span>
+                    <button type="button" onClick={() => irPara('captacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-xl border border-linha bg-superficie-suave p-2.5 text-left hover:bg-linha/50">
+                      <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg ${c.data === hoje ? 'bg-sucesso/20 text-sucesso' : 'bg-superficie-suave text-texto'}`}>
+                        <span className="text-xs font-bold uppercase">{diaDaSemana(c.data)}</span>
                         <span className="text-xs font-extrabold">{dataCurta(c.data)}</span>
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-zinc-50">{c.titulo}</span>
-                        <span className="text-[11px] text-zinc-400">{[horaCurta(c.hora), c.local, c.checklist.length ? `equipamentos ${feitos}/${c.checklist.length}` : ''].filter(Boolean).join(' · ')}</span>
+                        <span className="block truncate text-sm font-semibold text-texto">{c.titulo}</span>
+                        <span className="text-xs text-texto-suave">{[horaCurta(c.hora), c.local, c.checklist.length ? `equipamentos ${feitos}/${c.checklist.length}` : ''].filter(Boolean).join(' · ')}</span>
                       </span>
                     </button>
                   </li>
@@ -115,9 +115,9 @@ export default function VisaoGeralConteudo() {
           {aniversariosSemana.length === 0 ? <Vazio texto="Nenhum aniversário nos próximos 7 dias." /> : (
             <ul className="space-y-1.5">
               {aniversariosSemana.map((a) => (
-                <li key={`${a.id}-${a.data}`} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
-                  <span className="w-12 shrink-0 text-xs font-bold text-pink-200">{a.data === hoje ? 'Hoje' : `${diaDaSemana(a.data)} ${a.data.slice(8, 10)}`}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-zinc-100">{a.titulo}</span>
+                <li key={`${a.id}-${a.data}`} className="flex items-center gap-3 rounded-xl border border-linha bg-superficie-suave px-3 py-2">
+                  <span className="w-12 shrink-0 text-xs font-bold text-texto-suave">{a.data === hoje ? 'Hoje' : `${diaDaSemana(a.data)} ${a.data.slice(8, 10)}`}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-texto">{a.titulo}</span>
                 </li>
               ))}
             </ul>
@@ -125,20 +125,20 @@ export default function VisaoGeralConteudo() {
         </Bloco>
       </div>
 
-      <section className="flex items-center gap-3 rounded-2xl border border-dashed border-white/[0.1] p-4 text-sm text-zinc-400">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-zinc-500"><BarChart3 className="h-5 w-5" /></span>
-        <span><strong className="text-zinc-200">Métricas do Instagram: em breve.</strong> Alcance, curtidas e seguidores de cada post vão aparecer aqui quando a conexão com o Instagram chegar.</span>
+      <section className="flex items-center gap-3 rounded-2xl border border-dashed border-linha p-4 text-sm text-texto-suave">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-suave text-texto-suave"><BarChart3 className="h-5 w-5" /></span>
+        <span><strong className="text-texto">Métricas do Instagram: em breve.</strong> Alcance, curtidas e seguidores de cada post vão aparecer aqui quando a conexão com o Instagram chegar.</span>
       </section>
     </div>
   );
 }
 
 function CartaoNumero({ rotulo, valor, icone, tom, onClick, rodape }: { rotulo: string; valor: number | string; icone: ReactNode; tom?: 'coral' | 'ambar' | 'esmeralda'; onClick: () => void; rodape?: ReactNode }) {
-  const estilo = tom === 'coral' ? 'border-rose-500/40 bg-rose-500/10 text-rose-200' : tom === 'ambar' ? 'border-amber-400/40 bg-amber-400/10 text-amber-200' : tom === 'esmeralda' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-white/[0.08] obs-card text-zinc-300';
+  const estilo = tom === 'coral' ? 'border-alerta/40 bg-alerta/10 text-alerta' : tom === 'ambar' ? 'border-aviso/40 bg-aviso/10 text-aviso' : tom === 'esmeralda' ? 'border-sucesso/40 bg-sucesso/10 text-sucesso' : 'border-linha obs-card text-texto';
   return (
-    <button type="button" onClick={onClick} className={`obs-press obs-focus flex flex-col gap-1.5 rounded-2xl border p-3 text-left transition-colors hover:border-white/[0.18] ${estilo}`}>
-      <span className="flex items-center justify-between text-[11px] font-semibold">{rotulo}<span className="opacity-80">{icone}</span></span>
-      <span className="text-2xl font-bold tabular-nums text-zinc-50">{valor}</span>
+    <button type="button" onClick={onClick} className={`obs-press obs-focus flex flex-col gap-1.5 rounded-2xl border p-3 text-left transition-colors hover:border-linha-forte ${estilo}`}>
+      <span className="flex items-center justify-between text-xs font-semibold">{rotulo}<span className="opacity-80">{icone}</span></span>
+      <span className="text-2xl font-bold tabular-nums text-texto">{valor}</span>
       {rodape}
     </button>
   );
@@ -146,8 +146,8 @@ function CartaoNumero({ rotulo, valor, icone, tom, onClick, rodape }: { rotulo: 
 
 function Bloco({ titulo, icone, ir, irPara, children }: { titulo: string; icone: ReactNode; ir: SubAbaConteudo; irPara: (a: SubAbaConteudo) => void; children: ReactNode }) {
   return (
-    <section className="obs-card min-w-0 rounded-2xl border border-white/[0.08] p-4">
-      <TituloSecao icone={icone} acao={<button type="button" onClick={() => irPara(ir)} className="obs-focus inline-flex min-h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10">Ver tudo <ChevronRight className="h-3.5 w-3.5" /></button>}>{titulo}</TituloSecao>
+    <section className="obs-card min-w-0 rounded-2xl border border-linha p-4">
+      <TituloSecao icone={icone} acao={<button type="button" onClick={() => irPara(ir)} className="obs-focus inline-flex min-h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-sucesso/10">Ver tudo <ChevronRight className="h-3.5 w-3.5" /></button>}>{titulo}</TituloSecao>
       {children}
     </section>
   );
@@ -155,8 +155,8 @@ function Bloco({ titulo, icone, ir, irPara, children }: { titulo: string; icone:
 
 function Vazio({ texto, acao }: { texto: string; acao?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-white/[0.1] p-4">
-      <p className="text-sm text-zinc-500">{texto}</p>
+    <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-linha p-4">
+      <p className="text-sm text-texto-suave">{texto}</p>
       {acao}
     </div>
   );

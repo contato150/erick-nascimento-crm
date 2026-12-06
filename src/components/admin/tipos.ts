@@ -89,12 +89,12 @@ export function situacaoPagamento(conta: Conta, hoje = dataLocalHoje()): Situaca
 }
 
 export const COR_SITUACAO: Record<Situacao['tipo'], string> = {
-  em_dia: 'bg-emerald-500/10 text-emerald-300',
-  vence_logo: 'bg-amber-400/15 text-amber-200',
-  atrasado: 'bg-rose-500/15 text-rose-300',
-  teste: 'bg-sky-400/10 text-sky-200',
-  teste_vencido: 'bg-rose-500/15 text-rose-300',
-  neutro: 'bg-white/[0.06] text-zinc-400',
+  em_dia: 'bg-sucesso/10 text-sucesso',
+  vence_logo: 'bg-aviso/15 text-aviso',
+  atrasado: 'bg-alerta/15 text-alerta',
+  teste: 'bg-destaque/30 text-texto-suave',
+  teste_vencido: 'bg-alerta/15 text-alerta',
+  neutro: 'bg-superficie-suave text-texto-suave',
 };
 
 /** O que fazer com uma conta atrasada, pela regra recomendada (7 e 30 dias). */

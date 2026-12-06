@@ -31,27 +31,27 @@ export default function MinhaAssinatura() {
   const aberta = faturas.find((fatura) => fatura.status === 'PENDING' || fatura.status === 'OVERDUE');
 
   return (
-    <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
+    <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 p-2.5 text-gold-text"><Receipt className="h-5 w-5" /></span>
+        <span className="rounded-xl border border-destaque bg-destaque/30 p-2.5 text-texto-destaque"><Receipt className="h-5 w-5" /></span>
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-zinc-50">Minha assinatura do CRM</h2>
-          <p className="mt-1 text-xs text-zinc-400">Suas faturas da mensalidade. Dá para pagar por Pix, boleto ou cartão.</p>
+          <h2 className="text-lg font-bold text-texto">Minha assinatura do CRM</h2>
+          <p className="mt-1 text-xs text-texto-suave">Suas faturas da mensalidade. Dá para pagar por Pix, boleto ou cartão.</p>
         </div>
       </div>
       {aberta && aberta.link && (
-        <a href={aberta.link} target="_blank" rel="noreferrer" className={`mt-4 flex min-h-11 items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${aberta.status === 'OVERDUE' ? 'border-rose-500/30 bg-rose-500/10 text-rose-100' : 'border-amber-400/30 bg-amber-400/10 text-amber-100'}`}>
+        <a href={aberta.link} target="_blank" rel="noreferrer" className={`mt-4 flex min-h-11 items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${aberta.status === 'OVERDUE' ? 'border-alerta/30 bg-alerta/10 text-alerta' : 'border-aviso/30 bg-aviso/10 text-aviso'}`}>
           <span><strong>{aberta.status === 'OVERDUE' ? 'Fatura vencida' : 'Próxima fatura'}:</strong> {aberta.valor !== null ? formatarMoeda(Number(aberta.valor)) : ''}, vence {dataBr(aberta.vencimento)}</span>
           <span className="inline-flex shrink-0 items-center gap-1 font-bold"><ExternalLink className="h-4 w-4" /> Pagar</span>
         </a>
       )}
-      <ul className="mt-4 divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08]">
+      <ul className="mt-4 divide-y divide-linha rounded-2xl border border-linha">
         {faturas.map((fatura) => {
-          const status = STATUS_FATURA[fatura.status] || { texto: fatura.status, cor: 'bg-white/[0.06] text-zinc-400' };
+          const status = STATUS_FATURA[fatura.status] || { texto: fatura.status, cor: 'bg-superficie-suave text-texto-suave' };
           return (
             <li key={fatura.id} className="flex items-center justify-between gap-3 p-3 text-sm">
-              <span className="text-zinc-200">{fatura.valor !== null ? formatarMoeda(Number(fatura.valor)) : ''} · vence {dataBr(fatura.vencimento)}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${status.cor}`}>{status.texto}</span>
+              <span className="text-texto">{fatura.valor !== null ? formatarMoeda(Number(fatura.valor)) : ''} · vence {dataBr(fatura.vencimento)}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${status.cor}`}>{status.texto}</span>
             </li>
           );
         })}

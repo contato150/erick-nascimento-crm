@@ -43,8 +43,8 @@ export default function FollowUpsHoje({ aberto, onFechar, itens, agora, envioPel
       widthClassName="sm:max-w-2xl"
     >
       {ordenados.length === 0 ? (
-        <div className="py-8 text-center text-sm text-zinc-400">
-          <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-400" />
+        <div className="py-8 text-center text-sm text-texto-suave">
+          <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-sucesso" />
           Tudo em dia! Nenhum follow-up para hoje.
         </div>
       ) : (
@@ -130,35 +130,35 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
   };
 
   return (
-    <li className={`rounded-2xl border p-3 sm:p-4 ${encerrar ? 'border-rose-500/30 bg-rose-500/[0.05]' : 'border-amber-400/25 bg-amber-500/[0.04]'}`}>
+    <li className={`rounded-2xl border p-3 sm:p-4 ${encerrar ? 'border-alerta/30 bg-alerta/[0.05]' : 'border-aviso/25 bg-aviso/[0.04]'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-white">{item.cliente_nome}</p>
-          <p className="text-xs text-zinc-400">
+          <p className="truncate text-sm font-bold text-texto">{item.cliente_nome}</p>
+          <p className="text-xs text-texto-suave">
             {item.tipo_trabalho || 'Sem tipo'}
-            {Number(item.valor_estimado) > 0 && <> · <span className="font-semibold text-gold-text">{formatarMoeda(item.valor_estimado)}</span></>}
+            {Number(item.valor_estimado) > 0 && <> · <span className="font-semibold text-texto-destaque">{formatarMoeda(item.valor_estimado)}</span></>}
             {' · '}sem resposta há {diasSemResposta} {diasSemResposta === 1 ? 'dia' : 'dias'}
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${encerrar ? 'bg-rose-500/15 text-rose-200' : 'bg-amber-500/15 text-amber-200'}`}>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${encerrar ? 'bg-alerta/15 text-alerta' : 'bg-aviso/15 text-aviso'}`}>
           {encerrar ? `${MAX_FOLLOWUPS} lembretes sem resposta` : `Follow-up ${numero} de ${MAX_FOLLOWUPS}`}
         </span>
       </div>
 
       {encerrar ? (
-        <p className="mt-3 text-sm text-zinc-300">
+        <p className="mt-3 text-sm text-texto">
           Você já mandou {MAX_FOLLOWUPS} lembretes e o cliente não respondeu. Sugestão: marcar como <strong>não fechado</strong> para limpar o funil. Se ele voltar a falar, o orçamento continua no histórico.
         </p>
       ) : (
         <label className="mt-3 block">
           <span className="sr-only">Mensagem de follow-up</span>
           <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3}
-            className="w-full resize-y rounded-xl border border-white/[0.1] bg-obsidian px-3 py-2 text-base text-white outline-none focus:border-emerald-400 sm:text-sm" />
+            className="w-full resize-y rounded-xl border border-linha bg-fundo px-3 py-2 text-base text-texto outline-none focus:border-primaria sm:text-sm" />
         </label>
       )}
 
       {erroEnvio && (
-        <p role="alert" className="mt-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-100">
+        <p role="alert" className="mt-2 rounded-xl border border-alerta/30 bg-alerta/10 px-3 py-2 text-xs text-alerta">
           {erroEnvio} Use &quot;Abrir no WhatsApp&quot; para mandar pelo celular.
         </p>
       )}
@@ -167,11 +167,11 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
         {encerrar ? (
           <>
             <button type="button" disabled={ocupado} onClick={() => onEncerrar(item)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-rose-500/90 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50">
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-alerta/90 px-3 text-xs font-bold text-texto hover:bg-alerta disabled:opacity-50">
               <UserX className="h-4 w-4" /> Marcar como não fechado
             </button>
             <button type="button" disabled={ocupado} onClick={() => void adiar()}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-white/[0.1] px-3 text-xs font-semibold text-zinc-200 hover:border-white/20 disabled:opacity-50">
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:border-linha-forte disabled:opacity-50">
               <CalendarClock className="h-4 w-4" /> Esperar mais um dia
             </button>
           </>
@@ -179,22 +179,22 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
           <>
             {envioPeloCrm && (
               <button type="button" disabled={ocupado || !texto.trim()} onClick={() => void enviarPeloCrm()}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">
                 <Send className="h-4 w-4" /> {ocupado ? 'Enviando' : 'Enviar pelo CRM'}
               </button>
             )}
             {link && (
               <button type="button" disabled={ocupado} onClick={() => void abrirNoWhatsApp()}
-                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold disabled:opacity-50 ${envioPeloCrm ? 'border border-white/[0.1] text-zinc-200 hover:border-white/20' : 'bg-emerald-500 font-bold text-zinc-950 hover:bg-emerald-400'}`}>
+                className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold disabled:opacity-50 ${envioPeloCrm ? 'border border-linha text-texto hover:border-linha-forte' : 'bg-primaria font-bold text-texto-sobre-primaria hover:bg-primaria/90'}`}>
                 <ExternalLink className="h-4 w-4" /> Abrir no WhatsApp
               </button>
             )}
             <button type="button" disabled={ocupado} onClick={() => void adiar()}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-400 hover:text-zinc-100 disabled:opacity-50">
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-texto-suave hover:text-texto disabled:opacity-50">
               <BellOff className="h-4 w-4" /> Lembrar amanhã
             </button>
             <button type="button" disabled={ocupado} onClick={() => onEncerrar(item)}
-              className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-zinc-500 hover:text-rose-300 disabled:opacity-50">
+              className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-texto-suave hover:text-alerta disabled:opacity-50">
               <UserX className="h-4 w-4" /> Não fechou
             </button>
           </>

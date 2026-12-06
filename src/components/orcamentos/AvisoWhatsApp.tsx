@@ -225,19 +225,19 @@ export default function AvisoWhatsApp({ onNotificar, onAbrirWhatsApp }: Props) {
 
   return (
     <div role="dialog" aria-label="Ativar avisos do WhatsApp"
-      className="fixed bottom-24 right-4 z-40 flex max-w-xs items-start gap-3 rounded-2xl border border-emerald-400/30 bg-card p-4 shadow-2xl lg:bottom-6">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
+      className="fixed bottom-24 right-4 z-40 flex max-w-xs items-start gap-3 rounded-2xl border border-sucesso/30 bg-superficie p-4 shadow-cartao lg:bottom-6">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sucesso/15 text-sucesso">
         <BellRing className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-white">Avisar quando chegar WhatsApp?</p>
-        <p className="mt-0.5 text-xs text-zinc-400">Toca um som e mostra uma notificação mesmo com o CRM em outra aba.</p>
+        <p className="text-sm font-bold text-texto">Avisar quando chegar WhatsApp?</p>
+        <p className="mt-0.5 text-xs text-texto-suave">Toca um som e mostra uma notificação mesmo com o CRM em outra aba.</p>
         <button type="button" onClick={() => void ativar()}
-          className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400">
+          className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
           Ativar avisos
         </button>
       </div>
-      <button type="button" onClick={dispensar} aria-label="Agora não" className="rounded-lg p-1 text-zinc-500 hover:text-zinc-200">
+      <button type="button" onClick={dispensar} aria-label="Agora não" className="rounded-lg p-1 text-texto-suave hover:text-texto">
         <X className="h-4 w-4" />
       </button>
     </div>

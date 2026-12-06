@@ -18,7 +18,7 @@ interface LinkGerado {
   email: string;
 }
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
+const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 
 async function buscarContas(): Promise<{ contas: Conta[] | null; codigo?: string; error?: string }> {
   const resposta = await fetch('/api/admin/contas', { cache: 'no-store' });
@@ -131,82 +131,82 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
     : '';
 
   return (
-    <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
+    <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 p-2.5 text-gold-text"><Users className="h-5 w-5" /></span>
+          <span className="rounded-xl border border-destaque bg-destaque/30 p-2.5 text-texto-destaque"><Users className="h-5 w-5" /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-zinc-50">Contas de clientes</h2>
-              <span className="rounded-full bg-[var(--obs-gold-bg)] px-2.5 py-1 text-[10px] font-bold text-gold-text">Só você vê</span>
+              <h2 className="text-lg font-bold text-texto">Contas de clientes</h2>
+              <span className="rounded-full bg-[var(--obs-gold-bg)] px-2.5 py-1 text-xs font-bold text-texto-destaque">Só você vê</span>
             </div>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">Crie o acesso de um cliente. Cada conta tem os próprios contratos, agenda, financeiro e WhatsApp, separados das outras.</p>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">Crie o acesso de um cliente. Cada conta tem os próprios contratos, agenda, financeiro e WhatsApp, separados das outras.</p>
           </div>
         </div>
-        {pode(papel, 'contas_criar') && <button type="button" onClick={() => { setFormAberto((atual) => !atual); setErro(''); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+        {pode(papel, 'contas_criar') && <button type="button" onClick={() => { setFormAberto((atual) => !atual); setErro(''); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
           <UserPlus className="h-4 w-4" /> Nova conta
         </button>}
       </div>
 
       {formAberto && (
-        <form onSubmit={criar} className="mt-5 space-y-4 rounded-2xl border border-white/[0.08] bg-card/80 p-4">
-          <p className="text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+        <form onSubmit={criar} className="mt-5 space-y-4 rounded-2xl border border-linha bg-superficie p-4">
+          <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Nome do estúdio ou produtora <span className="text-rose-400" aria-hidden="true">*</span></span>
+              <span className="mb-1.5 block text-xs font-medium text-texto">Nome do estúdio ou produtora <span className="text-alerta" aria-hidden="true">*</span></span>
               <input value={estudio} onChange={(e) => setEstudio(e.target.value)} required placeholder="Ex.: Studio Luz Fotografia" className={INPUT} />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">Nome do cliente</span>
+              <span className="mb-1.5 block text-xs font-medium text-texto">Nome do cliente</span>
               <input value={responsavel} onChange={(e) => setResponsavel(e.target.value)} placeholder="Ex.: Ana" className={INPUT} />
             </label>
           </div>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">E-mail do cliente <span className="text-rose-400" aria-hidden="true">*</span></span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">E-mail do cliente <span className="text-alerta" aria-hidden="true">*</span></span>
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required autoCapitalize="none" spellCheck={false} placeholder="cliente@exemplo.com" className={INPUT} />
-            <span className="mt-1 block text-[11px] text-zinc-500">É o e-mail que ele vai usar para entrar.</span>
+            <span className="mt-1 block text-xs text-texto-suave">É o e-mail que ele vai usar para entrar.</span>
           </label>
-          <button type="submit" disabled={ocupado === 'criar'} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60">
+          <button type="submit" disabled={ocupado === 'criar'} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-60">
             {ocupado === 'criar' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />} Criar conta e gerar link
           </button>
         </form>
       )}
 
-      {aviso && <p role="status" className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-200">{aviso}</p>}
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {aviso && <p role="status" className="mt-4 rounded-xl bg-sucesso/10 p-3 text-sm text-sucesso">{aviso}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
       {linkGerado && (
-        <div className="mt-5 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4">
-          <p className="text-sm font-bold text-emerald-100">Link de acesso de {linkGerado.email}</p>
-          <p className="mt-1 text-xs text-zinc-400">Mande para o cliente. O link funciona uma vez só e vale por 24 horas.</p>
-          <code className="mt-3 block break-all rounded-xl border border-white/[0.08] bg-elevated p-3 text-[11px] text-zinc-300">{linkGerado.link}</code>
+        <div className="mt-5 rounded-2xl border border-sucesso/25 bg-sucesso/[0.07] p-4">
+          <p className="text-sm font-bold text-sucesso">Link de acesso de {linkGerado.email}</p>
+          <p className="mt-1 text-xs text-texto-suave">Mande para o cliente. O link funciona uma vez só e vale por 24 horas.</p>
+          <code className="mt-3 block break-all rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">{linkGerado.link}</code>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" onClick={() => void copiarLink()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-white/[0.05]">
+            <button type="button" onClick={() => void copiarLink()} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
               <Copy className="h-4 w-4" /> {copiado ? 'Copiado!' : 'Copiar link'}
             </button>
-            <a href={`https://wa.me/?text=${encodeURIComponent(textoWhatsApp)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+            <a href={`https://wa.me/?text=${encodeURIComponent(textoWhatsApp)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
               <MessageCircle className="h-4 w-4" /> Enviar pelo WhatsApp
             </a>
           </div>
         </div>
       )}
 
-      <ul className="mt-5 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08]">
+      <ul className="mt-5 divide-y divide-linha overflow-hidden rounded-2xl border border-linha">
         {contas.map((conta) => (
           <li key={conta.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-zinc-100">{conta.nomeEstudio || conta.email}</p>
-              <p className="truncate text-xs text-zinc-400">{conta.email}{conta.nomeResponsavel ? ` · ${conta.nomeResponsavel}` : ''}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
-                {conta.voce && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-200">Você</span>}
-                {conta.statusConta === 'suspensa' && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">Suspensa</span>}
+              <p className="truncate text-sm font-semibold text-texto">{conta.nomeEstudio || conta.email}</p>
+              <p className="truncate text-xs text-texto-suave">{conta.email}{conta.nomeResponsavel ? ` · ${conta.nomeResponsavel}` : ''}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
+                {conta.voce && <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-sucesso">Você</span>}
+                {conta.statusConta === 'suspensa' && <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-alerta">Suspensa</span>}
                 {conta.statusConta === 'encerrada' && (
-                  <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">
+                  <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-alerta">
                     Encerrada{conta.apagarApos ? (conta.podeApagar ? ' · pronta para apagar' : ` · pode apagar a partir de ${dataCurta(conta.apagarApos ?? null)}`) : ''}
                   </span>
                 )}
-                {conta.statusConta === 'somente_leitura' && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-200">Somente leitura</span>}
-                {!conta.voce && <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-gold-text">{NOMES_PLANOS[conta.plano || 'sem_plano']}{conta.planoValor ? ` · R$ ${conta.planoValor.toFixed(2).replace('.', ',')}` : ''}</span>}
+                {conta.statusConta === 'somente_leitura' && <span className="rounded-full bg-aviso/15 px-2 py-0.5 text-aviso">Somente leitura</span>}
+                {!conta.voce && <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-texto-destaque">{NOMES_PLANOS[conta.plano || 'sem_plano']}{conta.planoValor ? ` · R$ ${conta.planoValor.toFixed(2).replace('.', ',')}` : ''}</span>}
                 {!conta.voce && (() => {
                   const situacao = situacaoPagamento(conta);
                   return situacao.texto && situacao.tipo !== 'neutro'
@@ -214,74 +214,74 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
                     : null;
                 })()}
                 {!conta.voce && !conta.administrador && (conta.suportePermitido
-                  ? <span className="rounded-full bg-sky-400/10 px-2 py-0.5 text-sky-200">Suporte liberado</span>
-                  : <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-500">Suporte não liberado</span>)}
-                {conta.cobrancaAutomatica && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-200">Cobrança automática</span>}
-                {conta.whatsappErro && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-rose-300">WhatsApp com erro</span>}
+                  ? <span className="rounded-full bg-destaque/30 px-2 py-0.5 text-texto-suave">Suporte liberado</span>
+                  : <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Suporte não liberado</span>)}
+                {conta.cobrancaAutomatica && <span className="rounded-full bg-sucesso/10 px-2 py-0.5 text-sucesso">Cobrança automática</span>}
+                {conta.whatsappErro && <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-alerta">WhatsApp com erro</span>}
                 {!conta.voce && (conta.ultimoAcesso
-                  ? <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-300">Último acesso {dataCurta(conta.ultimoAcesso)}</span>
-                  : <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-gold-text">Ainda não entrou</span>)}
+                  ? <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto">Último acesso {dataCurta(conta.ultimoAcesso)}</span>
+                  : <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-texto-destaque">Ainda não entrou</span>)}
                 {conta.whatsapp
-                  ? <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300">WhatsApp {conta.whatsapp}</span>
-                  : !conta.voce && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-400">Sem WhatsApp</span>}
+                  ? <span className="rounded-full bg-sucesso/10 px-2 py-0.5 text-sucesso">WhatsApp {conta.whatsapp}</span>
+                  : !conta.voce && <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Sem WhatsApp</span>}
               </div>
               {conta.numeros && (
-                <p className="mt-2 text-[11px] text-zinc-500">
+                <p className="mt-2 text-xs text-texto-suave">
                   {conta.numeros.leads} orçamentos ({conta.numeros.leads30d} no mês) · {conta.numeros.contratos} contratos · {conta.numeros.clientes} clientes · {conta.numeros.mensagens30d} mensagens no mês{conta.googleConectado ? ' · Google Agenda ligado' : ''}
                 </p>
               )}
               {!conta.voce && (() => {
                 const sugestao = sugestaoParaAtraso(conta, situacaoPagamento(conta));
-                return sugestao ? <p className="mt-1 text-[11px] font-semibold text-amber-200">{sugestao}</p> : null;
+                return sugestao ? <p className="mt-1 text-xs font-semibold text-aviso">{sugestao}</p> : null;
               })()}
-              {conta.observacao && <p className="mt-1 text-[11px] italic text-zinc-500">{conta.observacao}</p>}
+              {conta.observacao && <p className="mt-1 text-xs italic text-texto-suave">{conta.observacao}</p>}
             </div>
             {!conta.voce && (
               <div className="flex flex-wrap gap-2 self-start sm:justify-end sm:self-center">
-                {pode(papel, 'novo_link') && <button type="button" disabled={ocupado === conta.id} onClick={() => void novoLink(conta)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05] disabled:opacity-60">
+                {pode(papel, 'novo_link') && <button type="button" disabled={ocupado === conta.id} onClick={() => void novoLink(conta)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
                   {ocupado === conta.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Novo link
                 </button>}
                 {!conta.administrador && (
                   <>
-                    {pode(papel, 'suporte') && <button type="button" disabled={!conta.suportePermitido} title={conta.suportePermitido ? 'Ver a conta só para leitura' : 'O cliente ainda não liberou o acesso do suporte'} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suporte', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-400/30 px-3 text-xs font-semibold text-sky-200 hover:bg-sky-400/10 disabled:cursor-not-allowed disabled:opacity-40">
+                    {pode(papel, 'suporte') && <button type="button" disabled={!conta.suportePermitido} title={conta.suportePermitido ? 'Ver a conta só para leitura' : 'O cliente ainda não liberou o acesso do suporte'} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suporte', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-destaque px-3 text-xs font-semibold text-texto-suave hover:bg-destaque/30 disabled:cursor-not-allowed disabled:opacity-40">
                       <LifeBuoy className="h-4 w-4" /> Modo suporte
                     </button>}
-                    {pode(papel, 'plano') && <button type="button" onClick={() => { setAviso(''); setPlanoAberto(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
+                    {pode(papel, 'plano') && <button type="button" onClick={() => { setAviso(''); setPlanoAberto(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-destaque px-3 text-xs font-semibold text-texto-destaque hover:bg-destaque/30">
                       <CreditCard className="h-4 w-4" /> Plano
                     </button>}
-                    {pode(papel, 'plano') && <button type="button" onClick={() => { setAviso(''); setCobrancaAberta(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D4AF37]/30 px-3 text-xs font-semibold text-gold-text hover:bg-[#D4AF37]/10">
+                    {pode(papel, 'plano') && <button type="button" onClick={() => { setAviso(''); setCobrancaAberta(conta); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-destaque px-3 text-xs font-semibold text-texto-destaque hover:bg-destaque/30">
                       <Receipt className="h-4 w-4" /> Cobrança
                     </button>}
-                    {pode(papel, 'derrubar_sessoes') && <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'derrubar_sessoes', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
+                    {pode(papel, 'derrubar_sessoes') && <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'derrubar_sessoes', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
                       <LogOut className="h-4 w-4" /> Derrubar sessões
                     </button>}
                     {conta.statusConta === 'ativa' && pode(papel, 'somente_leitura') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'somente_leitura', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-amber-400/30 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-400/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'somente_leitura', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-aviso/30 px-3 text-xs font-semibold text-aviso hover:bg-aviso/10">
                         <Eye className="h-4 w-4" /> Somente leitura
                       </button>
                     )}
                     {conta.statusConta && conta.statusConta !== 'ativa' && pode(papel, conta.statusConta === 'somente_leitura' ? 'reativar_leitura' : 'reativar') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'reativar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-emerald-500/30 px-3 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'reativar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sucesso/30 px-3 text-xs font-semibold text-sucesso hover:bg-sucesso/10">
                         <RotateCcw className="h-4 w-4" /> Reativar
                       </button>
                     )}
                     {conta.statusConta !== 'suspensa' && conta.statusConta !== 'encerrada' && pode(papel, 'suspender') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
                         <Ban className="h-4 w-4" /> Suspender
                       </button>
                     )}
-                    {pode(papel, 'exportar') && <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'exportar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
+                    {pode(papel, 'exportar') && <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'exportar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
                       <Download className="h-4 w-4" /> Exportar dados
                     </button>}
                     {conta.statusConta !== 'encerrada' && pode(papel, 'encerrar') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'encerrar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'encerrar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
                         <Archive className="h-4 w-4" /> Encerrar conta
                       </button>
                     )}
                     {conta.statusConta === 'encerrada' && pode(papel, 'apagar') && (() => {
                       const liberado = Boolean(conta.podeApagar);
                       return (
-                        <button type="button" disabled={!liberado} title={liberado ? 'Apagar todos os dados para sempre' : `Só depois de ${dataCurta(conta.apagarApos ?? null)} (30 dias após encerrar)`} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'apagar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-40">
+                        <button type="button" disabled={!liberado} title={liberado ? 'Apagar todos os dados para sempre' : `Só depois de ${dataCurta(conta.apagarApos ?? null)} (30 dias após encerrar)`} onClick={() => { setAviso(''); setAcaoAberta({ acao: 'apagar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-alerta px-3 text-xs font-bold text-sobre-status hover:bg-alerta/90 disabled:cursor-not-allowed disabled:opacity-40">
                           <Trash2 className="h-4 w-4" /> {liberado ? 'Apagar de vez' : `Apagar de vez (a partir de ${dataCurta(conta.apagarApos ?? null)})`}
                         </button>
                       );

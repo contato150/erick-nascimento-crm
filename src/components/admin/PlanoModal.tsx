@@ -7,7 +7,7 @@ import { NOMES_PLANOS, type Conta, type Plano } from '@/components/admin/tipos';
 
 // Janela para definir o plano, o valor e o vencimento de uma conta.
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
+const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 const PLANOS = Object.keys(NOMES_PLANOS) as Plano[];
 
 function somarDias(dias: number) {
@@ -69,20 +69,20 @@ export default function PlanoModal({ conta, onFechar, onFeito, onPrecisaCodigo }
 
   return (
     <JanelaNoTopo>
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4" role="presentation" onClick={onFechar}>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" role="presentation" onClick={onFechar}>
         <form role="dialog" aria-modal="true" aria-labelledby="plano-titulo" onClick={(evento) => evento.stopPropagation()} onSubmit={enviar}
-          className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.1] bg-card p-5 sm:rounded-3xl sm:p-6">
+          className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-linha bg-superficie p-5 sm:rounded-3xl sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="plano-titulo" className="text-lg font-bold text-white">Plano da conta</h2>
-              <p className="truncate text-xs text-zinc-400">{conta.nomeEstudio || conta.email} · {conta.email}</p>
+              <h2 id="plano-titulo" className="text-lg font-bold text-texto">Plano da conta</h2>
+              <p className="truncate text-xs text-texto-suave">{conta.nomeEstudio || conta.email} · {conta.email}</p>
             </div>
-            <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.05]"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-texto-suave hover:bg-superficie-suave"><X className="h-4 w-4" /></button>
           </div>
 
-          <p className="mt-3 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+          <p className="mt-3 text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
           <label className="mt-2 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Plano <span className="text-rose-400" aria-hidden="true">*</span></span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Plano <span className="text-alerta" aria-hidden="true">*</span></span>
             <select value={plano} onChange={(evento) => setPlano(evento.target.value as Plano)} className={INPUT}>
               {PLANOS.map((item) => <option key={item} value={item}>{NOMES_PLANOS[item]}</option>)}
             </select>
@@ -91,54 +91,54 @@ export default function PlanoModal({ conta, onFechar, onFeito, onPrecisaCodigo }
           {pago && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-zinc-300">Valor por mês (R$)</span>
+                <span className="mb-1.5 block text-xs font-medium text-texto">Valor por mês (R$)</span>
                 <input value={valor} onChange={(evento) => setValor(evento.target.value)} inputMode="decimal" placeholder="Ex.: 97,00" className={INPUT} />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-zinc-300">Próximo vencimento</span>
+                <span className="mb-1.5 block text-xs font-medium text-texto">Próximo vencimento</span>
                 <input type="date" value={vencimento} onChange={(evento) => setVencimento(evento.target.value)} className={INPUT} />
               </label>
             </div>
           )}
           {pago && (
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setVencimento(somarDias(30))} className="min-h-9 rounded-lg border border-white/[0.12] px-3 text-xs text-zinc-300 hover:bg-white/[0.05]">Pagou: vence daqui a 30 dias</button>
+              <button type="button" onClick={() => setVencimento(somarDias(30))} className="min-h-9 rounded-lg border border-linha px-3 text-xs text-texto hover:bg-superficie-suave">Pagou: vence daqui a 30 dias</button>
             </div>
           )}
 
           {plano === 'teste' && (
             <>
               <label className="mt-3 block">
-                <span className="mb-1.5 block text-xs font-medium text-zinc-300">Teste vai até</span>
+                <span className="mb-1.5 block text-xs font-medium text-texto">Teste vai até</span>
                 <input type="date" value={testeAte} onChange={(evento) => setTesteAte(evento.target.value)} className={INPUT} />
               </label>
               <div className="mt-2 flex flex-wrap gap-2">
                 {[7, 14, 30].map((dias) => (
-                  <button key={dias} type="button" onClick={() => setTesteAte(somarDias(dias))} className="min-h-9 rounded-lg border border-white/[0.12] px-3 text-xs text-zinc-300 hover:bg-white/[0.05]">{dias} dias a partir de hoje</button>
+                  <button key={dias} type="button" onClick={() => setTesteAte(somarDias(dias))} className="min-h-9 rounded-lg border border-linha px-3 text-xs text-texto hover:bg-superficie-suave">{dias} dias a partir de hoje</button>
                 ))}
               </div>
             </>
           )}
 
-          {!valorOk && <p className="mt-2 text-xs text-rose-300">Confira o valor (use só números, ex.: 97,00).</p>}
+          {!valorOk && <p className="mt-2 text-xs text-alerta">Confira o valor (use só números, ex.: 97,00).</p>}
 
           <label className="mt-3 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Anotação (só você vê)</span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Anotação (só você vê)</span>
             <textarea value={observacao} onChange={(evento) => setObservacao(evento.target.value)} rows={2} maxLength={500} placeholder="Ex.: paga por Pix todo dia 10" className={`${INPUT} py-2`} />
           </label>
           <label className="mt-3 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo da mudança (fica no registro) <span className="text-rose-400" aria-hidden="true">*</span></span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Motivo da mudança (fica no registro) <span className="text-alerta" aria-hidden="true">*</span></span>
             <input value={motivo} onChange={(evento) => setMotivo(evento.target.value)} maxLength={500} placeholder="Ex.: pagou a mensalidade de dezembro" className={INPUT} />
           </label>
 
           {!pronto && !erro && (
-            <p className="mt-3 text-xs text-amber-200">Para liberar o botão, escreva o motivo da mudança (pelo menos 5 letras).</p>
+            <p className="mt-3 text-xs text-aviso">Para liberar o botão, escreva o motivo da mudança (pelo menos 5 letras).</p>
           )}
-          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05]">Cancelar</button>
-            <button type="submit" disabled={!pronto || ocupado} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
+            <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+            <button type="submit" disabled={!pronto || ocupado} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Salvar plano
             </button>
           </div>

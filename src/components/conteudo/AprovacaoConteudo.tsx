@@ -81,9 +81,9 @@ export default function AprovacaoConteudo() {
 
   return (
     <div className="space-y-6">
-      <section className="obs-card rounded-2xl border border-white/[0.08] p-4">
+      <section className="obs-card rounded-2xl border border-linha p-4">
         <TituloSecao icone={<Send className="h-3.5 w-3.5" />}>Mandar para o cliente aprovar</TituloSecao>
-        <p className="-mt-1 mb-3 text-xs text-zinc-400">Marque os posts em aprovação, gere o link e mande no WhatsApp. O cliente vê cada post, comenta e aprova pelo celular, sem precisar de senha.</p>
+        <p className="-mt-1 mb-3 text-xs text-texto-suave">Marque os posts em aprovação, gere o link e mande no WhatsApp. O cliente vê cada post, comenta e aprova pelo celular, sem precisar de senha.</p>
         {aguardando.length === 0 ? (
           <EstadoVazio
             icone={<CheckCheck className="h-6 w-6" />}
@@ -93,20 +93,20 @@ export default function AprovacaoConteudo() {
         ) : (
           <>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <button type="button" onClick={() => setSelecionados(selecionados.length === aguardando.length ? [] : aguardando.map((i) => i.id))} className="obs-focus min-h-10 rounded-lg px-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10">
+              <button type="button" onClick={() => setSelecionados(selecionados.length === aguardando.length ? [] : aguardando.map((i) => i.id))} className="obs-focus min-h-10 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-sucesso/10">
                 {selecionados.length === aguardando.length ? 'Desmarcar todos' : 'Marcar todos'}
               </button>
-              <span className="text-xs text-zinc-400">{escolhidos.length} de {aguardando.length} marcados</span>
+              <span className="text-xs text-texto-suave">{escolhidos.length} de {aguardando.length} marcados</span>
             </div>
             <ul className="space-y-2">
               {aguardando.map((i) => (
                 <li key={i.id}>
-                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2 transition-colors ${selecionados.includes(i.id) ? 'border-emerald-400/60 bg-emerald-500/10' : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.04]'}`}>
-                    <input type="checkbox" checked={selecionados.includes(i.id)} onChange={() => alternar(i.id)} className="h-5 w-5 shrink-0 accent-emerald-500" />
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2 transition-colors ${selecionados.includes(i.id) ? 'border-sucesso/60 bg-sucesso/10' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}>
+                    <input type="checkbox" checked={selecionados.includes(i.id)} onChange={() => alternar(i.id)} className="h-5 w-5 shrink-0 accent-primaria" />
                     <Miniatura item={i} className="h-12 w-12 rounded-lg" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-zinc-50">{i.titulo}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+                      <span className="block truncate text-sm font-semibold text-texto">{i.titulo}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
                         <SeloFormato formato={i.formato} />
                         {i.data_publicacao && <span>{dataCurta(i.data_publicacao)}</span>}
                         {!perfilAtual && <span className="inline-flex items-center gap-1"><PontoPerfil perfil={perfilDoItem(i)} className="h-2 w-2" />{perfilDoItem(i)?.nome}</span>}
@@ -123,15 +123,15 @@ export default function AprovacaoConteudo() {
         )}
 
         {linkNovo && (
-          <div className="mt-4 space-y-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/[0.07] p-4">
-            <p className="flex items-center gap-2 text-sm font-bold text-emerald-100"><Sparkles className="h-4 w-4" /> Link pronto! Vale por 30 dias.</p>
+          <div className="mt-4 space-y-3 rounded-2xl border border-sucesso/40 bg-sucesso/[0.07] p-4">
+            <p className="flex items-center gap-2 text-sm font-bold text-sucesso"><Sparkles className="h-4 w-4" /> Link pronto! Vale por 30 dias.</p>
             <div className="flex gap-2">
-              <input readOnly value={urlAprovacaoConteudo(linkNovo.link.token)} onFocus={(e) => e.target.select()} aria-label="Link de aprovação" className="min-h-11 w-full min-w-0 rounded-[var(--obs-radius-sm)] border border-white/[0.12] bg-field px-3 text-sm text-zinc-200" />
+              <input readOnly value={urlAprovacaoConteudo(linkNovo.link.token)} onFocus={(e) => e.target.select()} aria-label="Link de aprovação" className="min-h-11 w-full min-w-0 rounded-[var(--obs-radius-sm)] border border-linha bg-superficie px-3 text-sm text-texto" />
               <Botao variante="secundario" icone={<Copy className="h-4 w-4" />} onClick={() => void copiar(urlAprovacaoConteudo(linkNovo.link.token), 'Link copiado.')} aria-label="Copiar link"><span className="hidden sm:inline">Copiar</span></Botao>
             </div>
             <AreaTexto rotulo="Mensagem para o WhatsApp" value={linkNovo.mensagem} onChange={(e) => setLinkNovo({ ...linkNovo, mensagem: e.target.value })} rows={5} dica={linkNovo.telefone ? 'Vai direto para o WhatsApp do cliente do perfil. Pode mudar o texto antes.' : 'O perfil não tem cliente com WhatsApp: você escolhe o contato ao abrir.'} />
             <div className="flex flex-col gap-2 sm:flex-row">
-              <a href={linkWhatsApp(linkNovo.mensagem, linkNovo.telefone)} target="_blank" rel="noreferrer" className="obs-press obs-focus inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--obs-radius-md)] bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+              <a href={linkWhatsApp(linkNovo.mensagem, linkNovo.telefone)} target="_blank" rel="noreferrer" className="obs-press obs-focus inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[var(--obs-radius-md)] bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90">
                 <MessageCircle className="h-4 w-4" /> Enviar no WhatsApp
               </a>
               <Botao variante="secundario" icone={<Copy className="h-4 w-4" />} onClick={() => void copiar(linkNovo.mensagem, 'Mensagem copiada.')}>Copiar mensagem</Botao>
@@ -145,10 +145,10 @@ export default function AprovacaoConteudo() {
           <TituloSecao icone={<Clock className="h-3.5 w-3.5" />}>Prontos, ainda não enviados</TituloSecao>
           <ul className="grid gap-2 sm:grid-cols-2">
             {prontos.map((i) => (
-              <li key={i.id} className="obs-card flex min-w-0 items-center gap-3 rounded-xl border border-white/[0.06] p-2">
+              <li key={i.id} className="obs-card flex min-w-0 items-center gap-3 rounded-xl border border-linha p-2">
                 <button type="button" onClick={() => abrirEditor(i)} className="obs-focus flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left">
                   <Miniatura item={i} className="h-11 w-11 rounded-lg" />
-                  <span className="line-clamp-2 min-w-0 text-sm font-semibold text-zinc-100">{i.titulo}</span>
+                  <span className="line-clamp-2 min-w-0 text-sm font-semibold text-texto">{i.titulo}</span>
                 </button>
                 <Botao tamanho="pequeno" variante="secundario" onClick={() => void moverEtapa(i, 'aprovacao')}>Mandar p/ aprovação</Botao>
               </li>
@@ -160,7 +160,7 @@ export default function AprovacaoConteudo() {
       <section>
         <TituloSecao icone={<MessageCircle className="h-3.5 w-3.5" />}>Respostas do cliente</TituloSecao>
         {respondidos.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-white/[0.12] p-5 text-center text-sm text-zinc-500">Quando o cliente responder pelo link, a resposta e os comentários aparecem aqui.</p>
+          <p className="rounded-xl border border-dashed border-linha p-5 text-center text-sm text-texto-suave">Quando o cliente responder pelo link, a resposta e os comentários aparecem aqui.</p>
         ) : (
           <ul className="space-y-2">
             {respondidos.map((i) => (
@@ -170,31 +170,31 @@ export default function AprovacaoConteudo() {
         )}
       </section>
 
-      <section className="obs-card rounded-2xl border border-white/[0.08]">
-        <button type="button" onClick={() => setLinksAbertos((v) => !v)} aria-expanded={linksAbertos} className="obs-focus flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold text-zinc-200">
+      <section className="obs-card rounded-2xl border border-linha">
+        <button type="button" onClick={() => setLinksAbertos((v) => !v)} aria-expanded={linksAbertos} className="obs-focus flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold text-texto">
           Links já enviados {links ? `(${links.length})` : ''}
           <ChevronDown className={`h-4 w-4 transition-transform ${linksAbertos ? 'rotate-180' : ''}`} />
         </button>
         {linksAbertos && (
           <ul className="space-y-2 p-3 pt-0">
-            {links === null && <li className="text-xs text-zinc-500">Carregando...</li>}
-            {links?.length === 0 && <li className="text-xs text-zinc-500">Nenhum link gerado ainda.</li>}
+            {links === null && <li className="text-xs text-texto-suave">Carregando...</li>}
+            {links?.length === 0 && <li className="text-xs text-texto-suave">Nenhum link gerado ainda.</li>}
             {links?.map((l) => {
               const expirado = Boolean(agora) && l.expira_em < agora;
               const perfil = perfis.find((p) => p.id === l.perfil_id);
               return (
-                <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-2.5 text-xs text-zinc-300">
+                <li key={l.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-linha bg-superficie-suave p-2.5 text-xs text-texto">
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-zinc-100">{l.item_ids.length} post{l.item_ids.length !== 1 ? 's' : ''}{perfil ? ` · ${perfil.nome}` : ''}</span>
-                    <span className="text-zinc-500">Criado em {dataCurta(l.criado_em)} · {expirado ? 'expirou' : `vale até ${dataCurta(l.expira_em)}`}</span>
+                    <span className="block font-semibold text-texto">{l.item_ids.length} post{l.item_ids.length !== 1 ? 's' : ''}{perfil ? ` · ${perfil.nome}` : ''}</span>
+                    <span className="text-texto-suave">Criado em {dataCurta(l.criado_em)} · {expirado ? 'expirou' : `vale até ${dataCurta(l.expira_em)}`}</span>
                   </span>
                   {expirado ? <Selo tom="perigo">Expirado</Selo> : (
                     <>
-                      <button type="button" onClick={() => void copiar(urlAprovacaoConteudo(l.token), 'Link copiado.')} aria-label="Copiar link" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/[0.06]"><Copy className="h-4 w-4" /></button>
-                      <a href={urlAprovacaoConteudo(l.token)} target="_blank" rel="noreferrer" aria-label="Abrir página do cliente" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/[0.06]"><ExternalLink className="h-4 w-4" /></a>
+                      <button type="button" onClick={() => void copiar(urlAprovacaoConteudo(l.token), 'Link copiado.')} aria-label="Copiar link" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg hover:bg-superficie-suave"><Copy className="h-4 w-4" /></button>
+                      <a href={urlAprovacaoConteudo(l.token)} target="_blank" rel="noreferrer" aria-label="Abrir página do cliente" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg hover:bg-superficie-suave"><ExternalLink className="h-4 w-4" /></a>
                     </>
                   )}
-                  <button type="button" onClick={() => void desativar(l)} aria-label="Desativar link" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg text-rose-300 hover:bg-rose-500/10"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => void desativar(l)} aria-label="Desativar link" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /></button>
                 </li>
               );
             })}
@@ -209,15 +209,15 @@ function LinhaResposta({ item, nova, aberto, onAlternar }: { item: ItemConteudo;
   const { abrirEditor, moverEtapa } = useConteudo();
   const status = APROVACAO[item.aprovacao_status];
   return (
-    <li className={`obs-card rounded-xl border p-3 ${nova ? 'border-amber-400/50' : 'border-white/[0.06]'}`}>
+    <li className={`obs-card rounded-xl border p-3 ${nova ? 'border-aviso/50' : 'border-linha'}`}>
       <div className="flex items-start gap-3">
         <button type="button" onClick={() => abrirEditor(item)} className="obs-focus shrink-0 rounded-lg" aria-label={`Abrir ${item.titulo}`}><Miniatura item={item} className="h-12 w-12 rounded-lg" /></button>
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-50">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-texto">
             <span className="truncate">{item.titulo}</span>
             {nova && <Selo tom="atencao" pulsando>Nova</Selo>}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
             {item.aprovacao_status === 'pendente' ? <Selo tom="info">Cliente comentou</Selo> : <Selo tom={status.tom}>{status.rotulo}</Selo>}
             <SeloEtapa etapa={item.etapa} pequeno />
             <span>{item.aprovacao_nome ? `${item.aprovacao_nome} · ` : ''}{item.aprovacao_respondida_em ? new Date(item.aprovacao_respondida_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
@@ -229,7 +229,7 @@ function LinhaResposta({ item, nova, aberto, onAlternar }: { item: ItemConteudo;
         {item.aprovacao_status === 'aprovado' && item.etapa === 'aprovado' && <Botao tamanho="pequeno" variante="dourado" onClick={() => void moverEtapa(item, 'agendado')}>Marcar como agendado</Botao>}
         {item.aprovacao_status === 'ajustes' && item.etapa === 'producao' && <Botao tamanho="pequeno" variante="fantasma" onClick={() => abrirEditor(item)}>Fazer ajustes</Botao>}
       </div>
-      {aberto && <div className="mt-3 border-t border-white/[0.06] pt-3"><ComentariosDoPost item={item} compacto /></div>}
+      {aberto && <div className="mt-3 border-t border-linha pt-3"><ComentariosDoPost item={item} compacto /></div>}
     </li>
   );
 }

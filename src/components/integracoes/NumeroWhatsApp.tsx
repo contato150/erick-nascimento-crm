@@ -19,7 +19,7 @@ interface Conexao {
   funcionando: boolean;
 }
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
+const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 
 async function buscarConexao() {
   const resposta = await fetch('/api/whatsapp/conexao', { cache: 'no-store' });
@@ -108,24 +108,24 @@ export default function NumeroWhatsApp() {
       : conexao?.status === 'erro' ? 'Precisa reconectar' : 'Nenhum número conectado';
 
   return (
-    <section className={`rounded-3xl border p-4 sm:p-6 ${ativo ? 'border-emerald-500/25 bg-emerald-500/[0.06]' : 'border-white/[0.08] obs-card'}`}>
+    <section className={`rounded-3xl border p-4 sm:p-6 ${ativo ? 'border-sucesso/25 bg-sucesso/[0.06]' : 'border-linha obs-card'}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className={`rounded-xl p-2.5 ${ativo ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/[0.06] text-zinc-400'}`}><Phone className="h-5 w-5" /></span>
+          <span className={`rounded-xl p-2.5 ${ativo ? 'bg-sucesso/15 text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}><Phone className="h-5 w-5" /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-zinc-50">Número do WhatsApp</h2>
-              <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${ativo ? 'bg-emerald-500/15 text-emerald-200' : conexao?.status === 'erro' ? 'bg-rose-500/15 text-rose-200' : 'bg-white/[0.06] text-zinc-400'}`}>{rotulo}</span>
+              <h2 className="text-lg font-bold text-texto">Número do WhatsApp</h2>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ativo ? 'bg-sucesso/15 text-sucesso' : conexao?.status === 'erro' ? 'bg-alerta/15 text-alerta' : 'bg-superficie-suave text-texto-suave'}`}>{rotulo}</span>
             </div>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">
               {ativo && conexao?.numero
-                ? <>Mensagens saem e chegam pelo número <span className="font-semibold text-zinc-200">{conexao.numero}</span>{conexao.nome ? ` (${conexao.nome})` : ''}.</>
+                ? <>Mensagens saem e chegam pelo número <span className="font-semibold text-texto">{conexao.numero}</span>{conexao.nome ? ` (${conexao.nome})` : ''}.</>
                 : ativo
                   ? 'Mensagens saem e chegam pelo número configurado no servidor do CRM.'
                   : 'Conecte o seu número do WhatsApp Business para conversar com os clientes direto pelo CRM.'}
             </p>
             {conexao?.status === 'erro' && conexao.ultimoErro && (
-              <p className="mt-2 flex items-start gap-1.5 text-xs text-rose-300"><CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {conexao.ultimoErro}</p>
+              <p className="mt-2 flex items-start gap-1.5 text-xs text-alerta"><CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {conexao.ultimoErro}</p>
             )}
           </div>
         </div>
@@ -134,18 +134,18 @@ export default function NumeroWhatsApp() {
             {conexao && conexao.origem !== 'ambiente' && conexao.status !== 'desconectado' && (
               confirmarSaida ? (
                 <>
-                  <button type="button" disabled={salvando} onClick={() => void desconectar()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-3 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-60">
+                  <button type="button" disabled={salvando} onClick={() => void desconectar()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-alerta px-3 text-xs font-bold text-sobre-status hover:bg-alerta/90 disabled:opacity-60">
                     {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Sim, desconectar
                   </button>
-                  <button type="button" onClick={() => setConfirmarSaida(false)} className="inline-flex min-h-11 items-center rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">Cancelar</button>
+                  <button type="button" onClick={() => setConfirmarSaida(false)} className="inline-flex min-h-11 items-center rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
                 </>
               ) : (
-                <button type="button" onClick={() => setConfirmarSaida(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/25 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
+                <button type="button" onClick={() => setConfirmarSaida(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
                   <X className="h-4 w-4" /> Desconectar
                 </button>
               )
             )}
-            <button type="button" onClick={() => setFormAberto((atual) => !atual)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+            <button type="button" onClick={() => setFormAberto((atual) => !atual)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
               <Plug className="h-4 w-4" /> {ativo ? 'Trocar número' : 'Conectar número'}
             </button>
           </div>
@@ -153,7 +153,7 @@ export default function NumeroWhatsApp() {
       </div>
 
       {mensagem && (
-        <p role="status" className={`mt-4 flex items-start gap-2 rounded-xl p-3 text-sm ${mensagem.erro ? 'bg-rose-500/10 text-rose-300' : 'bg-emerald-500/10 text-emerald-200'}`}>
+        <p role="status" className={`mt-4 flex items-start gap-2 rounded-xl p-3 text-sm ${mensagem.erro ? 'bg-alerta/10 text-alerta' : 'bg-sucesso/10 text-sucesso'}`}>
           {mensagem.erro ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" />} {mensagem.texto}
         </p>
       )}
@@ -164,41 +164,41 @@ export default function NumeroWhatsApp() {
             onConectado={(texto) => { setFormAberto(false); setMensagem({ texto, erro: false }); void atualizar(); }}
             onErro={(texto) => setMensagem({ texto, erro: true })}
           />
-          <button type="button" onClick={() => setManualAberto((atual) => !atual)} className="text-xs font-semibold text-zinc-400 underline-offset-4 hover:text-zinc-200 hover:underline">
+          <button type="button" onClick={() => setManualAberto((atual) => !atual)} className="text-xs font-semibold text-texto-suave underline-offset-4 hover:text-texto hover:underline">
             {manualAberto ? 'Esconder conexão manual' : 'Prefiro colar os dados da Meta (conexão manual)'}
           </button>
         </div>
       )}
 
       {formAberto && (!temBotaoMeta || manualAberto) && (
-        <form onSubmit={conectar} className="mt-5 space-y-4 rounded-2xl border border-white/[0.08] bg-card/80 p-4">
-          <div className="rounded-xl border border-[#D4AF37]/20 bg-[var(--obs-gold-bg)] p-3 text-xs leading-relaxed text-zinc-300">
-            <p className="font-semibold text-gold-text">Onde achar esses dados</p>
+        <form onSubmit={conectar} className="mt-5 space-y-4 rounded-2xl border border-linha bg-superficie p-4">
+          <div className="rounded-xl border border-destaque bg-[var(--obs-gold-bg)] p-3 text-xs leading-relaxed text-texto">
+            <p className="font-semibold text-texto-destaque">Onde achar esses dados</p>
             <p className="mt-1">No painel da Meta, abra o app e vá em <b>WhatsApp → Configuração da API</b>. Lá aparecem o <b>ID do número de telefone</b> e o <b>ID da conta do WhatsApp Business</b>. O token permanente vem de um usuário do sistema do portfólio empresarial.</p>
           </div>
           {!criptografia && (
-            <p className="flex items-start gap-2 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-200"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> O servidor ainda não tem a chave de segurança (WHATSAPP_TOKEN_KEY) para guardar o token. Peça para configurarem antes de conectar.</p>
+            <p className="flex items-start gap-2 rounded-xl bg-aviso/10 p-3 text-xs text-aviso"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> O servidor ainda não tem a chave de segurança (WHATSAPP_TOKEN_KEY) para guardar o token. Peça para configurarem antes de conectar.</p>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">ID do número de telefone</span>
+              <span className="mb-1.5 block text-xs font-medium text-texto">ID do número de telefone</span>
               <input value={phoneNumberId} onChange={(e) => setPhoneNumberId(e.target.value)} inputMode="numeric" required placeholder="Ex.: 1459561363908749" className={INPUT} />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">ID da conta do WhatsApp Business</span>
+              <span className="mb-1.5 block text-xs font-medium text-texto">ID da conta do WhatsApp Business</span>
               <input value={wabaId} onChange={(e) => setWabaId(e.target.value)} inputMode="numeric" placeholder="Recomendado" className={INPUT} />
             </label>
           </div>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Token de acesso permanente</span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Token de acesso permanente</span>
             <input value={token} onChange={(e) => setToken(e.target.value)} type="password" required autoComplete="off" placeholder="Cole aqui o token" className={INPUT} />
-            <span className="mt-1 block text-[11px] text-zinc-500">Fica guardado cifrado. Ninguém consegue ver depois, nem pelo CRM.</span>
+            <span className="mt-1 block text-xs text-texto-suave">Fica guardado cifrado. Ninguém consegue ver depois, nem pelo CRM.</span>
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" disabled={salvando || !criptografia} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={salvando || !criptografia} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-not-allowed disabled:opacity-50">
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />} Testar e conectar
             </button>
-            <button type="button" onClick={() => setFormAberto(false)} className="inline-flex min-h-11 items-center rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05]">Cancelar</button>
+            <button type="button" onClick={() => setFormAberto(false)} className="inline-flex min-h-11 items-center rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
           </div>
         </form>
       )}

@@ -162,22 +162,22 @@ export default function ConectarComMeta({ onConectado, onErro }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-emerald-500/20 bg-card/80 p-4">
-      <p className="text-sm font-bold text-zinc-100">Conectar com a Meta</p>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-400">Abre a janela oficial do Facebook. Você entra com a sua conta, escolhe a empresa e o número, e pronto.</p>
+    <div className="rounded-2xl border border-sucesso/20 bg-superficie p-4">
+      <p className="text-sm font-bold text-texto">Conectar com a Meta</p>
+      <p className="mt-1 text-xs leading-relaxed text-texto-suave">Abre a janela oficial do Facebook. Você entra com a sua conta, escolhe a empresa e o número, e pronto.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('qr')} className="flex min-h-14 items-center gap-3 rounded-xl bg-emerald-500 px-4 text-left text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-60">
+        <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('qr')} className="flex min-h-14 items-center gap-3 rounded-xl bg-primaria px-4 text-left text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:opacity-60">
           {ocupado === 'qr' ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <QrCode className="h-5 w-5 shrink-0" />}
           <span>
             <span className="block text-sm font-bold">Usar meu WhatsApp Business</span>
-            <span className="block text-[11px] font-medium opacity-80">Escaneia um QR Code e continua usando o app no celular</span>
+            <span className="block text-xs font-medium opacity-80">Escaneia um QR Code e continua usando o app no celular</span>
           </span>
         </button>
-        <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('novo')} className="flex min-h-14 items-center gap-3 rounded-xl border border-white/[0.12] px-4 text-left text-zinc-200 transition-colors hover:bg-white/[0.05] disabled:opacity-60">
+        <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('novo')} className="flex min-h-14 items-center gap-3 rounded-xl border border-linha px-4 text-left text-texto transition-colors hover:bg-superficie-suave disabled:opacity-60">
           {ocupado === 'novo' ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <Smartphone className="h-5 w-5 shrink-0" />}
           <span>
             <span className="block text-sm font-bold">Usar um número novo</span>
-            <span className="block text-[11px] font-medium text-zinc-400">Número que não está em nenhum WhatsApp</span>
+            <span className="block text-xs font-medium text-texto-suave">Número que não está em nenhum WhatsApp</span>
           </span>
         </button>
       </div>

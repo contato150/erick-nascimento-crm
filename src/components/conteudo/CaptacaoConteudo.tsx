@@ -49,7 +49,7 @@ export default function CaptacaoConteudo({ abrirCaptacao = null, onFecharPedida 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-zinc-400">Organize os dias de gravação: equipamentos, quem vai e quais posts serão gravados.</p>
+        <p className="max-w-xl text-sm text-texto-suave">Organize os dias de gravação: equipamentos, quem vai e quais posts serão gravados.</p>
         <Botao icone={<Plus className="h-4 w-4" />} onClick={() => setForm({ captacao: null })}>Nova captação</Botao>
       </div>
 
@@ -62,8 +62,8 @@ export default function CaptacaoConteudo({ abrirCaptacao = null, onFecharPedida 
       )}
 
       {passadas.length > 0 && (
-        <section className="obs-card rounded-2xl border border-white/[0.08]">
-          <button type="button" onClick={() => setPassadasAbertas((v) => !v)} aria-expanded={passadasAbertas} className="obs-focus flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold text-zinc-200">
+        <section className="obs-card rounded-2xl border border-linha">
+          <button type="button" onClick={() => setPassadasAbertas((v) => !v)} aria-expanded={passadasAbertas} className="obs-focus flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold text-texto">
             Gravadas e canceladas ({passadas.length})
             <ChevronDown className={`h-4 w-4 transition-transform ${passadasAbertas ? 'rotate-180' : ''}`} />
           </button>
@@ -83,21 +83,21 @@ function CartaoCaptacao({ c, hoje, onAbrir, onGravada }: { c: CaptacaoConteudo; 
   const atrasada = c.status === 'agendada' && Boolean(hoje) && c.data < hoje;
   const ehHoje = c.data === hoje;
   return (
-    <li className={`obs-card min-w-0 rounded-2xl border p-4 ${atrasada ? 'border-rose-500/40' : ehHoje ? 'border-emerald-500/50' : 'border-white/[0.08]'}`}>
+    <li className={`obs-card min-w-0 rounded-2xl border p-4 ${atrasada ? 'border-alerta/40' : ehHoje ? 'border-sucesso/50' : 'border-linha'}`}>
       <button type="button" onClick={onAbrir} className="obs-focus block w-full rounded-lg text-left">
         <div className="flex items-start gap-3">
-          <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border text-center ${ehHoje ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-100' : 'border-white/[0.1] bg-white/[0.03] text-zinc-200'}`}>
-            <span className="text-[9px] font-bold uppercase">{diaDaSemana(c.data)}</span>
+          <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border text-center ${ehHoje ? 'border-sucesso/50 bg-sucesso/15 text-sucesso' : 'border-linha bg-superficie-suave text-texto'}`}>
+            <span className="text-xs font-bold uppercase">{diaDaSemana(c.data)}</span>
             <span className="text-sm font-extrabold leading-none">{dataCurta(c.data)}</span>
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="truncate font-bold text-zinc-50">{c.titulo}</span>
+              <span className="truncate font-bold text-texto">{c.titulo}</span>
               {c.status !== 'agendada' && <Selo tom={STATUS[c.status].tom}>{STATUS[c.status].rotulo}</Selo>}
               {ehHoje && c.status === 'agendada' && <Selo tom="positivo" pulsando>Hoje</Selo>}
               {atrasada && <Selo tom="perigo" icone={<AlertTriangle className="h-3 w-3" />}>Passou da data</Selo>}
             </span>
-            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+            <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-texto-suave">
               {c.hora && <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" />{horaCurta(c.hora)}</span>}
               {c.local && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{c.local}</span></span>}
               {perfil && <span className="inline-flex items-center gap-1"><PontoPerfil perfil={perfil} className="h-2 w-2" />{perfil.nome}</span>}
@@ -107,15 +107,15 @@ function CartaoCaptacao({ c, hoje, onAbrir, onGravada }: { c: CaptacaoConteudo; 
         </div>
         {c.checklist.length > 0 && (
           <span className="mt-3 block space-y-1">
-            <span className="flex justify-between text-[11px] text-zinc-400"><span>Equipamentos</span><span className="font-bold tabular-nums text-zinc-200">{feitos}/{c.checklist.length}</span></span>
-            <BarraProgresso valor={feitos} total={c.checklist.length} cor={feitos === c.checklist.length ? '#10B981' : '#F59E0B'} rotulo="Checklist de equipamentos" />
+            <span className="flex justify-between text-xs text-texto-suave"><span>Equipamentos</span><span className="font-bold tabular-nums text-texto">{feitos}/{c.checklist.length}</span></span>
+            <BarraProgresso valor={feitos} total={c.checklist.length} cor={feitos === c.checklist.length ? '#3F7A52' : '#B08A2E'} rotulo="Checklist de equipamentos" />
           </span>
         )}
         {c.participantes.length > 0 && (
           <span className="mt-3 flex items-center gap-1">
-            <Users className="mr-1 h-3.5 w-3.5 text-zinc-500" aria-hidden="true" />
-            {c.participantes.slice(0, 6).map((p) => <span key={p.id} title={p.nome} className="flex h-7 w-7 items-center justify-center rounded-full border border-obsidian bg-white/[0.1] text-[10px] font-bold text-zinc-100">{iniciais(p.nome)}</span>)}
-            {c.participantes.length > 6 && <span className="text-[11px] text-zinc-400">+{c.participantes.length - 6}</span>}
+            <Users className="mr-1 h-3.5 w-3.5 text-texto-suave" aria-hidden="true" />
+            {c.participantes.slice(0, 6).map((p) => <span key={p.id} title={p.nome} className="flex h-7 w-7 items-center justify-center rounded-full border border-fundo bg-superficie-suave text-xs font-bold text-texto">{iniciais(p.nome)}</span>)}
+            {c.participantes.length > 6 && <span className="text-xs text-texto-suave">+{c.participantes.length - 6}</span>}
           </span>
         )}
       </button>
@@ -216,12 +216,12 @@ function FormCaptacao({ captacao, onFechar }: { captacao: CaptacaoConteudo | nul
 
         <section>
           <TituloSecao icone={<Clapperboard className="h-3.5 w-3.5" />}>Posts que serão gravados</TituloSecao>
-          {postsDisponiveis.length === 0 ? <p className="text-xs text-zinc-500">Nenhum post em aberto{perfilId ? ' neste perfil' : ''}. Crie pautas antes para ligar aqui.</p> : (
+          {postsDisponiveis.length === 0 ? <p className="text-xs text-texto-suave">Nenhum post em aberto{perfilId ? ' neste perfil' : ''}. Crie pautas antes para ligar aqui.</p> : (
             <ul className="max-h-56 space-y-1.5 overflow-y-auto overscroll-contain pr-1">
               {postsDisponiveis.map((i) => (
                 <li key={i.id}>
-                  <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-white/[0.03] px-3 text-sm text-zinc-200">
-                    <input type="checkbox" checked={itemIds.includes(i.id)} onChange={() => setItemIds((a) => (a.includes(i.id) ? a.filter((x) => x !== i.id) : [...a, i.id]))} className="h-5 w-5 accent-emerald-500" />
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg bg-superficie-suave px-3 text-sm text-texto">
+                    <input type="checkbox" checked={itemIds.includes(i.id)} onChange={() => setItemIds((a) => (a.includes(i.id) ? a.filter((x) => x !== i.id) : [...a, i.id]))} className="h-5 w-5 accent-primaria" />
                     <span className="min-w-0 flex-1 truncate">{i.titulo}</span>
                     <SeloEtapa etapa={i.etapa} pequeno />
                   </label>
@@ -229,17 +229,17 @@ function FormCaptacao({ captacao, onFechar }: { captacao: CaptacaoConteudo | nul
               ))}
             </ul>
           )}
-          <p className="mt-1.5 text-[11px] text-zinc-500">Ao marcar como gravada, os posts em produção vão sozinhos para &quot;Pronto&quot;.</p>
+          <p className="mt-1.5 text-xs text-texto-suave">Ao marcar como gravada, os posts em produção vão sozinhos para &quot;Pronto&quot;.</p>
         </section>
 
         <section>
-          <TituloSecao acao={<span className="text-xs font-bold tabular-nums text-zinc-300">{feitos}/{checklist.length}</span>}>Checklist de equipamentos</TituloSecao>
+          <TituloSecao acao={<span className="text-xs font-bold tabular-nums text-texto">{feitos}/{checklist.length}</span>}>Checklist de equipamentos</TituloSecao>
           <ul className="space-y-1.5">
             {checklist.map((item) => (
-              <li key={item.id} className="flex min-h-11 items-center gap-2 rounded-lg bg-white/[0.03] pl-3 pr-1 text-sm text-zinc-200">
-                <input type="checkbox" checked={item.feito} onChange={() => setChecklist((a) => a.map((x) => (x.id === item.id ? { ...x, feito: !x.feito } : x)))} aria-label={`Separado: ${item.texto}`} className="h-5 w-5 shrink-0 accent-emerald-500" />
-                <input value={item.texto} onChange={(e) => setChecklist((a) => a.map((x) => (x.id === item.id ? { ...x, texto: e.target.value.slice(0, 120) } : x)))} aria-label="Nome do item" className={`min-h-10 min-w-0 flex-1 rounded bg-transparent px-1 text-base outline-none focus:bg-white/[0.04] sm:text-sm ${item.feito ? 'text-zinc-500 line-through' : ''}`} />
-                <button type="button" onClick={() => setChecklist((a) => a.filter((x) => x.id !== item.id))} aria-label={`Tirar ${item.texto}`} className="obs-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-rose-500/10 hover:text-rose-300"><X className="h-4 w-4" /></button>
+              <li key={item.id} className="flex min-h-11 items-center gap-2 rounded-lg bg-superficie-suave pl-3 pr-1 text-sm text-texto">
+                <input type="checkbox" checked={item.feito} onChange={() => setChecklist((a) => a.map((x) => (x.id === item.id ? { ...x, feito: !x.feito } : x)))} aria-label={`Separado: ${item.texto}`} className="h-5 w-5 shrink-0 accent-primaria" />
+                <input value={item.texto} onChange={(e) => setChecklist((a) => a.map((x) => (x.id === item.id ? { ...x, texto: e.target.value.slice(0, 120) } : x)))} aria-label="Nome do item" className={`min-h-10 min-w-0 flex-1 rounded bg-transparent px-1 text-base outline-none focus:bg-superficie-suave sm:text-sm ${item.feito ? 'text-texto-suave line-through' : ''}`} />
+                <button type="button" onClick={() => setChecklist((a) => a.filter((x) => x.id !== item.id))} aria-label={`Tirar ${item.texto}`} className="obs-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-texto-suave hover:bg-alerta/10 hover:text-alerta"><X className="h-4 w-4" /></button>
               </li>
             ))}
           </ul>
@@ -256,13 +256,13 @@ function FormCaptacao({ captacao, onFechar }: { captacao: CaptacaoConteudo | nul
             {equipe.map((m) => {
               const dentro = participantes.some((p) => p.id === m.id);
               return (
-                <button key={m.id} type="button" onClick={() => alternarParticipante({ id: m.id, nome: m.nome })} aria-pressed={dentro} className={`obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${dentro ? 'border-emerald-400 bg-emerald-500/15 text-emerald-100' : 'border-white/[0.12] text-zinc-300'}`}>
+                <button key={m.id} type="button" onClick={() => alternarParticipante({ id: m.id, nome: m.nome })} aria-pressed={dentro} className={`obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${dentro ? 'border-sucesso bg-sucesso/15 text-sucesso' : 'border-linha text-texto'}`}>
                   {dentro && <Check className="h-3.5 w-3.5" />}{m.nome}
                 </button>
               );
             })}
             {participantes.filter((p) => !equipe.some((m) => m.id === p.id)).map((p) => (
-              <button key={p.id} type="button" onClick={() => alternarParticipante(p)} aria-label={`Tirar ${p.nome}`} className="obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border border-emerald-400 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-100">{p.nome} <X className="h-3 w-3" /></button>
+              <button key={p.id} type="button" onClick={() => alternarParticipante(p)} aria-label={`Tirar ${p.nome}`} className="obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border border-sucesso bg-sucesso/15 px-3 text-xs font-semibold text-sucesso">{p.nome} <X className="h-3 w-3" /></button>
             ))}
           </div>
           <div className="mt-2 flex gap-2">
@@ -273,19 +273,19 @@ function FormCaptacao({ captacao, onFechar }: { captacao: CaptacaoConteudo | nul
         </section>
 
         {captacao && (
-          <div className="border-t border-white/[0.08] pt-4">
+          <div className="border-t border-linha pt-4">
             {confirmar ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-100">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-alerta/30 bg-alerta/10 p-3 text-sm text-alerta">
                 <AlertTriangle className="h-4 w-4" /> <span className="flex-1">Excluir esta captação? Os posts ligados continuam.</span>
                 <Botao variante="perigo" tamanho="pequeno" onClick={() => void excluir()}>Excluir</Botao>
                 <Botao variante="secundario" tamanho="pequeno" onClick={() => setConfirmar(false)}>Cancelar</Botao>
               </div>
             ) : (
-              <Botao variante="fantasma" tamanho="pequeno" icone={<Trash2 className="h-4 w-4" />} className="!text-rose-300" onClick={() => setConfirmar(true)}>Excluir captação</Botao>
+              <Botao variante="fantasma" tamanho="pequeno" icone={<Trash2 className="h-4 w-4" />} className="!text-alerta" onClick={() => setConfirmar(true)}>Excluir captação</Botao>
             )}
           </div>
         )}
-        {perfisAtivos.length === 0 && <p className="text-xs text-zinc-500">Dica: crie um perfil para ligar captação e posts.</p>}
+        {perfisAtivos.length === 0 && <p className="text-xs text-texto-suave">Dica: crie um perfil para ligar captação e posts.</p>}
         <button type="submit" className="hidden" aria-hidden="true" tabIndex={-1} />
       </form>
     </ObsidianModal>

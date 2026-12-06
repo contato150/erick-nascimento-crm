@@ -78,8 +78,8 @@ export default function VisaoGeralAdmin({ onPrecisaCodigo, onIrParaContas }: {
     return { total: clientes.length, ativas7d, emTeste, travadas, receita, mensagens, atencao };
   }, [contas]);
 
-  if (erro) return <p role="alert" className="rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>;
-  if (!resumo) return <p className="flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Carregando os números...</p>;
+  if (erro) return <p role="alert" className="rounded-xl bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>;
+  if (!resumo) return <p className="flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando os números...</p>;
 
   const blocos = [
     { rotulo: 'Contas de clientes', valor: String(resumo.total), detalhe: `${resumo.emTeste} em teste`, icone: Users },
@@ -93,30 +93,30 @@ export default function VisaoGeralAdmin({ onPrecisaCodigo, onIrParaContas }: {
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {blocos.map(({ rotulo, valor, detalhe, icone: Icone }) => (
-          <div key={rotulo} className="rounded-2xl border border-white/[0.08] obs-card p-4">
-            <Icone className="h-4 w-4 text-gold-text" />
-            <p className="mt-3 text-2xl font-bold tracking-tight text-white">{valor}</p>
-            <p className="mt-1 text-xs font-semibold text-zinc-300">{rotulo}</p>
-            <p className="mt-0.5 text-[11px] text-zinc-500">{detalhe}</p>
+          <div key={rotulo} className="rounded-2xl border border-linha obs-card p-4">
+            <Icone className="h-4 w-4 text-texto-destaque" />
+            <p className="mt-3 text-2xl font-bold tracking-tight text-texto">{valor}</p>
+            <p className="mt-1 text-xs font-semibold text-texto">{rotulo}</p>
+            <p className="mt-0.5 text-xs text-texto-suave">{detalhe}</p>
           </div>
         ))}
       </div>
 
-      <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
-        <h2 className="flex items-center gap-2 text-lg font-bold text-zinc-50"><AlertTriangle className="h-5 w-5 text-amber-300" /> Precisa de atenção</h2>
+      <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-texto"><AlertTriangle className="h-5 w-5 text-aviso" /> Precisa de atenção</h2>
         {resumo.atencao.length === 0 ? (
-          <p className="mt-3 text-sm text-zinc-400">Tudo certo: nenhum pagamento atrasado, nenhum WhatsApp com erro.</p>
+          <p className="mt-3 text-sm text-texto-suave">Tudo certo: nenhum pagamento atrasado, nenhum WhatsApp com erro.</p>
         ) : (
           <ul className="mt-4 space-y-2">
             {resumo.atencao.map((item) => (
-              <li key={item.id} className={`rounded-xl border p-3 text-sm ${item.grave ? 'border-rose-500/25 bg-rose-500/[0.06]' : 'border-amber-400/25 bg-amber-400/[0.06]'}`}>
-                <p className="font-semibold text-zinc-100">{item.conta}</p>
-                <p className="mt-0.5 text-xs text-zinc-300">{item.texto}</p>
+              <li key={item.id} className={`rounded-xl border p-3 text-sm ${item.grave ? 'border-alerta/25 bg-alerta/[0.06]' : 'border-aviso/25 bg-aviso/[0.06]'}`}>
+                <p className="font-semibold text-texto">{item.conta}</p>
+                <p className="mt-0.5 text-xs text-texto">{item.texto}</p>
               </li>
             ))}
           </ul>
         )}
-        <button type="button" onClick={onIrParaContas} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-white/[0.05]">
+        <button type="button" onClick={onIrParaContas} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
           <Users className="h-4 w-4" /> Abrir as contas
         </button>
       </section>

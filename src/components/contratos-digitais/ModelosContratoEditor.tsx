@@ -58,7 +58,7 @@ const DADOS_EXEMPLO: DadosContratoTemplate = {
 };
 
 const RASCUNHO_VAZIO: ContratoTemplate = { id: '', nome: '', texto: '' };
-const classesInput = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 sm:text-sm';
+const classesInput = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none transition placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 
 function variaveisUsadas(texto: string) {
   return Array.from(new Set(Array.from(texto.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)).map((item) => item[1])));
@@ -167,47 +167,47 @@ export default function ModelosContratoEditor({
 
   return (
     <JanelaNoTopo>
-      <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onMouseDown={(evento) => { if (evento.target === evento.currentTarget && !rascunho) onFechar(); }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="modelos-titulo" className="flex h-[100dvh] w-full flex-col overflow-hidden bg-card shadow-2xl sm:h-[92dvh] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-white/[0.12]">
-          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3 sm:px-6 sm:py-4">
+      <div className="fixed inset-0 z-[60] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" onMouseDown={(evento) => { if (evento.target === evento.currentTarget && !rascunho) onFechar(); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="modelos-titulo" className="flex h-[100dvh] w-full flex-col overflow-hidden bg-superficie shadow-cartao sm:h-[92dvh] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-linha">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-linha px-4 py-3 sm:px-6 sm:py-4">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Contratos digitais</p>
-              <h2 id="modelos-titulo" className="mt-0.5 truncate text-lg font-bold text-white">{rascunho ? (rascunho.id ? 'Editar modelo' : 'Novo modelo') : 'Modelos de contrato'}</h2>
+              <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Contratos digitais</p>
+              <h2 id="modelos-titulo" className="mt-0.5 truncate text-lg font-bold text-texto">{rascunho ? (rascunho.id ? 'Editar modelo' : 'Novo modelo') : 'Modelos de contrato'}</h2>
             </div>
-            <button type="button" onClick={fechar} aria-label={rascunho ? 'Voltar para a lista' : 'Fechar'} className="rounded-xl p-2 text-zinc-400 hover:bg-elevated hover:text-white"><X className="h-5 w-5" /></button>
+            <button type="button" onClick={fechar} aria-label={rascunho ? 'Voltar para a lista' : 'Fechar'} className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave hover:text-texto"><X className="h-5 w-5" /></button>
           </header>
 
           {!rascunho ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="max-w-xl text-sm text-zinc-300">Escreva o contrato uma vez só. Os dados do cliente, do trabalho e do pagamento entram sozinhos quando você gerar cada contrato.</p>
-                <button type="button" onClick={() => { setRascunho({ ...RASCUNHO_VAZIO }); setPainel('editar'); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400"><FilePlus2 className="h-4 w-4" /> Novo modelo</button>
+                <p className="max-w-xl text-sm text-texto">Escreva o contrato uma vez só. Os dados do cliente, do trabalho e do pagamento entram sozinhos quando você gerar cada contrato.</p>
+                <button type="button" onClick={() => { setRascunho({ ...RASCUNHO_VAZIO }); setPainel('editar'); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90"><FilePlus2 className="h-4 w-4" /> Novo modelo</button>
               </div>
               <ul className="mt-5 grid gap-3 md:grid-cols-2">
                 {templates.map((modelo) => {
                   const padrao = modelo.id.startsWith('padrao-');
                   const usadas = variaveisUsadas(modelo.texto);
                   return (
-                    <li key={modelo.id} className="flex flex-col rounded-2xl border border-white/[0.08] bg-obsidian/50 p-4">
+                    <li key={modelo.id} className="flex flex-col rounded-2xl border border-linha bg-fundo p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
-                          <span className="rounded-xl border border-white/[0.1] bg-white/[0.04] p-2 text-zinc-300"><FileText className="h-4 w-4" /></span>
+                          <span className="rounded-xl border border-linha bg-superficie-suave p-2 text-texto"><FileText className="h-4 w-4" /></span>
                           <div className="min-w-0">
-                            <p className="font-semibold text-white">{modelo.nome}</p>
-                            <p className="mt-0.5 text-[11px] text-zinc-400">{padrao ? 'Modelo do sistema' : 'Seu modelo'} · {usadas.length} campos automáticos</p>
+                            <p className="font-semibold text-texto">{modelo.nome}</p>
+                            <p className="mt-0.5 text-xs text-texto-suave">{padrao ? 'Modelo do sistema' : 'Seu modelo'} · {usadas.length} campos automáticos</p>
                           </div>
                         </div>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${padrao ? 'bg-white/[0.06] text-zinc-300' : 'bg-emerald-500/15 text-emerald-300'}`}>{padrao ? 'PADRÃO' : 'SEU'}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${padrao ? 'bg-superficie-suave text-texto' : 'bg-sucesso/15 text-sucesso'}`}>{padrao ? 'PADRÃO' : 'SEU'}</span>
                       </div>
-                      <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-zinc-400">{modelo.texto.replace(/\{\{[^}]+\}\}/g, '…').slice(0, 220)}</p>
+                      <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-texto-suave">{modelo.texto.replace(/\{\{[^}]+\}\}/g, '…').slice(0, 220)}</p>
                       <div className="mt-4 flex flex-wrap gap-2">
-                        <button type="button" onClick={() => { setRascunho(modelo); setPainel('preview'); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-elevated"><Eye className="h-3.5 w-3.5" /> Ver</button>
+                        <button type="button" onClick={() => { setRascunho(modelo); setPainel('preview'); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><Eye className="h-3.5 w-3.5" /> Ver</button>
                         {padrao ? (
-                          <button type="button" disabled={salvando} onClick={() => void duplicar(modelo)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60"><Copy className="h-3.5 w-3.5" /> Usar como base</button>
+                          <button type="button" disabled={salvando} onClick={() => void duplicar(modelo)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-60"><Copy className="h-3.5 w-3.5" /> Usar como base</button>
                         ) : (
                           <>
-                            <button type="button" onClick={() => { setRascunho(modelo); setPainel('editar'); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-500 px-3 text-xs font-bold text-zinc-950 hover:bg-emerald-400"><Pencil className="h-3.5 w-3.5" /> Editar</button>
-                            <button type="button" disabled={salvando} onClick={() => void duplicar(modelo)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-elevated disabled:opacity-60"><Copy className="h-3.5 w-3.5" /> Duplicar</button>
+                            <button type="button" onClick={() => { setRascunho(modelo); setPainel('editar'); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90"><Pencil className="h-3.5 w-3.5" /> Editar</button>
+                            <button type="button" disabled={salvando} onClick={() => void duplicar(modelo)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60"><Copy className="h-3.5 w-3.5" /> Duplicar</button>
                           </>
                         )}
                       </div>
@@ -218,65 +218,65 @@ export default function ModelosContratoEditor({
             </div>
           ) : (
             <>
-              <div className="flex shrink-0 gap-1 border-b border-white/[0.08] px-4 py-2 lg:hidden" role="tablist">
+              <div className="flex shrink-0 gap-1 border-b border-linha px-4 py-2 lg:hidden" role="tablist">
                 {(['editar', 'preview'] as const).map((aba) => (
-                  <button key={aba} type="button" role="tab" aria-selected={painel === aba} onClick={() => setPainel(aba)} className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${painel === aba ? 'bg-emerald-400 text-zinc-950' : 'text-zinc-400'}`}>{aba === 'editar' ? 'Escrever' : 'Ver como fica'}</button>
+                  <button key={aba} type="button" role="tab" aria-selected={painel === aba} onClick={() => setPainel(aba)} className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${painel === aba ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave'}`}>{aba === 'editar' ? 'Escrever' : 'Ver como fica'}</button>
                 ))}
               </div>
               <div className="grid min-h-0 flex-1 lg:grid-cols-2">
                 <div className={`${painel === 'editar' ? 'flex' : 'hidden'} min-h-0 flex-col gap-4 overflow-y-auto p-4 sm:p-6 lg:flex`}>
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-semibold text-zinc-300">Nome do modelo <span className="text-rose-400">*</span></span>
+                    <span className="mb-1.5 block text-xs font-semibold text-texto">Nome do modelo <span className="text-alerta">*</span></span>
                     <input value={rascunho.nome} disabled={ehPadrao} onChange={(evento) => setRascunho({ ...rascunho, nome: evento.target.value })} placeholder="Ex.: Contrato de casamento" className={classesInput} />
                   </label>
-                  {ehPadrao && <p className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs text-amber-100">Este é um modelo do sistema e não pode ser alterado. Use &quot;Usar como base&quot; na lista para criar a sua cópia.</p>}
-                  <div className="rounded-2xl border border-white/[0.08] bg-obsidian/50 p-3">
+                  {ehPadrao && <p className="rounded-xl border border-aviso/25 bg-aviso/[0.07] p-3 text-xs text-aviso">Este é um modelo do sistema e não pode ser alterado. Use &quot;Usar como base&quot; na lista para criar a sua cópia.</p>}
+                  <div className="rounded-2xl border border-linha bg-fundo p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-zinc-200">Campos automáticos <span className="font-normal text-zinc-500">· toque para inserir no texto</span></p>
+                      <p className="text-xs font-semibold text-texto">Campos automáticos <span className="font-normal text-texto-suave">· toque para inserir no texto</span></p>
                     </div>
-                    <label className="mt-2 flex min-h-10 items-center gap-2 rounded-lg border border-white/[0.1] bg-obsidian px-3 text-zinc-400"><Search className="h-4 w-4" /><input value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar campo" className="w-full bg-transparent text-base text-white outline-none placeholder:text-zinc-500 sm:text-sm" aria-label="Buscar campo automático" /></label>
+                    <label className="mt-2 flex min-h-10 items-center gap-2 rounded-lg border border-linha bg-fundo px-3 text-texto-suave"><Search className="h-4 w-4" /><input value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar campo" className="w-full bg-transparent text-base text-texto outline-none placeholder:text-texto-suave sm:text-sm" aria-label="Buscar campo automático" /></label>
                     <div className="mt-3 max-h-56 space-y-3 overflow-y-auto pr-1">
                       {gruposVisiveis.map((grupo) => (
                         <div key={grupo.titulo}>
-                          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300/80">{grupo.titulo}</p>
+                          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-sucesso/80">{grupo.titulo}</p>
                           <div className="flex flex-wrap gap-1.5">
                             {grupo.chaves.map((chave) => (
-                              <button key={chave} type="button" disabled={ehPadrao} onClick={() => inserirVariavel(chave)} className="min-h-9 rounded-full border border-white/[0.12] px-3 text-xs text-zinc-200 transition hover:border-emerald-400/50 hover:bg-emerald-500/10 disabled:opacity-50">{NOMES_CURTOS[chave] || titulos.get(chave)}</button>
+                              <button key={chave} type="button" disabled={ehPadrao} onClick={() => inserirVariavel(chave)} className="min-h-9 rounded-full border border-linha px-3 text-xs text-texto transition hover:border-sucesso/50 hover:bg-sucesso/10 disabled:opacity-50">{NOMES_CURTOS[chave] || titulos.get(chave)}</button>
                             ))}
                           </div>
                         </div>
                       ))}
-                      {!gruposVisiveis.length && <p className="py-2 text-center text-xs text-zinc-500">Nenhum campo encontrado.</p>}
+                      {!gruposVisiveis.length && <p className="py-2 text-center text-xs text-texto-suave">Nenhum campo encontrado.</p>}
                     </div>
                   </div>
                   <label className="flex min-h-0 flex-1 flex-col">
-                    <span className="mb-1.5 block text-xs font-semibold text-zinc-300">Texto do contrato <span className="text-rose-400">*</span></span>
+                    <span className="mb-1.5 block text-xs font-semibold text-texto">Texto do contrato <span className="text-alerta">*</span></span>
                     <textarea ref={campoRef} value={rascunho.texto} disabled={ehPadrao} onChange={(evento) => setRascunho({ ...rascunho, texto: evento.target.value })} placeholder="Escreva as cláusulas. Não precisa colocar campo de assinatura: o cliente assina digitalmente." className={`${classesInput} min-h-[40dvh] flex-1 resize-y py-3 font-serif leading-6`} />
                   </label>
-                  <p className="text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+                  <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
                 </div>
-                <div className={`${painel === 'preview' ? 'flex' : 'hidden'} min-h-0 flex-col border-white/[0.08] p-4 sm:p-6 lg:flex lg:border-l`}>
+                <div className={`${painel === 'preview' ? 'flex' : 'hidden'} min-h-0 flex-col border-linha p-4 sm:p-6 lg:flex lg:border-l`}>
                   <div className="mb-3">
-                    <p className="text-sm font-bold text-white">Como vai ficar</p>
-                    <p className="text-xs text-zinc-400">Com dados de exemplo. No contrato real entram os dados do seu cliente.</p>
+                    <p className="text-sm font-bold text-texto">Como vai ficar</p>
+                    <p className="text-xs text-texto-suave">Com dados de exemplo. No contrato real entram os dados do seu cliente.</p>
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto rounded-xl bg-white/10 p-3 sm:p-5">
-                    <article className="mx-auto min-h-full max-w-2xl bg-white p-5 text-slate-800 shadow-lg sm:p-8">
+                  <div className="min-h-0 flex-1 overflow-y-auto rounded-xl bg-superficie-suave p-3 sm:p-5">
+                    <article className="mx-auto min-h-full max-w-2xl bg-superficie p-5 text-texto shadow-cartao sm:p-8">
                       {preview.trim()
                         ? <pre className="whitespace-pre-wrap font-serif text-[13px] leading-6">{preview}</pre>
-                        : <p className="py-10 text-center text-sm text-slate-400">Escreva o texto para ver o contrato aqui.</p>}
+                        : <p className="py-10 text-center text-sm text-texto-suave">Escreva o texto para ver o contrato aqui.</p>}
                     </article>
                   </div>
                 </div>
               </div>
-              <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-white/[0.08] bg-card px-4 py-3 sm:px-6">
-                <button type="button" onClick={() => { setRascunho(null); setConfirmandoExclusao(false); }} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Voltar</button>
+              <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-linha bg-superficie px-4 py-3 sm:px-6">
+                <button type="button" onClick={() => { setRascunho(null); setConfirmandoExclusao(false); }} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Voltar</button>
                 {rascunho.id && !ehPadrao && (confirmandoExclusao
-                  ? <button type="button" disabled={salvando} onClick={() => void excluir()} className="min-h-11 rounded-xl bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-60">Confirmar exclusão</button>
-                  : <button type="button" onClick={() => setConfirmandoExclusao(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-4 text-sm font-semibold text-rose-300 hover:bg-rose-500/10"><Trash2 className="h-4 w-4" /> Excluir</button>)}
+                  ? <button type="button" disabled={salvando} onClick={() => void excluir()} className="min-h-11 rounded-xl bg-alerta px-4 text-sm font-bold text-sobre-status hover:bg-alerta/90 disabled:opacity-60">Confirmar exclusão</button>
+                  : <button type="button" onClick={() => setConfirmandoExclusao(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-4 text-sm font-semibold text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /> Excluir</button>)}
                 <div className="ml-auto flex items-center gap-3">
-                  {faltando && !ehPadrao && <span className="hidden text-xs text-amber-200 sm:inline">{faltando}</span>}
-                  {!ehPadrao && <button type="button" disabled={salvando || Boolean(faltando)} onClick={() => void salvar()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-5 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" /> {salvando ? 'Salvando...' : 'Salvar modelo'}</button>}
+                  {faltando && !ehPadrao && <span className="hidden text-xs text-aviso sm:inline">{faltando}</span>}
+                  {!ehPadrao && <button type="button" disabled={salvando || Boolean(faltando)} onClick={() => void salvar()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-5 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" /> {salvando ? 'Salvando...' : 'Salvar modelo'}</button>}
                 </div>
               </footer>
             </>

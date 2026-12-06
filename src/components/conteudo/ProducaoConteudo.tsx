@@ -71,7 +71,7 @@ export default function ProducaoConteudo() {
         </label>
         <Alternar ativo={soAtrasados} onClick={() => setSoAtrasados((v) => !v)} cor="rose"><AlertTriangle className="h-3.5 w-3.5" /> Só atrasados{atrasados ? ` (${atrasados})` : ''}</Alternar>
         <Alternar ativo={verArquivados} onClick={() => setVerArquivados((v) => !v)}><Archive className="h-3.5 w-3.5" /> Arquivados</Alternar>
-        {!perfilAtual && <p className="w-full text-[11px] text-zinc-500">Para ver só um perfil, escolha no topo da tela.</p>}
+        {!perfilAtual && <p className="w-full text-xs text-texto-suave">Para ver só um perfil, escolha no topo da tela.</p>}
       </div>
 
       {/* Celular: uma coluna por vez, com "Mover para..." em cada cartão */}
@@ -81,16 +81,16 @@ export default function ProducaoConteudo() {
             const ativa = colunaCelular === c.chave;
             return (
               <button key={c.chave} type="button" role="tab" aria-selected={ativa} onClick={() => setColunaCelular(c.chave)}
-                className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${ativa ? 'text-zinc-950' : 'border-white/[0.12] text-zinc-300'}`}
+                className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${ativa ? 'text-texto' : 'border-linha text-texto'}`}
                 style={ativa ? { background: c.cor, borderColor: c.cor } : undefined}>
                 {c.rotulo} <span className="opacity-70">{porEtapa.get(c.chave)?.length || 0}</span>
               </button>
             );
           })}
         </div>
-        <p className="mb-2 text-[11px] text-zinc-500">{colunas.find((c) => c.chave === colunaCelular)?.dica}</p>
+        <p className="mb-2 text-xs text-texto-suave">{colunas.find((c) => c.chave === colunaCelular)?.dica}</p>
         <div className="space-y-2.5">
-          {!(porEtapa.get(colunaCelular)?.length) && <p className="rounded-xl border border-dashed border-white/[0.12] p-6 text-center text-sm text-zinc-500">Nenhum conteúdo nesta etapa.</p>}
+          {!(porEtapa.get(colunaCelular)?.length) && <p className="rounded-xl border border-dashed border-linha p-6 text-center text-sm text-texto-suave">Nenhum conteúdo nesta etapa.</p>}
           {(porEtapa.get(colunaCelular) || []).map((i) => <CartaoProducao key={i.id} item={i} mostrarMover colunas={colunas} />)}
         </div>
       </div>
@@ -111,9 +111,9 @@ export default function ProducaoConteudo() {
 }
 
 function Alternar({ ativo, onClick, children, cor }: { ativo: boolean; onClick: () => void; children: ReactNode; cor?: 'rose' }) {
-  const ligado = cor === 'rose' ? 'border-rose-400 bg-rose-500/15 text-rose-100' : 'border-emerald-400 bg-emerald-500/15 text-emerald-100';
+  const ligado = cor === 'rose' ? 'border-alerta bg-alerta/15 text-alerta' : 'border-sucesso bg-sucesso/15 text-sucesso';
   return (
-    <button type="button" onClick={onClick} aria-pressed={ativo} className={`obs-press obs-focus inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${ativo ? ligado : 'border-white/[0.12] text-zinc-300 hover:text-white'}`}>
+    <button type="button" onClick={onClick} aria-pressed={ativo} className={`obs-press obs-focus inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${ativo ? ligado : 'border-linha text-texto hover:text-texto'}`}>
       {children}
     </button>
   );
@@ -122,12 +122,12 @@ function Alternar({ ativo, onClick, children, cor }: { ativo: boolean; onClick: 
 function Coluna({ info, quantidade, children }: { info: InfoEtapa; quantidade: number; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: info.chave });
   return (
-    <section ref={setNodeRef} aria-label={info.rotulo} className={`flex min-h-[320px] w-64 shrink-0 flex-col rounded-2xl border p-2.5 transition-colors ${isOver ? 'border-white/40 bg-white/[0.06]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+    <section ref={setNodeRef} aria-label={info.rotulo} className={`flex min-h-[320px] w-64 shrink-0 flex-col rounded-2xl border p-2.5 transition-colors ${isOver ? 'border-linha-forte bg-superficie-suave' : 'border-linha bg-superficie-suave'}`}>
       <div className="mb-1 flex items-center justify-between px-1">
-        <span className="flex items-center gap-2 text-sm font-bold text-zinc-100"><span className="h-2.5 w-2.5 rounded-full" style={{ background: info.cor }} aria-hidden="true" />{info.rotulo}</span>
-        <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-xs font-semibold text-zinc-300">{quantidade}</span>
+        <span className="flex items-center gap-2 text-sm font-bold text-texto"><span className="h-2.5 w-2.5 rounded-full" style={{ background: info.cor }} aria-hidden="true" />{info.rotulo}</span>
+        <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-xs font-semibold text-texto">{quantidade}</span>
       </div>
-      <p className="mb-2 px-1 text-[10px] text-zinc-500">{info.dica}</p>
+      <p className="mb-2 px-1 text-xs text-texto-suave">{info.dica}</p>
       <div className="space-y-2">{children}</div>
     </section>
   );
@@ -144,33 +144,33 @@ export function CartaoProducao({ item, mostrarMover, colunas }: { item: ItemCont
   const perfil = perfilDoItem(item);
   const resposta = item.aprovacao_status === 'ajustes' || item.aprovacao_status === 'reprovado' ? APROVACAO[item.aprovacao_status] : null;
   return (
-    <div className={`obs-card rounded-xl border p-2.5 ${atrasado ? 'border-rose-500/50' : 'border-white/[0.06]'}`}>
+    <div className={`obs-card rounded-xl border p-2.5 ${atrasado ? 'border-alerta/50' : 'border-linha'}`}>
       <button type="button" onClick={() => abrirEditor(item)} className="obs-focus flex w-full gap-2.5 rounded-lg text-left">
         <Miniatura item={item} className="h-14 w-14 rounded-lg" />
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-50">{item.titulo}</span>
-          {!perfilAtual && perfil && <span className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-zinc-400"><PontoPerfil perfil={perfil} className="h-2 w-2" />{perfil.nome}</span>}
+          <span className="line-clamp-2 text-sm font-semibold leading-snug text-texto">{item.titulo}</span>
+          {!perfilAtual && perfil && <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-texto-suave"><PontoPerfil perfil={perfil} className="h-2 w-2" />{perfil.nome}</span>}
         </span>
       </button>
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <SeloFormato formato={item.formato} />
         {item.data_publicacao ? (
-          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${atrasado ? 'bg-rose-500/20 text-rose-200' : 'bg-white/[0.06] text-zinc-300'}`}>
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${atrasado ? 'bg-alerta/20 text-alerta' : 'bg-superficie-suave text-texto'}`}>
             {atrasado ? <AlertTriangle className="h-3 w-3" /> : <CalendarDays className="h-3 w-3" />}
             {atrasado ? 'Atrasado · ' : ''}{dataCurta(item.data_publicacao)}{item.hora ? ` ${horaCurta(item.hora)}` : ''}
           </span>
-        ) : <span className="rounded-full bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-500">Sem data</span>}
+        ) : <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-xs text-texto-suave">Sem data</span>}
         <span className="ml-auto"><AvatarResponsavel nome={nomeResponsavel(item.responsavel_id)} /></span>
       </div>
       {resposta && (
-        <p className={`mt-2 flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${item.aprovacao_status === 'reprovado' ? 'bg-rose-500/15 text-rose-200' : 'bg-amber-400/15 text-amber-100'}`}>
+        <p className={`mt-2 flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${item.aprovacao_status === 'reprovado' ? 'bg-alerta/15 text-alerta' : 'bg-aviso/15 text-aviso'}`}>
           <MessageSquareWarning className="h-3.5 w-3.5 shrink-0" /> {resposta.rotulo}
         </p>
       )}
       {mostrarMover && (
         <label className="mt-2 block">
           <span className="sr-only">Mover para</span>
-          <select value="" onChange={(e) => e.target.value && void moverEtapa(item, e.target.value as EtapaConteudo)} className="min-h-10 w-full rounded-lg border border-white/[0.12] bg-elevated px-2 text-xs text-zinc-200">
+          <select value="" onChange={(e) => e.target.value && void moverEtapa(item, e.target.value as EtapaConteudo)} className="min-h-10 w-full rounded-lg border border-linha bg-superficie px-2 text-xs text-texto">
             <option value="">Mover para...</option>
             {[...colunas, ...(colunas.some((c) => c.chave === 'arquivado') ? [] : [ETAPA_ARQUIVADO])].filter((c) => c.chave !== item.etapa).map((c) => <option key={c.chave} value={c.chave}>{c.rotulo}</option>)}
           </select>

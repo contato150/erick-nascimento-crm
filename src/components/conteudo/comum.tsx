@@ -31,7 +31,7 @@ export function SeloEtapa({ etapa, pequeno }: { etapa: EtapaConteudo; pequeno?: 
   const info = infoEtapa(etapa);
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border font-bold ${pequeno ? 'px-1.5 py-0.5 text-[9px]' : 'px-2 py-0.5 text-[10px]'}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border font-bold ${pequeno ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs'}`}
       style={{ color: info.cor, borderColor: `${info.cor}66`, background: `${info.cor}1f` }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: info.cor }} aria-hidden="true" />
@@ -42,19 +42,19 @@ export function SeloEtapa({ etapa, pequeno }: { etapa: EtapaConteudo; pequeno?: 
 
 export function SeloFormato({ formato }: { formato: FormatoConteudo }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.05] px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+    <span className="inline-flex items-center gap-1 rounded-full border border-linha bg-superficie-suave px-2 py-0.5 text-xs font-semibold text-texto">
       <IconeFormato formato={formato} className="h-3 w-3" /> {rotuloFormato(formato)}
     </span>
   );
 }
 
 export function PontoPerfil({ perfil, className = '' }: { perfil?: PerfilConteudo; className?: string }) {
-  return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${className}`} style={{ background: perfil?.cor || '#71717A' }} aria-hidden="true" />;
+  return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${className}`} style={{ background: perfil?.cor || '#8A857A' }} aria-hidden="true" />;
 }
 
 export function AvatarResponsavel({ nome }: { nome: string }) {
   return (
-    <span title={nome || 'Sem responsável'} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-[10px] font-bold text-zinc-200">
+    <span title={nome || 'Sem responsável'} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-xs font-bold text-texto">
       {nome ? iniciais(nome) : <UserRound className="h-3 w-3" aria-hidden="true" />}
       <span className="sr-only">{nome ? `Responsável: ${nome}` : 'Sem responsável'}</span>
     </span>
@@ -74,8 +74,8 @@ export function MidiaArquivo({ arquivo, className = '', controles }: { arquivo: 
   if (!url) return <span className={`obs-shimmer block ${className}`} aria-hidden="true" />;
   if (ehVideo(arquivo)) {
     return controles
-      ? <video src={url} controls playsInline preload="metadata" className={`bg-black object-contain ${className}`} />
-      : <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className={`pointer-events-none bg-black object-cover ${className}`} />;
+      ? <video src={url} controls playsInline preload="metadata" className={`bg-preto object-contain ${className}`} />
+      : <video src={`${url}#t=0.1`} muted playsInline preload="metadata" className={`pointer-events-none bg-preto object-cover ${className}`} />;
   }
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={arquivo.nome || 'Arquivo do post'} loading="lazy" className={`object-cover ${className}`} />;
@@ -86,9 +86,9 @@ export function Miniatura({ item, className = 'h-14 w-14 rounded-lg', mostrarQua
   const { arquivosDoItem, perfilDoItem } = useConteudo();
   const lista = arquivosDoItem(item.id);
   const primeiro = lista[0];
-  const cor = perfilDoItem(item)?.cor || '#71717A';
+  const cor = perfilDoItem(item)?.cor || '#8A857A';
   return (
-    <span className={`relative block shrink-0 overflow-hidden border border-white/[0.08] ${className}`} style={primeiro ? undefined : { background: `linear-gradient(135deg, ${cor}33, ${cor}0d)` }}>
+    <span className={`relative block shrink-0 overflow-hidden border border-linha ${className}`} style={primeiro ? undefined : { background: `${cor}22` }}>
       {primeiro ? (
         <MidiaArquivo arquivo={primeiro} className="h-full w-full" />
       ) : (
@@ -97,10 +97,10 @@ export function Miniatura({ item, className = 'h-14 w-14 rounded-lg', mostrarQua
         </span>
       )}
       {primeiro && ehVideo(primeiro) && (
-        <span className="absolute left-1 top-1 rounded-full bg-black/60 p-0.5 text-white"><Play className="h-2.5 w-2.5" aria-hidden="true" /></span>
+        <span className="absolute left-1 top-1 rounded-full bg-preto/60 p-0.5 text-texto"><Play className="h-2.5 w-2.5" aria-hidden="true" /></span>
       )}
       {mostrarQuantidade && lista.length > 1 && (
-        <span className="absolute right-1 top-1 rounded-full bg-black/70 px-1.5 text-[9px] font-bold text-white">{lista.length}</span>
+        <span className="absolute right-1 top-1 rounded-full bg-preto/60 px-1.5 text-xs font-bold text-texto">{lista.length}</span>
       )}
     </span>
   );
@@ -113,18 +113,18 @@ export function Pilula({ ativa, onClick, children, cor }: { ativa: boolean; onCl
       type="button"
       onClick={onClick}
       aria-pressed={ativa}
-      className={`obs-press obs-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${ativa ? 'text-zinc-950' : 'border-white/[0.12] text-zinc-300 hover:border-white/[0.24] hover:text-white'}`}
-      style={ativa ? { background: cor || '#10B981', borderColor: cor || '#10B981' } : undefined}
+      className={`obs-press obs-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${ativa ? 'text-texto' : 'border-linha text-texto hover:border-linha-forte hover:text-texto'}`}
+      style={ativa ? { background: cor || '#3F7A52', borderColor: cor || '#3F7A52' } : undefined}
     >
       {children}
     </button>
   );
 }
 
-export function BarraProgresso({ valor, total, cor = '#10B981', rotulo }: { valor: number; total: number; cor?: string; rotulo: string }) {
+export function BarraProgresso({ valor, total, cor = '#3F7A52', rotulo }: { valor: number; total: number; cor?: string; rotulo: string }) {
   const pct = total > 0 ? Math.min(100, Math.round((valor / total) * 100)) : 0;
   return (
-    <div role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+    <div role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 w-full overflow-hidden rounded-full bg-superficie-suave">
       <div className="h-full rounded-full transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%`, background: cor }} />
     </div>
   );
@@ -134,7 +134,7 @@ export function BarraProgresso({ valor, total, cor = '#10B981', rotulo }: { valo
 export function TituloSecao({ icone, children, acao }: { icone?: ReactNode; children: ReactNode; acao?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-400">{icone}{children}</h3>
+      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-texto-suave">{icone}{children}</h3>
       {acao}
     </div>
   );

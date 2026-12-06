@@ -31,20 +31,20 @@ export default function BaixarMeusDados() {
   }
 
   return (
-    <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
+    <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="rounded-xl border border-white/[0.1] bg-white/[0.04] p-2.5 text-zinc-300"><Download className="h-5 w-5" /></span>
+          <span className="rounded-xl border border-linha bg-superficie-suave p-2.5 text-texto"><Download className="h-5 w-5" /></span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-zinc-50">Baixar meus dados</h2>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">Gera um arquivo com tudo o que está na sua conta: clientes, contratos, agenda, financeiro e conversas. Senhas e chaves de acesso não vão no arquivo.</p>
+            <h2 className="text-lg font-bold text-texto">Baixar meus dados</h2>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-texto-suave">Gera um arquivo com tudo o que está na sua conta: clientes, contratos, agenda, financeiro e conversas. Senhas e chaves de acesso não vão no arquivo.</p>
           </div>
         </div>
-        <button type="button" onClick={() => void baixar()} disabled={ocupado} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200 hover:bg-white/[0.05] disabled:opacity-60">
+        <button type="button" onClick={() => void baixar()} disabled={ocupado} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
           {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar arquivo
         </button>
       </div>
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
     </section>
   );
 }

@@ -196,12 +196,12 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
   return (
     <div className="obs-card overflow-hidden rounded-3xl border lg:grid lg:h-[calc(100dvh-260px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)_280px]">
       {/* Lista de conversas */}
-      <aside className={`${listaVisivelNoCelular ? 'flex' : 'hidden'} min-h-[60dvh] flex-col border-white/[0.06] lg:flex lg:min-h-0 lg:border-r`}>
-        <div className="space-y-2 border-b border-white/[0.06] p-3">
+      <aside className={`${listaVisivelNoCelular ? 'flex' : 'hidden'} min-h-[60dvh] flex-col border-linha lg:flex lg:min-h-0 lg:border-r`}>
+        <div className="space-y-2 border-b border-linha p-3">
           <label className="relative block">
             <span className="sr-only">Buscar conversa</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar conversa" className="min-h-10 w-full rounded-xl border border-white/[0.1] bg-obsidian pl-9 pr-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-suave" />
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar conversa" className="min-h-10 w-full rounded-xl border border-linha bg-fundo pl-9 pr-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm" />
           </label>
           <div role="group" aria-label="Filtrar conversas" className="flex gap-1">
             {([
@@ -210,7 +210,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
               ['aguardando', 'Sem resposta'],
             ] as const).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={filtro === id} onClick={() => setFiltro(id)}
-                className={`min-h-8 flex-1 rounded-lg px-2 text-xs font-semibold transition ${filtro === id ? 'bg-emerald-500/15 text-emerald-200' : 'text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-100'}`}>
+                className={`min-h-8 flex-1 rounded-lg px-2 text-xs font-semibold transition ${filtro === id ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}>
                 {label}
               </button>
             ))}
@@ -218,10 +218,10 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
         </div>
         <div className="flex-1 overflow-y-auto">
           {carregando && [0, 1, 2].map((n) => <div key={n} className="crm-skeleton-block m-3 h-14 rounded-xl" />)}
-          {erro && <p className="p-4 text-sm text-rose-300">{erro}</p>}
+          {erro && <p className="p-4 text-sm text-alerta">{erro}</p>}
           {!carregando && !erro && visiveis.length === 0 && (
-            <div className="p-6 text-center text-sm text-zinc-500">
-              <MessageCircle className="mx-auto mb-2 h-6 w-6 text-zinc-600" />
+            <div className="p-6 text-center text-sm text-texto-suave">
+              <MessageCircle className="mx-auto mb-2 h-6 w-6 text-texto-suave" />
               {conversas.length === 0
                 ? 'Nenhuma mensagem ainda. Quando um cliente escrever no seu WhatsApp, a conversa aparece aqui e vira orçamento.'
                 : 'Nenhuma conversa neste filtro.'}
@@ -234,26 +234,26 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
             const ativa = c.chave === selecionada;
             return (
               <button key={c.chave} type="button" onClick={() => setSelecionada(c.chave)}
-                className={`flex w-full items-start gap-3 border-b border-white/[0.04] px-3 py-3 text-left transition ${ativa ? 'bg-emerald-500/[0.08]' : 'hover:bg-white/[0.03]'}`}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-sm font-bold text-emerald-300">
+                className={`flex w-full items-start gap-3 border-b border-linha px-3 py-3 text-left transition ${ativa ? 'bg-sucesso/[0.08]' : 'hover:bg-superficie-suave'}`}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sucesso/10 text-sm font-bold text-sucesso">
                   {(o?.cliente_nome || c.nome || '#').trim().charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className={`truncate text-sm ${c.naoLidas ? 'font-bold text-white' : 'font-semibold text-zinc-200'}`}>{o?.cliente_nome || c.nome || c.telefone}</span>
-                    <span className="shrink-0 text-[11px] text-zinc-500">{tempoRelativo(c.ultima.created_at, agora)}</span>
+                    <span className={`truncate text-sm ${c.naoLidas ? 'font-bold text-texto' : 'font-semibold text-texto'}`}>{o?.cliente_nome || c.nome || c.telefone}</span>
+                    <span className="shrink-0 text-xs text-texto-suave">{tempoRelativo(c.ultima.created_at, agora)}</span>
                   </span>
                   <span className="mt-0.5 flex items-center gap-2">
-                    <span className={`min-w-0 flex-1 truncate text-xs ${c.naoLidas ? 'text-zinc-200' : 'text-zinc-500'}`}>
-                      {direcaoDe(c.ultima) === 'saida' && <CheckCheck className="mr-1 inline h-3 w-3 text-zinc-500" />}
+                    <span className={`min-w-0 flex-1 truncate text-xs ${c.naoLidas ? 'text-texto' : 'text-texto-suave'}`}>
+                      {direcaoDe(c.ultima) === 'saida' && <CheckCheck className="mr-1 inline h-3 w-3 text-texto-suave" />}
                       {c.ultima.mensagem}
                     </span>
-                    <AnimatePresence>{c.naoLidas > 0 && <motion.span key="nl" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="shrink-0 rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950 shadow-[0_0_10px_rgba(16,185,129,0.5)]">{c.naoLidas}</motion.span>}</AnimatePresence>
+                    <AnimatePresence>{c.naoLidas > 0 && <motion.span key="nl" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="shrink-0 rounded-full bg-primaria px-1.5 text-xs font-bold text-texto-sobre-primaria">{c.naoLidas}</motion.span>}</AnimatePresence>
                   </span>
-                  <span className="mt-1 flex flex-wrap gap-1 text-[10px]">
-                    {etapa && <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-zinc-300">{rotuloEtapa(etapa)}</span>}
+                  <span className="mt-1 flex flex-wrap gap-1 text-xs">
+                    {etapa && <span className="rounded bg-superficie-suave px-1.5 py-0.5 text-texto">{rotuloEtapa(etapa)}</span>}
                     {c.aguardandoDesde && (
-                      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 ${esperandoMin >= LIMITE_ALERTA_MIN ? 'bg-rose-500/15 font-semibold text-rose-300' : 'bg-amber-500/10 text-amber-200'}`}>
+                      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 ${esperandoMin >= LIMITE_ALERTA_MIN ? 'bg-alerta/15 font-semibold text-alerta' : 'bg-aviso/10 text-aviso'}`}>
                         <Clock className="h-2.5 w-2.5" /> esperando {tempoRelativo(c.aguardandoDesde, agora)}
                       </span>
                     )}
@@ -268,22 +268,22 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
       {/* Conversa */}
       <section className={`${conversa ? 'flex' : 'hidden'} min-h-[70dvh] flex-col lg:flex lg:min-h-0`}>
         {!conversa ? (
-          <div className="m-auto max-w-xs p-8 text-center text-sm text-zinc-500">
-            <MessageCircle className="mx-auto mb-3 h-8 w-8 text-zinc-700" />
+          <div className="m-auto max-w-xs p-8 text-center text-sm text-texto-suave">
+            <MessageCircle className="mx-auto mb-3 h-8 w-8 text-texto" />
             Escolha uma conversa para ver as mensagens e o orçamento.
           </div>
         ) : (
           <>
-            <header className="flex items-center gap-3 border-b border-white/[0.06] px-3 py-3">
-              <button type="button" onClick={() => setSelecionada(null)} className="flex h-9 w-9 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.05] lg:hidden" aria-label="Voltar para as conversas">
+            <header className="flex items-center gap-3 border-b border-linha px-3 py-3">
+              <button type="button" onClick={() => setSelecionada(null)} className="flex h-9 w-9 items-center justify-center rounded-xl text-texto-suave hover:bg-superficie-suave lg:hidden" aria-label="Voltar para as conversas">
                 <ArrowLeft className="h-4 w-4" />
               </button>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-white">{nomeExibido}</p>
-                <p className="truncate text-xs text-zinc-500">{conversa.telefone}{orcamento ? ` · ${rotuloEtapa(etapaDoStatus(orcamento.status))}` : ''}</p>
+                <p className="truncate text-sm font-bold text-texto">{nomeExibido}</p>
+                <p className="truncate text-xs text-texto-suave">{conversa.telefone}{orcamento ? ` · ${rotuloEtapa(etapaDoStatus(orcamento.status))}` : ''}</p>
               </div>
               {linkWhatsApp(conversa.telefone) && (
-                <a href={linkWhatsApp(conversa.telefone) || undefined} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/[0.1] px-3 text-xs font-semibold text-zinc-200 hover:border-white/20">
+                <a href={linkWhatsApp(conversa.telefone) || undefined} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:border-linha-forte">
                   <ExternalLink className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Abrir no WhatsApp</span>
                 </a>
               )}
@@ -291,9 +291,9 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
 
             {orcamento && <PainelOrcamento orcamento={orcamento} onMover={onMover} compacto />}
 
-            <motion.div key={conversa.chave} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="flex-1 space-y-2 overflow-y-auto bg-black/20 px-3 py-4">
+            <motion.div key={conversa.chave} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="flex-1 space-y-2 overflow-y-auto bg-superficie-suave px-3 py-4">
               {conversa.mensagens.length === 0 && (
-                <p className="mx-auto max-w-sm rounded-xl border border-white/[0.06] bg-obsidian px-3 py-2 text-center text-xs text-zinc-400">
+                <p className="mx-auto max-w-sm rounded-xl border border-linha bg-fundo px-3 py-2 text-center text-xs text-texto-suave">
                   Ainda não há mensagens com este cliente. Pelo WhatsApp oficial, mensagem escrita só é entregue se o cliente tiver falado com você nas últimas 24 horas.
                 </p>
               )}
@@ -303,7 +303,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                 const novoDia = !anterior || formatarDataLocal(anterior.created_at) !== formatarDataLocal(m.created_at);
                 return (
                   <div key={m.id}>
-                    {novoDia && <p className="my-3 text-center text-[11px] text-zinc-500">{formatarDataLocal(m.created_at)}</p>}
+                    {novoDia && <p className="my-3 text-center text-xs text-texto-suave">{formatarDataLocal(m.created_at)}</p>}
                     <motion.div
                       // Mensagens novas sobem de baixo; as antigas já carregadas não animam.
                       initial={i >= conversa.mensagens.length - 1 ? { opacity: 0, y: 12, scale: 0.97 } : false}
@@ -312,11 +312,11 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                       style={{ transformOrigin: saida ? 'bottom right' : 'bottom left' }}
                       className={`flex ${saida ? 'justify-end' : 'justify-start'}`}
                     >
-                      <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${saida ? 'rounded-br-md bg-emerald-600/80 text-white' : 'rounded-bl-md bg-elevated text-zinc-100'}`}>
+                      <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${saida ? 'rounded-br-md bg-sucesso/80 text-texto' : 'rounded-bl-md bg-superficie text-texto'}`}>
                         {m.mensagem}
-                        <span className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${saida ? 'text-emerald-100/80' : 'text-zinc-500'}`}>
+                        <span className={`mt-1 flex items-center justify-end gap-1 text-xs ${saida ? 'text-sucesso/80' : 'text-texto-suave'}`}>
                           {formatarHoraLocal(m.created_at)}
-                          {saida && m.status_envio === 'falhou' && <span className="font-semibold text-rose-200">não enviada</span>}
+                          {saida && m.status_envio === 'falhou' && <span className="font-semibold text-alerta">não enviada</span>}
                           {saida && m.status_envio !== 'falhou' && <CheckCheck className="h-3 w-3" />}
                         </span>
                       </div>
@@ -327,11 +327,11 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
               <div ref={fimRef} />
             </motion.div>
 
-            <footer className="space-y-2 border-t border-white/[0.06] p-3">
+            <footer className="space-y-2 border-t border-linha p-3">
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {RESPOSTAS_PRONTAS.map((r) => (
                   <button key={r.titulo} type="button" onClick={() => setTexto(preencherResposta(r.texto, nomeExibido, conta.nomeResponsavel))}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 hover:border-emerald-400/40 hover:text-emerald-200">
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-linha px-2.5 py-1 text-xs font-semibold text-texto hover:border-sucesso/40 hover:text-sucesso">
                     <Zap className="h-3 w-3" /> {r.titulo}
                   </button>
                 ))}
@@ -342,15 +342,15 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                   <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={2}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void enviar(); } }}
                     placeholder="Escreva uma resposta"
-                    className="max-h-40 min-h-11 w-full resize-y rounded-xl border border-white/[0.1] bg-obsidian px-3 py-2 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm" />
+                    className="max-h-40 min-h-11 w-full resize-y rounded-xl border border-linha bg-fundo px-3 py-2 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm" />
                 </label>
                 <button type="submit" disabled={!texto.trim() || enviando}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-40">
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition hover:bg-primaria/90 disabled:opacity-40">
                   <Send className="h-4 w-4" /> {envioConfigurado ? (enviando ? 'Enviando' : 'Enviar') : 'Abrir e enviar'}
                 </button>
               </form>
               {envioConfigurado === false && (
-                <p className="text-[11px] text-zinc-500">O envio direto pelo CRM ainda não está ligado. O botão abre o WhatsApp com a mensagem pronta.</p>
+                <p className="text-xs text-texto-suave">O envio direto pelo CRM ainda não está ligado. O botão abre o WhatsApp com a mensagem pronta.</p>
               )}
             </footer>
           </>
@@ -358,11 +358,11 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
       </section>
 
       {/* Painel do orçamento (desktop) */}
-      <aside className="hidden border-l border-white/[0.06] lg:block lg:overflow-y-auto">
+      <aside className="hidden border-l border-linha lg:block lg:overflow-y-auto">
         {conversa && orcamento ? (
           <PainelOrcamento orcamento={orcamento} onMover={onMover} />
         ) : (
-          <p className="p-5 text-sm text-zinc-500">{conversa ? 'Esta conversa ainda não tem orçamento. Ele é criado sozinho assim que o cliente mandar a próxima mensagem.' : 'O orçamento da conversa aparece aqui.'}</p>
+          <p className="p-5 text-sm text-texto-suave">{conversa ? 'Esta conversa ainda não tem orçamento. Ele é criado sozinho assim que o cliente mandar a próxima mensagem.' : 'O orçamento da conversa aparece aqui.'}</p>
         )}
       </aside>
     </div>
@@ -375,14 +375,14 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
 
   if (compacto) {
     return (
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-white/[0.06] px-3 py-2 lg:hidden">
+      <div className="flex items-center gap-2 overflow-x-auto border-b border-linha px-3 py-2 lg:hidden">
         <select value={etapa} onChange={(e) => onMover(orcamento, e.target.value as EtapaFunilId)}
-          className="min-h-9 rounded-lg border border-white/[0.1] bg-obsidian px-2 text-xs text-white" aria-label="Etapa do orçamento">
+          className="min-h-9 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto" aria-label="Etapa do orçamento">
           {ETAPAS_FUNIL.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
         </select>
-        {Number(orcamento.valor_estimado) > 0 && <span className="text-xs font-bold text-gold-text">{formatarMoeda(orcamento.valor_estimado)}</span>}
+        {Number(orcamento.valor_estimado) > 0 && <span className="text-xs font-bold text-texto-destaque">{formatarMoeda(orcamento.valor_estimado)}</span>}
         {etapa === 'proposta_enviada' && (
-          <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 text-[11px] font-semibold text-amber-200">
+          <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-aviso/30 bg-aviso/10 px-2.5 text-xs font-semibold text-aviso">
             <UserX className="h-3.5 w-3.5" /> Não respondeu
           </button>
         )}
@@ -393,20 +393,20 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
   return (
     <div className="space-y-4 p-4">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Orçamento</p>
-        <p className="mt-1 text-base font-bold text-white">{orcamento.cliente_nome}</p>
-        <p className="text-xs text-zinc-400">{orcamento.tipo_trabalho || 'Sem tipo'} · {orcamento.origem || 'Outro'}</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-texto-suave">Orçamento</p>
+        <p className="mt-1 text-base font-bold text-texto">{orcamento.cliente_nome}</p>
+        <p className="text-xs text-texto-suave">{orcamento.tipo_trabalho || 'Sem tipo'} · {orcamento.origem || 'Outro'}</p>
       </div>
       <dl className="grid grid-cols-2 gap-2 text-xs">
-        <div className="rounded-xl bg-obsidian px-3 py-2"><dt className="text-zinc-500">Valor</dt><dd className="mt-0.5 font-bold text-gold-text">{Number(orcamento.valor_estimado) > 0 ? formatarMoeda(orcamento.valor_estimado) : '—'}</dd></div>
-        <div className="rounded-xl bg-obsidian px-3 py-2"><dt className="text-zinc-500">Evento</dt><dd className="mt-0.5 font-semibold text-zinc-100">{orcamento.data_evento ? formatarDataLocal(orcamento.data_evento) : '—'}</dd></div>
+        <div className="rounded-xl bg-fundo px-3 py-2"><dt className="text-texto-suave">Valor</dt><dd className="mt-0.5 font-bold text-texto-destaque">{Number(orcamento.valor_estimado) > 0 ? formatarMoeda(orcamento.valor_estimado) : '—'}</dd></div>
+        <div className="rounded-xl bg-fundo px-3 py-2"><dt className="text-texto-suave">Evento</dt><dd className="mt-0.5 font-semibold text-texto">{orcamento.data_evento ? formatarDataLocal(orcamento.data_evento) : '—'}</dd></div>
       </dl>
       <div>
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Etapa</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Etapa</p>
         <div className="grid gap-1.5">
           {ETAPAS_FUNIL.map((e) => (
             <button key={e.id} type="button" disabled={e.id === etapa} onClick={() => onMover(orcamento, e.id)}
-              className={`min-h-9 rounded-lg border px-3 text-left text-xs transition ${e.id === etapa ? 'border-emerald-400/40 bg-emerald-500/10 font-semibold text-white' : 'border-white/[0.06] text-zinc-400 hover:border-white/20 hover:text-white'}`}>
+              className={`min-h-9 rounded-lg border px-3 text-left text-xs transition ${e.id === etapa ? 'border-sucesso/40 bg-sucesso/10 font-semibold text-texto' : 'border-linha text-texto-suave hover:border-linha-forte hover:text-texto'}`}>
               {e.label}
             </button>
           ))}
@@ -415,11 +415,11 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
       {aberto && (
         <div className="grid gap-2">
           {etapa === 'proposta_enviada' && (
-            <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 text-xs font-semibold text-amber-200">
+            <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-aviso/30 bg-aviso/10 text-xs font-semibold text-aviso">
               <UserX className="h-4 w-4" /> Cliente não respondeu
             </button>
           )}
-          <button type="button" onClick={() => onMover(orcamento, 'perdido')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
+          <button type="button" onClick={() => onMover(orcamento, 'perdido')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alerta/25 text-xs font-semibold text-alerta hover:bg-alerta/10">
             <Ban className="h-4 w-4" /> Marcar como não fechado
           </button>
         </div>

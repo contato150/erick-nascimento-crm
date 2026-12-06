@@ -141,11 +141,11 @@ export default function EditorConteudo({ item, rascunho, onFechar }: { item: Ite
         </div>
 
         <fieldset>
-          <legend className="mb-1.5 text-xs font-medium text-zinc-300">Formato</legend>
+          <legend className="mb-1.5 text-xs font-medium text-texto">Formato</legend>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {FORMATOS.map((f) => (
               <button key={f.chave} type="button" onClick={() => setFormato(f.chave)} aria-pressed={formato === f.chave} title={f.dica}
-                className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold ${formato === f.chave ? 'border-emerald-400 bg-emerald-500/15 text-emerald-100' : 'border-white/[0.1] text-zinc-300 hover:border-white/[0.2]'}`}>
+                className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold ${formato === f.chave ? 'border-sucesso bg-sucesso/15 text-sucesso' : 'border-linha text-texto hover:border-linha-forte'}`}>
                 <IconeFormato formato={f.chave} className="h-4 w-4" />{f.rotulo}
               </button>
             ))}
@@ -169,12 +169,12 @@ export default function EditorConteudo({ item, rascunho, onFechar }: { item: Ite
         <AreaTexto rotulo="Roteiro ou descrição" value={roteiro} onChange={(e) => setRoteiro(e.target.value)} rows={4} placeholder="O que vai aparecer, falas, cenas, referências..." />
         <div>
           <AreaTexto rotulo="Legenda" value={legenda} onChange={(e) => setLegenda(e.target.value)} rows={5} placeholder="Texto que vai junto do post, com hashtags se quiser" erro={legenda.length > LIMITE_LEGENDA ? `Passou ${legenda.length - LIMITE_LEGENDA} caracteres do limite do Instagram` : undefined} />
-          <p className={`mt-1 text-right text-[11px] tabular-nums ${legenda.length > LIMITE_LEGENDA ? 'text-rose-300' : 'text-zinc-500'}`}>{legenda.length}/{LIMITE_LEGENDA}</p>
+          <p className={`mt-1 text-right text-xs tabular-nums ${legenda.length > LIMITE_LEGENDA ? 'text-alerta' : 'text-texto-suave'}`}>{legenda.length}/{LIMITE_LEGENDA}</p>
         </div>
         {(etapa === 'postado' || link) && (
           <div className="flex items-end gap-2">
             <Campo rotulo="Link do post publicado" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://instagram.com/p/..." className="flex-1" />
-            {/^https?:\/\//.test(link.trim()) && <a href={link.trim()} target="_blank" rel="noreferrer" aria-label="Abrir post publicado" className="obs-focus mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.12] text-zinc-200 hover:bg-white/[0.06]"><ExternalLink className="h-4 w-4" /></a>}
+            {/^https?:\/\//.test(link.trim()) && <a href={link.trim()} target="_blank" rel="noreferrer" aria-label="Abrir post publicado" className="obs-focus mb-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-linha text-texto hover:bg-superficie-suave"><ExternalLink className="h-4 w-4" /></a>}
           </div>
         )}
 
@@ -186,9 +186,9 @@ export default function EditorConteudo({ item, rascunho, onFechar }: { item: Ite
         {item && <ComentariosDoPost item={item} />}
 
         {item && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-4">
+          <div className="flex flex-wrap items-center gap-2 border-t border-linha pt-4">
             {confirmarExcluir ? (
-              <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-100">
+              <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-alerta/30 bg-alerta/10 p-3 text-sm text-alerta">
                 <AlertTriangle className="h-4 w-4 shrink-0" /> <span className="flex-1">Excluir para sempre, com arquivos e comentários? Não dá para desfazer.</span>
                 <Botao variante="perigo" tamanho="pequeno" onClick={() => void excluir()}>Sim, excluir</Botao>
                 <Botao variante="secundario" tamanho="pequeno" onClick={() => setConfirmarExcluir(false)}>Cancelar</Botao>
@@ -196,7 +196,7 @@ export default function EditorConteudo({ item, rascunho, onFechar }: { item: Ite
             ) : (
               <>
                 {item.etapa !== 'arquivado' && <Botao variante="fantasma" tamanho="pequeno" icone={<Archive className="h-4 w-4" />} onClick={() => void arquivar()}>Arquivar</Botao>}
-                <Botao variante="fantasma" tamanho="pequeno" icone={<Trash2 className="h-4 w-4" />} className="!text-rose-300 hover:!bg-rose-500/10" onClick={() => setConfirmarExcluir(true)}>Excluir</Botao>
+                <Botao variante="fantasma" tamanho="pequeno" icone={<Trash2 className="h-4 w-4" />} className="!text-alerta hover:!bg-alerta/10" onClick={() => setConfirmarExcluir(true)}>Excluir</Botao>
               </>
             )}
           </div>
@@ -237,20 +237,20 @@ export function ComentariosDoPost({ item, compacto }: { item: ItemConteudo; comp
     <section>
       {!compacto && <TituloSecao icone={<MessageCircle className="h-3.5 w-3.5" />}>Comentários</TituloSecao>}
       {lista === null ? (
-        <p className="text-xs text-zinc-500">Carregando comentários...</p>
+        <p className="text-xs text-texto-suave">Carregando comentários...</p>
       ) : lista.length === 0 ? (
-        <p className="text-xs text-zinc-500">Nenhum comentário ainda. O que o cliente escrever na página de aprovação aparece aqui.</p>
+        <p className="text-xs text-texto-suave">Nenhum comentário ainda. O que o cliente escrever na página de aprovação aparece aqui.</p>
       ) : (
         <ul className="space-y-2">
           {lista.map((c) => {
             const slide = c.arquivo_id ? slides.findIndex((a) => a.id === c.arquivo_id) : -1;
             const cliente = c.autor === 'cliente';
             return (
-              <li key={c.id} className={`rounded-xl border px-3 py-2 text-sm ${cliente ? 'border-[var(--obs-gold-border)] bg-[var(--obs-gold-bg)] text-zinc-100' : 'ml-6 border-white/[0.08] bg-white/[0.03] text-zinc-200'}`}>
-                <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-zinc-400">
-                  <span className={`font-bold ${cliente ? 'text-gold-text' : 'text-zinc-100'}`}>{c.nome_autor || (cliente ? 'Cliente' : 'Equipe')}</span>
+              <li key={c.id} className={`rounded-xl border px-3 py-2 text-sm ${cliente ? 'border-[var(--obs-gold-border)] bg-[var(--obs-gold-bg)] text-texto' : 'ml-6 border-linha bg-superficie-suave text-texto'}`}>
+                <p className="flex flex-wrap items-center gap-x-2 text-xs text-texto-suave">
+                  <span className={`font-bold ${cliente ? 'text-texto-destaque' : 'text-texto'}`}>{c.nome_autor || (cliente ? 'Cliente' : 'Equipe')}</span>
                   <span>{cliente ? 'Cliente' : 'Equipe'}</span>
-                  {slide >= 0 && <span className="rounded-full bg-white/[0.08] px-1.5 font-semibold text-zinc-200">Slide {slide + 1}</span>}
+                  {slide >= 0 && <span className="rounded-full bg-superficie-suave px-1.5 font-semibold text-texto">Slide {slide + 1}</span>}
                   <span>{new Date(c.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap break-words">{c.texto}</p>
@@ -261,7 +261,7 @@ export function ComentariosDoPost({ item, compacto }: { item: ItemConteudo; comp
       )}
       <form onSubmit={(e) => void enviar(e)} className="mt-2 flex gap-2">
         <label className="sr-only" htmlFor={`resposta-${item.id}`}>Responder</label>
-        <input id={`resposta-${item.id}`} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={2000} placeholder="Responder ao cliente ou deixar recado..." className="min-h-11 w-full min-w-0 rounded-[var(--obs-radius-sm)] border border-white/[0.12] bg-field px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm" />
+        <input id={`resposta-${item.id}`} value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={2000} placeholder="Responder ao cliente ou deixar recado..." className="min-h-11 w-full min-w-0 rounded-[var(--obs-radius-sm)] border border-linha bg-superficie px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm" />
         <Botao type="submit" disabled={!texto.trim()} carregando={enviando} icone={<Send className="h-4 w-4" />} aria-label="Enviar comentário"><span className="hidden sm:inline">Enviar</span></Botao>
       </form>
     </section>

@@ -23,13 +23,13 @@ type Janela =
   | { tipo: 'mudar_papel'; membro: Membro }
   | { tipo: 'remover'; membro: Membro };
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
+const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 const PAPEIS: Papel[] = ['suporte', 'financeiro', 'leitura', 'dono'];
 const COR_PAPEL: Record<Papel, string> = {
-  dono: 'bg-[var(--obs-gold-bg)] text-gold-text',
-  suporte: 'bg-sky-400/10 text-sky-200',
-  financeiro: 'bg-emerald-500/10 text-emerald-200',
-  leitura: 'bg-white/[0.06] text-zinc-300',
+  dono: 'bg-[var(--obs-gold-bg)] text-texto-destaque',
+  suporte: 'bg-destaque/30 text-texto-suave',
+  financeiro: 'bg-sucesso/10 text-sucesso',
+  leitura: 'bg-superficie-suave text-texto',
 };
 
 function dataCurta(valor: string | null) {
@@ -59,64 +59,64 @@ export default function EquipeAdmin({ onPrecisaCodigo }: { onPrecisaCodigo: (men
   }, [carregar]);
 
   return (
-    <section className="rounded-3xl border border-white/[0.08] obs-card p-4 sm:p-6">
+    <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 p-2.5 text-gold-text"><UsersRound className="h-5 w-5" /></span>
+          <span className="rounded-xl border border-destaque bg-destaque/30 p-2.5 text-texto-destaque"><UsersRound className="h-5 w-5" /></span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-zinc-50">Equipe da administração</h2>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">Quem mais pode entrar nesta área e o que cada um pode fazer. Toda pessoa da equipe precisa do autenticador no celular, e tudo o que ela faz fica no registro com o nome dela.</p>
+            <h2 className="text-lg font-bold text-texto">Equipe da administração</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">Quem mais pode entrar nesta área e o que cada um pode fazer. Toda pessoa da equipe precisa do autenticador no celular, e tudo o que ela faz fica no registro com o nome dela.</p>
           </div>
         </div>
-        <button type="button" onClick={() => { setAviso(''); setLink(''); setJanela({ tipo: 'adicionar' }); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+        <button type="button" onClick={() => { setAviso(''); setLink(''); setJanela({ tipo: 'adicionar' }); }} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
           <UserPlus className="h-4 w-4" /> Adicionar pessoa
         </button>
       </div>
 
       <div className="mt-5 grid gap-2 sm:grid-cols-2">
         {(['dono', 'suporte', 'financeiro', 'leitura'] as Papel[]).map((papel) => (
-          <div key={papel} className="rounded-2xl border border-white/[0.06] bg-card/60 p-3">
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${COR_PAPEL[papel]}`}>{NOMES_PAPEIS[papel].nome}</span>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">{NOMES_PAPEIS[papel].explica}</p>
+          <div key={papel} className="rounded-2xl border border-linha bg-superficie p-3">
+            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${COR_PAPEL[papel]}`}>{NOMES_PAPEIS[papel].nome}</span>
+            <p className="mt-1.5 text-xs leading-relaxed text-texto-suave">{NOMES_PAPEIS[papel].explica}</p>
           </div>
         ))}
       </div>
 
-      {aviso && <p role="status" className="mt-4 rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-200">{aviso}</p>}
+      {aviso && <p role="status" className="mt-4 rounded-xl bg-sucesso/10 p-3 text-sm text-sucesso">{aviso}</p>}
       {link && (
-        <div className="mt-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.07] p-4">
-          <p className="text-sm font-bold text-emerald-100">Link de acesso da pessoa nova</p>
-          <p className="mt-1 text-xs text-zinc-400">Ela ainda não tinha conta. Mande este link: ela cria a senha, depois entra em Administração e cadastra o autenticador. Vale por 24 horas.</p>
-          <code className="mt-3 block break-all rounded-xl border border-white/[0.08] bg-elevated p-3 text-[11px] text-zinc-300">{link}</code>
-          <button type="button" onClick={() => void navigator.clipboard.writeText(link).then(() => setAviso('Link copiado.'))} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-200 hover:bg-white/[0.05]">
+        <div className="mt-4 rounded-2xl border border-sucesso/25 bg-sucesso/[0.07] p-4">
+          <p className="text-sm font-bold text-sucesso">Link de acesso da pessoa nova</p>
+          <p className="mt-1 text-xs text-texto-suave">Ela ainda não tinha conta. Mande este link: ela cria a senha, depois entra em Administração e cadastra o autenticador. Vale por 24 horas.</p>
+          <code className="mt-3 block break-all rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">{link}</code>
+          <button type="button" onClick={() => void navigator.clipboard.writeText(link).then(() => setAviso('Link copiado.'))} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
             <Copy className="h-4 w-4" /> Copiar link
           </button>
         </div>
       )}
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
-      {membros === null && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
+      {membros === null && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
       {membros && (
-        <ul className="mt-5 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08]">
+        <ul className="mt-5 divide-y divide-linha overflow-hidden rounded-2xl border border-linha">
           {membros.map((membro) => (
             <li key={membro.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-zinc-100">{membro.email}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-bold">
-                  {membro.voce && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-200">Você</span>}
+                <p className="truncate text-sm font-semibold text-texto">{membro.email}</p>
+                <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
+                  {membro.voce && <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-sucesso">Você</span>}
                   <span className={`rounded-full px-2 py-0.5 ${COR_PAPEL[membro.papel]}`}>{NOMES_PAPEIS[membro.papel].nome}</span>
                   {membro.temAutenticador
-                    ? <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-300">Autenticador ok</span>
-                    : <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2 py-0.5 text-amber-200"><ShieldAlert className="h-3 w-3" /> Ainda sem autenticador</span>}
-                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-zinc-400">{membro.ultimoAcesso ? `Último acesso ${dataCurta(membro.ultimoAcesso)}` : 'Ainda não entrou'}</span>
+                    ? <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto">Autenticador ok</span>
+                    : <span className="inline-flex items-center gap-1 rounded-full bg-aviso/15 px-2 py-0.5 text-aviso"><ShieldAlert className="h-3 w-3" /> Ainda sem autenticador</span>}
+                  <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">{membro.ultimoAcesso ? `Último acesso ${dataCurta(membro.ultimoAcesso)}` : 'Ainda não entrou'}</span>
                 </div>
               </div>
               {!membro.voce && (
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => { setAviso(''); setLink(''); setJanela({ tipo: 'mudar_papel', membro }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/[0.05]">
+                  <button type="button" onClick={() => { setAviso(''); setLink(''); setJanela({ tipo: 'mudar_papel', membro }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
                     Mudar nível
                   </button>
-                  <button type="button" onClick={() => { setAviso(''); setLink(''); setJanela({ tipo: 'remover', membro }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-500/30 px-3 text-xs font-semibold text-rose-300 hover:bg-rose-500/10">
+                  <button type="button" onClick={() => { setAviso(''); setLink(''); setJanela({ tipo: 'remover', membro }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
                     <UserMinus className="h-4 w-4" /> Tirar da equipe
                   </button>
                 </div>
@@ -190,53 +190,53 @@ function JanelaEquipe({ janela, onFechar, onFeito, onPrecisaCodigo }: {
 
   return (
     <JanelaNoTopo>
-      <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 sm:items-center sm:p-4" role="presentation" onClick={onFechar}>
+      <div className="fixed inset-0 z-50 flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" role="presentation" onClick={onFechar}>
         <form role="dialog" aria-modal="true" aria-labelledby="equipe-titulo" onClick={(e) => e.stopPropagation()} onSubmit={enviar}
-          className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.1] bg-card p-5 sm:rounded-3xl sm:p-6">
+          className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-linha bg-superficie p-5 sm:rounded-3xl sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 id="equipe-titulo" className="text-lg font-bold text-white">{titulo}</h2>
-              {janela.tipo !== 'adicionar' && <p className="truncate text-xs text-zinc-400">{janela.membro.email}</p>}
+              <h2 id="equipe-titulo" className="text-lg font-bold text-texto">{titulo}</h2>
+              {janela.tipo !== 'adicionar' && <p className="truncate text-xs text-texto-suave">{janela.membro.email}</p>}
             </div>
-            <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.05]"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-texto-suave hover:bg-superficie-suave"><X className="h-4 w-4" /></button>
           </div>
-          {janela.tipo === 'remover' && <p className="mt-3 text-sm text-zinc-300">A pessoa perde o acesso à Administração e sai de todos os aparelhos na hora. A conta dela no CRM continua existindo.</p>}
+          {janela.tipo === 'remover' && <p className="mt-3 text-sm text-texto">A pessoa perde o acesso à Administração e sai de todos os aparelhos na hora. A conta dela no CRM continua existindo.</p>}
 
-          <p className="mt-3 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+          <p className="mt-3 text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
           {janela.tipo === 'adicionar' && (
             <label className="mt-2 block">
-              <span className="mb-1.5 block text-xs font-medium text-zinc-300">E-mail da pessoa <span className="text-rose-400" aria-hidden="true">*</span></span>
+              <span className="mb-1.5 block text-xs font-medium text-texto">E-mail da pessoa <span className="text-alerta" aria-hidden="true">*</span></span>
               <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoCapitalize="none" spellCheck={false} placeholder="pessoa@exemplo.com" className={INPUT} />
-              <span className="mt-1 block text-[11px] text-zinc-500">Se ela ainda não tiver conta, eu gero um link para ela criar a senha.</span>
+              <span className="mt-1 block text-xs text-texto-suave">Se ela ainda não tiver conta, eu gero um link para ela criar a senha.</span>
             </label>
           )}
           {janela.tipo !== 'remover' && (
             <fieldset className="mt-3">
-              <legend className="mb-1.5 block text-xs font-medium text-zinc-300">Nível de acesso <span className="text-rose-400" aria-hidden="true">*</span></legend>
+              <legend className="mb-1.5 block text-xs font-medium text-texto">Nível de acesso <span className="text-alerta" aria-hidden="true">*</span></legend>
               <div className="space-y-2">
                 {PAPEIS.map((opcao) => (
-                  <label key={opcao} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${papel === opcao ? 'border-emerald-500/40 bg-emerald-500/[0.06]' : 'border-white/[0.08]'}`}>
-                    <input type="radio" name="papel" checked={papel === opcao} onChange={() => setPapel(opcao)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
-                    <span className="text-sm text-zinc-100">{NOMES_PAPEIS[opcao].nome}<span className="mt-0.5 block text-[11px] text-zinc-400">{NOMES_PAPEIS[opcao].explica}</span></span>
+                  <label key={opcao} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${papel === opcao ? 'border-sucesso/40 bg-sucesso/[0.06]' : 'border-linha'}`}>
+                    <input type="radio" name="papel" checked={papel === opcao} onChange={() => setPapel(opcao)} className="mt-0.5 h-4 w-4 accent-primaria" />
+                    <span className="text-sm text-texto">{NOMES_PAPEIS[opcao].nome}<span className="mt-0.5 block text-xs text-texto-suave">{NOMES_PAPEIS[opcao].explica}</span></span>
                   </label>
                 ))}
               </div>
-              {papel === 'dono' && <p className="mt-2 text-xs text-amber-200">Atenção: um dono pode tudo, inclusive tirar você da equipe. Só dê para quem você confia totalmente.</p>}
+              {papel === 'dono' && <p className="mt-2 text-xs text-aviso">Atenção: um dono pode tudo, inclusive tirar você da equipe. Só dê para quem você confia totalmente.</p>}
             </fieldset>
           )}
           <label className="mt-3 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Motivo (fica no registro) <span className="text-rose-400" aria-hidden="true">*</span></span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Motivo (fica no registro) <span className="text-alerta" aria-hidden="true">*</span></span>
             <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} maxLength={500} placeholder="Ex.: nova pessoa do atendimento" className={`${INPUT} py-2`} />
           </label>
           <label className="mt-3 block">
-            <span className="mb-1.5 block text-xs font-medium text-zinc-300">Código do autenticador (6 números) <span className="text-rose-400" aria-hidden="true">*</span></span>
+            <span className="mb-1.5 block text-xs font-medium text-texto">Código do autenticador (6 números) <span className="text-alerta" aria-hidden="true">*</span></span>
             <input value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${INPUT} font-mono tracking-[0.3em]`} />
           </label>
-          {!pronto && !erro && <p className="mt-3 text-xs text-amber-200">Para liberar o botão, falta: {falta}.</p>}
-          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-300"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+          {!pronto && !erro && <p className="mt-3 text-xs text-aviso">Para liberar o botão, falta: {falta}.</p>}
+          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-white/[0.05]">Cancelar</button>
-            <button type="submit" disabled={!pronto || ocupado} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${janela.tipo === 'remover' ? 'bg-rose-500 text-white hover:bg-rose-400' : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'}`}>
+            <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+            <button type="submit" disabled={!pronto || ocupado} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${janela.tipo === 'remover' ? 'bg-alerta text-sobre-status hover:bg-alerta/90' : 'bg-primaria text-texto-sobre-primaria hover:bg-primaria/90'}`}>
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} {janela.tipo === 'adicionar' ? 'Adicionar' : janela.tipo === 'remover' ? 'Tirar da equipe' : 'Salvar'}
             </button>
           </div>

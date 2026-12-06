@@ -241,9 +241,9 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
         <header className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Marketing</p>
-              <h1 className="mt-1 text-2xl font-bold text-zinc-50">Conteúdo</h1>
-              <p className="mt-1 max-w-xl text-sm text-zinc-400">Planeje, produza e aprove os posts das redes sociais, seus e dos seus clientes.</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sucesso">Marketing</p>
+              <h1 className="mt-1 text-2xl font-bold text-texto">Conteúdo</h1>
+              <p className="mt-1 max-w-xl text-sm text-texto-suave">Planeje, produza e aprove os posts das redes sociais, seus e dos seus clientes.</p>
             </div>
             {dados && perfis.length > 0 && (
               <Botao icone={<Plus className="h-4 w-4" />} onClick={() => contexto.abrirEditor(null)} className="max-sm:w-full">Novo conteúdo</Botao>
@@ -251,16 +251,16 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
           </div>
           {dados && perfis.length > 0 && (
             <div className="mt-4">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500" id="rotulo-perfil">Perfil</p>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-texto-suave" id="rotulo-perfil">Perfil</p>
               <div role="radiogroup" aria-labelledby="rotulo-perfil" className="scrollbar-subtle -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
                 <EscolhaPerfil ativo={!perfilAtual} onClick={() => escolherPerfil('todos')}>Todos</EscolhaPerfil>
                 {perfisAtivos.map((p) => (
                   <EscolhaPerfil key={p.id} ativo={perfilAtual?.id === p.id} cor={p.cor} onClick={() => escolherPerfil(p.id)}>
-                    <PontoPerfil perfil={p} className={perfilAtual?.id === p.id ? 'ring-2 ring-zinc-950/40' : ''} />{p.nome}
+                    <PontoPerfil perfil={p} className={perfilAtual?.id === p.id ? 'ring-2 ring-linha' : ''} />{p.nome}
                   </EscolhaPerfil>
                 ))}
                 {perfilAtual && !perfilAtual.ativo && <EscolhaPerfil ativo cor={perfilAtual.cor} onClick={() => undefined}>{perfilAtual.nome} (pausado)</EscolhaPerfil>}
-                <button type="button" onClick={() => setPerfilForm({ perfil: null })} className="obs-press obs-focus inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-dashed border-white/[0.2] px-3 text-xs font-semibold text-zinc-400 hover:text-white">
+                <button type="button" onClick={() => setPerfilForm({ perfil: null })} className="obs-press obs-focus inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-dashed border-linha-forte px-3 text-xs font-semibold text-texto-suave hover:text-texto">
                   <Plus className="h-3.5 w-3.5" /> Perfil
                 </button>
               </div>
@@ -271,7 +271,7 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
         {inativo ? (
           <ModuloInativo onTentar={() => void carregar()} />
         ) : erro ? (
-          <div role="alert" className="obs-card flex flex-col items-start gap-3 rounded-2xl border border-rose-500/30 p-5 text-sm text-rose-100">
+          <div role="alert" className="obs-card flex flex-col items-start gap-3 rounded-2xl border border-alerta/30 p-5 text-sm text-alerta">
             <p>{erro}</p>
             <Botao variante="secundario" tamanho="pequeno" icone={<RefreshCw className="h-4 w-4" />} onClick={() => void carregar()}>Tentar de novo</Botao>
           </div>
@@ -281,10 +281,10 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
           <>
             <Abas abas={abas} ativa={sub} onTrocar={irPara} rotuloGrupo="Seções do Conteúdo" />
             {respostasNovas > 0 && sub !== 'aprovacao' && (
-              <button type="button" onClick={() => irPara('aprovacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-3 text-left text-sm text-amber-50 hover:bg-amber-400/15">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-200"><Bell className="h-4 w-4" /></span>
+              <button type="button" onClick={() => irPara('aprovacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-2xl border border-aviso/40 bg-aviso/10 p-3 text-left text-sm text-aviso hover:bg-aviso/15">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-aviso/20 text-aviso"><Bell className="h-4 w-4" /></span>
                 <span className="flex-1"><strong>{respostasNovas === 1 ? '1 resposta nova' : `${respostasNovas} respostas novas`}</strong> de cliente na aprovação.</span>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-200">Ver <ChevronRight className="h-4 w-4" /></span>
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-aviso">Ver <ChevronRight className="h-4 w-4" /></span>
               </button>
             )}
             {semPerfis && subAtual.precisaPerfil ? <BoasVindasPerfis /> : (
@@ -337,8 +337,8 @@ function EscolhaPerfil({ ativo, cor, onClick, children }: { ativo: boolean; cor?
       role="radio"
       aria-checked={ativo}
       onClick={onClick}
-      className={`obs-press obs-focus inline-flex min-h-10 max-w-[14rem] shrink-0 items-center gap-1.5 truncate whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors ${ativo ? 'text-zinc-950' : 'border-white/[0.12] bg-white/[0.02] text-zinc-300 hover:text-white'}`}
-      style={ativo ? { background: cor || '#10B981', borderColor: cor || '#10B981' } : undefined}
+      className={`obs-press obs-focus inline-flex min-h-10 max-w-[14rem] shrink-0 items-center gap-1.5 truncate whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors ${ativo ? 'text-texto' : 'border-linha bg-superficie-suave text-texto hover:text-texto'}`}
+      style={ativo ? { background: cor || '#3F7A52', borderColor: cor || '#3F7A52' } : undefined}
     >
       {children}
     </button>
@@ -347,18 +347,18 @@ function EscolhaPerfil({ ativo, cor, onClick, children }: { ativo: boolean; cor?
 
 function ModuloInativo({ onTentar }: { onTentar: () => void }) {
   return (
-    <section className="obs-card rounded-2xl border border-amber-400/30 p-5 sm:p-6">
+    <section className="obs-card rounded-2xl border border-aviso/30 p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-200"><Database className="h-5 w-5" /></span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-aviso/15 text-aviso"><Database className="h-5 w-5" /></span>
         <div className="min-w-0 space-y-2">
-          <h2 className="text-lg font-bold text-zinc-50">Falta um passo para ligar o Conteúdo</h2>
-          <p className="text-sm text-zinc-400">O módulo é novo e precisa criar as tabelas dele no banco de dados. Leva menos de um minuto:</p>
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-zinc-300">
+          <h2 className="text-lg font-bold text-texto">Falta um passo para ligar o Conteúdo</h2>
+          <p className="text-sm text-texto-suave">O módulo é novo e precisa criar as tabelas dele no banco de dados. Leva menos de um minuto:</p>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-texto">
             <li>Abra o Supabase do seu projeto e entre em <strong>SQL Editor</strong>.</li>
-            <li>Cole todo o conteúdo do arquivo <code className="rounded bg-white/[0.08] px-1 text-xs">colar-no-supabase-conteudo.sql</code> e clique em <strong>Run</strong>.</li>
+            <li>Cole todo o conteúdo do arquivo <code className="rounded bg-superficie-suave px-1 text-xs">colar-no-supabase-conteudo.sql</code> e clique em <strong>Run</strong>.</li>
             <li>Volte aqui e toque em &quot;Já rodei, verificar&quot;.</li>
           </ol>
-          <p className="text-xs text-zinc-500">O resto do CRM continua funcionando normalmente enquanto isso.</p>
+          <p className="text-xs text-texto-suave">O resto do CRM continua funcionando normalmente enquanto isso.</p>
           <Botao variante="secundario" tamanho="pequeno" icone={<RefreshCw className="h-4 w-4" />} onClick={onTentar}>Já rodei, verificar</Botao>
         </div>
       </div>
