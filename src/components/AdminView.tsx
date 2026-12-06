@@ -78,18 +78,18 @@ export default function AdminView() {
   return (
     <div className="space-y-6">
       <section className="obs-hero rounded-3xl p-5 sm:p-7">
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-text">
+        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-texto-destaque">
           <ShieldCheck className="h-4 w-4" /> Só você vê esta área
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Administração geral</h1>
-        <p className="mt-2 text-sm text-zinc-300">Crie, acompanhe e controle as contas dos estúdios que usam o seu CRM. Tudo o que você faz aqui fica registrado.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Administração geral</h1>
+        <p className="mt-2 text-sm text-texto">Crie, acompanhe e controle as contas dos estúdios que usam o seu CRM. Tudo o que você faz aqui fica registrado.</p>
       </section>
 
       {estado === 'carregando' && (
-        <div role="status" className="space-y-3"><p className="flex items-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o acesso...</p><div className="obs-shimmer h-24 rounded-2xl" /></div>
+        <div role="status" className="space-y-3"><p className="flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o acesso...</p><div className="obs-shimmer h-24 rounded-2xl" /></div>
       )}
-      {estado === 'erro' && <p className="text-sm text-rose-300">Não foi possível conferir o acesso. Recarregue a página.</p>}
-      {estado === 'nao_admin' && <p className="text-sm text-zinc-400">Esta área é só do administrador do CRM.</p>}
+      {estado === 'erro' && <p className="text-sm text-alerta">Não foi possível conferir o acesso. Recarregue a página.</p>}
+      {estado === 'nao_admin' && <p className="text-sm text-texto-suave">Esta área é só do administrador do CRM.</p>}
 
       {(estado === 'sem_fator' || estado === 'precisa_codigo') && (
         <PortaoAutenticador
@@ -106,13 +106,13 @@ export default function AdminView() {
       {estado === 'ok' && !suporte && (
         <>
           {alertas > 0 && (
-            <motion.button initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-left text-sm text-amber-100">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+            <motion.button initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-aviso/30 bg-aviso/10 p-4 text-left text-sm text-aviso">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-aviso" />
               <span><strong>{alertas} alerta(s) de segurança nos últimos 7 dias</strong>, como entrada na administração por um aparelho novo. Toque para ver no registro.</span>
             </motion.button>
           )}
           {papel !== 'dono' && (
-            <p className="rounded-2xl border border-white/[0.08] bg-card/60 p-3 text-xs text-zinc-400">Seu nível de acesso: <strong className="text-zinc-200">{NOMES_PAPEIS[papel].nome}</strong>. {NOMES_PAPEIS[papel].explica}</p>
+            <p className="rounded-2xl border border-linha bg-superficie p-3 text-xs text-texto-suave">Seu nível de acesso: <strong className="text-texto">{NOMES_PAPEIS[papel].nome}</strong>. {NOMES_PAPEIS[papel].explica}</p>
           )}
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Seções da administração">
             {([
@@ -123,8 +123,8 @@ export default function AdminView() {
               { id: 'registro', rotulo: 'Registro de ações', icone: ScrollText, mostra: true },
             ] as const).filter((item) => item.mostra).map(({ id, rotulo, icone: Icone }) => (
               <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
-                className={`relative inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${aba === id ? 'border-emerald-500/30 text-emerald-100' : 'border-white/[0.08] text-zinc-400 hover:text-zinc-100'}`}>
-                {aba === id && <SlidingTabIndicator layoutId="admin-aba" className="rounded-xl bg-emerald-500/15" />}
+                className={`relative inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${aba === id ? 'border-sucesso/30 text-sucesso' : 'border-linha text-texto-suave hover:text-texto'}`}>
+                {aba === id && <SlidingTabIndicator layoutId="admin-aba" className="rounded-xl bg-sucesso/15" />}
                 <Icone className="relative h-4 w-4" /> <span className="relative">{rotulo}</span>
               </button>
             ))}

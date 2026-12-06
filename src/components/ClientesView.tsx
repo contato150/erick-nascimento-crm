@@ -58,10 +58,10 @@ type Props = {
   onRecarregar: () => Promise<void> | void;
 };
 
-const INPUT = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm';
-const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-50';
-const BOTAO_2 = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-elevated px-4 text-sm font-semibold text-zinc-100 transition hover:border-white/20 active:scale-[0.98] disabled:opacity-50';
-const ROTULO = 'text-[11px] font-bold uppercase tracking-wide text-zinc-400';
+const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
+const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition hover:bg-primaria/90 active:scale-[0.98] disabled:opacity-50';
+const BOTAO_2 = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-4 text-sm font-semibold text-texto transition hover:border-linha-forte active:scale-[0.98] disabled:opacity-50';
+const ROTULO = 'text-xs font-bold uppercase tracking-wide text-texto-suave';
 const CAMPO = `${INPUT} font-normal normal-case tracking-normal`;
 
 type Filtro = 'todos' | 'pf' | 'pj' | 'sem';
@@ -216,7 +216,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     });
   };
   const iniciais = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
-  const coresAvatar = ['bg-rose-500/15 text-rose-200', 'bg-amber-500/15 text-amber-200', 'bg-emerald-500/15 text-emerald-200', 'bg-sky-500/15 text-sky-200', 'bg-violet-500/15 text-violet-200', 'bg-zinc-500/20 text-zinc-200'];
+  const coresAvatar = ['bg-alerta/15 text-alerta', 'bg-aviso/15 text-aviso', 'bg-sucesso/15 text-sucesso', 'bg-destaque/40 text-texto-suave', 'bg-destaque/40 text-texto-suave', 'bg-linha-forte text-texto'];
   const corAvatar = (nome: string) => coresAvatar[[...nome].reduce((t, ch) => t + ch.charCodeAt(0), 0) % coresAvatar.length];
   const relativo = (ms: number | null) => {
     if (!ms) return 'nunca comprou';
@@ -306,27 +306,27 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     }
   }
 
-  const botaoTopo = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.06] px-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50';
+  const botaoTopo = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie-suave px-3 text-sm font-semibold text-texto transition hover:bg-linha/50 active:scale-[0.98] disabled:opacity-50';
   const cabecalho = (campo: string, rotulo: string, extra = '') => (
-    <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300 ${extra}`}>
-      {rotulo}<ArrowUpDown className={`h-3 w-3 ${ordem.campo === campo ? 'text-emerald-300' : 'text-zinc-500'}`} />
+    <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-texto ${extra}`}>
+      {rotulo}<ArrowUpDown className={`h-3 w-3 ${ordem.campo === campo ? 'text-sucesso' : 'text-texto-suave'}`} />
     </button>
   );
 
   return (
     <div className="space-y-4">
-      <section className="obs-hero rounded-3xl border border-white/[0.1] p-4 sm:p-6">
+      <section className="obs-hero rounded-3xl border border-linha p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-3 text-xl font-extrabold uppercase tracking-wide text-white sm:text-2xl">
-            <UsersRound className="h-6 w-6 text-emerald-300" /> Clientes
-            <span className="rounded-full bg-emerald-600 px-3 py-0.5 text-sm font-bold normal-case tracking-normal text-white">{lista.length} de {clientes.length}</span>
+          <h1 className="flex items-center gap-3 text-xl font-extrabold uppercase tracking-wide text-texto sm:text-2xl">
+            <UsersRound className="h-6 w-6 text-sucesso" /> Clientes
+            <span className="rounded-full bg-primaria px-3 py-0.5 text-sm font-bold normal-case tracking-normal text-texto-sobre-primaria">{lista.length} de {clientes.length}</span>
           </h1>
         </div>
         <div className="mt-4 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div role="tablist" aria-label="Situação do cliente" className="inline-flex w-full max-w-full overflow-x-auto rounded-full border border-white/[0.12] bg-white/[0.06] p-1 xl:w-auto">
+          <div role="tablist" aria-label="Situação do cliente" className="inline-flex w-full max-w-full overflow-x-auto rounded-full border border-linha bg-superficie-suave p-1 xl:w-auto">
             {abas.map(([id, rotulo, qtd]) => (
               <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
-                className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition ${aba === id ? 'bg-white/20 text-white shadow' : 'text-zinc-200 hover:text-white'}`}>
+                className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition ${aba === id ? 'bg-linha text-texto shadow' : 'text-texto hover:text-texto'}`}>
                 {rotulo} <span className="ml-1 text-xs opacity-70">{id === 'todos' ? '' : qtd}</span>
               </button>
             ))}
@@ -334,17 +334,17 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-[12rem] flex-1 xl:w-64 xl:flex-none">
               <span className="sr-only">Buscar cliente</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
-              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar..." className={`${INPUT} border-white/[0.12] bg-white/[0.06] pl-9`} />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-suave" />
+              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar..." className={`${INPUT} border-linha bg-superficie-suave pl-9`} />
             </label>
             <div className="relative" ref={refMenuFiltro}>
-              <button type="button" onClick={() => { setMenuFiltro((v) => !v); setMenuColunas(false); }} aria-expanded={menuFiltro} className={botaoTopo}><Filter className="h-4 w-4" /> Filtrar{(filtro !== 'todos' || filtroOrigem) && <span className="rounded-full bg-emerald-500 px-1.5 text-[10px] font-bold text-zinc-950">ativo</span>}</button>
+              <button type="button" onClick={() => { setMenuFiltro((v) => !v); setMenuColunas(false); }} aria-expanded={menuFiltro} className={botaoTopo}><Filter className="h-4 w-4" /> Filtrar{(filtro !== 'todos' || filtroOrigem) && <span className="rounded-full bg-primaria px-1.5 text-xs font-bold text-texto-sobre-primaria">ativo</span>}</button>
               {menuFiltro && (
-                <div className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-white/[0.12] bg-card p-3 shadow-2xl">
+                <div className="absolute right-0 z-30 mt-2 w-72 rounded-2xl border border-linha bg-superficie p-3 shadow-cartao">
                   <p className={ROTULO}>Tipo de documento</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {([['todos', 'Todos'], ['pf', 'CPF'], ['pj', 'CNPJ'], ['sem', 'Sem documento']] as Array<[Filtro, string]>).map(([id, rotulo]) => (
-                      <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filtro === id ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-100' : 'border-white/[0.1] text-zinc-300'}`}>{rotulo} ({contagem[id]})</button>
+                      <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filtro === id ? 'border-sucesso/50 bg-sucesso/15 text-sucesso' : 'border-linha text-texto'}`}>{rotulo} ({contagem[id]})</button>
                     ))}
                   </div>
                   <p className={`${ROTULO} mt-3`}>Origem</p>
@@ -352,18 +352,18 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                     <option value="">Todas as origens</option>
                     {origensUsadas.map((o) => <option key={o} value={o}>{o}</option>)}
                   </select>
-                  <button type="button" onClick={() => { setFiltro('todos'); setFiltroOrigem(''); }} className="mt-3 text-xs font-semibold text-emerald-300 hover:underline">Limpar filtros</button>
+                  <button type="button" onClick={() => { setFiltro('todos'); setFiltroOrigem(''); }} className="mt-3 text-xs font-semibold text-sucesso hover:underline">Limpar filtros</button>
                 </div>
               )}
             </div>
             <div className="relative" ref={refMenuColunas}>
-              <button type="button" onClick={() => { setMenuColunas((v) => !v); setMenuFiltro(false); }} aria-expanded={menuColunas} className={botaoTopo}><SlidersHorizontal className="h-4 w-4" /> Colunas{colunasOcultas.length > 0 && <span className="rounded-full bg-white/15 px-1.5 text-[10px] font-bold">{colunasOcultas.length} ocultas</span>}</button>
+              <button type="button" onClick={() => { setMenuColunas((v) => !v); setMenuFiltro(false); }} aria-expanded={menuColunas} className={botaoTopo}><SlidersHorizontal className="h-4 w-4" /> Colunas{colunasOcultas.length > 0 && <span className="rounded-full bg-linha px-1.5 text-xs font-bold">{colunasOcultas.length} ocultas</span>}</button>
               {menuColunas && (
-                <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-white/[0.12] bg-card p-3 shadow-2xl">
+                <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-linha bg-superficie p-3 shadow-cartao">
                   <p className={ROTULO}>Mostrar colunas</p>
                   <ul className="mt-2 space-y-1">
                     {COLUNAS.map(([id, rotulo]) => (
-                      <li key={id}><label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-zinc-200"><input type="checkbox" checked={mostrar(id)} onChange={() => alternarColuna(id)} className="h-4 w-4 accent-emerald-500" />{rotulo}</label></li>
+                      <li key={id}><label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-texto"><input type="checkbox" checked={mostrar(id)} onChange={() => alternarColuna(id)} className="h-4 w-4 accent-primaria" />{rotulo}</label></li>
                     ))}
                   </ul>
                 </div>
@@ -378,24 +378,24 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
       </section>
 
       {lista.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-white/[0.1] p-8 text-center text-sm text-zinc-400">
+        <p className="rounded-2xl border border-dashed border-linha p-8 text-center text-sm text-texto-suave">
           {clientes.length === 0 ? 'Nenhum cliente ainda. Clique em "Novo", importe um arquivo CSV ou crie um contrato.' : 'Nenhum cliente com esses filtros.'}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/[0.1] obs-card text-zinc-200">
+        <div className="overflow-hidden rounded-2xl border border-linha obs-card text-texto">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] border-collapse text-sm">
               <thead>
-                <tr className="bg-white/[0.04] text-left">
-                  <th className="w-10 px-4 py-3"><input type="checkbox" aria-label="Selecionar todos" checked={todosMarcados} onChange={() => setMarcados(todosMarcados ? [] : lista.map((c) => c.id))} className="h-4 w-4 accent-emerald-500" /></th>
+                <tr className="bg-superficie-suave text-left">
+                  <th className="w-10 px-4 py-3"><input type="checkbox" aria-label="Selecionar todos" checked={todosMarcados} onChange={() => setMarcados(todosMarcados ? [] : lista.map((c) => c.id))} className="h-4 w-4 accent-primaria" /></th>
                   <th className="px-3 py-3">{cabecalho('nome', 'Cliente')}</th>
-                  {mostrar('contato') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300">Contato</th>}
-                  {mostrar('tags') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300">Tags</th>}
+                  {mostrar('contato') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-texto">Contato</th>}
+                  {mostrar('tags') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-texto">Tags</th>}
                   {mostrar('ultimo') && <th className="px-3 py-3">{cabecalho('ultimo', 'Último trabalho')}</th>}
                   {mostrar('contratos') && <th className="px-3 py-3 text-center">{cabecalho('contratos', 'Contratos')}</th>}
                   {mostrar('valor') && <th className="px-3 py-3 text-right">{cabecalho('valor', 'Valor total')}</th>}
-                  {mostrar('status') && <th className="px-3 py-3 text-[11px] font-extrabold uppercase tracking-wider text-zinc-300">Status</th>}
-                  <th className="px-3 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">Ações</th>
+                  {mostrar('status') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-texto">Status</th>}
+                  <th className="px-3 py-3 text-right text-xs font-extrabold uppercase tracking-wider text-texto-suave">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -404,29 +404,29 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                   const zap = somenteDigitos(c.whatsapp);
                   const st = statusDe(c);
                   return (
-                    <tr key={c.id} onClick={() => setEditando(c)} className="cursor-pointer border-t border-white/[0.06] transition hover:bg-white/[0.03]">
-                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Selecionar ${c.nome}`} checked={marcados.includes(c.id)} onChange={() => setMarcados((m) => (m.includes(c.id) ? m.filter((x) => x !== c.id) : [...m, c.id]))} className="h-4 w-4 accent-emerald-500" /></td>
+                    <tr key={c.id} onClick={() => setEditando(c)} className="cursor-pointer border-t border-linha transition hover:bg-superficie-suave">
+                      <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Selecionar ${c.nome}`} checked={marcados.includes(c.id)} onChange={() => setMarcados((m) => (m.includes(c.id) ? m.filter((x) => x !== c.id) : [...m, c.id]))} className="h-4 w-4 accent-primaria" /></td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-3">
-                          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-zinc-300 ring-1 ring-black/5`}>{iniciais(c.nome)}</span>
+                          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-texto ring-1 ring-linha`}>{iniciais(c.nome)}</span>
                           <div className="min-w-0">
-                            <p className="max-w-[14rem] break-words font-bold leading-tight text-zinc-50">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-amber-200">Possível duplicado</span>}</p>
-                            <p className="text-xs text-emerald-300">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
+                            <p className="max-w-[14rem] break-words font-bold leading-tight text-texto">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-aviso/15 px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-aviso">Possível duplicado</span>}</p>
+                            <p className="text-xs text-sucesso">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
                           </div>
                         </div>
                       </td>
-                      {mostrar('contato') && <td className="px-3 py-3 text-xs text-zinc-300">{c.email && <p className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{c.email}</span></p>}{c.whatsapp ? <p className="mt-1 flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 shrink-0" />{c.whatsapp}</p> : !c.email && '—'}</td>}
-                      {mostrar('tags') && <td className="px-3 py-3 text-xs">{c.origem ? <span className="rounded-full bg-white/[0.08] px-2 py-0.5 font-semibold text-zinc-400">{c.origem}</span> : <span className="text-zinc-500">-</span>}</td>}
-                      {mostrar('ultimo') && <td className="px-3 py-3 text-xs text-sky-300">{relativo(r?.ultimo ?? null)}</td>}
-                      {mostrar('contratos') && <td className="px-3 py-3 text-center text-lg font-extrabold text-zinc-50">{r?.qtd || 0}</td>}
-                      {mostrar('valor') && <td className="px-3 py-3 text-right font-bold text-emerald-700">{formatarMoeda(r?.total || 0)}</td>}
-                      {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st === 'ativo' ? 'bg-emerald-100 text-emerald-300' : st === 'lead' ? 'bg-amber-500/15 text-amber-200' : 'bg-white/[0.1] text-zinc-400'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
+                      {mostrar('contato') && <td className="px-3 py-3 text-xs text-texto">{c.email && <p className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{c.email}</span></p>}{c.whatsapp ? <p className="mt-1 flex items-center gap-1.5"><Phone className="h-3.5 w-3.5 shrink-0" />{c.whatsapp}</p> : !c.email && '—'}</td>}
+                      {mostrar('tags') && <td className="px-3 py-3 text-xs">{c.origem ? <span className="rounded-full bg-superficie-suave px-2 py-0.5 font-semibold text-texto-suave">{c.origem}</span> : <span className="text-texto-suave">-</span>}</td>}
+                      {mostrar('ultimo') && <td className="px-3 py-3 text-xs text-texto-suave">{relativo(r?.ultimo ?? null)}</td>}
+                      {mostrar('contratos') && <td className="px-3 py-3 text-center text-lg font-extrabold text-texto">{r?.qtd || 0}</td>}
+                      {mostrar('valor') && <td className="px-3 py-3 text-right font-bold text-sucesso">{formatarMoeda(r?.total || 0)}</td>}
+                      {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st === 'ativo' ? 'bg-primaria text-sucesso' : st === 'lead' ? 'bg-aviso/15 text-aviso' : 'bg-superficie-suave text-texto-suave'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
-                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-emerald-400 hover:bg-emerald-500/10"><MessageCircle className="h-5 w-5" /></a>}
-                          {parDuplicado.has(c.id) && <button type="button" title="Unir este cadastro com o outro do mesmo nome" onClick={() => { const outro = parDuplicado.get(c.id)!; const antigo = (Date.parse(c.created_at || '') || 0) <= (Date.parse(outro.created_at || '') || 0); setMesclando(antigo ? { manter: c, remover: outro } : { manter: outro, remover: c }); }} aria-label={`Unir ${c.nome} com o cadastro repetido`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500 text-zinc-950 hover:bg-amber-400"><GitMerge className="h-4 w-4" /></button>}
-                          <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-600 text-white hover:bg-white/[0.03]0"><Pencil className="h-4 w-4" /></button>
-                          <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-500 text-white hover:bg-rose-400"><Trash2 className="h-4 w-4" /></button>
+                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso hover:bg-sucesso/10"><MessageCircle className="h-5 w-5" /></a>}
+                          {parDuplicado.has(c.id) && <button type="button" title="Unir este cadastro com o outro do mesmo nome" onClick={() => { const outro = parDuplicado.get(c.id)!; const antigo = (Date.parse(c.created_at || '') || 0) <= (Date.parse(outro.created_at || '') || 0); setMesclando(antigo ? { manter: c, remover: outro } : { manter: outro, remover: c }); }} aria-label={`Unir ${c.nome} com o cadastro repetido`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-aviso text-sobre-status hover:bg-aviso/90"><GitMerge className="h-4 w-4" /></button>}
+                          <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-linha-forte text-texto hover:bg-superficie/[0.03]0"><Pencil className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-alerta text-sobre-status hover:bg-alerta/90"><Trash2 className="h-4 w-4" /></button>
                         </div>
                       </td>
                     </tr>
@@ -455,21 +455,21 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
 
       <ObsidianModal open={Boolean(mesclando)} onClose={() => setMesclando(null)} title="Unir cadastros repetidos" description="Confirmar ação">
         <div className="grid gap-4">
-          <p className="text-sm text-zinc-300">Existem dois cadastros de <strong className="text-white">{mesclando?.manter.nome}</strong>. Vou manter o mais antigo (cliente desde {mesclando?.manter.created_at ? new Date(mesclando.manter.created_at).toLocaleDateString('pt-BR') : '—'}), passar para ele os contratos e orçamentos do outro e completar os dados que estiverem vazios. Depois o cadastro repetido é apagado.</p>
-          <p className="rounded-lg bg-white/[0.04] p-3 text-xs text-zinc-300">Fica: {mesclando?.manter.whatsapp || 'sem WhatsApp'}<br />Sai: {mesclando?.remover.whatsapp || 'sem WhatsApp'}</p>
+          <p className="text-sm text-texto">Existem dois cadastros de <strong className="text-texto">{mesclando?.manter.nome}</strong>. Vou manter o mais antigo (cliente desde {mesclando?.manter.created_at ? new Date(mesclando.manter.created_at).toLocaleDateString('pt-BR') : '—'}), passar para ele os contratos e orçamentos do outro e completar os dados que estiverem vazios. Depois o cadastro repetido é apagado.</p>
+          <p className="rounded-lg bg-superficie-suave p-3 text-xs text-texto">Fica: {mesclando?.manter.whatsapp || 'sem WhatsApp'}<br />Sai: {mesclando?.remover.whatsapp || 'sem WhatsApp'}</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setMesclando(null)} className={BOTAO_2}>Cancelar</button>
-            <button type="button" onClick={() => void mesclar()} disabled={mesclandoOcupado} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-500 px-4 text-sm font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"><GitMerge className="h-4 w-4" />{mesclandoOcupado ? 'Unindo...' : 'Unir cadastros'}</button>
+            <button type="button" onClick={() => void mesclar()} disabled={mesclandoOcupado} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-aviso px-4 text-sm font-bold text-sobre-status hover:bg-aviso/90 disabled:opacity-50"><GitMerge className="h-4 w-4" />{mesclandoOcupado ? 'Unindo...' : 'Unir cadastros'}</button>
           </div>
         </div>
       </ObsidianModal>
 
       <ObsidianModal open={Boolean(excluindo)} onClose={() => setExcluindo(null)} title="Apagar cliente" description="Confirmar ação">
         <div className="grid gap-4">
-          <p className="text-sm text-zinc-300">Apagar <strong className="text-white">{excluindo?.nome}</strong>? Isso não pode ser desfeito. Clientes com contratos não podem ser apagados.</p>
+          <p className="text-sm text-texto">Apagar <strong className="text-texto">{excluindo?.nome}</strong>? Isso não pode ser desfeito. Clientes com contratos não podem ser apagados.</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setExcluindo(null)} className={BOTAO_2}>Cancelar</button>
-            <button type="button" onClick={() => void apagar()} disabled={apagando} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-rose-600 px-4 text-sm font-bold text-white hover:bg-rose-500 disabled:opacity-50"><Trash2 className="h-4 w-4" /> {apagando ? 'Apagando...' : 'Apagar'}</button>
+            <button type="button" onClick={() => void apagar()} disabled={apagando} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-alerta px-4 text-sm font-bold text-sobre-status hover:bg-alerta/90 disabled:opacity-50"><Trash2 className="h-4 w-4" /> {apagando ? 'Apagando...' : 'Apagar'}</button>
           </div>
         </div>
       </ObsidianModal>
@@ -625,36 +625,36 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
   return (
     <ObsidianModal open onClose={onFechar} title={cliente ? 'Editar cliente' : 'Novo cliente'} description="Dados usados nos contratos" widthClassName="sm:max-w-xl">
       <form onSubmit={(e) => void salvar(e)} className="grid gap-4">
-        <div role="tablist" aria-label="Tipo de documento" className="grid grid-cols-2 gap-1 rounded-xl border border-white/[0.1] bg-black/30 p-1">
+        <div role="tablist" aria-label="Tipo de documento" className="grid grid-cols-2 gap-1 rounded-xl border border-linha bg-superficie-suave p-1">
           {OPCOES_TIPO_DOCUMENTO.map((op) => (
             <button key={op.id} type="button" role="tab" aria-selected={tipo === op.id} onClick={() => setTipo(op.id)}
-              className={`min-h-11 rounded-lg text-sm font-semibold transition ${tipo === op.id ? 'bg-emerald-400 text-zinc-950' : 'text-zinc-300 hover:text-white'}`}>{op.rotulo}</button>
+              className={`min-h-11 rounded-lg text-sm font-semibold transition ${tipo === op.id ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto hover:text-texto'}`}>{op.rotulo}</button>
           ))}
         </div>
-        <label className={`grid gap-1.5 ${ROTULO}`}><span>Nome <span className="text-rose-400">*</span></span>
+        <label className={`grid gap-1.5 ${ROTULO}`}><span>Nome <span className="text-alerta">*</span></span>
           <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder={tipo === 'cnpj' ? 'Razão social ou nome fantasia' : 'Nome completo'} className={CAMPO} autoFocus />
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           {(tipo === 'cpf' || tipo === 'ambos') && (
-            <label className={`grid gap-1.5 ${ROTULO}`}><span>CPF <span className="text-rose-400">*</span></span>
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>CPF <span className="text-alerta">*</span></span>
               <input value={cpf} onChange={(e) => setCpf(mascararCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" className={CAMPO} />
             </label>
           )}
           {(tipo === 'cnpj' || tipo === 'ambos') && (
-            <label className={`grid gap-1.5 ${ROTULO}`}><span>CNPJ <span className="text-rose-400">*</span></span>
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>CNPJ <span className="text-alerta">*</span></span>
               <input value={cnpj} onChange={(e) => setCnpj(mascararCnpj(e.target.value))} inputMode="numeric" placeholder="00.000.000/0000-00" className={CAMPO} />
             </label>
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className={`grid gap-1.5 ${ROTULO}`}><span>WhatsApp <span className="text-rose-400">*</span></span>
+          <label className={`grid gap-1.5 ${ROTULO}`}><span>WhatsApp <span className="text-alerta">*</span></span>
             <input value={whatsapp} onChange={(e) => setWhatsapp(mascararTelefone(e.target.value))} inputMode="tel" placeholder="(82) 90000-0000" className={CAMPO} />
           </label>
           <label className={`grid gap-1.5 ${ROTULO}`}>E-mail
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="cliente@email.com" className={CAMPO} />
           </label>
         </div>
-        {duplicado && <p className="rounded-lg bg-amber-500/10 p-3 text-xs text-amber-200">Esse WhatsApp já está cadastrado para <strong>{duplicado.nome}</strong>.</p>}
+        {duplicado && <p className="rounded-lg bg-aviso/10 p-3 text-xs text-aviso">Esse WhatsApp já está cadastrado para <strong>{duplicado.nome}</strong>.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           {tipo !== 'cnpj' && (
             <label className={`grid gap-1.5 ${ROTULO}`}>RG
@@ -679,16 +679,16 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
             {[...new Set([...origens, ...(origem && !origens.includes(origem) ? [origem] : [])])].map((o) => <option key={o}>{o}</option>)}
           </select>
         </label>
-        <h3 className="mt-1 border-t border-white/[0.08] pt-4 text-sm font-extrabold uppercase tracking-wide text-white">Endereço</h3>
-        <label className={`grid gap-1.5 ${ROTULO}`}><span>CEP <span className="text-rose-400">*</span></span>
+        <h3 className="mt-1 border-t border-linha pt-4 text-sm font-extrabold uppercase tracking-wide text-texto">Endereço</h3>
+        <label className={`grid gap-1.5 ${ROTULO}`}><span>CEP <span className="text-alerta">*</span></span>
           <input value={cep} onChange={(e) => setCep(mascararCep(e.target.value))} inputMode="numeric" placeholder="00000-000" className={CAMPO} />
-          {avisoCep && <span className="text-[11px] font-normal normal-case tracking-normal text-amber-300">{avisoCep}</span>}
+          {avisoCep && <span className="text-xs font-normal normal-case tracking-normal text-aviso">{avisoCep}</span>}
         </label>
         <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
           <label className={`grid gap-1.5 ${ROTULO}`}>Logradouro
             <input value={rua} onChange={(e) => setRua(e.target.value)} placeholder="Rua, avenida..." className={CAMPO} />
           </label>
-          <label className={`grid gap-1.5 ${ROTULO}`}><span>Nº <span className="text-rose-400">*</span></span>
+          <label className={`grid gap-1.5 ${ROTULO}`}><span>Nº <span className="text-alerta">*</span></span>
             <input value={numero} onChange={(e) => setNumero(e.target.value)} className={CAMPO} />
           </label>
         </div>
@@ -706,12 +706,12 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
             <input value={uf} maxLength={2} onChange={(e) => setUf(e.target.value.toUpperCase())} className={CAMPO} />
           </label>
         </div>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/[0.08] bg-black/20 p-3 text-xs text-zinc-300">
-          <input type="checkbox" checked={lgpd} onChange={(e) => setLgpd(e.target.checked)} className="mt-0.5 h-4 w-4 accent-emerald-500" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie-suave p-3 text-xs text-texto">
+          <input type="checkbox" checked={lgpd} onChange={(e) => setLgpd(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primaria" />
           <span>O cliente autorizou o uso dos dados para este atendimento (LGPD). A data fica registrada.</span>
         </label>
-        <p className="text-xs text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
-        {erro && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
+        <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
+        {erro && <p role="alert" className="rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onFechar} className={BOTAO_2}>Cancelar</button>
           <button type="submit" disabled={salvando || Boolean(faltando)} className={BOTAO}>

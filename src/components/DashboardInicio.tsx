@@ -92,7 +92,7 @@ const getServerToday = () => '';
 const FORMATADOR_MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const FORMATADOR_INTEIRO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-const CORES_DONUT = ['#10B981', '#D4AF37', '#38BDF8', '#F59E0B', '#A78BFA', '#F43F5E', '#2DD4BF', '#E5C158', '#F472B6'];
+const CORES_DONUT = ['#3F7A52', '#A88F62', '#5E7D6A', '#B08A2E', '#8A6A4A', '#B5544A', '#2F5D45', '#A88F62', '#9C6B5E'];
 
 export function formatarCompacto(valor: number) {
   const numero = Number.isFinite(valor) ? valor : 0;
@@ -340,9 +340,9 @@ export default function DashboardInicio({
       });
     }
     const statusContratos: FatiaGrafico[] = [
-      { label: 'Assinados', color: '#10B981' },
-      { label: 'Aguardando', color: '#F59E0B' },
-      { label: 'Cancelados', color: '#F43F5E' },
+      { label: 'Assinados', color: 'var(--sucesso)' },
+      { label: 'Aguardando', color: 'var(--aviso)' },
+      { label: 'Cancelados', color: 'var(--alerta)' },
     ].map(({ label, color }) => ({
       label,
       color,
@@ -394,9 +394,9 @@ export default function DashboardInicio({
       });
     }
     const situacaoFinanceira: FatiaGrafico[] = [
-      { label: 'Recebido', color: '#10B981' },
-      { label: 'A Receber', color: '#D4AF37' },
-      { label: 'Em Atraso', color: '#F43F5E' },
+      { label: 'Recebido', color: 'var(--sucesso)' },
+      { label: 'A Receber', color: 'var(--texto-destaque)' },
+      { label: 'Em Atraso', color: 'var(--alerta)' },
     ].map(({ label, color }) => ({
       label,
       color,
@@ -506,20 +506,20 @@ export default function DashboardInicio({
   const totalDespesasAno = despesasAno.reduce((total, valor) => total + valor, 0);
 
   return (
-    <div className="space-y-5 text-zinc-50 sm:space-y-6">
+    <div className="space-y-5 text-texto sm:space-y-6">
       {/* Cabeçalho */}
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-300/90">Painel executivo</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
-            {conta.nomeEstudio} <span className="font-light text-zinc-500">— CRM</span>
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sucesso/90">Painel executivo</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-texto sm:text-3xl">
+            {conta.nomeEstudio} <span className="font-light text-texto-suave">— CRM</span>
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-texto-suave">
             {saudacao}{conta.nomeResponsavel ? `, ${conta.nomeResponsavel}` : ''} · <span className="capitalize">{dataPorExtenso(hoje)}</span>
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Período do painel" className="inline-flex min-h-11 rounded-xl border border-white/[0.08] bg-card p-1">
+          <div role="group" aria-label="Período do painel" className="inline-flex min-h-11 rounded-xl border border-linha bg-superficie p-1">
             {([
               ['mes_atual', 'Esse mês'],
               ['mes_anterior', 'Mês anterior'],
@@ -530,9 +530,9 @@ export default function DashboardInicio({
                 key={id}
                 aria-pressed={periodo === id}
                 onClick={() => setPeriodo(id)}
-                className={`relative rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${periodo === id ? 'text-white' : 'text-zinc-400 hover:text-white'}`}
+                className={`relative rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${periodo === id ? 'text-texto' : 'text-texto-suave hover:text-texto'}`}
               >
-                {periodo === id && <SlidingTabIndicator layoutId="periodo-painel" className="rounded-lg border border-white/[0.12] bg-elevated shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]" />}
+                {periodo === id && <SlidingTabIndicator layoutId="periodo-painel" className="rounded-lg border border-linha bg-superficie" />}
                 <span className="relative">{label}</span>
               </button>
             ))}
@@ -540,7 +540,7 @@ export default function DashboardInicio({
           <button
             type="button"
             onClick={onNovoContrato}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 transition-[background-color,box-shadow,transform] hover:bg-emerald-400 hover:shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)] active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition-[background-color,box-shadow,transform] hover:bg-primaria/90 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" /> Novo contrato
           </button>
@@ -551,13 +551,13 @@ export default function DashboardInicio({
         <div className="min-w-0 space-y-5">
           {/* KPIs */}
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">KPI</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-texto-suave">KPI</p>
             <StaggerGrid className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <KpiSparkCard
                 label="Vendas do período"
                 valor={resultado.vendas}
                 serie={vendasMensais.slice(inicioSpark, mesHoje)}
-                cor="#10B981"
+                cor="var(--sucesso)"
                 nota={`${percentual(resultado.vendas, resultado.vendasAnteriores)} ${periodoVariacao}`}
                 positivo={resultado.vendas >= resultado.vendasAnteriores}
                 icon={CircleDollarSign}
@@ -566,7 +566,7 @@ export default function DashboardInicio({
                 label="Recebido"
                 valor={recebidoPeriodo}
                 serie={planilhaMesesReceitas.slice(inicioSpark, mesHoje).map((mes) => mes.recebido)}
-                cor="#D4AF37"
+                cor="var(--texto-destaque)"
                 nota="pagamentos confirmados"
                 icon={Wallet}
               />
@@ -574,7 +574,7 @@ export default function DashboardInicio({
                 label="A receber"
                 valor={aReceberPeriodo}
                 serie={planilhaMesesReceitas.slice(inicioSpark, Math.min(12, mesHoje + 2)).map((mes) => mes.previsto)}
-                cor="#E5C158"
+                cor="var(--primaria)"
                 nota="parcelas e sinais em aberto"
                 icon={ArrowDownRight}
               />
@@ -589,21 +589,20 @@ export default function DashboardInicio({
 
           {/* Análise financeira */}
           <motion.section {...REVELAR} className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-6">
-            <div className="pointer-events-none absolute -top-24 left-1/3 h-48 w-72 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
             <div className="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-zinc-50">Análise Financeira</h2>
-                <p className="text-sm text-zinc-400">Faturamento vs. Despesas · {anoAtual}</p>
+                <h2 className="text-lg font-semibold text-texto">Análise Financeira</h2>
+                <p className="text-sm text-texto-suave">Faturamento vs. Despesas · {anoAtual}</p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex gap-4 text-xs text-zinc-400">
-                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]" />Faturamento <b className="tabular-nums text-zinc-100">{formatarCompacto(totalFaturamentoAno)}</b></span>
-                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#D4AF37] shadow-[0_0_8px_rgba(212,175,55,0.9)]" />Despesas <b className="tabular-nums text-zinc-100">{formatarCompacto(totalDespesasAno)}</b></span>
+                <div className="flex gap-4 text-xs text-texto-suave">
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-primaria" />Faturamento <b className="tabular-nums text-texto">{formatarCompacto(totalFaturamentoAno)}</b></span>
+                  <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-destaque" />Despesas <b className="tabular-nums text-texto">{formatarCompacto(totalDespesasAno)}</b></span>
                 </div>
                 <button
                   type="button"
                   onClick={() => onNavegarAba('financeiro')}
-                  className="hidden items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-xs font-semibold text-zinc-300 transition-colors hover:border-white/15 hover:text-white sm:inline-flex"
+                  className="hidden items-center gap-1.5 rounded-lg border border-linha px-2.5 py-1.5 text-xs font-semibold text-texto transition-colors hover:border-linha-forte hover:text-texto sm:inline-flex"
                 >
                   <TrendingUp className="h-3.5 w-3.5" /> Financeiro
                 </button>
@@ -614,8 +613,8 @@ export default function DashboardInicio({
                 rotulos={MESES}
                 destaqueIndice={mesHoje - 1}
                 series={[
-                  { nome: 'Faturamento', cor: '#10B981', valores: faturamentoAno },
-                  { nome: 'Despesas', cor: '#D4AF37', valores: despesasAno },
+                  { nome: 'Faturamento', cor: 'var(--sucesso)', valores: faturamentoAno },
+                  { nome: 'Despesas', cor: 'var(--texto-destaque)', valores: despesasAno },
                 ]}
               />
             </div>
@@ -625,10 +624,10 @@ export default function DashboardInicio({
           <motion.section {...REVELAR} className="obs-card rounded-2xl border p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">Produção</p>
-                <h2 className="mt-0.5 text-base font-semibold text-zinc-50">Trabalhos em andamento</h2>
+                <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Produção</p>
+                <h2 className="mt-0.5 text-base font-semibold text-texto">Trabalhos em andamento</h2>
               </div>
-              <button type="button" onClick={() => onNavegarAba('producao')} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 text-sm font-semibold text-emerald-200 hover:bg-emerald-500/20">Abrir Produção</button>
+              <button type="button" onClick={() => onNavegarAba('producao')} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sucesso/30 bg-sucesso/10 px-3.5 text-sm font-semibold text-sucesso hover:bg-sucesso/20">Abrir Produção</button>
             </div>
             {(() => {
               const hojeProducao = dataLocalHoje();
@@ -638,18 +637,18 @@ export default function DashboardInicio({
               return (
                 <>
                   <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-xl font-bold text-zinc-50">{abertos.length}</p><p className="text-[11px] text-zinc-400">Em andamento</p></div>
-                    <div className={`rounded-xl border p-3 ${atrasados.length ? 'border-rose-400/40 bg-rose-500/10' : 'border-white/[0.08] bg-white/[0.03]'}`}><p className={`text-xl font-bold ${atrasados.length ? 'text-rose-300' : 'text-zinc-50'}`}>{atrasados.length}</p><p className="text-[11px] text-zinc-400">Atrasados</p></div>
-                    <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3"><p className="text-xl font-bold text-zinc-50">{trabalhosEdicao.filter((t) => t.etapa === 'entregue').length}</p><p className="text-[11px] text-zinc-400">Entregues</p></div>
+                    <div className="rounded-xl border border-linha bg-superficie-suave p-3"><p className="text-xl font-bold text-texto">{abertos.length}</p><p className="text-xs text-texto-suave">Em andamento</p></div>
+                    <div className={`rounded-xl border p-3 ${atrasados.length ? 'border-alerta/40 bg-alerta/10' : 'border-linha bg-superficie-suave'}`}><p className={`text-xl font-bold ${atrasados.length ? 'text-alerta' : 'text-texto'}`}>{atrasados.length}</p><p className="text-xs text-texto-suave">Atrasados</p></div>
+                    <div className="rounded-xl border border-linha bg-superficie-suave p-3"><p className="text-xl font-bold text-texto">{trabalhosEdicao.filter((t) => t.etapa === 'entregue').length}</p><p className="text-xs text-texto-suave">Entregues</p></div>
                   </div>
                   <div className="mt-3 space-y-1.5">
                     {[...atrasados, ...proximos].slice(0, 4).map((t) => (
-                      <button key={t.id} type="button" onClick={() => onNavegarAba('producao')} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-white/[0.03] px-3 text-left text-sm hover:bg-white/[0.06]">
-                        <span className="truncate text-zinc-100">{t.nome}</span>
-                        <span className={`shrink-0 text-xs font-semibold ${t.prazo_entrega && t.prazo_entrega.slice(0, 10) < hojeProducao ? 'text-rose-300' : 'text-amber-200'}`}>{t.prazo_entrega ? formatarDataLocal(t.prazo_entrega) : ''}</span>
+                      <button key={t.id} type="button" onClick={() => onNavegarAba('producao')} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg bg-superficie-suave px-3 text-left text-sm hover:bg-linha/50">
+                        <span className="truncate text-texto">{t.nome}</span>
+                        <span className={`shrink-0 text-xs font-semibold ${t.prazo_entrega && t.prazo_entrega.slice(0, 10) < hojeProducao ? 'text-alerta' : 'text-aviso'}`}>{t.prazo_entrega ? formatarDataLocal(t.prazo_entrega) : ''}</span>
                       </button>
                     ))}
-                    {!abertos.length && <p className="py-4 text-center text-sm text-zinc-400">Nenhum trabalho em andamento. Contratos novos entram sozinhos em Backup.</p>}
+                    {!abertos.length && <p className="py-4 text-center text-sm text-texto-suave">Nenhum trabalho em andamento. Contratos novos entram sozinhos em Backup.</p>}
                   </div>
                 </>
               );
@@ -662,23 +661,22 @@ export default function DashboardInicio({
         {/* Coluna direita */}
         <aside className="min-w-0 space-y-5 xl:self-start">
           <motion.section {...REVELAR} className="obs-card relative overflow-hidden rounded-2xl border p-4 sm:p-5">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#D4AF37]/10 blur-2xl" aria-hidden="true" />
             <div className="relative flex items-center gap-4">
               <RadialProgress percent={percentualMeta}>
-                <span className="text-xl font-bold tabular-nums text-zinc-50"><AnimatedPercent value={percentualMeta} /></span>
-                <span className="text-[10px] uppercase tracking-wider text-zinc-400">da meta</span>
+                <span className="text-xl font-bold tabular-nums text-texto"><AnimatedPercent value={percentualMeta} /></span>
+                <span className="text-xs uppercase tracking-wider text-texto-suave">da meta</span>
               </RadialProgress>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-gold-text">Meta mensal</p>
-                <p className="mt-1 text-lg font-semibold tabular-nums text-zinc-50"><AnimatedCurrency value={recebidoMesAtual} compact /></p>
-                <p className="text-xs tabular-nums text-zinc-400">de R$ {formatarCompacto(metaDoMes)} recebidos</p>
+                <p className="text-xs font-semibold uppercase tracking-wider text-texto-destaque">Meta mensal</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-texto"><AnimatedCurrency value={recebidoMesAtual} compact /></p>
+                <p className="text-xs tabular-nums text-texto-suave">de R$ {formatarCompacto(metaDoMes)} recebidos</p>
                 <button
                   type="button"
                   onClick={() => {
                     setMetaRascunho(String(metaMensal));
                     setMetaModalAberto(true);
                   }}
-                  className="mt-2 rounded-lg border border-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 transition-colors hover:border-[#D4AF37]/40 hover:text-gold-text"
+                  className="mt-2 rounded-lg border border-linha px-2.5 py-1 text-xs font-semibold text-texto transition-colors hover:border-destaque hover:text-texto-destaque"
                 >
                   Alterar meta
                 </button>
@@ -704,10 +702,10 @@ export default function DashboardInicio({
       <motion.section {...REVELAR} className="obs-card rounded-2xl border p-4 sm:p-5">
         <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-zinc-50">Composição do período</h2>
-            <p className="mt-1 text-xs text-zinc-400">Passe o mouse ou toque em um anel para ver cada fatia.</p>
+            <h2 className="text-lg font-semibold text-texto">Composição do período</h2>
+            <p className="mt-1 text-xs text-texto-suave">Passe o mouse ou toque em um anel para ver cada fatia.</p>
           </div>
-          <span className="w-fit rounded-full border border-white/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+          <span className="w-fit rounded-full border border-linha px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-texto-suave">
             {regimes[configuracoes.regime_tributario]} · {periodoLabel}
           </span>
         </div>
@@ -721,7 +719,7 @@ export default function DashboardInicio({
       {metaModalAberto && (
         <JanelaNoTopo><div
           role="presentation"
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4"
           onMouseDown={(event) => { if (event.target === event.currentTarget) fecharMetaModal(); }}
         >
           <form
@@ -729,17 +727,17 @@ export default function DashboardInicio({
             aria-modal="true"
             aria-labelledby="meta-inicio-titulo"
             onSubmit={(event) => void salvarMeta(event)}
-            className="w-full rounded-t-3xl border border-white/[0.12] bg-card p-5 shadow-2xl sm:max-w-md sm:rounded-3xl sm:p-6"
+            className="w-full rounded-t-3xl border border-linha bg-superficie p-5 shadow-cartao sm:max-w-md sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="meta-inicio-titulo" className="text-lg font-bold text-white">Alterar meta mensal</h2>
-                <p className="mt-1 text-sm text-zinc-400">Defina a meta de faturamento da produtora.</p>
+                <h2 id="meta-inicio-titulo" className="text-lg font-bold text-texto">Alterar meta mensal</h2>
+                <p className="mt-1 text-sm text-texto-suave">Defina a meta de faturamento da produtora.</p>
               </div>
-              <button type="button" onClick={fecharMetaModal} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated hover:text-white"><X className="h-5 w-5" /></button>
+              <button type="button" onClick={fecharMetaModal} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave hover:text-texto"><X className="h-5 w-5" /></button>
             </div>
             <label className="mt-5 block space-y-2">
-              <span className="text-xs font-semibold text-zinc-300">Meta mensal (R$)</span>
+              <span className="text-xs font-semibold text-texto">Meta mensal (R$)</span>
               <input
                 type="number"
                 min="1"
@@ -748,12 +746,12 @@ export default function DashboardInicio({
                 required
                 value={metaRascunho}
                 onChange={(event) => setMetaRascunho(event.target.value)}
-                className="min-h-12 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none focus:border-emerald-400 sm:text-sm"
+                className="min-h-12 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none focus:border-primaria sm:text-sm"
               />
             </label>
             <div className="mt-5 flex gap-2">
-              <button type="button" onClick={fecharMetaModal} className="min-h-11 flex-1 rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" disabled={salvandoMeta} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
+              <button type="button" onClick={fecharMetaModal} className="min-h-11 flex-1 rounded-xl border border-linha text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+              <button type="submit" disabled={salvandoMeta} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primaria text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">
                 {salvandoMeta && <Loader2 className="h-4 w-4 animate-spin" />} Salvar meta
               </button>
             </div>
@@ -783,18 +781,17 @@ function KpiSparkCard({
 }) {
   return (
     <StaggerCard className="obs-card group relative min-w-0 overflow-hidden rounded-2xl border p-4">
-      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-100" style={{ backgroundColor: `${cor}22` }} aria-hidden="true" />
       <div className="relative flex items-center justify-between gap-2">
-        <p className="truncate text-sm text-zinc-400">{label}</p>
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03]" style={{ color: cor }}>
+        <p className="truncate text-sm text-texto-suave">{label}</p>
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-linha bg-superficie-suave" style={{ color: cor }}>
           <Icon className="h-3.5 w-3.5" />
         </span>
       </div>
-      <p className="relative mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-50 tabular-nums">
+      <p className="relative mt-2 truncate text-2xl font-semibold tracking-tight text-texto tabular-nums">
         <AnimatedCurrency value={valor} />
       </p>
-      <div className="relative mt-3 flex items-end justify-between gap-3 border-t border-white/[0.06] pt-3">
-        <p className={`flex min-w-0 items-center gap-1 truncate text-[11px] tabular-nums ${positivo === undefined ? 'text-zinc-400' : positivo ? 'text-emerald-300' : 'text-rose-300'}`}>
+      <div className="relative mt-3 flex items-end justify-between gap-3 border-t border-linha pt-3">
+        <p className={`flex min-w-0 items-center gap-1 truncate text-xs tabular-nums ${positivo === undefined ? 'text-texto-suave' : positivo ? 'text-sucesso' : 'text-alerta'}`}>
           {positivo !== undefined && (positivo ? <TrendingUp className="h-3 w-3 shrink-0" /> : <TrendingDown className="h-3 w-3 shrink-0" />)}
           <span className="truncate">{nota}</span>
         </p>
@@ -818,13 +815,13 @@ function MiniStat({
   icon: LucideIcon;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5" title={nota}>
-      <Icon className="h-4 w-4 shrink-0 text-zinc-500" />
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-linha bg-superficie-suave px-3 py-2.5" title={nota}>
+      <Icon className="h-4 w-4 shrink-0 text-texto-suave" />
       <div className="min-w-0">
-        <p className="truncate text-[10px] uppercase tracking-wider text-zinc-500">{label}</p>
-        <p className="flex items-baseline gap-1.5 text-sm font-semibold tabular-nums text-zinc-100">
+        <p className="truncate text-xs uppercase tracking-wider text-texto-suave">{label}</p>
+        <p className="flex items-baseline gap-1.5 text-sm font-semibold tabular-nums text-texto">
           {valor}
-          {nota && <span className={`hidden truncate text-[10px] font-medium lg:inline ${positivo ? 'text-emerald-300' : 'text-rose-300'}`}>{nota.split(' ')[0]} p.p.</span>}
+          {nota && <span className={`hidden truncate text-xs font-medium lg:inline ${positivo ? 'text-sucesso' : 'text-alerta'}`}>{nota.split(' ')[0]} p.p.</span>}
         </p>
       </div>
     </div>
@@ -847,11 +844,11 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
   }, []);
 
   return (
-    <article className="min-w-0 rounded-2xl border border-white/[0.06] bg-elevated/70 p-4">
-      <h3 className="text-sm font-bold text-zinc-100">{title}</h3>
+    <article className="min-w-0 rounded-2xl border border-linha bg-superficie p-4">
+      <h3 className="text-sm font-bold text-texto">{title}</h3>
       <div className="mx-auto mt-3 w-full max-w-[180px]">
         <motion.svg viewBox="0 0 180 180" className="w-full" role="img" aria-label={`${title}: ${total} ${unit}`} initial={{ rotate: -120, scale: 0.85, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-          <circle cx="90" cy="90" r={RAIO_ANEL} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="9" />
+          <circle cx="90" cy="90" r={RAIO_ANEL} fill="none" stroke="var(--superficie-suave)" strokeWidth="9" />
           {segmentos.map(({ slice, offset, length }) => (
             <motion.circle
               key={slice.label}
@@ -865,7 +862,6 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
               stroke={slice.color}
               strokeLinecap="butt"
               strokeWidth={ativo === slice.label ? 13 : 9}
-              style={{ filter: `drop-shadow(0 0 5px ${slice.color}66)` }}
               strokeDasharray={`${Math.max(0, length - espaco)} ${2 * Math.PI * RAIO_ANEL - Math.max(0, length - espaco)}`}
               strokeDashoffset={-offset}
               transform="rotate(-90 90 90)"
@@ -886,13 +882,13 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
               <title>{`${slice.label}: ${slice.count} ${unit} · ${moeda(slice.amount)}`}</title>
             </motion.circle>
           ))}
-          <text x="90" y="80" textAnchor="middle" fill="#71717A" fontSize="8" fontWeight="600" letterSpacing="1">
+          <text x="90" y="80" textAnchor="middle" fill="var(--texto-suave)" fontSize="8" fontWeight="600" letterSpacing="1">
             {selecionado ? selecionado.label.toLocaleUpperCase('pt-BR').slice(0, 16) : 'TOTAL'}
           </text>
-          <text x="90" y="106" textAnchor="middle" fill="#FAFAFA" fontSize="26" fontWeight="700">
+          <text x="90" y="106" textAnchor="middle" fill="var(--texto)" fontSize="26" fontWeight="700">
             {FORMATADOR_INTEIRO.format(selecionado ? selecionado.count : total)}
           </text>
-          {selecionado && <text x="90" y="122" textAnchor="middle" fill="#A1A1AA" fontSize="9">{moeda(selecionado.amount)}</text>}
+          {selecionado && <text x="90" y="122" textAnchor="middle" fill="var(--texto-suave)" fontSize="9">{moeda(selecionado.amount)}</text>}
         </motion.svg>
       </div>
       <div className="mt-2 space-y-1">
@@ -903,15 +899,15 @@ function DonutCard({ title, slices, unit }: { title: string; slices: FatiaGrafic
             onMouseEnter={() => slice.count && setAtivo(slice.label)}
             onFocus={() => slice.count && setAtivo(slice.label)}
             onClick={() => slice.count && setAtivo(slice.label)}
-            className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left transition ${slice.count ? '' : 'opacity-40'} ${ativo === slice.label ? 'bg-white/[0.05] ' : 'hover:bg-white/[0.03]'}`}
+            className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left transition ${slice.count ? '' : 'opacity-40'} ${ativo === slice.label ? 'bg-superficie-suave ' : 'hover:bg-superficie-suave'}`}
           >
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: slice.color, boxShadow: `0 0 8px ${slice.color}88` }} />
-            <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-400">{slice.label}</span>
-            <span className="text-[11px] font-semibold tabular-nums text-zinc-200">{slice.count}</span>
-            <span className="w-20 truncate text-right text-[10px] text-zinc-400">{moeda(slice.amount)}</span>
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-texto-suave">{slice.label}</span>
+            <span className="text-xs font-semibold tabular-nums text-texto">{slice.count}</span>
+            <span className="w-20 truncate text-right text-xs text-texto-suave">{moeda(slice.amount)}</span>
           </button>
         )) : (
-          <p className="py-3 text-center text-xs text-zinc-400">Sem dados neste período.</p>
+          <p className="py-3 text-center text-xs text-texto-suave">Sem dados neste período.</p>
         )}
       </div>
     </article>

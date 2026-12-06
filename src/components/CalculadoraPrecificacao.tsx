@@ -42,7 +42,7 @@ const PRESETS: Array<{ tipo: string; captacao: number; edicao: number; extras: n
 ];
 
 const CHAVE_ARMAZENAMENTO = 'crm_precificacao_v1';
-const campo = 'min-h-11 w-full rounded-xl border border-white/[0.1] bg-black/30 px-3 text-base text-white outline-none transition focus:border-emerald-500/70 sm:text-sm';
+const campo = 'min-h-11 w-full rounded-xl border border-linha bg-superficie-suave px-3 text-base text-texto outline-none transition focus:border-primaria/70 sm:text-sm';
 
 function numero(valor: string) {
   const convertido = Number(String(valor).replace(',', '.'));
@@ -60,9 +60,9 @@ function CampoNumero({ rotulo, valor, onChange, prefixo, sufixo, ajuda, passo = 
 }) {
   return (
     <label className="block min-w-0 space-y-1.5">
-      <span className="text-xs font-medium text-zinc-300">{rotulo}</span>
+      <span className="text-xs font-medium text-texto">{rotulo}</span>
       <span className="relative flex items-center">
-        {prefixo && <span className="pointer-events-none absolute left-3 text-sm text-zinc-500">{prefixo}</span>}
+        {prefixo && <span className="pointer-events-none absolute left-3 text-sm text-texto-suave">{prefixo}</span>}
         <input
           type="number"
           inputMode="decimal"
@@ -72,9 +72,9 @@ function CampoNumero({ rotulo, valor, onChange, prefixo, sufixo, ajuda, passo = 
           onChange={(evento) => onChange(evento.target.value)}
           className={`${campo} ${prefixo ? 'pl-10' : ''} ${sufixo ? 'pr-12' : ''}`}
         />
-        {sufixo && <span className="pointer-events-none absolute right-3 text-xs text-zinc-500">{sufixo}</span>}
+        {sufixo && <span className="pointer-events-none absolute right-3 text-xs text-texto-suave">{sufixo}</span>}
       </span>
-      {ajuda && <span className="block text-[11px] leading-snug text-zinc-500">{ajuda}</span>}
+      {ajuda && <span className="block text-xs leading-snug text-texto-suave">{ajuda}</span>}
     </label>
   );
 }
@@ -161,13 +161,13 @@ export default function CalculadoraPrecificacao({
     const margemDaFaixa = faixa === 'minimo' ? 0 : faixa === 'sugerido' ? margemPct : margemPct + 15;
     const preco = precos[faixa];
     const partes = [
-      { nome: 'Seu pró-labore (tempo)', valor: custoProLabore, cor: 'bg-emerald-400', texto: 'text-emerald-300' },
-      { nome: 'Custos fixos rateados', valor: custoFixos, cor: 'bg-amber-400', texto: 'text-amber-300' },
-      { nome: 'Custos diretos do trabalho', valor: diretos, cor: 'bg-zinc-300', texto: 'text-zinc-200' },
-      { nome: 'Imposto', valor: (preco * impostoPct) / 100, cor: 'bg-rose-400', texto: 'text-rose-300' },
-      { nome: 'Maquininha / cartão', valor: (preco * cartaoPct) / 100, cor: 'bg-rose-300/70', texto: 'text-rose-200' },
-      { nome: 'Reserva de equipamentos', valor: (preco * equipamentosPct) / 100, cor: 'bg-[#D4AF37]', texto: 'text-gold-text' },
-      { nome: 'Lucro da produtora', valor: (preco * margemDaFaixa) / 100, cor: 'bg-emerald-600', texto: 'text-emerald-400' },
+      { nome: 'Seu pró-labore (tempo)', valor: custoProLabore, cor: 'bg-primaria', texto: 'text-sucesso' },
+      { nome: 'Custos fixos rateados', valor: custoFixos, cor: 'bg-aviso', texto: 'text-aviso' },
+      { nome: 'Custos diretos do trabalho', valor: diretos, cor: 'bg-superficie-suave', texto: 'text-texto' },
+      { nome: 'Imposto', valor: (preco * impostoPct) / 100, cor: 'bg-alerta', texto: 'text-alerta' },
+      { nome: 'Maquininha / cartão', valor: (preco * cartaoPct) / 100, cor: 'bg-alerta/70', texto: 'text-alerta' },
+      { nome: 'Reserva de equipamentos', valor: (preco * equipamentosPct) / 100, cor: 'bg-destaque', texto: 'text-texto-destaque' },
+      { nome: 'Lucro da produtora', valor: (preco * margemDaFaixa) / 100, cor: 'bg-primaria', texto: 'text-sucesso' },
     ];
     const precoAtual = numero(entradas.precoAtual);
     const lucroAtual = precoAtual > 0 ? precoAtual * (1 - (impostoPct + cartaoPct + equipamentosPct) / 100) - base : 0;
@@ -223,10 +223,10 @@ export default function CalculadoraPrecificacao({
       <div className="space-y-5">
         <section className="obs-card rounded-2xl border p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-300"><Clock3 className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sucesso/25 bg-sucesso/10 text-sucesso"><Clock3 className="h-5 w-5" /></span>
             <div>
-              <h2 className="font-semibold text-white">1. Quanto tempo o trabalho leva</h2>
-              <p className="mt-1 text-xs text-zinc-400">Escolha um tipo para preencher horas típicas e ajuste do seu jeito. Edição costuma ser a parte mais esquecida no preço.</p>
+              <h2 className="font-semibold text-texto">1. Quanto tempo o trabalho leva</h2>
+              <p className="mt-1 text-xs text-texto-suave">Escolha um tipo para preencher horas típicas e ajuste do seu jeito. Edição costuma ser a parte mais esquecida no preço.</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -235,7 +235,7 @@ export default function CalculadoraPrecificacao({
                 key={preset.tipo}
                 type="button"
                 onClick={() => aplicarPreset(preset)}
-                className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${entradas.tipo === preset.tipo ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200' : 'border-white/[0.1] text-zinc-300 hover:bg-white/[0.05]'}`}
+                className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${entradas.tipo === preset.tipo ? 'border-sucesso/40 bg-sucesso/15 text-sucesso' : 'border-linha text-texto hover:bg-superficie-suave'}`}
               >
                 {preset.tipo}
               </button>
@@ -250,29 +250,29 @@ export default function CalculadoraPrecificacao({
 
         <section className="obs-card rounded-2xl border p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/10 text-gold-text"><Wallet className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-destaque bg-destaque/30 text-texto-destaque"><Wallet className="h-5 w-5" /></span>
             <div>
-              <h2 className="font-semibold text-white">2. Quanto vale a sua hora</h2>
-              <p className="mt-1 text-xs text-zinc-400">A produtora precisa pagar o seu salário e as contas fixas todo mês, tendo trabalho ou não.</p>
+              <h2 className="font-semibold text-texto">2. Quanto vale a sua hora</h2>
+              <p className="mt-1 text-xs text-texto-suave">A produtora precisa pagar o seu salário e as contas fixas todo mês, tendo trabalho ou não.</p>
             </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <CampoNumero rotulo="Quanto você quer tirar por mês" valor={entradas.proLabore} onChange={alterar('proLabore')} prefixo="R$" passo="50" ajuda="Seu pró-labore, o salário que vai para a conta pessoal." />
             <CampoNumero rotulo="Horas de trabalho por mês" valor={entradas.horasMes} onChange={alterar('horasMes')} sufixo="h" ajuda="Conte só horas produtivas. 120h é cerca de 6h por dia útil." />
           </div>
-          <div className="mt-4 grid gap-2 rounded-xl border border-white/[0.06] bg-black/25 p-3 text-xs sm:grid-cols-3">
-            <p className="text-zinc-400">Custos fixos cadastrados<strong className="mt-0.5 block text-sm text-zinc-100">{formatarMoeda(totalFixos)}/mês</strong></p>
-            <p className="text-zinc-400">Custo da sua hora<strong className="mt-0.5 block text-sm text-emerald-300">{formatarMoeda(calculo.valorHora)}</strong></p>
-            <p className="text-zinc-400">Horas neste trabalho<strong className="mt-0.5 block text-sm text-zinc-100">{calculo.horas.toLocaleString('pt-BR')}h</strong></p>
+          <div className="mt-4 grid gap-2 rounded-xl border border-linha bg-superficie-suave p-3 text-xs sm:grid-cols-3">
+            <p className="text-texto-suave">Custos fixos cadastrados<strong className="mt-0.5 block text-sm text-texto">{formatarMoeda(totalFixos)}/mês</strong></p>
+            <p className="text-texto-suave">Custo da sua hora<strong className="mt-0.5 block text-sm text-sucesso">{formatarMoeda(calculo.valorHora)}</strong></p>
+            <p className="text-texto-suave">Horas neste trabalho<strong className="mt-0.5 block text-sm text-texto">{calculo.horas.toLocaleString('pt-BR')}h</strong></p>
           </div>
         </section>
 
         <section className="obs-card rounded-2xl border p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-zinc-200"><Calculator className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-linha bg-superficie-suave text-texto"><Calculator className="h-5 w-5" /></span>
             <div>
-              <h2 className="font-semibold text-white">3. Custos diretos e percentuais</h2>
-              <p className="mt-1 text-xs text-zinc-400">O que sai do bolso só por causa deste trabalho, e o que sai de todo recebimento.</p>
+              <h2 className="font-semibold text-texto">3. Custos diretos e percentuais</h2>
+              <p className="mt-1 text-xs text-texto-suave">O que sai do bolso só por causa deste trabalho, e o que sai de todo recebimento.</p>
             </div>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -285,13 +285,13 @@ export default function CalculadoraPrecificacao({
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <label className="block space-y-1.5">
-              <span className="flex items-center justify-between text-xs font-medium text-zinc-300">Lucro da produtora <strong className="text-emerald-300">{numero(entradas.margem)}%</strong></span>
-              <input type="range" min="0" max="50" step="1" value={numero(entradas.margem)} onChange={(evento) => alterar('margem')(evento.target.value)} className="w-full accent-emerald-500" aria-label="Lucro da produtora" />
-              <span className="block text-[11px] text-zinc-500">O lucro é da empresa, separado do seu salário. Ele paga crescimento e meses fracos.</span>
+              <span className="flex items-center justify-between text-xs font-medium text-texto">Lucro da produtora <strong className="text-sucesso">{numero(entradas.margem)}%</strong></span>
+              <input type="range" min="0" max="50" step="1" value={numero(entradas.margem)} onChange={(evento) => alterar('margem')(evento.target.value)} className="w-full accent-primaria" aria-label="Lucro da produtora" />
+              <span className="block text-xs text-texto-suave">O lucro é da empresa, separado do seu salário. Ele paga crescimento e meses fracos.</span>
             </label>
-            <div className="flex flex-wrap gap-2 text-[11px] text-zinc-400">
-              <span className="rounded-full border border-white/[0.08] px-2.5 py-1">Imposto {impostoPct}%{configuracoes.regime_tributario === 'mei' ? ' (MEI: DAS já está nos fixos)' : ''}</span>
-              <span className="rounded-full border border-white/[0.08] px-2.5 py-1">Equipamentos {equipamentosPct}%</span>
+            <div className="flex flex-wrap gap-2 text-xs text-texto-suave">
+              <span className="rounded-full border border-linha px-2.5 py-1">Imposto {impostoPct}%{configuracoes.regime_tributario === 'mei' ? ' (MEI: DAS já está nos fixos)' : ''}</span>
+              <span className="rounded-full border border-linha px-2.5 py-1">Equipamentos {equipamentosPct}%</span>
             </div>
           </div>
         </section>
@@ -299,22 +299,22 @@ export default function CalculadoraPrecificacao({
 
       <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
         <section className="obs-hero overflow-hidden rounded-2xl p-5 sm:p-6">
-          <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300"><Sparkles className="h-3.5 w-3.5" /> Preço para {entradas.tipo}</p>
-          <div role="tablist" className="relative mt-4 grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-black/30 p-1">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-sucesso"><Sparkles className="h-3.5 w-3.5" /> Preço para {entradas.tipo}</p>
+          <div role="tablist" className="relative mt-4 grid grid-cols-3 gap-1 rounded-xl border border-linha bg-superficie-suave p-1">
             {faixas.map((item) => (
-              <button key={item.id} type="button" role="tab" aria-selected={faixa === item.id} onClick={() => setFaixa(item.id)} className={`relative min-h-12 rounded-lg px-2 text-center transition-colors ${faixa === item.id ? 'text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'}`}>
-                {faixa === item.id && <SlidingTabIndicator layoutId="precificacao-faixa" className="rounded-lg bg-emerald-400 shadow-[0_0_20px_-6px_rgba(16,185,129,0.9)]" />}
+              <button key={item.id} type="button" role="tab" aria-selected={faixa === item.id} onClick={() => setFaixa(item.id)} className={`relative min-h-12 rounded-lg px-2 text-center transition-colors ${faixa === item.id ? 'text-texto' : 'text-texto-suave hover:text-texto'}`}>
+                {faixa === item.id && <SlidingTabIndicator layoutId="precificacao-faixa" className="rounded-lg bg-primaria" />}
                 <span className="relative block text-xs font-bold">{item.rotulo}</span>
-                <span className={`relative block text-[10px] ${faixa === item.id ? 'text-zinc-900/80' : 'text-zinc-500'}`}>{item.detalhe}</span>
+                <span className={`relative block text-xs ${faixa === item.id ? 'text-texto/80' : 'text-texto-suave'}`}>{item.detalhe}</span>
               </button>
             ))}
           </div>
-          <AnimatedCurrency value={calculo.preco} className="mt-5 block text-4xl font-bold tracking-tight text-white sm:text-[44px]" />
-          <p className="mt-1 text-xs text-zinc-400">
-            {formatarMoeda(calculo.precoPorHora)} por hora trabalhada · sinal de 30%: <strong className="text-zinc-200">{formatarMoeda(calculo.preco * 0.3)}</strong>
+          <AnimatedCurrency value={calculo.preco} className="mt-5 block text-4xl font-bold tracking-tight text-texto sm:text-[44px]" />
+          <p className="mt-1 text-xs text-texto-suave">
+            {formatarMoeda(calculo.precoPorHora)} por hora trabalhada · sinal de 30%: <strong className="text-texto">{formatarMoeda(calculo.preco * 0.3)}</strong>
           </p>
 
-          <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-white/[0.05]" aria-hidden="true">
+          <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-superficie-suave" aria-hidden="true">
             {calculo.partes.filter((parte) => parte.valor > 0).map((parte) => (
               <motion.span
                 key={parte.nome}
@@ -328,37 +328,37 @@ export default function CalculadoraPrecificacao({
           <ul className="mt-3 space-y-1.5 text-xs">
             {calculo.partes.filter((parte) => parte.valor > 0).map((parte) => (
               <li key={parte.nome} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-zinc-400"><i className={`h-2 w-2 rounded-full ${parte.cor}`} />{parte.nome}</span>
+                <span className="flex items-center gap-2 text-texto-suave"><i className={`h-2 w-2 rounded-full ${parte.cor}`} />{parte.nome}</span>
                 <span className={`tabular-nums font-semibold ${parte.texto}`}>{formatarMoeda(parte.valor)}</span>
               </li>
             ))}
           </ul>
 
           <div className="mt-5 grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={() => onSimularDivisao(calculo.preco)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.8)] transition hover:bg-emerald-400 active:scale-[0.98]">
+            <button type="button" onClick={() => onSimularDivisao(calculo.preco)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-3 text-sm font-semibold text-texto-sobre-primaria transition hover:bg-primaria/90 active:scale-[0.98]">
               Ver divisão <ArrowRight className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => void copiarResumo()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] px-3 text-sm font-semibold text-zinc-200 transition hover:bg-white/[0.06] active:scale-[0.98]">
-              {copiado ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}{copiado ? 'Copiado' : 'Copiar orçamento'}
+            <button type="button" onClick={() => void copiarResumo()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-sm font-semibold text-texto transition hover:bg-superficie-suave active:scale-[0.98]">
+              {copiado ? <Check className="h-4 w-4 text-sucesso" /> : <Copy className="h-4 w-4" />}{copiado ? 'Copiado' : 'Copiar orçamento'}
             </button>
           </div>
         </section>
 
         <section className="obs-card rounded-2xl border p-5">
-          <h3 className="text-sm font-semibold text-white">Pacotes para oferecer ao cliente</h3>
-          <p className="mt-1 text-[11px] leading-relaxed text-zinc-400">Oferecer 3 opções ajuda o cliente a escolher o do meio. Montados a partir do preço sugerido; ajuste o que cada pacote inclui.</p>
+          <h3 className="text-sm font-semibold text-texto">Pacotes para oferecer ao cliente</h3>
+          <p className="mt-1 text-xs leading-relaxed text-texto-suave">Oferecer 3 opções ajuda o cliente a escolher o do meio. Montados a partir do preço sugerido; ajuste o que cada pacote inclui.</p>
           <ul className="mt-3 space-y-2">
             {pacotes.map((pacote) => (
-              <li key={pacote.nome} className={`rounded-xl border p-3 ${pacote.destaque ? 'border-emerald-400/40 bg-emerald-500/[0.07]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+              <li key={pacote.nome} className={`rounded-xl border p-3 ${pacote.destaque ? 'border-sucesso/40 bg-sucesso/[0.07]' : 'border-linha bg-superficie-suave'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">{pacote.nome}{pacote.destaque && <span className="rounded-full bg-emerald-400 px-2 py-0.5 text-[10px] font-bold text-zinc-950">Mais vendido</span>}{pacote.proximoTicket && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Perto do seu ticket médio</span>}</p>
-                    <p className="mt-0.5 text-[11px] text-zinc-400">{pacote.descricao}</p>
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-texto">{pacote.nome}{pacote.destaque && <span className="rounded-full bg-primaria px-2 py-0.5 text-xs font-bold text-texto-sobre-primaria">Mais vendido</span>}{pacote.proximoTicket && <span className="rounded-full bg-aviso/15 px-2 py-0.5 text-xs font-semibold text-aviso">Perto do seu ticket médio</span>}</p>
+                    <p className="mt-0.5 text-xs text-texto-suave">{pacote.descricao}</p>
                   </div>
-                  <strong className="shrink-0 text-base tabular-nums text-white">{formatarMoeda(pacote.valor)}</strong>
+                  <strong className="shrink-0 text-base tabular-nums text-texto">{formatarMoeda(pacote.valor)}</strong>
                 </div>
                 {onUsarPreco && (
-                  <button type="button" onClick={() => onUsarPreco(pacote.valor, entradas.tipo)} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-100 transition hover:bg-white/[0.06] active:scale-[0.98]">
+                  <button type="button" onClick={() => onUsarPreco(pacote.valor, entradas.tipo)} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto transition hover:bg-superficie-suave active:scale-[0.98]">
                     Usar este preço no contrato <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -368,21 +368,21 @@ export default function CalculadoraPrecificacao({
         </section>
 
         <section className="obs-card rounded-2xl border p-5">
-          <h3 className="text-sm font-semibold text-white">Compare com o que você cobra</h3>
+          <h3 className="text-sm font-semibold text-texto">Compare com o que você cobra</h3>
           <div className="mt-3">
             <CampoNumero rotulo="Quanto você cobra hoje por este trabalho" valor={entradas.precoAtual} onChange={alterar('precoAtual')} prefixo="R$" passo="50" />
           </div>
           {calculo.precoAtual > 0 ? (
-            <div className={`mt-3 rounded-xl border p-3 text-xs leading-relaxed ${abaixoDoMinimo ? 'border-rose-500/30 bg-rose-500/[0.07] text-rose-200' : 'border-emerald-500/25 bg-emerald-500/[0.07] text-emerald-100'}`}>
+            <div className={`mt-3 rounded-xl border p-3 text-xs leading-relaxed ${abaixoDoMinimo ? 'border-alerta/30 bg-alerta/[0.07] text-alerta' : 'border-sucesso/25 bg-sucesso/[0.07] text-sucesso'}`}>
               {abaixoDoMinimo
                 ? <>Esse valor está <strong>{formatarMoeda(calculo.precos.minimo - calculo.precoAtual)}</strong> abaixo do mínimo. A produtora paga para trabalhar: sobra {formatarMoeda(calculo.lucroAtual)} depois de pagar seu tempo e os custos.</>
                 : <>Depois de pagar seu tempo, custos e reservas, sobram <strong>{formatarMoeda(calculo.lucroAtual)}</strong> de lucro para a produtora ({calculo.margemAtual.toFixed(0)}% do valor).</>}
             </div>
           ) : (
-            <p className="mt-3 flex items-start gap-2 text-[11px] text-zinc-500"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Digite seu preço atual para ver se ele cobre seu tempo e seus custos.</p>
+            <p className="mt-3 flex items-start gap-2 text-xs text-texto-suave"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />Digite seu preço atual para ver se ele cobre seu tempo e seus custos.</p>
           )}
           {ticketMedio > 0 && (
-            <p className="mt-3 text-[11px] text-zinc-400">Seu ticket médio nos contratos: <strong className="text-zinc-200">{formatarMoeda(ticketMedio)}</strong>.</p>
+            <p className="mt-3 text-xs text-texto-suave">Seu ticket médio nos contratos: <strong className="text-texto">{formatarMoeda(ticketMedio)}</strong>.</p>
           )}
         </section>
       </aside>

@@ -128,11 +128,11 @@ const getServerToday = () => '';
 const FORMATADOR_NUMERO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const ORIGENS: OrigemLead[] = ['WhatsApp', 'Instagram', 'Google', 'Indicação', 'Outro'];
 const CORES_ORIGENS: Record<string, string> = {
-  WhatsApp: '#10B981',
-  Instagram: '#F472B6',
-  Google: '#38BDF8',
-  'Indicação': '#D4AF37',
-  Outro: '#A1A1AA',
+  WhatsApp: '#3F7A52',
+  Instagram: '#9C6B5E',
+  Google: '#5E7D6A',
+  'Indicação': '#A88F62',
+  Outro: '#8A857A',
 };
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const MOTIVOS_PERDA = [
@@ -557,7 +557,7 @@ export default function AnaliseVendasView({
       contratos: 0,
       fechados: 0,
       receita: 0,
-      cor: CORES_ORIGENS[origem] || '#A1A1AA',
+      cor: CORES_ORIGENS[origem] || '#8A857A',
     }]));
     for (const item of registros) {
       const linha = mapa.get(item.origem);
@@ -751,22 +751,22 @@ export default function AnaliseVendasView({
   };
 
   const periodoVariacao = periodo === 'ano_atual' ? 'vs ano anterior' : 'vs período anterior';
-  const taxaCor = taxaConversao >= metas.conversao ? 'text-emerald-100' : 'text-white/85';
+  const taxaCor = taxaConversao >= metas.conversao ? 'text-sucesso' : 'text-texto/85';
   const recebidoPeriodo = rendaRecebidaPeriodo;
 
   return (
-    <div className="space-y-5 text-zinc-50 sm:space-y-6">
+    <div className="space-y-5 text-texto sm:space-y-6">
       <section className="obs-hero rounded-3xl p-4 pb-7 sm:p-6 sm:pb-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-200">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso">
               <BarChart3 className="h-4 w-4" /> Inteligência comercial
             </p>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Análise de vendas</h1>
-            <p className="mt-2 text-sm text-zinc-200">Funil, origem dos clientes, ticket médio e motivos de perda</p>
+            <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Análise de vendas</h1>
+            <p className="mt-2 text-sm text-texto">Funil, origem dos clientes, ticket médio e motivos de perda</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <div role="group" aria-label="Período da análise de vendas" className="inline-flex min-h-11 rounded-xl border border-white/[0.08] bg-black/30 p-1">
+            <div role="group" aria-label="Período da análise de vendas" className="inline-flex min-h-11 rounded-xl border border-linha bg-superficie-suave p-1">
               {([
                 ['mes_atual', 'Esse mês'],
                 ['mes_anterior', 'Mês anterior'],
@@ -777,16 +777,16 @@ export default function AnaliseVendasView({
                   key={id}
                   aria-pressed={periodo === id}
                   onClick={() => setPeriodo(id)}
-                  className={`rounded-lg px-3 text-xs font-semibold transition sm:text-sm ${periodo === id ? 'obs-card text-white ' : 'text-white/85 hover:bg-white/10 hover:text-white'}`}
+                  className={`rounded-lg px-3 text-xs font-semibold transition sm:text-sm ${periodo === id ? 'obs-card text-texto ' : 'text-texto/85 hover:bg-superficie-suave hover:text-texto'}`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <button type="button" onClick={abrirMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 text-sm font-semibold text-white hover:bg-white/[0.08]">
+            <button type="button" onClick={abrirMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie-suave px-3 text-sm font-semibold text-texto hover:bg-linha/50">
               <Target className="h-4 w-4" /> Metas
             </button>
-            <button type="button" onClick={abrirNovaLead} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-4 text-sm font-bold text-[#102d25] transition hover:bg-emerald-300">
+            <button type="button" onClick={abrirNovaLead} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition hover:bg-primaria/90">
               <Plus className="h-4 w-4" /> Novo Orçamento
             </button>
           </div>
@@ -798,7 +798,7 @@ export default function AnaliseVendasView({
             valor={registros.length}
             meta={metas.orcamentos}
             tendencia={historico.map((item) => item.orcamentos)}
-            cor="#10B981"
+            cor="var(--sucesso)"
             icone={MessageCircle}
             detalhe={`${Math.round(progressoLeads)}% da meta mensal`}
           />
@@ -807,7 +807,7 @@ export default function AnaliseVendasView({
             valor={fechados.length}
             meta={metas.contratos}
             tendencia={historico.map((item) => item.fechados)}
-            cor="#E5C158"
+            cor="var(--primaria)"
             icone={FileSignature}
             detalhe={`${Math.round(progressoContratos)}% da meta mensal`}
           />
@@ -816,7 +816,7 @@ export default function AnaliseVendasView({
             valor={taxaConversao}
             meta={metas.conversao}
             tendencia={historico.map((item) => item.conversao)}
-            cor="#D4AF37"
+            cor="var(--texto-destaque)"
             icone={TrendingUp}
             detalhe={`Meta ${metas.conversao}% · ${registros.length} oportunidades`}
             percentual
@@ -847,7 +847,7 @@ export default function AnaliseVendasView({
           icon={Clock3}
           positivo={undefined}
         >
-          <button type="button" onClick={abrirMetas} className="mt-2 text-[11px] font-semibold text-emerald-300 hover:underline">Ajustar metas de vendas</button>
+          <button type="button" onClick={abrirMetas} className="mt-2 text-xs font-semibold text-sucesso hover:underline">Ajustar metas de vendas</button>
         </ResumoComercial>
       </section>
 
@@ -864,15 +864,15 @@ export default function AnaliseVendasView({
         onRecarregar={onRecarregar}
       />
 
-      <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+      <section className="rounded-2xl border border-linha obs-card p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-zinc-50">Receita mês a mês</h2>
-            <p className="mt-1 text-xs text-zinc-400">Vendas fechadas em {ano} · recebido em caixa usa os lançamentos pagos.</p>
+            <h2 className="text-lg font-bold text-texto">Receita mês a mês</h2>
+            <p className="mt-1 text-xs text-texto-suave">Vendas fechadas em {ano} · recebido em caixa usa os lançamentos pagos.</p>
           </div>
-          <div className="flex flex-wrap gap-3 text-[10px] font-semibold text-zinc-400">
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-emerald-600" /> Vendas fechadas</span>
-            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-[#D4AF37]" /> Recebido em caixa: {moeda(recebidoPeriodo, moedaAtiva)}</span>
+          <div className="flex flex-wrap gap-3 text-xs font-semibold text-texto-suave">
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-primaria" /> Vendas fechadas</span>
+            <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-sm bg-destaque" /> Recebido em caixa: {moeda(recebidoPeriodo, moedaAtiva)}</span>
           </div>
         </div>
         <div className="mt-4 overflow-x-auto">
@@ -882,14 +882,14 @@ export default function AnaliseVendasView({
               const valor = maiorReceita * nivel / 3;
               return (
                 <g key={nivel}>
-                  <line x1="38" x2="770" y1={y} y2={y} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 5" />
-                  <text x="32" y={y + 3} textAnchor="end" fill="#71717A" fontSize="9">
+                  <line x1="38" x2="770" y1={y} y2={y} stroke="var(--linha)" strokeDasharray="4 5" />
+                  <text x="32" y={y + 3} textAnchor="end" fill="var(--texto-suave)" fontSize="9">
                     {valor >= 1000 ? `${(valor / 1000).toFixed(1).replace('.', ',')}k` : Math.round(valor)}
                   </text>
                 </g>
               );
             })}
-            <line x1="38" x2="770" y1="192" y2="192" stroke="#3F3F46" />
+            <line x1="38" x2="770" y1="192" y2="192" stroke="var(--linha-forte)" />
             {barrasReceita.map((item, indice) => {
               const x = 56 + indice * 60;
               const alturaVendido = maiorReceita > 0 ? item.vendido / maiorReceita * 145 : 0;
@@ -903,7 +903,8 @@ export default function AnaliseVendasView({
                     width="28"
                     height={alturaVendido}
                     rx="6"
-                    fill={ehMesAtual ? '#10B981' : 'rgba(16,185,129,0.35)'}
+                    fill="var(--sucesso)"
+                    fillOpacity={ehMesAtual ? 1 : 0.35}
                     style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
                     initial={{ scaleY: 0 }}
                     animate={{ scaleY: 1 }}
@@ -918,7 +919,7 @@ export default function AnaliseVendasView({
                       width="12"
                       height={Math.max(3, alturaRecebido)}
                       rx="4"
-                      fill="#D4AF37"
+                      fill="var(--destaque)"
                       style={{ transformBox: 'fill-box', transformOrigin: 'bottom' }}
                       initial={{ scaleY: 0 }}
                       animate={{ scaleY: 1 }}
@@ -927,11 +928,11 @@ export default function AnaliseVendasView({
                       <title>{`${item.mes}: recebido em caixa ${moeda(item.recebido, moedaAtiva)}`}</title>
                     </motion.rect>
                   )}
-                  <text x={x + 14} y="211" textAnchor="middle" fill={ehMesAtual ? '#FAFAFA' : '#71717A'} fontSize="9" fontWeight={ehMesAtual ? '700' : '500'}>
+                  <text x={x + 14} y="211" textAnchor="middle" fill={ehMesAtual ? 'var(--texto)' : 'var(--texto-suave)'} fontSize="9" fontWeight={ehMesAtual ? '700' : '500'}>
                     {item.mes}
                   </text>
                   {item.vendido > 0 && alturaVendido > 18 && (
-                    <text x={x + 14} y={Math.max(37, 192 - Math.max(alturaVendido, alturaRecebido) - 6)} textAnchor="middle" fill="#A1A1AA" fontSize="7" fontWeight="600">
+                    <text x={x + 14} y={Math.max(37, 192 - Math.max(alturaVendido, alturaRecebido) - 6)} textAnchor="middle" fill="var(--texto-suave)" fontSize="7" fontWeight="600">
                       {formatarCompacto(item.vendido)}
                     </text>
                   )}
@@ -959,19 +960,19 @@ export default function AnaliseVendasView({
             })}
           </svg>
         </div>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-elevated px-3 py-2 text-xs">
-          <p className="font-bold text-zinc-300">{mesAtivo === null ? 'No ano' : `${MESES[mesAtivo]} ${ano}`}: {moeda(mesAtivo === null ? receitaAnual : barrasReceita[mesAtivo]?.vendido || 0, moedaAtiva)}</p>
-          <p className="text-zinc-400">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-superficie px-3 py-2 text-xs">
+          <p className="font-bold text-texto">{mesAtivo === null ? 'No ano' : `${MESES[mesAtivo]} ${ano}`}: {moeda(mesAtivo === null ? receitaAnual : barrasReceita[mesAtivo]?.vendido || 0, moedaAtiva)}</p>
+          <p className="text-texto-suave">
             {mesAtivo === null ? 'Toque ou passe sobre um mês para detalhar.' : `Recebido em caixa: ${moeda(barrasReceita[mesAtivo]?.recebido || 0, moedaAtiva)}`}
           </p>
         </div>
       </section>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <article className="@container rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+        <article className="@container rounded-2xl border border-linha obs-card p-4 sm:p-5">
           <div className="mb-4">
-            <h2 className="text-lg font-bold text-zinc-50">Origem dos Clientes</h2>
-            <p className="mt-1 text-xs text-zinc-400">Distribuição de leads e contratos no período selecionado.</p>
+            <h2 className="text-lg font-bold text-texto">Origem dos Clientes</h2>
+            <p className="mt-1 text-xs text-texto-suave">Distribuição de leads e contratos no período selecionado.</p>
           </div>
           <div className="grid gap-4 @2xl:grid-cols-[minmax(190px,0.8fr)_minmax(0,1.2fr)] @2xl:items-center">
             <OrigemDonut
@@ -982,30 +983,30 @@ export default function AnaliseVendasView({
               onAtivar={setOrigemAtiva}
             />
             <div>
-              <h3 className="mb-2 text-sm font-bold text-zinc-100">Performance por origem</h3>
+              <h3 className="mb-2 text-sm font-bold text-texto">Performance por origem</h3>
               {/* Sem rolagem lateral: no trackpad ela "prendia" a rolagem da página */}
-              <div className="overflow-hidden rounded-xl border border-white/[0.06]">
+              <div className="overflow-hidden rounded-xl border border-linha">
                 <table className="w-full table-fixed border-collapse text-left text-xs">
                   <thead>
-                    <tr className="bg-elevated text-[10px] uppercase tracking-wide text-zinc-400">
+                    <tr className="bg-superficie text-xs uppercase tracking-wide text-texto-suave">
                       <th className="w-[38%] px-2.5 py-2.5 font-bold sm:px-3">Origem</th>
                       <th className="px-2.5 py-2.5 font-bold sm:px-3">Leads / Contratos</th>
                       <th className="w-[32%] px-2.5 py-2.5 text-right font-bold sm:px-3">Receita</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.06]">
+                  <tbody className="divide-y divide-linha">
                     {origemPerformance.map((item) => (
-                      <tr key={item.origem} className={origemAtiva === item.origem ? 'bg-emerald-500/10' : ''}>
+                      <tr key={item.origem} className={origemAtiva === item.origem ? 'bg-sucesso/10' : ''}>
                         <td className="px-2.5 py-2.5 sm:px-3">
-                          <span className="flex min-w-0 items-center gap-2 font-semibold text-zinc-300">
+                          <span className="flex min-w-0 items-center gap-2 font-semibold text-texto">
                             <i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.cor }} /> <span className="truncate">{item.origem}</span>
                           </span>
                         </td>
-                        <td className="px-2.5 py-2.5 text-zinc-400 sm:px-3">
+                        <td className="px-2.5 py-2.5 text-texto-suave sm:px-3">
                           <span className="block">{item.leads} / {item.contratos}</span>
-                          <span className="block text-[10px] text-zinc-500">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'} conversão</span>
+                          <span className="block text-xs text-texto-suave">{item.total ? `${(item.fechados / item.total * 100).toFixed(1).replace('.', ',')}%` : '0%'} conversão</span>
                         </td>
-                        <td className="px-2.5 py-2.5 text-right font-semibold text-zinc-100 sm:px-3">{moeda(item.receita, moedaAtiva)}</td>
+                        <td className="px-2.5 py-2.5 text-right font-semibold text-texto sm:px-3">{moeda(item.receita, moedaAtiva)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1015,27 +1016,27 @@ export default function AnaliseVendasView({
           </div>
         </article>
 
-        <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+        <article className="rounded-2xl border border-linha obs-card p-4 sm:p-5">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-zinc-50">Por que perdemos</h2>
-              <p className="mt-1 text-xs text-zinc-400">{totalPerdas} orçamento(s) perdido(s) no período.</p>
+              <h2 className="text-lg font-bold text-texto">Por que perdemos</h2>
+              <p className="mt-1 text-xs text-texto-suave">{totalPerdas} orçamento(s) perdido(s) no período.</p>
             </div>
-            <span className="rounded-xl bg-rose-500/10 p-2.5 text-rose-300"><TrendingDown className="h-5 w-5" /></span>
+            <span className="rounded-xl bg-alerta/10 p-2.5 text-alerta"><TrendingDown className="h-5 w-5" /></span>
           </div>
           <div className="space-y-3">
             {motivosPerda.map((item) => (
               <div key={item.motivo}>
                 <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-                  <span className="font-medium text-zinc-400">{item.motivo}</span>
-                  <span className="shrink-0 font-semibold text-zinc-300">{item.total} · {item.percentual.toFixed(0)}%</span>
+                  <span className="font-medium text-texto-suave">{item.motivo}</span>
+                  <span className="shrink-0 font-semibold text-texto">{item.total} · {item.percentual.toFixed(0)}%</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                  <div className="h-full rounded-full bg-rose-400 shadow-[0_0_10px_rgba(244,63,94,0.5)] transition-[width] duration-700" style={{ width: `${item.largura}%` }} />
+                <div className="h-2 overflow-hidden rounded-full bg-superficie-suave">
+                  <div className="h-full rounded-full bg-alerta transition-[width] duration-700" style={{ width: `${item.largura}%` }} />
                 </div>
               </div>
             ))}
-            {!totalPerdas && <p className="rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-xs text-zinc-400">As perdas registradas aparecerão aqui.</p>}
+            {!totalPerdas && <p className="rounded-xl border border-dashed border-linha p-4 text-center text-xs text-texto-suave">As perdas registradas aparecerão aqui.</p>}
           </div>
         </article>
       </section>
@@ -1045,24 +1046,24 @@ export default function AnaliseVendasView({
         <RankingCard titulo="Trabalhos por tipo" itens={rankingTipos} maior={maxRankingTipos} codigoMoeda={moedaAtiva} />
       </section>
 
-      <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+      <section className="rounded-2xl border border-linha obs-card p-4 sm:p-5">
         <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-zinc-50">Em negociação / Follow-up</h2>
-            <p className="mt-1 text-xs text-zinc-400">Atualize o resultado de cada oportunidade para manter o funil em dia.</p>
+            <h2 className="text-lg font-bold text-texto">Em negociação / Follow-up</h2>
+            <p className="mt-1 text-xs text-texto-suave">Atualize o resultado de cada oportunidade para manter o funil em dia.</p>
           </div>
-          <span className="w-fit rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-300">{leadsAbertos.length} em aberto</span>
+          <span className="w-fit rounded-full bg-aviso/10 px-3 py-1.5 text-xs font-bold text-aviso">{leadsAbertos.length} em aberto</span>
         </div>
         {leadsAbertos.length ? (
           <div className="grid gap-3 xl:grid-cols-2">
             {leadsAbertos.slice(0, 8).map((lead) => (
-              <article key={lead.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-white/[0.06] bg-elevated/70 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <article key={lead.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-linha bg-superficie p-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full obs-card text-emerald-300 "><UserRound className="h-4 w-4" /></span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full obs-card text-sucesso "><UserRound className="h-4 w-4" /></span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-zinc-100">{lead.cliente_nome}</p>
-                    <p className="mt-0.5 truncate text-xs text-zinc-400">{lead.tipo_trabalho}{lead.pacote_interesse ? ` · ${lead.pacote_interesse}` : ''}</p>
-                    <p className="mt-1 text-[10px] text-zinc-400">{lead.origem} · {moeda(Number(lead.valor_estimado) || 0, moedaAtiva)}</p>
+                    <p className="truncate text-sm font-bold text-texto">{lead.cliente_nome}</p>
+                    <p className="mt-0.5 truncate text-xs text-texto-suave">{lead.tipo_trabalho}{lead.pacote_interesse ? ` · ${lead.pacote_interesse}` : ''}</p>
+                    <p className="mt-1 text-xs text-texto-suave">{lead.origem} · {moeda(Number(lead.valor_estimado) || 0, moedaAtiva)}</p>
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5 sm:justify-end">
@@ -1070,7 +1071,7 @@ export default function AnaliseVendasView({
                     type="button"
                     disabled={leadEmAcao === lead.id}
                     onClick={() => void marcarFechado(lead)}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-500/15 px-2.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-sucesso/15 px-2.5 text-xs font-bold text-sucesso hover:bg-sucesso/20 disabled:opacity-50"
                   >
                     {leadEmAcao === lead.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Fechado
                   </button>
@@ -1078,7 +1079,7 @@ export default function AnaliseVendasView({
                     type="button"
                     disabled={leadEmAcao === lead.id}
                     onClick={() => abrirRegistroPerda(lead)}
-                    className="min-h-9 rounded-lg bg-rose-500/10 px-2.5 text-[10px] font-bold text-rose-300 hover:bg-rose-500/15 disabled:opacity-50"
+                    className="min-h-9 rounded-lg bg-alerta/10 px-2.5 text-xs font-bold text-alerta hover:bg-alerta/15 disabled:opacity-50"
                   >
                     Perdido
                   </button>
@@ -1088,7 +1089,7 @@ export default function AnaliseVendasView({
                     onClick={() => void removerLead(lead)}
                     aria-label={`Excluir orçamento de ${lead.cliente_nome}`}
                     title="Excluir orçamento"
-                    className="flex h-9 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300 disabled:opacity-50"
+                    className="flex h-9 w-8 items-center justify-center rounded-lg text-texto-suave hover:bg-alerta/10 hover:text-alerta disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -1097,10 +1098,10 @@ export default function AnaliseVendasView({
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-white/[0.08] p-6 text-center">
-            <MessageCircle className="mx-auto mb-2 h-6 w-6 text-zinc-300" />
-            <p className="text-sm font-semibold text-zinc-400">Nenhum orçamento aguardando follow-up</p>
-            <button type="button" onClick={abrirNovaLead} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-bold text-white hover:bg-emerald-800">
+          <div className="rounded-xl border border-dashed border-linha p-6 text-center">
+            <MessageCircle className="mx-auto mb-2 h-6 w-6 text-texto" />
+            <p className="text-sm font-semibold text-texto-suave">Nenhum orçamento aguardando follow-up</p>
+            <button type="button" onClick={abrirNovaLead} className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
               <Plus className="h-3.5 w-3.5" /> Novo Orçamento
             </button>
           </div>
@@ -1137,9 +1138,9 @@ export default function AnaliseVendasView({
                 </CampoModal>
               </div>
             </div>
-            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">
                 {salvandoFormulario && <Loader2 className="h-4 w-4 animate-spin" />} Salvar orçamento
               </button>
             </div>
@@ -1151,7 +1152,7 @@ export default function AnaliseVendasView({
         <ModalShell title="Registrar perda" onClose={fecharModal}>
           <form onSubmit={(event) => void registrarPerda(event)} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-              <p className="text-sm text-zinc-300">Registre o motivo de perda de <span className="font-bold text-white">{leadEdicao.cliente_nome}</span>.</p>
+              <p className="text-sm text-texto">Registre o motivo de perda de <span className="font-bold text-texto">{leadEdicao.cliente_nome}</span>.</p>
               <CampoModal label="Motivo da perda">
                 <select value={motivoDraft} onChange={(event) => setMotivoDraft(event.target.value)} className={CLASS_INPUT_MODAL}>
                   {MOTIVOS_PERDA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
@@ -1163,9 +1164,9 @@ export default function AnaliseVendasView({
                 </select>
               </CampoModal>
             </div>
-            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+              <button type="submit" disabled={salvandoFormulario} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-alerta px-4 text-sm font-bold text-sobre-status hover:bg-alerta/90 disabled:opacity-50">
                 {salvandoFormulario && <Loader2 className="h-4 w-4 animate-spin" />} Registrar perda
               </button>
             </div>
@@ -1177,7 +1178,7 @@ export default function AnaliseVendasView({
         <ModalShell title="Metas comerciais mensais" onClose={fecharModal}>
           <form onSubmit={salvarMetas} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-              <p className="text-xs leading-relaxed text-zinc-400">As metas ficam salvas nas Configurações da sua conta e são compartilhadas entre os dispositivos.</p>
+              <p className="text-xs leading-relaxed text-texto-suave">As metas ficam salvas nas Configurações da sua conta e são compartilhadas entre os dispositivos.</p>
               <div className="grid gap-3 sm:grid-cols-2">
                 <CampoModal label="Orçamentos por mês">
                   <input type="number" min="1" step="1" value={metasDraft.orcamentos} onChange={(event) => setMetasDraft((atual) => ({ ...atual, orcamentos: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
@@ -1192,11 +1193,11 @@ export default function AnaliseVendasView({
                   <input type="number" min="1" step="0.01" value={metasDraft.ticket} onChange={(event) => setMetasDraft((atual) => ({ ...atual, ticket: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
                 </CampoModal>
               </div>
-              {erroMetas && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroMetas}</p>}
+              {erroMetas && <p role="alert" className="rounded-lg bg-alerta/10 px-3 py-2 text-xs text-alerta">{erroMetas}</p>}
             </div>
-            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" disabled={salvandoMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50">
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+              <button type="submit" disabled={salvandoMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">
                 {salvandoMetas ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} {salvandoMetas ? 'Salvando...' : 'Salvar metas'}
               </button>
             </div>
@@ -1207,7 +1208,7 @@ export default function AnaliseVendasView({
   );
 }
 
-const CLASS_INPUT_MODAL = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-obsidian px-3 text-base text-white outline-none placeholder:text-zinc-400 focus:border-emerald-400 sm:text-sm';
+const CLASS_INPUT_MODAL = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 
 function RaioXAtendimento({
   leads,
@@ -1845,15 +1846,15 @@ function RaioXAtendimento({
     conversasLocais.find((conversa) => conversa.status === 'fechado')?.trecho;
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-white/[0.08] obs-card ">
-      <header className="flex flex-col gap-3 border-b border-white/[0.06] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <section className="overflow-hidden rounded-3xl border border-linha obs-card ">
+      <header className="flex flex-col gap-3 border-b border-linha p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sucesso/10 text-sucesso">
             <Lightbulb className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-zinc-50">Raio-X do atendimento</h2>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+            <h2 className="text-lg font-bold text-texto">Raio-X do atendimento</h2>
+            <p className="mt-1 text-xs leading-relaxed text-texto-suave">
               Atualizado em {horarioAtualizacao} · últimos 90 dias · {FORMATADOR_NUMERO.format(atendimentos.length)} atendimentos analisados
             </p>
           </div>
@@ -1863,7 +1864,7 @@ function RaioXAtendimento({
             type="button"
             disabled={atualizando}
             onClick={() => void recarregarAgora()}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] px-3 text-xs font-semibold text-zinc-300 transition-colors hover:bg-white/[0.05] disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto transition-colors hover:bg-superficie-suave disabled:cursor-wait disabled:opacity-60"
           >
             {atualizando ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrendingUp className="h-4 w-4" />}
             {atualizando ? 'Atualizando...' : 'Atualizar agora'}
@@ -1872,9 +1873,9 @@ function RaioXAtendimento({
             type="button"
             aria-pressed={ativo}
             onClick={() => setAtivo((atual) => !atual)}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${ativo ? 'bg-white/[0.06] text-zinc-300 hover:bg-white/10' : 'bg-emerald-700 text-white hover:bg-emerald-800'}`}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${ativo ? 'bg-superficie-suave text-texto hover:bg-linha/50' : 'bg-primaria text-texto-sobre-primaria hover:bg-primaria/90'}`}
           >
-            <span className={`h-2 w-2 rounded-full ${ativo ? 'bg-emerald-500' : 'obs-card'}`} />
+            <span className={`h-2 w-2 rounded-full ${ativo ? 'bg-primaria' : 'obs-card'}`} />
             {ativo ? 'Desligar' : 'Ativo'}
           </button>
         </div>
@@ -1882,13 +1883,13 @@ function RaioXAtendimento({
 
       {ativo ? (
         <div className="space-y-4 p-4 sm:p-5">
-          <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 sm:p-4">
+          <div className="rounded-2xl border border-sucesso/20 bg-sucesso/[0.06] p-3 sm:p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-200">
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-sucesso">
                   WhatsApp automático + CRM · {FORMATADOR_NUMERO.format(conversasRecentes.length)} conversas sincronizadas nos últimos 90 dias{conversasLocais.length ? ` · ${conversasLocais.length} registro(s) local(is)` : ''}
                 </p>
-                <p className="mt-1 text-xs text-zinc-400">
+                <p className="mt-1 text-xs text-texto-suave">
                   {whatsappConectado
                     ? conversasWhatsapp.length
                       ? `Webhook conectado · ${totalMensagensWhatsApp} mensagens armazenadas · última atividade ${tempoRelativo(ultimaConversa?.ultimaAtividade || '', agora)}`
@@ -1901,7 +1902,7 @@ function RaioXAtendimento({
                   type="button"
                   disabled={simulando || !whatsappConectado}
                   onClick={() => void simularMensagem()}
-                  className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-emerald-500/25 px-3 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-sucesso/25 px-3 text-xs font-semibold text-sucesso hover:bg-sucesso/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {simulando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="h-3.5 w-3.5" />}
                   {simulando ? 'Testando...' : 'Simular mensagem (Teste)'}
@@ -1909,9 +1910,9 @@ function RaioXAtendimento({
               </div>
             </div>
           </div>
-          {erroSincronizacao && <p role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroSincronizacao}</p>}
-          {mensagemTeste && <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">{mensagemTeste}</p>}
-          {erroLocal && <p role="status" className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">{erroLocal}</p>}
+          {erroSincronizacao && <p role="alert" className="rounded-xl border border-alerta/25 bg-alerta/10 px-3 py-2 text-xs text-alerta">{erroSincronizacao}</p>}
+          {mensagemTeste && <p role="status" className="rounded-xl border border-sucesso/25 bg-sucesso/10 px-3 py-2 text-xs text-sucesso">{mensagemTeste}</p>}
+          {erroLocal && <p role="status" className="rounded-xl border border-aviso/25 bg-aviso/10 px-3 py-2 text-xs text-aviso">{erroLocal}</p>}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             <KpiRaioX
@@ -1946,18 +1947,18 @@ function RaioXAtendimento({
             />
           </div>
 
-          <div className="obs-hero rounded-2xl p-4 text-white sm:p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-200">Resumo executivo · WhatsApp automático + CRM</p>
-            <p className="mt-2 text-sm leading-6 text-zinc-100 sm:text-base">{resumo}</p>
+          <div className="obs-hero rounded-2xl p-4 text-texto sm:p-5">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sucesso">Resumo executivo · WhatsApp automático + CRM</p>
+            <p className="mt-2 text-sm leading-6 text-texto sm:text-base">{resumo}</p>
           </div>
 
           <div className="grid gap-4 xl:grid-cols-2">
-            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
+            <article className="rounded-2xl border border-linha p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-amber-500/10 p-2 text-amber-300"><Trophy className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-aviso/10 p-2 text-aviso"><Trophy className="h-5 w-5" /></span>
                 <div>
-                  <h3 className="font-bold text-zinc-50">O que faz você fechar contrato</h3>
-                  <p className="mt-1 text-xs text-zinc-400">Padrões observáveis nos registros disponíveis.</p>
+                  <h3 className="font-bold text-texto">O que faz você fechar contrato</h3>
+                  <p className="mt-1 text-xs text-texto-suave">Padrões observáveis nos registros disponíveis.</p>
                 </div>
               </div>
               <div className="mt-4 space-y-3">
@@ -1994,35 +1995,35 @@ function RaioXAtendimento({
               </div>
             </article>
 
-            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
+            <article className="rounded-2xl border border-linha p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-bold text-zinc-50">Onde a venda se perde</h3>
-                  <p className="mt-1 text-xs text-zinc-400">Motivos e etapa informados nos orçamentos e conversas perdidas.</p>
+                  <h3 className="font-bold text-texto">Onde a venda se perde</h3>
+                  <p className="mt-1 text-xs text-texto-suave">Motivos e etapa informados nos orçamentos e conversas perdidas.</p>
                 </div>
-                <span className="rounded-xl bg-rose-500/10 p-2 text-rose-300"><TrendingDown className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-alerta/10 p-2 text-alerta"><TrendingDown className="h-5 w-5" /></span>
               </div>
               {motivos.length ? (
                 <div className="mt-4 space-y-3">
                   {motivos.slice(0, 4).map(({ motivo, total }) => (
                     <div key={motivo}>
                       <div className="mb-1.5 flex justify-between gap-3 text-xs">
-                        <span className="font-semibold text-zinc-300">{motivo}</span>
-                        <span className="tabular-nums text-zinc-400">{total} · {totalPerdasRegistradas ? Math.round(total / totalPerdasRegistradas * 100) : 0}%</span>
+                        <span className="font-semibold text-texto">{motivo}</span>
+                        <span className="tabular-nums text-texto-suave">{total} · {totalPerdasRegistradas ? Math.round(total / totalPerdasRegistradas * 100) : 0}%</span>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                        <div className="h-full rounded-full bg-rose-400" style={{ width: `${Math.min(100, total / Math.max(1, totalPerdasRegistradas) * 100)}%` }} />
+                      <div className="h-2 overflow-hidden rounded-full bg-superficie-suave">
+                        <div className="h-full rounded-full bg-alerta" style={{ width: `${Math.min(100, total / Math.max(1, totalPerdasRegistradas) * 100)}%` }} />
                       </div>
                     </div>
                   ))}
-                  {etapas[0] && <p className="rounded-xl bg-elevated px-3 py-2 text-xs text-zinc-400">Etapa mais frequente: <strong>{etapas[0][0]}</strong> ({etapas[0][1]} perda(s)).</p>}
+                  {etapas[0] && <p className="rounded-xl bg-superficie px-3 py-2 text-xs text-texto-suave">Etapa mais frequente: <strong>{etapas[0][0]}</strong> ({etapas[0][1]} perda(s)).</p>}
                   {conversasSemOrcamentoResposta[0] && (
-                    <p className="rounded-xl bg-elevated px-3 py-2 text-xs text-zinc-400">
+                    <p className="rounded-xl bg-superficie px-3 py-2 text-xs text-texto-suave">
                       {conversasSemOrcamentoResposta.length} conversa(s) sem retorno há mais de 48h após orçamento/PDF. Exemplo: “{conversasSemOrcamentoResposta[0].trecho}”
                     </p>
                   )}
                   {conversasPrimeiraRespostaDemorada.length > 0 && (
-                    <p className="rounded-xl bg-elevated px-3 py-2 text-xs text-zinc-400">
+                    <p className="rounded-xl bg-superficie px-3 py-2 text-xs text-texto-suave">
                       {conversasPrimeiraRespostaDemorada.length} conversa(s) tiveram primeira resposta acima de 1h.
                     </p>
                   )}
@@ -2032,26 +2033,26 @@ function RaioXAtendimento({
               )}
             </article>
 
-            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
+            <article className="rounded-2xl border border-linha p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-orange-500/10 p-2 text-orange-300"><MessageCircle className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-aviso/10 p-2 text-aviso"><MessageCircle className="h-5 w-5" /></span>
                 <div>
-                  <h3 className="font-bold text-zinc-50">Objeções frequentes</h3>
-                  <p className="mt-1 text-xs text-zinc-400">Categorias detectadas automaticamente nas mensagens dos clientes.</p>
+                  <h3 className="font-bold text-texto">Objeções frequentes</h3>
+                  <p className="mt-1 text-xs text-texto-suave">Categorias detectadas automaticamente nas mensagens dos clientes.</p>
                 </div>
               </div>
               {objecoesAutomaticas.length ? (
                 <div className="mt-4 space-y-3">
                   {objecoesAutomaticas.map(({ nome, total, exemplo, sugestao }) => {
                     return (
-                      <div key={nome} className="rounded-xl bg-elevated p-3">
-                        <p className="text-sm font-bold text-zinc-100">{nome} <span className="text-xs font-medium text-zinc-400">· {total} conversa(s)</span></p>
-                        <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                      <div key={nome} className="rounded-xl bg-superficie p-3">
+                        <p className="text-sm font-bold text-texto">{nome} <span className="text-xs font-medium text-texto-suave">· {total} conversa(s)</span></p>
+                        <p className="mt-1 text-xs leading-relaxed text-texto-suave">
                           {exemplo
                             ? `Exemplo real: “${exemplo.slice(0, 140)}${exemplo.length > 140 ? '…' : ''}”`
                             : 'Não há trecho de mensagem disponível para esta conversa.'}
                         </p>
-                        <p className="mt-1.5 text-xs leading-relaxed text-emerald-200"><strong>Abordagem recomendada:</strong> {sugestao}</p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-sucesso"><strong>Abordagem recomendada:</strong> {sugestao}</p>
                       </div>
                     );
                   })}
@@ -2061,27 +2062,27 @@ function RaioXAtendimento({
               )}
             </article>
 
-            <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
+            <article className="rounded-2xl border border-linha p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-[#D4AF37]/10 p-2 text-gold-text"><Target className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-destaque/30 p-2 text-texto-destaque"><Target className="h-5 w-5" /></span>
                 <div>
-                  <h3 className="font-bold text-zinc-50">Próximos passos</h3>
-                  <p className="mt-1 text-xs text-zinc-400">Ações práticas baseadas nos dados atuais.</p>
+                  <h3 className="font-bold text-texto">Próximos passos</h3>
+                  <p className="mt-1 text-xs text-texto-suave">Ações práticas baseadas nos dados atuais.</p>
                 </div>
               </div>
-              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-zinc-400">
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{conversasSemResposta24h.length ? `${conversasSemResposta24h.length} conversa(s) do WhatsApp estão sem resposta há mais de 24h — fazer follow-up.` : abertos.length ? `Defina o próximo contato para as ${abertos.length} oportunidade(s) em aberto.` : 'Nenhuma conversa do WhatsApp aguardando resposta há mais de 24h.'}</li>
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{conversasSemOrcamentoResposta.length ? `${conversasSemOrcamentoResposta.length} conversa(s) estão sem retorno há mais de 48h após envio de orçamento/PDF.` : conversasPrimeiraRespostaDemorada.length ? `Revise ${conversasPrimeiraRespostaDemorada.length} primeira(s) resposta(s) acima de uma hora.` : 'Nenhuma conversa com silêncio pós-orçamento ou primeira resposta acima de uma hora foi detectada.'}</li>
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{mediaRespostaFechados === null ? 'Comece a registrar o tempo até a primeira resposta para comparar conversas que fecharam e não fecharam.' : `Compare a primeira resposta média (${formatarMinutos(mediaRespostaFechados)}) com a das oportunidades que não fecharam.`}</li>
-                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />{etapas[0] ? `Revise o processo em “${etapas[0][0]}”, etapa com mais perdas registradas.` : 'Informe motivo e etapa sempre que marcar uma oportunidade como perdida.'}</li>
+              <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-texto-suave">
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-sucesso" />{conversasSemResposta24h.length ? `${conversasSemResposta24h.length} conversa(s) do WhatsApp estão sem resposta há mais de 24h — fazer follow-up.` : abertos.length ? `Defina o próximo contato para as ${abertos.length} oportunidade(s) em aberto.` : 'Nenhuma conversa do WhatsApp aguardando resposta há mais de 24h.'}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-sucesso" />{conversasSemOrcamentoResposta.length ? `${conversasSemOrcamentoResposta.length} conversa(s) estão sem retorno há mais de 48h após envio de orçamento/PDF.` : conversasPrimeiraRespostaDemorada.length ? `Revise ${conversasPrimeiraRespostaDemorada.length} primeira(s) resposta(s) acima de uma hora.` : 'Nenhuma conversa com silêncio pós-orçamento ou primeira resposta acima de uma hora foi detectada.'}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-sucesso" />{mediaRespostaFechados === null ? 'Comece a registrar o tempo até a primeira resposta para comparar conversas que fecharam e não fecharam.' : `Compare a primeira resposta média (${formatarMinutos(mediaRespostaFechados)}) com a das oportunidades que não fecharam.`}</li>
+                <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-sucesso" />{etapas[0] ? `Revise o processo em “${etapas[0][0]}”, etapa com mais perdas registradas.` : 'Informe motivo e etapa sempre que marcar uma oportunidade como perdida.'}</li>
               </ul>
             </article>
           </div>
 
-          <article className="rounded-2xl border border-white/[0.08] p-4 sm:p-5">
+          <article className="rounded-2xl border border-linha p-4 sm:p-5">
             <div className="mb-4">
-              <h3 className="font-bold text-zinc-50">Conversas do WhatsApp · classificação rápida</h3>
-              <p className="mt-1 text-xs text-zinc-400">Status e valor são salvos no Supabase e atualizam os indicadores.</p>
+              <h3 className="font-bold text-texto">Conversas do WhatsApp · classificação rápida</h3>
+              <p className="mt-1 text-xs text-texto-suave">Status e valor são salvos no Supabase e atualizam os indicadores.</p>
             </div>
             {conversasAutomaticas.length ? (
               <div className="space-y-3">
@@ -2089,12 +2090,12 @@ function RaioXAtendimento({
                   .sort((a, b) => b.ultimaAtividade.localeCompare(a.ultimaAtividade))
                   .slice(0, 20)
                   .map((conversa) => (
-                    <div key={conversa.telefone} className="rounded-xl bg-elevated p-3">
+                    <div key={conversa.telefone} className="rounded-xl bg-superficie p-3">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-zinc-100">{conversa.nome}</p>
-                          <p className="mt-0.5 text-[11px] text-zinc-500">{tempoRelativo(conversa.ultimaAtividade, agora)} · {conversa.totalMensagens} mensagem(ns) · {conversa.status.replace('_', ' ')}</p>
-                          {conversa.trecho && <p className="mt-2 text-xs italic text-zinc-400">“{conversa.trecho}”</p>}
+                          <p className="text-sm font-semibold text-texto">{conversa.nome}</p>
+                          <p className="mt-0.5 text-xs text-texto-suave">{tempoRelativo(conversa.ultimaAtividade, agora)} · {conversa.totalMensagens} mensagem(ns) · {conversa.status.replace('_', ' ')}</p>
+                          {conversa.trecho && <p className="mt-2 text-xs italic text-texto-suave">“{conversa.trecho}”</p>}
                         </div>
                         <div className="flex shrink-0 flex-wrap gap-2">
                           {conversa.status !== 'fechado' && (
@@ -2110,13 +2111,13 @@ function RaioXAtendimento({
                                   [conversa.telefone]: event.target.value,
                                 }))}
                                 placeholder={`Valor ${simboloMoeda}`}
-                                className="h-9 w-24 rounded-lg border border-white/10 bg-obsidian px-2 text-xs text-white"
+                                className="h-9 w-24 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto"
                               />
                               <button
                                 type="button"
                                 disabled={Boolean(acaoConversa)}
                                 onClick={() => void classificarConversa(conversa, 'fechado')}
-                                className="h-9 rounded-lg bg-emerald-700 px-3 text-[11px] font-semibold text-white disabled:opacity-50"
+                                className="h-9 rounded-lg bg-primaria px-3 text-xs font-semibold text-texto-sobre-primaria disabled:opacity-50"
                               >
                                 Fechado
                               </button>
@@ -2127,7 +2128,7 @@ function RaioXAtendimento({
                                   ...atual,
                                   [conversa.telefone]: event.target.value,
                                 }))}
-                                className="h-9 max-w-36 rounded-lg border border-white/10 bg-obsidian px-2 text-[11px] text-zinc-300"
+                                className="h-9 max-w-36 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto"
                               >
                                 <option value="">Motivo da perda</option>
                                 {MOTIVOS_PERDA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
@@ -2139,7 +2140,7 @@ function RaioXAtendimento({
                                   ...atual,
                                   [conversa.telefone]: event.target.value,
                                 }))}
-                                className="h-9 max-w-36 rounded-lg border border-white/10 bg-obsidian px-2 text-[11px] text-zinc-300"
+                                className="h-9 max-w-36 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto"
                               >
                                 {ETAPAS_PERDA.map(([etapa, label]) => <option key={etapa} value={etapa}>{label}</option>)}
                               </select>
@@ -2147,7 +2148,7 @@ function RaioXAtendimento({
                                 type="button"
                                 disabled={Boolean(acaoConversa)}
                                 onClick={() => void classificarConversa(conversa, 'perdido')}
-                                className="h-9 rounded-lg border border-rose-500/25 px-3 text-[11px] font-semibold text-rose-200 disabled:opacity-50"
+                                className="h-9 rounded-lg border border-alerta/25 px-3 text-xs font-semibold text-alerta disabled:opacity-50"
                               >
                                 Perdido
                               </button>
@@ -2158,7 +2159,7 @@ function RaioXAtendimento({
                               type="button"
                               disabled={Boolean(acaoConversa)}
                               onClick={() => void classificarConversa(conversa, 'follow_up')}
-                              className="h-9 rounded-lg border border-white/10 px-3 text-[11px] font-semibold text-zinc-300 disabled:opacity-50"
+                              className="h-9 rounded-lg border border-linha px-3 text-xs font-semibold text-texto disabled:opacity-50"
                             >
                               Follow-up
                             </button>
@@ -2173,51 +2174,51 @@ function RaioXAtendimento({
             )}
           </article>
 
-          <article className="rounded-2xl border border-white/[0.08] bg-elevated/70 p-4 sm:p-5">
+          <article className="rounded-2xl border border-linha bg-superficie p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h3 className="font-bold text-zinc-50">Seu jeito de atender</h3>
-                <p className="mt-1 text-xs text-zinc-400">Leitura descritiva — sem inferir características que os dados não registram.</p>
+                <h3 className="font-bold text-texto">Seu jeito de atender</h3>
+                <p className="mt-1 text-xs text-texto-suave">Leitura descritiva — sem inferir características que os dados não registram.</p>
               </div>
               <button
                 type="button"
                 onClick={() => { setErroFormulario(''); setModalAberto(true); }}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-500/25 obs-card px-3 text-xs font-bold text-emerald-200 transition-colors hover:bg-emerald-500/10"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-sucesso/25 obs-card px-3 text-xs font-bold text-sucesso transition-colors hover:bg-sucesso/10"
               >
                 <Plus className="h-4 w-4" /> Registrar / Colar conversa
               </button>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl obs-card p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Canal mais recorrente</p>
-                <p className="mt-1 text-sm font-bold text-zinc-100">{origemComMaisFechamentos?.total ? origemComMaisFechamentos.origem : 'Sem dados suficientes'}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Canal mais recorrente</p>
+                <p className="mt-1 text-sm font-bold text-texto">{origemComMaisFechamentos?.total ? origemComMaisFechamentos.origem : 'Sem dados suficientes'}</p>
               </div>
               <div className="rounded-xl obs-card p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Registros locais</p>
-                <p className="mt-1 text-sm font-bold text-zinc-100">{FORMATADOR_NUMERO.format(conversasRecentes.length)} conversa(s)</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Registros locais</p>
+                <p className="mt-1 text-sm font-bold text-texto">{FORMATADOR_NUMERO.format(conversasRecentes.length)} conversa(s)</p>
               </div>
               <div className="rounded-xl obs-card p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Mensagens nos fechamentos</p>
-                <p className="mt-1 text-sm font-bold text-zinc-100">{mediaMensagens === null ? 'Ainda sem registro' : `Média de ${Math.round(mediaMensagens)}`}</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Mensagens nos fechamentos</p>
+                <p className="mt-1 text-sm font-bold text-texto">{mediaMensagens === null ? 'Ainda sem registro' : `Média de ${Math.round(mediaMensagens)}`}</p>
               </div>
             </div>
             {ultimaConversa && (
-              <div className="mt-3 rounded-xl border border-white/[0.08] obs-card p-3">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-zinc-400">Trecho mais recente registrado</p>
-                <p className="mt-1 whitespace-pre-wrap break-words text-xs italic leading-relaxed text-zinc-400">
+              <div className="mt-3 rounded-xl border border-linha obs-card p-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Trecho mais recente registrado</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs italic leading-relaxed text-texto-suave">
                   “{ultimaConversa.trecho.length > 240 ? `${ultimaConversa.trecho.slice(0, 240)}…` : ultimaConversa.trecho}”
                 </p>
               </div>
             )}
-            <p className="mt-3 text-[10px] leading-relaxed text-zinc-400">
+            <p className="mt-3 text-xs leading-relaxed text-texto-suave">
               A análise e a classificação rápida usam os dados sincronizados com o Supabase. Registros locais legados não são enviados ao servidor.
             </p>
           </article>
         </div>
       ) : (
         <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-zinc-400">O Raio-X está desligado. Os indicadores estão ocultos nesta tela.</p>
-          <button type="button" onClick={() => setAtivo(true)} className="min-h-11 rounded-xl bg-emerald-700 px-4 text-sm font-bold text-white hover:bg-emerald-800">Ativo</button>
+          <p className="text-sm text-texto-suave">O Raio-X está desligado. Os indicadores estão ocultos nesta tela.</p>
+          <button type="button" onClick={() => setAtivo(true)} className="min-h-11 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90">Ativo</button>
         </div>
       )}
 
@@ -2225,7 +2226,7 @@ function RaioXAtendimento({
         <ModalShell title="Registrar / Colar conversa" onClose={fecharModal}>
           <form onSubmit={salvarConversa} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-              <p className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+              <p className="rounded-xl border border-aviso/25 bg-aviso/10 p-3 text-xs leading-relaxed text-aviso">
                 O texto será salvo somente neste navegador. Remova nomes, telefones e qualquer dado sensível antes de colar.
               </p>
               <CampoModal label="Trecho da conversa">
@@ -2273,11 +2274,11 @@ function RaioXAtendimento({
                   <input type="number" min="0" step="1" inputMode="numeric" value={formulario.mensagens} onChange={(event) => setFormulario((atual) => ({ ...atual, mensagens: event.target.value }))} placeholder="Opcional" className={CLASS_INPUT_MODAL} />
                 </CampoModal>
               </div>
-              {erroFormulario && <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{erroFormulario}</p>}
+              {erroFormulario && <p role="alert" className="rounded-lg bg-alerta/10 px-3 py-2 text-xs text-alerta">{erroFormulario}</p>}
             </div>
-            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 hover:bg-elevated">Cancelar</button>
-              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+            <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
+              <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90">
                 <Check className="h-4 w-4" /> Salvar conversa neste navegador
               </button>
             </div>
@@ -2302,19 +2303,19 @@ function KpiRaioX({
   tone: 'emerald' | 'blue' | 'amber' | 'violet';
 }) {
   const tones = {
-    emerald: 'bg-emerald-500/10 text-emerald-300',
-    blue: 'bg-[#D4AF37]/10 text-gold-text',
-    amber: 'bg-amber-500/10 text-amber-300',
-    violet: 'bg-emerald-500/10 text-emerald-200',
+    emerald: 'bg-sucesso/10 text-sucesso',
+    blue: 'bg-destaque/30 text-texto-destaque',
+    amber: 'bg-aviso/10 text-aviso',
+    violet: 'bg-sucesso/10 text-sucesso',
   };
   return (
-    <article className="min-w-0 rounded-2xl border border-white/[0.08] obs-card p-4">
+    <article className="min-w-0 rounded-2xl border border-linha obs-card p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-bold leading-relaxed tracking-[0.08em] text-zinc-400">{label}</p>
+        <p className="text-xs font-bold leading-relaxed tracking-[0.08em] text-texto-suave">{label}</p>
         <span className={`rounded-lg p-2 ${tones[tone]}`}><Icon className="h-4 w-4" /></span>
       </div>
-      <p className="mt-3 break-words text-xl font-extrabold tracking-tight text-zinc-50 tabular-nums sm:text-2xl">{valor}</p>
-      <p className="mt-1 min-h-8 text-[11px] leading-relaxed text-zinc-400">{detalhe}</p>
+      <p className="mt-3 break-words text-xl font-extrabold tracking-tight text-texto tabular-nums sm:text-2xl">{valor}</p>
+      <p className="mt-1 min-h-8 text-xs leading-relaxed text-texto-suave">{detalhe}</p>
     </article>
   );
 }
@@ -2329,11 +2330,11 @@ function InsightFechamento({
   exemplo?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-elevated/70 p-3">
-      <h4 className="text-sm font-bold text-zinc-100">{titulo}</h4>
-      <p className="mt-1 text-xs leading-relaxed text-zinc-400">{descricao}</p>
+    <div className="rounded-xl border border-linha bg-superficie p-3">
+      <h4 className="text-sm font-bold text-texto">{titulo}</h4>
+      <p className="mt-1 text-xs leading-relaxed text-texto-suave">{descricao}</p>
       {exemplo && (
-        <p className="mt-2 border-l-2 border-emerald-500/30 pl-2 text-[11px] italic leading-relaxed text-zinc-400">
+        <p className="mt-2 border-l-2 border-sucesso/30 pl-2 text-xs italic leading-relaxed text-texto-suave">
           {`“${exemplo.slice(0, 160)}${exemplo.length > 160 ? '…' : ''}”`}
         </p>
       )}
@@ -2342,7 +2343,7 @@ function InsightFechamento({
 }
 
 function EmptyRaioX({ texto }: { texto: string }) {
-  return <p className="mt-4 rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-xs leading-relaxed text-zinc-400">{texto}</p>;
+  return <p className="mt-4 rounded-xl border border-dashed border-linha p-4 text-center text-xs leading-relaxed text-texto-suave">{texto}</p>;
 }
 
 function ProgressoCard({
@@ -2381,16 +2382,16 @@ function ProgressoCard({
   const proporcao = meta > 0 ? Math.min(100, valor / meta * 100) : 0;
 
   return (
-    <article className="min-w-0 rounded-2xl border border-white/[0.08] bg-black/25 p-4 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+    <article className="min-w-0 rounded-2xl border border-linha bg-superficie-suave p-4 text-texto">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-white/85">{titulo}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.13em] text-texto/85">{titulo}</p>
           <p className={`mt-2 text-2xl font-extrabold ${extraClass}`}>
             {valorPercentual ? `${valor.toFixed(1).replace('.', ',')}%` : FORMATADOR_NUMERO.format(valor)}
-            {meta > 0 && <span className="ml-1 text-xs font-medium text-white/85">/ {valorPercentual ? `${meta}%` : meta}</span>}
+            {meta > 0 && <span className="ml-1 text-xs font-medium text-texto/85">/ {valorPercentual ? `${meta}%` : meta}</span>}
           </p>
         </div>
-        <span className="rounded-xl border border-white/[0.08] bg-white/[0.04] p-2.5 text-zinc-200"><Icone className="h-4 w-4" /></span>
+        <span className="rounded-xl border border-linha bg-superficie-suave p-2.5 text-texto"><Icone className="h-4 w-4" /></span>
       </div>
       <div className="mt-3 h-11">
         <svg viewBox="0 0 240 44" className="h-full w-full" aria-hidden="true">
@@ -2398,10 +2399,10 @@ function ProgressoCard({
           <motion.path d={linha} fill="none" stroke={cor} strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
         </svg>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-linha">
         <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${proporcao}%`, backgroundColor: cor }} />
       </div>
-      <p className="mt-2 text-[10px] text-white/85">{detalhe}</p>
+      <p className="mt-2 text-xs text-texto/85">{detalhe}</p>
     </article>
   );
 }
@@ -2422,15 +2423,15 @@ function ResumoComercial({
   children?: React.ReactNode;
 }) {
   return (
-    <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
+    <article className="rounded-2xl border border-linha obs-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-zinc-400">{titulo}</p>
-          <p className="mt-2 truncate text-xl font-extrabold text-zinc-50 sm:text-2xl">{valor}</p>
-          <p className={`mt-1 text-xs ${positivo === undefined ? 'text-zinc-400' : positivo ? 'text-emerald-300' : 'text-rose-300'}`}>{detalhe}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.13em] text-texto-suave">{titulo}</p>
+          <p className="mt-2 truncate text-xl font-extrabold text-texto sm:text-2xl">{valor}</p>
+          <p className={`mt-1 text-xs ${positivo === undefined ? 'text-texto-suave' : positivo ? 'text-sucesso' : 'text-alerta'}`}>{detalhe}</p>
           {children}
         </div>
-        <span className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-300"><Icone className="h-5 w-5" /></span>
+        <span className="rounded-xl bg-sucesso/10 p-2.5 text-sucesso"><Icone className="h-5 w-5" /></span>
       </div>
     </article>
   );
@@ -2461,7 +2462,7 @@ function OrigemDonut({
   return (
     <div>
       <svg viewBox="0 0 180 180" className="mx-auto w-full max-w-[210px]" role="img" aria-label={`Distribuição por origem: ${total} leads e contratos`}>
-        <circle cx="90" cy="90" r="58" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="24" />
+        <circle cx="90" cy="90" r="58" fill="none" stroke="var(--linha)" strokeWidth="24" />
         {segmentos.map(({ item, offset, tamanho }) => (
           <circle
             key={item.origem}
@@ -2492,9 +2493,9 @@ function OrigemDonut({
           </circle>
         ))}
         <circle cx="90" cy="90" r="42" style={{ fill: 'var(--obs-card)' }} pointerEvents="none" />
-        <text x="90" y="82" textAnchor="middle" fill="#71717A" fontSize="9" fontWeight="700">{selecionada?.origem || 'TOTAL'}</text>
-        <text x="90" y="104" textAnchor="middle" fill="#FAFAFA" fontSize="20" fontWeight="800">{selecionada?.total ?? total}</text>
-        {selecionada && <text x="90" y="118" textAnchor="middle" fill="#71717A" fontSize="8">{moeda(selecionada.receita, codigoMoeda)}</text>}
+        <text x="90" y="82" textAnchor="middle" fill="var(--texto-suave)" fontSize="9" fontWeight="700">{selecionada?.origem || 'TOTAL'}</text>
+        <text x="90" y="104" textAnchor="middle" fill="var(--texto)" fontSize="20" fontWeight="800">{selecionada?.total ?? total}</text>
+        {selecionada && <text x="90" y="118" textAnchor="middle" fill="var(--texto-suave)" fontSize="8">{moeda(selecionada.receita, codigoMoeda)}</text>}
       </svg>
       <div className="mt-1 space-y-1">
         {dados.map((item) => (
@@ -2504,11 +2505,11 @@ function OrigemDonut({
             onMouseEnter={() => item.total && onAtivar(item.origem)}
             onFocus={() => item.total && onAtivar(item.origem)}
             onClick={() => item.total && onAtivar(item.origem)}
-            className={`flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left ${ativa === item.origem ? 'bg-elevated' : 'hover:bg-white/[0.05]'}`}
+            className={`flex min-h-8 w-full items-center gap-2 rounded-lg px-2 text-left ${ativa === item.origem ? 'bg-superficie' : 'hover:bg-superficie-suave'}`}
           >
             <i className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.cor }} />
-            <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-zinc-400">{item.origem}</span>
-            <span className="text-[10px] font-bold text-zinc-300">{item.total}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-texto-suave">{item.origem}</span>
+            <span className="text-xs font-bold text-texto">{item.total}</span>
           </button>
         ))}
       </div>
@@ -2518,25 +2519,25 @@ function OrigemDonut({
 
 function RankingCard({ titulo, itens, maior, codigoMoeda }: { titulo: string; itens: ItemRanking[]; maior: number; codigoMoeda: CodigoMoeda }) {
   return (
-    <article className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-5">
-      <h2 className="text-lg font-bold text-zinc-50">{titulo}</h2>
-      <p className="mt-1 text-xs text-zinc-400">Ranking no período · volume e receita fechada.</p>
+    <article className="rounded-2xl border border-linha obs-card p-4 sm:p-5">
+      <h2 className="text-lg font-bold text-texto">{titulo}</h2>
+      <p className="mt-1 text-xs text-texto-suave">Ranking no período · volume e receita fechada.</p>
       {itens.length ? (
         <div className="mt-4 space-y-3">
           {itens.map((item, indice) => (
             <div key={item.nome}>
               <div className="mb-1 flex items-center justify-between gap-3 text-xs">
-                <span className="min-w-0 truncate font-semibold text-zinc-300">{indice + 1}. {item.nome}</span>
-                <span className="shrink-0 text-right text-zinc-400">{item.quantidade} · {moeda(item.receita, codigoMoeda)}</span>
+                <span className="min-w-0 truncate font-semibold text-texto">{indice + 1}. {item.nome}</span>
+                <span className="shrink-0 text-right text-texto-suave">{item.quantidade} · {moeda(item.receita, codigoMoeda)}</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#D4AF37] shadow-[0_0_10px_rgba(16,185,129,0.4)] transition-[width] duration-700" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-superficie-suave">
+                <div className="h-full rounded-full bg-primaria transition-[width] duration-700" style={{ width: `${maior ? item.quantidade / maior * 100 : 0}%` }} />
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-dashed border-white/[0.08] p-5 text-center text-xs text-zinc-400">Sem vendas neste período.</div>
+        <div className="mt-4 rounded-xl border border-dashed border-linha p-5 text-center text-xs text-texto-suave">Sem vendas neste período.</div>
       )}
     </article>
   );
@@ -2546,13 +2547,13 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
   return (
     <JanelaNoTopo><div
       role="presentation"
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      <section role="dialog" aria-modal="true" aria-labelledby="vendas-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-card shadow-2xl sm:max-w-xl sm:rounded-3xl">
-        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-6">
-          <h2 id="vendas-modal-titulo" className="text-lg font-bold text-white">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-zinc-400 hover:bg-elevated hover:text-white"><X className="h-5 w-5" /></button>
+      <section role="dialog" aria-modal="true" aria-labelledby="vendas-modal-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-linha bg-superficie shadow-cartao sm:max-w-xl sm:rounded-3xl">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-linha px-4 py-4 sm:px-6">
+          <h2 id="vendas-modal-titulo" className="text-lg font-bold text-texto">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave hover:text-texto"><X className="h-5 w-5" /></button>
         </header>
         <div className="min-h-0 flex-1 p-4 sm:p-6">{children}</div>
       </section>
@@ -2561,5 +2562,5 @@ function ModalShell({ title, onClose, children }: { title: string; onClose: () =
 }
 
 function CampoModal({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-zinc-300">{label}</span>{children}</label>;
+  return <label className="block space-y-1.5"><span className="text-xs font-semibold text-texto">{label}</span>{children}</label>;
 }

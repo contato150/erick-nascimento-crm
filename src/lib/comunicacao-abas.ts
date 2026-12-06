@@ -55,16 +55,16 @@ export function situacaoContrato(
 ): SituacaoContrato {
   const status = String(contrato.status || '').toLowerCase();
   if (status.includes('cancel')) {
-    return { chave: 'cancelado', rotulo: 'Contrato cancelado', classe: 'bg-rose-500/10 text-rose-300' };
+    return { chave: 'cancelado', rotulo: 'Contrato cancelado', classe: 'bg-alerta/10 text-alerta' };
   }
   const sinalPago = financeiro.some((item) => item.contrato_id === contrato.id && item.eh_sinal && item.status === 'pago');
   if (sinalPago) {
-    return { chave: 'sinal_pago', rotulo: 'Sinal pago', classe: 'bg-emerald-500/15 text-emerald-200' };
+    return { chave: 'sinal_pago', rotulo: 'Sinal pago', classe: 'bg-sucesso/15 text-sucesso' };
   }
   if (status === 'assinado') {
-    return { chave: 'assinado', rotulo: 'Contrato assinado', classe: 'bg-emerald-500/10 text-emerald-300' };
+    return { chave: 'assinado', rotulo: 'Contrato assinado', classe: 'bg-sucesso/10 text-sucesso' };
   }
-  return { chave: 'aguardando', rotulo: 'Aguardando assinatura', classe: 'bg-[var(--obs-gold-soft,rgba(212,175,55,0.12))] text-gold-text' };
+  return { chave: 'aguardando', rotulo: 'Aguardando assinatura', classe: 'bg-destaque/40 text-texto' };
 }
 
 /** Cliente já cadastrado (vindo dos contratos) com o mesmo WhatsApp. */

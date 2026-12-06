@@ -66,20 +66,20 @@ const ETAPAS_POR_MODALIDADE: Record<string, string[]> = {
 };
 
 const STATUS_BADGE: Record<EntregaItem['status'], { label: string; cls: string }> = {
-  rascunho: { label: 'Rascunho', cls: 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30' },
-  em_criacao: { label: 'Em criação', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
-  aguardando_cliente: { label: 'Aguardando cliente', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-  aprovado: { label: 'Aprovado', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
-  ajuste_solicitado: { label: 'Ajuste pedido', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
-  agendado: { label: 'Agendado', cls: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
-  publicado: { label: 'Publicado', cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' },
+  rascunho: { label: 'Rascunho', cls: 'bg-linha-forte text-texto border-linha-forte' },
+  em_criacao: { label: 'Em criação', cls: 'bg-destaque/40 text-texto-suave border-destaque' },
+  aguardando_cliente: { label: 'Aguardando cliente', cls: 'bg-aviso/15 text-aviso border-aviso/30' },
+  aprovado: { label: 'Aprovado', cls: 'bg-sucesso/15 text-sucesso border-sucesso/30' },
+  ajuste_solicitado: { label: 'Ajuste pedido', cls: 'bg-alerta/15 text-alerta border-alerta/30' },
+  agendado: { label: 'Agendado', cls: 'bg-destaque/40 text-texto-suave border-destaque' },
+  publicado: { label: 'Publicado', cls: 'bg-sucesso/20 text-sucesso border-sucesso/40' },
 };
 
 const COR_REDE: Record<string, string> = {
-  Instagram: 'border-pink-500/40 bg-pink-500/10 text-pink-200',
-  TikTok: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200',
-  YouTube: 'border-rose-500/40 bg-rose-500/10 text-rose-200',
-  LinkedIn: 'border-blue-500/40 bg-blue-500/10 text-blue-200',
+  Instagram: 'border-destaque bg-destaque/30 text-texto-suave',
+  TikTok: 'border-destaque bg-destaque/30 text-texto-suave',
+  YouTube: 'border-alerta/40 bg-alerta/10 text-alerta',
+  LinkedIn: 'border-destaque bg-destaque/30 text-texto-suave',
 };
 
 function detectarModalidade(tipo: string): 'audiovisual' | 'social_media' | 'padrao' {
@@ -603,15 +603,15 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
   }
 
   return (
-    <div className="space-y-6 text-zinc-100">
+    <div className="space-y-6 text-texto">
       {/* Cabeçalho e Ação Principal Sempre Visível */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-            <FolderKanban className="w-6 h-6 text-emerald-400" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-texto flex items-center gap-2">
+            <FolderKanban className="w-6 h-6 text-sucesso" />
             Gerenciamento &amp; Recorrência
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+          <p className="text-xs sm:text-sm text-texto-suave mt-1">
             Gerenciamento de projetos audiovisuais, clientes mensais, calendário editorial e aprovação por link.
           </p>
         </div>
@@ -620,7 +620,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={carregarDados}
-            className="px-3 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition"
+            className="px-3 py-2.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs font-medium text-texto flex items-center gap-1.5 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Atualizar
@@ -629,7 +629,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={abrirNovoMensal}
-            className="px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-xs font-semibold text-amber-200 flex items-center gap-1.5 transition"
+            className="px-3.5 py-2.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha-forte text-xs font-semibold text-aviso flex items-center gap-1.5 transition"
           >
             <Repeat className="w-3.5 h-3.5" />
             Novo cliente mensal
@@ -638,7 +638,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={() => setModalAberto(true)}
-            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-lg shadow-emerald-950/50 transition"
+            className="px-4 py-2.5 rounded-xl bg-primaria hover:bg-primaria/90 text-texto-sobre-primaria text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-cartao transition"
           >
             <Plus className="w-4 h-4" />
             Novo projeto
@@ -653,12 +653,12 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           onClick={() => setFiltroKpi((f) => (f === 'atrasados' ? 'todos' : 'atrasados'))}
           className={`text-left p-4 rounded-2xl border transition ${
             filtroKpi === 'atrasados'
-              ? 'bg-rose-500/15 border-rose-500/50'
-              : 'bg-[#121216] border-white/[0.08] hover:border-rose-500/30'
+              ? 'bg-alerta/15 border-alerta/50'
+              : 'bg-superficie border-linha hover:border-alerta/30'
           }`}
         >
-          <span className="text-xs font-medium text-rose-300 block">Atrasados</span>
-          <span className="text-3xl font-bold tabular-nums text-rose-400 mt-1 block">{kpis.atrasados}</span>
+          <span className="text-xs font-medium text-alerta block">Atrasados</span>
+          <span className="text-3xl font-bold tabular-nums text-alerta mt-1 block">{kpis.atrasados}</span>
         </button>
 
         <button
@@ -666,12 +666,12 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           onClick={() => setFiltroKpi((f) => (f === 'aguardando' ? 'todos' : 'aguardando'))}
           className={`text-left p-4 rounded-2xl border transition ${
             filtroKpi === 'aguardando'
-              ? 'bg-amber-500/15 border-amber-500/50'
-              : 'bg-[#121216] border-white/[0.08] hover:border-amber-500/30'
+              ? 'bg-aviso/15 border-aviso/50'
+              : 'bg-superficie border-linha hover:border-aviso/30'
           }`}
         >
-          <span className="text-xs font-medium text-amber-300 block">Aguardando aprovação</span>
-          <span className="text-3xl font-bold tabular-nums text-[#E5C158] mt-1 block">{kpis.aguardando}</span>
+          <span className="text-xs font-medium text-aviso block">Aguardando aprovação</span>
+          <span className="text-3xl font-bold tabular-nums text-texto-destaque mt-1 block">{kpis.aguardando}</span>
         </button>
 
         <button
@@ -679,23 +679,23 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           onClick={() => setFiltroKpi((f) => (f === 'entregues_mes' ? 'todos' : 'entregues_mes'))}
           className={`text-left p-4 rounded-2xl border transition ${
             filtroKpi === 'entregues_mes'
-              ? 'bg-emerald-500/15 border-emerald-500/50'
-              : 'bg-[#121216] border-white/[0.08] hover:border-emerald-500/30'
+              ? 'bg-sucesso/15 border-sucesso/50'
+              : 'bg-superficie border-linha hover:border-sucesso/30'
           }`}
         >
-          <span className="text-xs font-medium text-emerald-300 block">Entregues no mês</span>
-          <span className="text-3xl font-bold tabular-nums text-emerald-400 mt-1 block">{kpis.entreguesMes}</span>
+          <span className="text-xs font-medium text-sucesso block">Entregues no mês</span>
+          <span className="text-3xl font-bold tabular-nums text-sucesso mt-1 block">{kpis.entreguesMes}</span>
         </button>
       </div>
 
       {/* Alternância de Visões no Topo */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#121216] p-1.5 rounded-2xl border border-white/[0.08]">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-superficie p-1.5 rounded-2xl border border-linha">
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setVisao('projetos')}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-              visao === 'projetos' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white'
+              visao === 'projetos' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
             <FolderKanban className="w-3.5 h-3.5" />
@@ -706,7 +706,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
             type="button"
             onClick={() => setVisao('mensais')}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-              visao === 'mensais' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white'
+              visao === 'mensais' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -717,7 +717,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
             type="button"
             onClick={() => setVisao('calendario')}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-              visao === 'calendario' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white'
+              visao === 'calendario' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
@@ -728,7 +728,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
             type="button"
             onClick={() => setVisao('custos')}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-              visao === 'custos' ? 'bg-emerald-600 text-white' : 'text-zinc-400 hover:text-white'
+              visao === 'custos' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
             <Wallet className="w-3.5 h-3.5" />
@@ -740,7 +740,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={() => setFiltroKpi('todos')}
-            className="px-3 py-1.5 text-xs text-emerald-300 hover:underline"
+            className="px-3 py-1.5 text-xs text-sucesso hover:underline"
           >
             Limpar filtro ativo
           </button>
@@ -748,9 +748,9 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       </div>
 
       {feedback && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 flex items-center justify-between gap-2">
+        <div className="p-3.5 rounded-xl bg-sucesso/10 border border-sucesso/30 text-xs text-sucesso flex items-center justify-between gap-2">
           <span className="break-all">{feedback}</span>
-          <button type="button" onClick={() => setFeedback('')} className="text-emerald-300 font-semibold shrink-0">
+          <button type="button" onClick={() => setFeedback('')} className="text-sucesso font-semibold shrink-0">
             OK
           </button>
         </div>
@@ -760,16 +760,16 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       {visao === 'projetos' && (
         <div className="space-y-4">
           {entregasFiltradas.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#121216] border border-white/[0.08] text-center space-y-3">
-              <Sparkles className="w-7 h-7 text-emerald-400 mx-auto" />
-              <p className="text-sm font-semibold text-white">Nenhum projeto ou entrega neste filtro</p>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto">
+            <div className="p-8 rounded-2xl bg-superficie border border-linha text-center space-y-3">
+              <Sparkles className="w-7 h-7 text-sucesso mx-auto" />
+              <p className="text-sm font-semibold text-texto">Nenhum projeto ou entrega neste filtro</p>
+              <p className="text-xs text-texto-suave max-w-md mx-auto">
                 Cadastre um novo projeto audiovisual, peça de social media ou cliente mensal para acompanhar etapas e links de aprovação.
               </p>
               <button
                 type="button"
                 onClick={() => setModalAberto(true)}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-primaria hover:bg-primaria/90 text-xs font-semibold text-texto-sobre-primaria inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Criar primeiro projeto
@@ -781,27 +781,27 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                 const mod = detectarModalidade(item.tipo);
                 const etapas = ETAPAS_POR_MODALIDADE[mod] || ETAPAS_POR_MODALIDADE.padrao;
                 const badge = STATUS_BADGE[item.status] || STATUS_BADGE.rascunho;
-                const redeCls = COR_REDE[item.rede_social] || 'border-white/15 bg-white/5 text-zinc-200';
+                const redeCls = COR_REDE[item.rede_social] || 'border-linha-forte bg-superficie-suave text-texto';
 
                 return (
                   <div
                     key={item.id}
-                    className="p-4 rounded-2xl bg-[#121216] border border-white/[0.08] hover:border-white/15 flex flex-col justify-between gap-3 transition"
+                    className="p-4 rounded-2xl bg-superficie border border-linha hover:border-linha-forte flex flex-col justify-between gap-3 transition"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-emerald-400 truncate">
+                        <span className="text-xs font-semibold text-sucesso truncate">
                           {item.cliente_nome || 'Cliente'}
                         </span>
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${badge.cls}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium border ${badge.cls}`}>
                           {badge.label}
                         </span>
                       </div>
 
-                      <h3 className="text-sm font-bold text-white leading-snug">{item.titulo}</h3>
+                      <h3 className="text-sm font-bold text-texto leading-snug">{item.titulo}</h3>
 
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="px-2 py-0.5 rounded-md bg-white/[0.05] text-zinc-300 border border-white/10">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="px-2 py-0.5 rounded-md bg-superficie-suave text-texto border border-linha">
                           {item.tipo}
                         </span>
                         {item.rede_social && (
@@ -810,7 +810,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                           </span>
                         )}
                         {(item.data_publicacao || item.prazo) && (
-                          <span className="px-2 py-0.5 rounded-md bg-white/[0.04] text-zinc-400 flex items-center gap-1 tabular-nums">
+                          <span className="px-2 py-0.5 rounded-md bg-superficie-suave text-texto-suave flex items-center gap-1 tabular-nums">
                             <Clock className="w-3 h-3" />
                             {item.data_publicacao || item.prazo}
                           </span>
@@ -818,14 +818,14 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-white/[0.06] space-y-2.5">
+                    <div className="pt-3 border-t border-linha space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-[11px] text-zinc-400">Mover para:</label>
+                        <label className="text-xs text-texto-suave">Mover para:</label>
                         <select
                           aria-label="Mover para etapa"
                           value={item.etapa_kanban}
                           onChange={(e) => moverEtapaEntrega(item, e.target.value)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0C0C0F] border border-white/15 text-xs text-white focus:outline-none focus:border-emerald-500"
+                          className="px-2.5 py-1.5 rounded-lg bg-superficie border border-linha-forte text-xs text-texto focus:outline-none focus:border-primaria"
                         >
                           {etapas.map((et) => (
                             <option key={et} value={et}>
@@ -839,9 +839,9 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                         <button
                           type="button"
                           onClick={() => gerarLinkAprovacao(item)}
-                          className="flex-1 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-zinc-100 flex items-center justify-center gap-1.5 transition"
+                          className="flex-1 px-3 py-1.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs font-medium text-texto flex items-center justify-center gap-1.5 transition"
                         >
-                          <Send className="w-3.5 h-3.5 text-emerald-400" />
+                          <Send className="w-3.5 h-3.5 text-sucesso" />
                           Enviar aprovação no WhatsApp
                         </button>
 
@@ -850,7 +850,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                             href={/^https?:\/\//i.test(item.link_material) ? item.link_material : "#"}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs font-medium text-emerald-300 flex items-center gap-1 transition"
+                            className="px-3 py-1.5 rounded-xl bg-sucesso/10 hover:bg-sucesso/20 border border-sucesso/30 text-xs font-medium text-sucesso flex items-center gap-1 transition"
                           >
                             Material
                             <ExternalLink className="w-3 h-3" />
@@ -870,16 +870,16 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       {visao === 'mensais' && (
         <div className="space-y-4">
           {servicos.length === 0 ? (
-            <div className="p-8 rounded-2xl bg-[#121216] border border-white/[0.08] text-center space-y-3">
-              <Repeat className="w-7 h-7 text-amber-400 mx-auto" />
-              <p className="text-sm font-semibold text-white">Nenhum cliente mensal cadastrado</p>
-              <p className="text-xs text-zinc-400 max-w-md mx-auto">
+            <div className="p-8 rounded-2xl bg-superficie border border-linha text-center space-y-3">
+              <Repeat className="w-7 h-7 text-aviso mx-auto" />
+              <p className="text-sm font-semibold text-texto">Nenhum cliente mensal cadastrado</p>
+              <p className="text-xs text-texto-suave max-w-md mx-auto">
                 Cadastre contratos recorrentes de social media ou edição mensal com cota de posts/vídeos e geração de cobrança no Financeiro.
               </p>
               <button
                 type="button"
                 onClick={abrirNovoMensal}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-primaria hover:bg-primaria/90 text-xs font-semibold text-texto-sobre-primaria inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Adicionar cliente mensal
@@ -902,27 +902,27 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                 return (
                   <div
                     key={srv.id}
-                    className={`p-5 rounded-2xl bg-[#121216] border space-y-4 transition ${
-                      srv.ativo ? 'border-white/[0.08]' : 'border-white/[0.05] opacity-60'
+                    className={`p-5 rounded-2xl bg-superficie border space-y-4 transition ${
+                      srv.ativo ? 'border-linha' : 'border-linha opacity-60'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <span className="text-xs font-semibold text-emerald-400">{srv.cliente_nome}</span>
-                        <h3 className="text-base font-bold text-white">{srv.nome}</h3>
-                        <p className="text-xs text-zinc-400 mt-0.5 tabular-nums">
+                        <span className="text-xs font-semibold text-sucesso">{srv.cliente_nome}</span>
+                        <h3 className="text-base font-bold text-texto">{srv.nome}</h3>
+                        <p className="text-xs text-texto-suave mt-0.5 tabular-nums">
                           Vencimento todo dia {srv.dia_vencimento} ·{' '}
-                          <span className="text-[#E5C158] font-semibold">
+                          <span className="text-texto-destaque font-semibold">
                             R$ {Number(srv.valor_mensal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}/mês
                           </span>
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
                             srv.ativo
-                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              : 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30'
+                              ? 'bg-sucesso/15 text-sucesso border-sucesso/30'
+                              : 'bg-linha-forte text-texto border-linha-forte'
                           }`}
                         >
                           {srv.ativo ? 'Ativo' : 'Pausado'}
@@ -934,20 +934,20 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                             aria-haspopup="menu"
                             aria-expanded={menuAcoesId === srv.id}
                             onClick={() => setMenuAcoesId((atual) => (atual === srv.id ? null : srv.id))}
-                            className="w-9 h-9 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] border border-transparent hover:border-white/10 transition"
+                            className="w-9 h-9 rounded-xl flex items-center justify-center text-texto-suave hover:text-texto hover:bg-superficie-suave border border-transparent hover:border-linha transition"
                           >
                             <MoreVertical className="w-4 h-4" />
                           </button>
                           {menuAcoesId === srv.id && (
                             <div
                               role="menu"
-                              className="absolute right-0 top-10 z-30 w-48 rounded-xl bg-[#18181D] border border-white/15 shadow-2xl shadow-black/60 p-1 text-xs"
+                              className="absolute right-0 top-10 z-30 w-48 rounded-xl bg-superficie border border-linha-forte shadow-cartao p-1 text-xs"
                             >
                               <button
                                 type="button"
                                 role="menuitem"
                                 onClick={() => abrirEditarMensal(srv)}
-                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-zinc-200 hover:bg-white/[0.07] text-left"
+                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-texto hover:bg-superficie-suave text-left"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                                 Editar
@@ -957,7 +957,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                                 role="menuitem"
                                 disabled={alternandoId === srv.id}
                                 onClick={() => alternarAtivoServico(srv)}
-                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-zinc-200 hover:bg-white/[0.07] disabled:opacity-50 text-left"
+                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-texto hover:bg-superficie-suave disabled:opacity-50 text-left"
                               >
                                 {srv.ativo ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                                 {srv.ativo ? 'Pausar' : 'Reativar'}
@@ -969,7 +969,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                                   setMenuAcoesId(null);
                                   setSrvParaApagar(srv);
                                 }}
-                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-rose-300 hover:bg-rose-500/10 text-left"
+                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-alerta hover:bg-alerta/10 text-left"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 Apagar
@@ -982,33 +982,33 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
                     <div className="space-y-1.5">
                       <div className="flex items-center justify-between text-xs tabular-nums">
-                        <span className="text-zinc-300">
+                        <span className="text-texto">
                           {feitas} de {metaTotal} entregas no mês ({metaPosts} posts · {metaVideos} vídeos)
                         </span>
-                        <span className="text-emerald-400 font-semibold">{pct}%</span>
+                        <span className="text-sucesso font-semibold">{pct}%</span>
                       </div>
-                      <div className="w-full h-2.5 rounded-full bg-white/[0.06] overflow-hidden">
+                      <div className="w-full h-2.5 rounded-full bg-superficie-suave overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#D4AF37] transition-all duration-500"
+                          className="h-full rounded-full bg-primaria transition-all duration-500"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-linha">
                       <div className="flex flex-col gap-1">
                         <button
                           type="button"
                           onClick={() => gerarCobrancaMensal(srv)}
                           disabled={!srv.ativo}
                           title={srv.ativo ? undefined : 'Cliente pausado: reative para gerar cobrança'}
-                          className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-700 disabled:hover:bg-zinc-700 disabled:text-zinc-400 disabled:cursor-not-allowed text-xs font-semibold text-white flex items-center gap-1.5 transition"
+                          className="px-3 py-2 rounded-xl bg-primaria hover:bg-primaria/90 disabled:bg-superficie-suave disabled:hover:bg-superficie-suave disabled:text-texto-suave disabled:cursor-not-allowed text-xs font-semibold text-texto-sobre-primaria flex items-center gap-1.5 transition"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Gerar cobrança no Financeiro
                         </button>
                         {!srv.ativo && (
-                          <span className="text-[11px] text-zinc-500">Pausado: reative no menu ⋮ para gerar cobrança.</span>
+                          <span className="text-xs text-texto-suave">Pausado: reative no menu ⋮ para gerar cobrança.</span>
                         )}
                       </div>
 
@@ -1019,7 +1019,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                           setClienteNome(srv.cliente_nome);
                           setModalAberto(true);
                         }}
-                        className="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition"
+                        className="px-3 py-2 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs font-medium text-texto flex items-center gap-1.5 transition"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         Nova entrega
@@ -1044,17 +1044,17 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
       {/* MODAL NOVO PROJETO / ENTREGA */}
       {modalAberto && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-preto/60 janela-fundo flex items-center justify-center p-4">
           <form
             onSubmit={criarProjetoOuEntrega}
-            className="w-full max-w-lg rounded-2xl bg-[#121216] border border-white/15 p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-lg rounded-2xl bg-superficie border border-linha-forte p-5 space-y-4 max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="text-base font-bold text-white">Novo projeto / entrega</h2>
+            <div className="flex items-center justify-between border-b border-linha pb-3">
+              <h2 className="text-base font-bold text-texto">Novo projeto / entrega</h2>
               <button
                 type="button"
                 onClick={() => setModalAberto(false)}
-                className="text-xs text-zinc-400 hover:text-white"
+                className="text-xs text-texto-suave hover:text-texto"
               >
                 Fechar
               </button>
@@ -1062,26 +1062,26 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-zinc-300 mb-1">
-                  Cliente <span className="text-rose-400">*</span>
+                <label className="block text-texto mb-1">
+                  Cliente <span className="text-alerta">*</span>
                 </label>
                 <input
                   required
                   value={clienteNome}
                   onChange={(e) => setClienteNome(e.target.value)}
                   placeholder="Nome do cliente ou marca"
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
               </div>
 
               <div>
-                <label className="block text-zinc-300 mb-1">
-                  Tipo de trabalho <span className="text-rose-400">*</span>
+                <label className="block text-texto mb-1">
+                  Tipo de trabalho <span className="text-alerta">*</span>
                 </label>
                 <select
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 >
                   {tiposTrabalho.map((t) => (
                     <option key={t} value={t}>
@@ -1092,24 +1092,24 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-zinc-300 mb-1">
-                  Título da entrega ou projeto <span className="text-rose-400">*</span>
+                <label className="block text-texto mb-1">
+                  Título da entrega ou projeto <span className="text-alerta">*</span>
                 </label>
                 <input
                   required
                   value={titulo}
                   onChange={(e) => setTitulo(e.target.value)}
                   placeholder="Ex.: Reels lançamento coleção ou Vídeo institucional"
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
               </div>
 
               <div>
-                <label className="block text-zinc-300 mb-1">Rede social</label>
+                <label className="block text-texto mb-1">Rede social</label>
                 <select
                   value={redeSocial}
                   onChange={(e) => setRedeSocial(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 >
                   <option value="Instagram">Instagram</option>
                   <option value="TikTok">TikTok</option>
@@ -1119,7 +1119,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
               </div>
 
               <div>
-                <label className="block text-zinc-300 mb-1">Data de publicação / prazo</label>
+                <label className="block text-texto mb-1">Data de publicação / prazo</label>
                 <input
                   type="date"
                   value={dataPublicacao || prazo}
@@ -1127,16 +1127,16 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                     setDataPublicacao(e.target.value);
                     setPrazo(e.target.value);
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
               </div>
 
               <div>
-                <label className="block text-zinc-300 mb-1">Vincular a cliente mensal</label>
+                <label className="block text-texto mb-1">Vincular a cliente mensal</label>
                 <select
                   value={servicoRecorrenteId}
                   onChange={(e) => setServicoRecorrenteId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 >
                   <option value="">Avulso / Projeto único</option>
                   {servicos.map((s) => (
@@ -1148,18 +1148,18 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
               </div>
 
               <div>
-                <label className="block text-zinc-300 mb-1">Valor (R$, se avulso)</label>
+                <label className="block text-texto mb-1">Valor (R$, se avulso)</label>
                 <input
                   value={valorEstimado}
                   onChange={(e) => setValorEstimado(e.target.value)}
                   placeholder="Ex.: 1200"
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
               </div>
 
               {!servicoRecorrenteId && (
-                <div className="sm:col-span-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-3 space-y-2">
-                  <label className="flex items-start gap-2 text-zinc-200 cursor-pointer">
+                <div className="sm:col-span-2 rounded-xl border border-sucesso/20 bg-sucesso/[0.06] p-3 space-y-2">
+                  <label className="flex items-start gap-2 text-texto cursor-pointer">
                     <input
                       type="checkbox"
                       checked={jaRecebido}
@@ -1167,25 +1167,25 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                         setJaRecebido(e.target.checked);
                         if (e.target.checked && !dataRecebido) setDataRecebido(hojeStr);
                       }}
-                      className="mt-0.5 h-4 w-4 accent-emerald-500"
+                      className="mt-0.5 h-4 w-4 accent-primaria"
                     />
                     <span>
                       Esse projeto já foi fechado e eu já recebi o valor
-                      <span className="block text-[11px] text-zinc-400">
+                      <span className="block text-xs text-texto-suave">
                         Entra como recebido no Financeiro e soma na meta do mês da data escolhida.
                       </span>
                     </span>
                   </label>
                   {jaRecebido && (
                     <div>
-                      <label className="block text-zinc-300 mb-1">
-                        Data em que recebeu <span className="text-red-400">*</span>
+                      <label className="block text-texto mb-1">
+                        Data em que recebeu <span className="text-alerta">*</span>
                       </label>
                       <input
                         type="date"
                         value={dataRecebido}
                         onChange={(e) => setDataRecebido(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border text-base sm:text-xs text-white ${dataRecebido ? 'border-white/15' : 'border-red-500/60'}`}
+                        className={`w-full px-3 py-2 rounded-xl bg-superficie border text-base sm:text-xs text-texto ${dataRecebido ? 'border-linha-forte' : 'border-alerta/60'}`}
                       />
                     </div>
                   )}
@@ -1193,44 +1193,44 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
               )}
 
               <div className="sm:col-span-2">
-                <label className="block text-zinc-300 mb-1">Link do material (Drive / Frame / Preview)</label>
+                <label className="block text-texto mb-1">Link do material (Drive / Frame / Preview)</label>
                 <input
                   value={linkMaterial}
                   onChange={(e) => setLinkMaterial(e.target.value)}
                   placeholder="https://..."
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-zinc-300 mb-1">Legenda / roteiro / observações</label>
+                <label className="block text-texto mb-1">Legenda / roteiro / observações</label>
                 <textarea
                   rows={2}
                   value={legenda}
                   onChange={(e) => setLegenda(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
               </div>
             </div>
 
             {camposFaltandoProjeto.length > 0 && (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-aviso">
                 Preencha para liberar: {camposFaltandoProjeto.join(', ')}.
               </p>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-linha">
               <button
                 type="button"
                 onClick={() => setModalAberto(false)}
-                className="px-4 py-2 rounded-xl bg-white/[0.05] text-xs text-zinc-300"
+                className="px-4 py-2 rounded-xl bg-superficie-suave text-xs text-texto"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={salvando || camposFaltandoProjeto.length > 0}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white"
+                className="px-4 py-2 rounded-xl bg-primaria hover:bg-primaria/90 disabled:opacity-50 text-xs font-semibold text-texto-sobre-primaria"
               >
                 {salvando ? 'Salvando...' : 'Salvar'}
               </button>
@@ -1244,7 +1244,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
         <JanelaNoTopo>
         <div
           role="presentation"
-          className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[80] bg-preto/60 janela-fundo flex items-end sm:items-center justify-center p-0 sm:p-4"
           onMouseDown={(ev) => {
             if (ev.target === ev.currentTarget && !salvando) setModalMensalAberto(false);
           }}
@@ -1254,14 +1254,14 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
             role="dialog"
             aria-modal="true"
             aria-label={mEditandoId ? 'Editar cliente mensal' : 'Novo cliente mensal'}
-            className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#121216] border border-white/15 p-5 space-y-4"
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-superficie border border-linha-forte p-5 space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="text-base font-bold text-white">{mEditandoId ? 'Editar cliente mensal' : 'Novo cliente mensal'}</h2>
+            <div className="flex items-center justify-between border-b border-linha pb-3">
+              <h2 className="text-base font-bold text-texto">{mEditandoId ? 'Editar cliente mensal' : 'Novo cliente mensal'}</h2>
               <button
                 type="button"
                 onClick={() => setModalMensalAberto(false)}
-                className="text-xs text-zinc-400 hover:text-white"
+                className="text-xs text-texto-suave hover:text-texto"
               >
                 Fechar
               </button>
@@ -1269,86 +1269,86 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
             <div className="space-y-3 text-xs">
               <div>
-                <label className="block text-zinc-300 mb-1">
-                  Cliente <span className="text-rose-400">*</span>
+                <label className="block text-texto mb-1">
+                  Cliente <span className="text-alerta">*</span>
                 </label>
                 <input
                   required
                   value={mCliente}
                   onChange={(e) => setMCliente(e.target.value)}
                   placeholder="Nome do cliente"
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
-                <p className="mt-1 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
+                <p className="mt-1 text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
               </div>
 
               <div>
-                <label className="block text-zinc-300 mb-1">Nome do plano / serviço</label>
+                <label className="block text-texto mb-1">Nome do plano / serviço</label>
                 <input
                   value={mNomePlano}
                   onChange={(e) => setMNomePlano(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                  className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 mb-1">Valor mensal (R$)</label>
+                  <label className="block text-texto mb-1">Valor mensal (R$)</label>
                   <input
                     value={mValor}
                     onChange={(e) => setMValor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-300 mb-1">Dia vencimento (1–31)</label>
+                  <label className="block text-texto mb-1">Dia vencimento (1–31)</label>
                   <input
                     type="number"
                     min={1}
                     max={31}
                     value={mDiaVenc}
                     onChange={(e) => setMDiaVenc(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 mb-1">Posts / mês</label>
+                  <label className="block text-texto mb-1">Posts / mês</label>
                   <input
                     type="number"
                     min={0}
                     value={mPosts}
                     onChange={(e) => setMPosts(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-300 mb-1">Vídeos / mês</label>
+                  <label className="block text-texto mb-1">Vídeos / mês</label>
                   <input
                     type="number"
                     min={0}
                     value={mVideos}
                     onChange={(e) => setMVideos(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-linha">
               <button
                 type="button"
                 onClick={() => setModalMensalAberto(false)}
-                className="px-4 py-2 rounded-xl bg-white/[0.05] text-xs text-zinc-300"
+                className="px-4 py-2 rounded-xl bg-superficie-suave text-xs text-texto"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={salvando || !mCliente.trim()}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white"
+                className="px-4 py-2 rounded-xl bg-primaria hover:bg-primaria/90 disabled:opacity-50 text-xs font-semibold text-texto-sobre-primaria"
               >
                 {salvando ? 'Salvando...' : mEditandoId ? 'Salvar alterações' : 'Salvar plano mensal'}
               </button>
@@ -1363,7 +1363,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
         <JanelaNoTopo>
         <div
           role="presentation"
-          className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[90] bg-preto/60 janela-fundo flex items-end sm:items-center justify-center p-0 sm:p-4"
           onMouseDown={(ev) => {
             if (ev.target === ev.currentTarget && !apagando) setSrvParaApagar(null);
           }}
@@ -1372,32 +1372,32 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
             role="alertdialog"
             aria-modal="true"
             aria-label="Apagar cliente mensal"
-            className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-[#121216] border border-white/15 p-5 space-y-4"
+            className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-superficie border border-linha-forte p-5 space-y-4"
           >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
-                <Trash2 className="w-4 h-4 text-rose-300" />
+              <div className="w-10 h-10 rounded-xl bg-alerta/15 border border-alerta/30 flex items-center justify-center shrink-0">
+                <Trash2 className="w-4 h-4 text-alerta" />
               </div>
               <div className="space-y-1">
-                <h2 className="text-base font-bold text-white">Apagar cliente mensal?</h2>
-                <p className="text-xs text-zinc-300">
-                  <span className="font-semibold text-white">{srvParaApagar.cliente_nome}</span> · {srvParaApagar.nome}
+                <h2 className="text-base font-bold text-texto">Apagar cliente mensal?</h2>
+                <p className="text-xs text-texto">
+                  <span className="font-semibold text-texto">{srvParaApagar.cliente_nome}</span> · {srvParaApagar.nome}
                 </p>
               </div>
             </div>
-            <ul className="text-xs text-zinc-400 space-y-1.5 list-disc pl-5">
+            <ul className="text-xs text-texto-suave space-y-1.5 list-disc pl-5">
               <li>
-                As cobranças já lançadas no Financeiro <span className="text-zinc-200 font-semibold">NÃO</span> são apagadas.
+                As cobranças já lançadas no Financeiro <span className="text-texto font-semibold">NÃO</span> são apagadas.
               </li>
               <li>As entregas deste cliente continuam na lista, só deixam de estar ligadas ao plano.</li>
               <li>Isto não pode ser desfeito. Se for só uma pausa, use &quot;Pausar&quot; no menu.</li>
             </ul>
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-white/10">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-linha">
               <button
                 type="button"
                 disabled={apagando}
                 onClick={() => setSrvParaApagar(null)}
-                className="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-xs text-zinc-300 disabled:opacity-50"
+                className="px-4 py-2.5 rounded-xl bg-superficie-suave hover:bg-linha/50 text-xs text-texto disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -1410,7 +1410,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                     setSrvParaApagar(null);
                     void alternarAtivoServico(alvo);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-zinc-200 disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs text-texto disabled:opacity-50"
                 >
                   Só pausar
                 </button>
@@ -1419,7 +1419,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                 type="button"
                 disabled={apagando}
                 onClick={apagarServicoConfirmado}
-                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-xs font-semibold text-white"
+                className="px-4 py-2.5 rounded-xl bg-alerta hover:bg-alerta/90 disabled:opacity-50 text-xs font-semibold text-sobre-status"
               >
                 {apagando ? 'Apagando...' : 'Apagar'}
               </button>
@@ -1436,10 +1436,10 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 const NOMES_MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const PONTO_REDE: Record<string, string> = {
-  Instagram: 'bg-pink-400',
-  TikTok: 'bg-cyan-400',
-  YouTube: 'bg-rose-400',
-  LinkedIn: 'bg-blue-400',
+  Instagram: 'bg-destaque',
+  TikTok: 'bg-destaque',
+  YouTube: 'bg-alerta',
+  LinkedIn: 'bg-destaque',
 };
 
 function dataDaEntrega(e: EntregaItem) {
@@ -1463,7 +1463,7 @@ function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: Entrega
   }, [entregas]);
   const semData = useMemo(() => entregas.filter((e) => !dataDaEntrega(e)), [entregas]);
 
-  if (!mes) return <div className="h-40 rounded-2xl bg-[#121216] border border-white/[0.08]" />;
+  if (!mes) return <div className="h-40 rounded-2xl bg-superficie border border-linha" />;
 
   const [ano, mesNum] = mes.split('-').map(Number);
   const primeiroDia = new Date(ano, mesNum - 1, 1).getDay();
@@ -1482,21 +1482,21 @@ function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: Entrega
 
   return (
     <div className="space-y-4">
-      <div className="p-4 sm:p-5 rounded-2xl bg-[#121216] border border-white/[0.08] space-y-4">
+      <div className="p-4 sm:p-5 rounded-2xl bg-superficie border border-linha space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-white">Calendário de conteúdo</h2>
-            <p className="text-xs text-zinc-400">{totalMes ? `${totalMes} ${totalMes === 1 ? 'entrega' : 'entregas'} em ${NOMES_MESES[mesNum - 1]}` : 'Nenhuma entrega com data neste mês.'}</p>
+            <h2 className="text-base font-bold text-texto">Calendário de conteúdo</h2>
+            <p className="text-xs text-texto-suave">{totalMes ? `${totalMes} ${totalMes === 1 ? 'entrega' : 'entregas'} em ${NOMES_MESES[mesNum - 1]}` : 'Nenhuma entrega com data neste mês.'}</p>
           </div>
           <div className="flex items-center gap-1">
-            <button type="button" onClick={() => mudarMes(-1)} aria-label="Mês anterior" className="min-h-10 min-w-10 rounded-xl border border-white/10 text-zinc-200 hover:bg-white/[0.06]">‹</button>
-            <span className="min-w-32 text-center text-sm font-semibold text-white">{NOMES_MESES[mesNum - 1]} {ano}</span>
-            <button type="button" onClick={() => mudarMes(1)} aria-label="Próximo mês" className="min-h-10 min-w-10 rounded-xl border border-white/10 text-zinc-200 hover:bg-white/[0.06]">›</button>
-            <button type="button" onClick={() => { setMesManual(null); setDiaManual(null); }} className="ml-1 min-h-10 rounded-xl border border-white/10 px-3 text-xs font-semibold text-zinc-200 hover:bg-white/[0.06]">Hoje</button>
+            <button type="button" onClick={() => mudarMes(-1)} aria-label="Mês anterior" className="min-h-10 min-w-10 rounded-xl border border-linha text-texto hover:bg-superficie-suave">‹</button>
+            <span className="min-w-32 text-center text-sm font-semibold text-texto">{NOMES_MESES[mesNum - 1]} {ano}</span>
+            <button type="button" onClick={() => mudarMes(1)} aria-label="Próximo mês" className="min-h-10 min-w-10 rounded-xl border border-linha text-texto hover:bg-superficie-suave">›</button>
+            <button type="button" onClick={() => { setMesManual(null); setDiaManual(null); }} className="ml-1 min-h-10 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Hoje</button>
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wide text-texto-suave">
           {DIAS_SEMANA.map((d) => <span key={d}>{d}</span>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
@@ -1511,43 +1511,43 @@ function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: Entrega
                 type="button"
                 onClick={() => setDiaManual(dia)}
                 aria-label={`Dia ${Number(dia.slice(8))}, ${itens.length} ${itens.length === 1 ? 'entrega' : 'entregas'}`}
-                className={`min-h-14 sm:min-h-20 rounded-xl border p-1.5 text-left transition ${ativo ? 'border-emerald-400 bg-emerald-500/10' : 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05]'}`}
+                className={`min-h-14 sm:min-h-20 rounded-xl border p-1.5 text-left transition ${ativo ? 'border-sucesso bg-sucesso/10' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}
               >
-                <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${ehHoje ? 'bg-emerald-500 text-black' : 'text-zinc-200'}`}>{Number(dia.slice(8))}</span>
+                <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${ehHoje ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto'}`}>{Number(dia.slice(8))}</span>
                 <span className="mt-1 flex flex-wrap gap-1">
                   {itens.slice(0, 4).map((e) => (
-                    <span key={e.id} className={`h-2 w-2 rounded-full ${PONTO_REDE[e.rede_social] || 'bg-zinc-400'}`} />
+                    <span key={e.id} className={`h-2 w-2 rounded-full ${PONTO_REDE[e.rede_social] || 'bg-linha-forte'}`} />
                   ))}
-                  {itens.length > 4 && <span className="text-[10px] text-zinc-400">+{itens.length - 4}</span>}
+                  {itens.length > 4 && <span className="text-xs text-texto-suave">+{itens.length - 4}</span>}
                 </span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap gap-3 text-[11px] text-zinc-400">
+        <div className="flex flex-wrap gap-3 text-xs text-texto-suave">
           {Object.entries(PONTO_REDE).map(([rede, cor]) => (
             <span key={rede} className="inline-flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${cor}`} />{rede}</span>
           ))}
-          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-zinc-400" />Outra rede</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-linha-forte" />Outra rede</span>
         </div>
       </div>
 
-      <div className="p-4 sm:p-5 rounded-2xl bg-[#121216] border border-white/[0.08] space-y-3">
-        <h3 className="text-sm font-bold text-white">
+      <div className="p-4 sm:p-5 rounded-2xl bg-superficie border border-linha space-y-3">
+        <h3 className="text-sm font-bold text-texto">
           {diaSelecionado ? `${diaSelecionado.slice(8)}/${diaSelecionado.slice(5, 7)}` : 'Dia'} · {itensDoDia.length} {itensDoDia.length === 1 ? 'entrega' : 'entregas'}
         </h3>
-        {itensDoDia.length === 0 && <p className="text-sm text-zinc-400">Nada marcado para este dia. Para agendar, use o botão &quot;Novo&quot; e escolha a data de publicação.</p>}
-        <div className="divide-y divide-white/[0.06]">
+        {itensDoDia.length === 0 && <p className="text-sm text-texto-suave">Nada marcado para este dia. Para agendar, use o botão &quot;Novo&quot; e escolha a data de publicação.</p>}
+        <div className="divide-y divide-linha">
           {itensDoDia.map((ev) => <LinhaEntregaCalendario key={ev.id} ev={ev} onEnviar={onEnviar} />)}
         </div>
       </div>
 
       {semData.length > 0 && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#121216] border border-amber-500/20 space-y-3">
-          <h3 className="text-sm font-bold text-amber-200">Sem data definida ({semData.length})</h3>
-          <p className="text-xs text-zinc-400">Estas entregas ainda não têm data de publicação nem prazo, por isso não aparecem no calendário.</p>
-          <div className="divide-y divide-white/[0.06]">
+        <div className="p-4 sm:p-5 rounded-2xl bg-superficie border border-aviso/20 space-y-3">
+          <h3 className="text-sm font-bold text-aviso">Sem data definida ({semData.length})</h3>
+          <p className="text-xs text-texto-suave">Estas entregas ainda não têm data de publicação nem prazo, por isso não aparecem no calendário.</p>
+          <div className="divide-y divide-linha">
             {semData.map((ev) => <LinhaEntregaCalendario key={ev.id} ev={ev} onEnviar={onEnviar} />)}
           </div>
         </div>
@@ -1558,22 +1558,22 @@ function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: Entrega
 
 function LinhaEntregaCalendario({ ev, onEnviar }: { ev: EntregaItem; onEnviar: (e: EntregaItem) => void }) {
   const badge = STATUS_BADGE[ev.status] || STATUS_BADGE.rascunho;
-  const redeCls = COR_REDE[ev.rede_social] || 'border-white/15 bg-white/5 text-zinc-200';
+  const redeCls = COR_REDE[ev.rede_social] || 'border-linha-forte bg-superficie-suave text-texto';
   return (
     <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div className="space-y-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className={`px-2 py-0.5 rounded-md border text-[11px] ${redeCls}`}>{ev.rede_social || 'Social'}</span>
-          <span className="text-zinc-400 text-[11px]">{ev.formato || ev.tipo}</span>
+          <span className={`px-2 py-0.5 rounded-md border text-xs ${redeCls}`}>{ev.rede_social || 'Social'}</span>
+          <span className="text-texto-suave text-xs">{ev.formato || ev.tipo}</span>
         </div>
-        <p className="text-sm font-semibold text-white break-words">
-          {ev.titulo} <span className="text-zinc-400 font-normal">· {ev.cliente_nome}</span>
+        <p className="text-sm font-semibold text-texto break-words">
+          {ev.titulo} <span className="text-texto-suave font-normal">· {ev.cliente_nome}</span>
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${badge.cls}`}>{badge.label}</span>
-        <button type="button" onClick={() => onEnviar(ev)} className="min-h-9 px-3 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-zinc-200 flex items-center gap-1">
-          <Send className="w-3 h-3 text-emerald-400" />
+        <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${badge.cls}`}>{badge.label}</span>
+        <button type="button" onClick={() => onEnviar(ev)} className="min-h-9 px-3 rounded-lg bg-superficie-suave hover:bg-linha/50 border border-linha text-xs text-texto flex items-center gap-1">
+          <Send className="w-3 h-3 text-sucesso" />
           Enviar no WhatsApp
         </button>
       </div>
@@ -1671,74 +1671,74 @@ function CustosFreelancer({ uid, entregas, hojeStr }: { uid: string; entregas: E
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121216] p-4">
-          <p className="text-[11px] text-zinc-400">Gasto com freelancers no mês</p>
-          <p className="text-lg font-bold text-rose-300">{brl(totalMes)}</p>
+        <div className="rounded-2xl border border-linha bg-superficie p-4">
+          <p className="text-xs text-texto-suave">Gasto com freelancers no mês</p>
+          <p className="text-lg font-bold text-alerta">{brl(totalMes)}</p>
         </div>
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121216] p-4">
-          <p className="text-[11px] text-zinc-400">Ainda a pagar</p>
-          <p className="text-lg font-bold text-amber-300">{brl(aPagar)}</p>
+        <div className="rounded-2xl border border-linha bg-superficie p-4">
+          <p className="text-xs text-texto-suave">Ainda a pagar</p>
+          <p className="text-lg font-bold text-aviso">{brl(aPagar)}</p>
         </div>
       </div>
 
-      <form onSubmit={salvar} className="rounded-2xl border border-white/[0.08] bg-[#121216] p-4 space-y-3 text-xs">
-        <p className="text-sm font-semibold text-white">Novo custo de freelancer</p>
-        <p className="text-[11px] text-zinc-400"><span className="text-red-400">*</span> obrigatório</p>
+      <form onSubmit={salvar} className="rounded-2xl border border-linha bg-superficie p-4 space-y-3 text-xs">
+        <p className="text-sm font-semibold text-texto">Novo custo de freelancer</p>
+        <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-zinc-300 mb-1">Nome do freelancer <span className="text-red-400">*</span></label>
+            <label className="block text-texto mb-1">Nome do freelancer <span className="text-alerta">*</span></label>
             <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: João (editor)"
-              className={`w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border text-base sm:text-xs text-white ${nome.trim() ? 'border-white/15' : 'border-red-500/60'}`} />
+              className={`w-full px-3 py-2 rounded-xl bg-superficie border text-base sm:text-xs text-texto ${nome.trim() ? 'border-linha-forte' : 'border-alerta/60'}`} />
           </div>
           <div>
-            <label className="block text-zinc-300 mb-1">Projeto</label>
+            <label className="block text-texto mb-1">Projeto</label>
             <select value={projeto} onChange={(e) => setProjeto(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white">
+              className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto">
               <option value="">Geral (sem projeto)</option>
               {projetos.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-zinc-300 mb-1">Valor (R$) <span className="text-red-400">*</span></label>
+            <label className="block text-texto mb-1">Valor (R$) <span className="text-alerta">*</span></label>
             <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="Ex.: 300"
-              className={`w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border text-base sm:text-xs text-white ${valorNum > 0 ? 'border-white/15' : 'border-red-500/60'}`} />
+              className={`w-full px-3 py-2 rounded-xl bg-superficie border text-base sm:text-xs text-texto ${valorNum > 0 ? 'border-linha-forte' : 'border-alerta/60'}`} />
           </div>
           <div>
-            <label className="block text-zinc-300 mb-1">Data</label>
+            <label className="block text-texto mb-1">Data</label>
             <input type="date" value={data || hojeStr} onChange={(e) => setData(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white" />
+              className="w-full px-3 py-2 rounded-xl bg-superficie border border-linha-forte text-base sm:text-xs text-texto" />
           </div>
         </div>
-        <label className="flex items-center gap-2 text-zinc-200 cursor-pointer">
-          <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} className="h-4 w-4 accent-emerald-500" />
+        <label className="flex items-center gap-2 text-texto cursor-pointer">
+          <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} className="h-4 w-4 accent-primaria" />
           Já paguei esse freelancer
         </label>
-        {faltas.length > 0 && <p className="text-amber-300">Preencha para liberar: {faltas.join(', ')}.</p>}
+        {faltas.length > 0 && <p className="text-aviso">Preencha para liberar: {faltas.join(', ')}.</p>}
         <button type="submit" disabled={salvando || faltas.length > 0}
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white">
+          className="px-4 py-2 rounded-xl bg-primaria hover:bg-primaria/90 disabled:opacity-50 text-xs font-semibold text-texto-sobre-primaria">
           {salvando ? 'Salvando...' : 'Salvar custo'}
         </button>
-        {msg && <p className="text-emerald-300">{msg}</p>}
+        {msg && <p className="text-sucesso">{msg}</p>}
       </form>
 
-      <div className="rounded-2xl border border-white/[0.08] bg-[#121216] divide-y divide-white/[0.06]">
+      <div className="rounded-2xl border border-linha bg-superficie divide-y divide-linha">
         {carregando ? (
-          <p className="p-4 text-xs text-zinc-400">Carregando...</p>
+          <p className="p-4 text-xs text-texto-suave">Carregando...</p>
         ) : itens.length === 0 ? (
-          <p className="p-4 text-xs text-zinc-400">Nenhum custo de freelancer ainda.</p>
+          <p className="p-4 text-xs text-texto-suave">Nenhum custo de freelancer ainda.</p>
         ) : (
           itens.map((i) => (
             <div key={i.id} className="flex items-center justify-between gap-3 p-3 text-xs">
               <div className="min-w-0">
-                <p className="truncate font-medium text-white">{i.descricao.replace(/^Freelancer /, '')}</p>
-                <p className="text-[11px] text-zinc-400">{String(i.data_pagamento || i.data_vencimento).slice(0, 10).split('-').reverse().join('/')}</p>
+                <p className="truncate font-medium text-texto">{i.descricao.replace(/^Freelancer /, '')}</p>
+                <p className="text-xs text-texto-suave">{String(i.data_pagamento || i.data_vencimento).slice(0, 10).split('-').reverse().join('/')}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="font-semibold text-rose-300">{brl(Number(i.valor))}</span>
+                <span className="font-semibold text-alerta">{brl(Number(i.valor))}</span>
                 {i.status === 'pago' ? (
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-300">Pago</span>
+                  <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-xs text-sucesso">Pago</span>
                 ) : (
-                  <button type="button" onClick={() => marcarPago(i)} className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-300 hover:bg-amber-500/25">
+                  <button type="button" onClick={() => marcarPago(i)} className="rounded-full bg-aviso/15 px-2.5 py-1 text-xs text-aviso hover:bg-aviso/25">
                     Marcar pago
                   </button>
                 )}

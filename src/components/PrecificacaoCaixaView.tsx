@@ -72,17 +72,16 @@ export default function PrecificacaoCaixaView({
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <section className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" aria-hidden="true" />
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-300">
+        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso">
           <Landmark className="h-4 w-4" /> Sistema de produtora
         </p>
-        <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Precificação &amp; Caixa</h1>
-        <p className="mt-2 max-w-2xl text-sm text-zinc-300">
+        <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Precificação &amp; Caixa</h1>
+        <p className="mt-2 max-w-2xl text-sm text-texto">
           Pense e cobre como uma produtora: sua hora tem preço, a empresa tem contas fixas e cada real que entra já tem destino.
         </p>
       </section>
 
-      <div role="tablist" aria-label="Seções de Precificação & Caixa" className="scrollbar-subtle relative flex gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] bg-card p-1.5">
+      <div role="tablist" aria-label="Seções de Precificação & Caixa" className="scrollbar-subtle relative flex gap-1 overflow-x-auto rounded-2xl border border-linha bg-superficie p-1.5">
         {SUB_ABAS.map((item) => {
           const Icone = item.icone;
           const ativo = subAba === item.id;
@@ -93,16 +92,16 @@ export default function PrecificacaoCaixaView({
               role="tab"
               aria-selected={ativo}
               onClick={() => setSubAba(item.id)}
-              className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-zinc-950' : 'text-zinc-400 hover:bg-white/[0.04] hover:text-white'}`}
+              className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-texto' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
             >
-              {ativo && <SlidingTabIndicator layoutId="precificacao-subaba" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
+              {ativo && <SlidingTabIndicator layoutId="precificacao-subaba" className="rounded-xl bg-primaria" />}
               <Icone className="relative h-4 w-4" />
               <span className="relative">{item.rotulo}</span>
             </button>
           );
         })}
       </div>
-      <p className="-mt-2 px-1 text-xs text-zinc-500">{atual.descricao}</p>
+      <p className="-mt-2 px-1 text-xs text-texto-suave">{atual.descricao}</p>
 
       <div key={subAba} className="crm-subview-enter min-w-0 space-y-5">
         {subAba === 'meta' && (

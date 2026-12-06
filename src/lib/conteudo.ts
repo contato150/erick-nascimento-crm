@@ -127,15 +127,15 @@ export interface InfoEtapa { chave: EtapaConteudo; rotulo: string; cor: string; 
 
 /** Ordem do quadro. "Arquivado" fica fora do quadro principal. */
 export const ETAPAS_CONTEUDO: InfoEtapa[] = [
-  { chave: 'pauta', rotulo: 'Pauta', cor: '#A1A1AA', dica: 'Ideia guardada' },
-  { chave: 'producao', rotulo: 'Produção', cor: '#38BDF8', dica: 'Gravando, editando ou criando' },
-  { chave: 'pronto', rotulo: 'Pronto', cor: '#A78BFA', dica: 'Feito, falta revisar ou mandar ao cliente' },
-  { chave: 'aprovacao', rotulo: 'Em aprovação', cor: '#F59E0B', dica: 'Esperando o cliente responder' },
-  { chave: 'aprovado', rotulo: 'Aprovado', cor: '#10B981', dica: 'Cliente aprovou' },
-  { chave: 'agendado', rotulo: 'Agendado', cor: '#D4AF37', dica: 'Programado para sair' },
-  { chave: 'postado', rotulo: 'Postado', cor: '#F472B6', dica: 'Já está no ar' },
+  { chave: 'pauta', rotulo: 'Pauta', cor: '#8A857A', dica: 'Ideia guardada' },
+  { chave: 'producao', rotulo: 'Produção', cor: '#5E7D6A', dica: 'Gravando, editando ou criando' },
+  { chave: 'pronto', rotulo: 'Pronto', cor: '#8A6A4A', dica: 'Feito, falta revisar ou mandar ao cliente' },
+  { chave: 'aprovacao', rotulo: 'Em aprovação', cor: '#B08A2E', dica: 'Esperando o cliente responder' },
+  { chave: 'aprovado', rotulo: 'Aprovado', cor: '#3F7A52', dica: 'Cliente aprovou' },
+  { chave: 'agendado', rotulo: 'Agendado', cor: '#A88F62', dica: 'Programado para sair' },
+  { chave: 'postado', rotulo: 'Postado', cor: '#9C6B5E', dica: 'Já está no ar' },
 ];
-export const ETAPA_ARQUIVADO: InfoEtapa = { chave: 'arquivado', rotulo: 'Arquivado', cor: '#52525B', dica: 'Fora do planejamento' };
+export const ETAPA_ARQUIVADO: InfoEtapa = { chave: 'arquivado', rotulo: 'Arquivado', cor: '#6B675F', dica: 'Fora do planejamento' };
 
 export function infoEtapa(etapa: EtapaConteudo): InfoEtapa {
   return ETAPAS_CONTEUDO.find((e) => e.chave === etapa) || ETAPA_ARQUIVADO;
@@ -148,14 +148,14 @@ export const APROVACAO: Record<StatusAprovacao, { rotulo: string; tom: 'neutro' 
   reprovado: { rotulo: 'Reprovado pelo cliente', tom: 'perigo' },
 };
 
-export const CORES_PERFIL = ['#10B981', '#D4AF37', '#38BDF8', '#F472B6', '#A78BFA', '#F59E0B', '#FB7185', '#22D3EE', '#84CC16', '#E879F9'];
+export const CORES_PERFIL = ['#3F7A52', '#A88F62', '#5E7D6A', '#9C6B5E', '#8A6A4A', '#B08A2E', '#B5544A', '#5E7D6A', '#7C8A4E', '#9C6B5E'];
 
-const CORES_TEMA = ['#38BDF8', '#F472B6', '#A78BFA', '#F59E0B', '#10B981', '#FB7185', '#22D3EE', '#84CC16', '#E879F9', '#D4AF37'];
+const CORES_TEMA = ['#5E7D6A', '#9C6B5E', '#8A6A4A', '#B08A2E', '#3F7A52', '#B5544A', '#5E7D6A', '#7C8A4E', '#9C6B5E', '#A88F62'];
 
 /** Cor de cada tema. Com a lista de todos os temas, cada um ganha uma cor diferente (até 10). */
 export function corDoTema(tema: string, todosTemas?: string[]) {
   const texto = tema.trim().toLowerCase();
-  if (!texto) return '#71717A';
+  if (!texto) return '#8A857A';
   const posicao = todosTemas ? todosTemas.findIndex((t) => t.trim().toLowerCase() === texto) : -1;
   if (posicao >= 0) return CORES_TEMA[posicao % CORES_TEMA.length];
   let soma = 0;

@@ -43,8 +43,8 @@ const getServerToday = () => '';
 const NOMES_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const CORES_CATEGORIAS = [
-  '#10B981', '#D4AF37', '#F43F5E', '#F59E0B', '#34D399',
-  '#E5C158', '#2DD4BF', '#A1A1AA', '#FB7185', '#84CC16',
+  '#3F7A52', '#A88F62', '#B5544A', '#B08A2E', '#3F7A52',
+  '#A88F62', '#2F5D45', '#8A857A', '#B5544A', '#7C8A4E',
 ];
 const PERIODOS: Array<{ id: Periodo; rotulo: string }> = [
   { id: 'mes_atual', rotulo: 'Este mês' },
@@ -352,16 +352,16 @@ function Sparkline({ valores, cor, id }: { valores: number[]; cor: string; id: s
 
 function ChipVariacao({ valor, aumentoEhBom = true, comparacao }: { valor: number | null; aumentoEhBom?: boolean; comparacao: string }) {
   if (valor === null) {
-    return <p className="text-[11px] text-zinc-400">Sem dados de {comparacao} para comparar</p>;
+    return <p className="text-xs text-texto-suave">Sem dados de {comparacao} para comparar</p>;
   }
   const bom = valor === 0 ? true : (valor > 0) === aumentoEhBom;
   const sinal = valor > 0 ? '+' : '';
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${bom ? 'bg-emerald-300/15 text-emerald-100' : 'bg-rose-400/15 text-rose-100'}`}>
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${bom ? 'bg-sucesso/15 text-sucesso' : 'bg-alerta/15 text-alerta'}`}>
         {sinal}{formatarPercentual(valor)}
       </span>
-      <span className="text-[11px] text-zinc-400">em relação a {comparacao}</span>
+      <span className="text-xs text-texto-suave">em relação a {comparacao}</span>
     </p>
   );
 }
@@ -396,19 +396,19 @@ function CardValor({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className={`min-w-0 rounded-2xl border p-4 sm:p-5 ${destaque ? 'border-[#D4AF37]/30 bg-[radial-gradient(120%_120%_at_0%_0%,rgba(212,175,55,0.14),transparent_60%)] obs-card' : 'border-white/[0.08] obs-card'}`}
+      className={`min-w-0 rounded-2xl border p-4 sm:p-5 ${destaque ? 'border-destaque bg-superficie obs-card' : 'border-linha obs-card'}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.13em] text-zinc-400">{titulo}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.13em] text-texto-suave">{titulo}</p>
           <AnimatedCurrency value={valor} className={`mt-2 block font-bold tracking-tight ${destaque ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'} ${corValor}`} />
         </div>
-        <span className="shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.04] p-2.5 text-zinc-200"><Icone className="h-5 w-5" aria-hidden="true" /></span>
+        <span className="shrink-0 rounded-xl border border-linha bg-superficie-suave p-2.5 text-texto"><Icone className="h-5 w-5" aria-hidden="true" /></span>
       </div>
-      <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">{descricao}</p>
+      <p className="mt-1.5 text-xs leading-relaxed text-texto">{descricao}</p>
       <div className="mt-3">{chip}</div>
       <div className="mt-3 h-10"><Sparkline valores={serie} cor={corSerie} id={idSerie} /></div>
-      {rodape && <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">{rodape}</p>}
+      {rodape && <p className="mt-2 text-xs leading-relaxed text-texto-suave">{rodape}</p>}
     </motion.article>
   );
 }
@@ -421,20 +421,20 @@ type Aviso = {
 };
 
 const TONS_AVISO: Record<Aviso['tom'], string> = {
-  perigo: 'border-rose-400/30 bg-rose-500/10 text-rose-100',
-  atencao: 'border-amber-400/30 bg-amber-500/10 text-amber-100',
-  info: 'border-[#D4AF37]/30 bg-[#D4AF37]/10 text-amber-50',
+  perigo: 'border-alerta/30 bg-alerta/10 text-alerta',
+  atencao: 'border-aviso/30 bg-aviso/10 text-aviso',
+  info: 'border-destaque bg-destaque/30 text-aviso',
 };
 
 function LinhaResultado({ rotulo, explicacao, valor, sinal, destaque = false, ajuda }: { rotulo: string; explicacao?: string; valor: number; sinal: '+' | '−' | '='; destaque?: boolean; ajuda?: string }) {
-  const corValor = sinal === '+' ? 'text-emerald-200' : sinal === '−' ? 'text-rose-200' : valor >= 0 ? 'text-white' : 'text-rose-200';
+  const corValor = sinal === '+' ? 'text-sucesso' : sinal === '−' ? 'text-alerta' : valor >= 0 ? 'text-texto' : 'text-alerta';
   return (
-    <div className={`flex items-start justify-between gap-3 ${destaque ? 'rounded-xl bg-white/[0.04] px-3 py-2.5' : 'px-3 py-1.5'}`}>
+    <div className={`flex items-start justify-between gap-3 ${destaque ? 'rounded-xl bg-superficie-suave px-3 py-2.5' : 'px-3 py-1.5'}`}>
       <span className="min-w-0">
-        <span className={`block text-sm ${destaque ? 'font-bold text-white' : 'text-zinc-200'}`}>
-          <span className="mr-1.5 inline-block w-3 text-center text-zinc-400" aria-hidden="true">{sinal}</span>{rotulo}{ajuda && <> <AjudaTermo termo={rotulo} texto={ajuda} /></>}
+        <span className={`block text-sm ${destaque ? 'font-bold text-texto' : 'text-texto'}`}>
+          <span className="mr-1.5 inline-block w-3 text-center text-texto-suave" aria-hidden="true">{sinal}</span>{rotulo}{ajuda && <> <AjudaTermo termo={rotulo} texto={ajuda} /></>}
         </span>
-        {explicacao && <span className="ml-[1.125rem] block text-[11px] leading-relaxed text-zinc-400">{explicacao}</span>}
+        {explicacao && <span className="ml-[1.125rem] block text-xs leading-relaxed text-texto-suave">{explicacao}</span>}
       </span>
       <span className={`shrink-0 text-sm tabular-nums ${destaque ? 'font-bold' : 'font-semibold'} ${corValor}`}>
         {sinal === '−' && valor > 0 ? '− ' : ''}{formatarMoeda(valor)}
@@ -589,18 +589,18 @@ export default function AnaliseFinanceiraView({
   const alternarCategoria = (nome: string) => setCategoriaAberta((aberta) => (aberta === nome ? null : nome));
 
   return (
-    <div className="contract-print-target min-w-0 space-y-5 text-zinc-50 sm:space-y-6 print:space-y-4 print:rounded-none print:p-0">
+    <div className="contract-print-target min-w-0 space-y-5 text-texto sm:space-y-6 print:space-y-4 print:rounded-none print:p-0">
       {/* ------------------------------------------------------------ Topo */}
       <section className="obs-hero rounded-3xl p-4 pb-6 sm:p-6 sm:pb-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-200">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso">
               <BarChart3 className="h-4 w-4" aria-hidden="true" /> Análise financeira
             </p>
             <h2 className="sr-only">Análise financeira {nomePeriodo}</h2>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center print:hidden">
-            <div role="group" aria-label="Período da análise" className="grid grid-cols-2 gap-1 rounded-2xl border border-white/[0.08] bg-black/30 p-1 sm:flex">
+            <div role="group" aria-label="Período da análise" className="grid grid-cols-2 gap-1 rounded-2xl border border-linha bg-superficie-suave p-1 sm:flex">
               {PERIODOS.map((opcao) => {
                 const ativo = periodo === opcao.id;
                 return (
@@ -609,9 +609,9 @@ export default function AnaliseFinanceiraView({
                     type="button"
                     aria-pressed={ativo}
                     onClick={() => { setPeriodo(opcao.id); setCategoriaAberta(null); setTodasCategorias(false); }}
-                    className={`relative min-h-11 rounded-xl px-3 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-zinc-950' : 'text-zinc-300 hover:bg-white/[0.05] hover:text-white'}`}
+                    className={`relative min-h-11 rounded-xl px-3 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-texto' : 'text-texto hover:bg-superficie-suave hover:text-texto'}`}
                   >
-                    {ativo && <SlidingTabIndicator layoutId="analise-periodo" className="rounded-xl bg-emerald-500 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)]" />}
+                    {ativo && <SlidingTabIndicator layoutId="analise-periodo" className="rounded-xl bg-primaria" />}
                     <span className="relative z-10 whitespace-nowrap">{opcao.rotulo}</span>
                   </button>
                 );
@@ -620,7 +620,7 @@ export default function AnaliseFinanceiraView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm font-semibold text-zinc-100 transition hover:bg-emerald-500/10"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie-suave px-4 text-sm font-semibold text-texto transition hover:bg-sucesso/10"
             >
               <Printer className="h-4 w-4" aria-hidden="true" /> Imprimir ou salvar PDF
             </button>
@@ -639,17 +639,17 @@ export default function AnaliseFinanceiraView({
           >
             {atual.temDados ? (
               <>
-                <p className="text-xl font-semibold leading-snug text-white sm:text-2xl sm:leading-snug">
+                <p className="text-xl font-semibold leading-snug text-texto sm:text-2xl sm:leading-snug">
                   {capitalizar(emAndamento ? `até agora, ${nomePeriodo},` : `${nomePeriodo},`)} entrou{' '}
-                  <span className="whitespace-nowrap text-emerald-300 tabular-nums">{formatarMoeda(atual.recebido)}</span> e saiu{' '}
-                  <span className="whitespace-nowrap text-rose-300 tabular-nums">{formatarMoeda(atual.gasto)}</span>.{' '}
+                  <span className="whitespace-nowrap text-sucesso tabular-nums">{formatarMoeda(atual.recebido)}</span> e saiu{' '}
+                  <span className="whitespace-nowrap text-alerta tabular-nums">{formatarMoeda(atual.gasto)}</span>.{' '}
                   {atual.impostoPrevisto > 0 && (
-                    <>Separando <span className="whitespace-nowrap text-gold-text tabular-nums">{formatarMoeda(atual.impostoPrevisto)}</span> de imposto, </>
+                    <>Separando <span className="whitespace-nowrap text-texto-destaque tabular-nums">{formatarMoeda(atual.impostoPrevisto)}</span> de imposto, </>
                   )}
                   {atual.impostoPrevisto > 0 ? (atual.lucro >= 0 ? 'sobrou ' : 'faltou ') : (atual.lucro >= 0 ? 'Sobrou ' : 'Faltou ')}
-                  <span className={`whitespace-nowrap font-bold tabular-nums ${atual.lucro >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{formatarMoeda(Math.abs(atual.lucro))}</span>.
+                  <span className={`whitespace-nowrap font-bold tabular-nums ${atual.lucro >= 0 ? 'text-sucesso' : 'text-alerta'}`}>{formatarMoeda(Math.abs(atual.lucro))}</span>.
                 </p>
-                <p className="mt-2 text-sm text-zinc-300">
+                <p className="mt-2 text-sm text-texto">
                   {variacaoLucro === null
                     ? `Não há dados de ${comparacao} para comparar.`
                     : variacaoLucro === 0
@@ -658,7 +658,7 @@ export default function AnaliseFinanceiraView({
                 </p>
               </>
             ) : (
-              <p className="text-xl font-semibold leading-snug text-white sm:text-2xl">
+              <p className="text-xl font-semibold leading-snug text-texto sm:text-2xl">
                 Ainda não há nada lançado {nomePeriodo}.
               </p>
             )}
@@ -679,7 +679,7 @@ export default function AnaliseFinanceiraView({
                   {aviso.texto}
                 </span>
                 {aviso.acao && (
-                  <button type="button" onClick={aviso.acao.onClick} className="min-h-10 shrink-0 self-start rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 sm:self-auto">
+                  <button type="button" onClick={aviso.acao.onClick} className="min-h-10 shrink-0 self-start rounded-lg bg-superficie-suave px-3 text-xs font-bold hover:bg-linha sm:self-auto">
                     {aviso.acao.rotulo}
                   </button>
                 )}
@@ -690,14 +690,14 @@ export default function AnaliseFinanceiraView({
       </section>
 
       {!atual.temDados ? (
-        <section className="rounded-2xl border border-dashed border-white/[0.12] obs-card p-8 text-center">
-          <PiggyBank className="mx-auto mb-3 h-9 w-9 text-emerald-300" aria-hidden="true" />
-          <p className="font-semibold text-zinc-100">Nenhum recebimento ou despesa {nomePeriodo}</p>
-          <p className="mx-auto mt-1 max-w-md text-sm text-zinc-400">
+        <section className="rounded-2xl border border-dashed border-linha obs-card p-8 text-center">
+          <PiggyBank className="mx-auto mb-3 h-9 w-9 text-sucesso" aria-hidden="true" />
+          <p className="font-semibold text-texto">Nenhum recebimento ou despesa {nomePeriodo}</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-texto-suave">
             Lance um recebimento ou uma despesa para ver quanto entrou, quanto saiu e quanto sobrou. Você também pode escolher outro período acima.
           </p>
           {onIrParaLancamentos && (
-            <button type="button" onClick={onIrParaLancamentos} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-zinc-950 hover:bg-emerald-400">
+            <button type="button" onClick={onIrParaLancamentos} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90">
               <Plus className="h-4 w-4" aria-hidden="true" /> Ir para os lançamentos
             </button>
           )}
@@ -712,7 +712,7 @@ export default function AnaliseFinanceiraView({
                 titulo="Lucro de verdade"
                 valor={atual.lucro}
                 icone={CircleDollarSign}
-                corValor={atual.lucro >= 0 ? 'text-emerald-200' : 'text-rose-200'}
+                corValor={atual.lucro >= 0 ? 'text-sucesso' : 'text-alerta'}
                 descricao={atual.recebido <= 0
                   ? 'Ainda não entrou dinheiro neste período'
                   : atual.lucro >= 0
@@ -720,7 +720,7 @@ export default function AnaliseFinanceiraView({
                     : `O prejuízo equivale a ${formatarPercentual(Math.min(Math.abs(atual.margem), 999))} do que entrou`}
                 chip={<ChipVariacao valor={variacaoLucro} comparacao={comparacao} />}
                 serie={serieSobra}
-                corSerie="#D4AF37"
+                corSerie="var(--texto-destaque)"
                 idSerie="spark-lucro"
                 rodape={atual.imposto > 0 ? `Já descontando ${formatarMoeda(atual.imposto)} de imposto${atual.impostoPrevisto > 0 ? ' (parte é estimativa)' : ''}.` : undefined}
               />
@@ -729,37 +729,37 @@ export default function AnaliseFinanceiraView({
               titulo="Dinheiro que entrou"
               valor={atual.recebido}
               icone={TrendingUp}
-              corValor="text-white"
+              corValor="text-texto"
               descricao="Recebimentos já confirmados"
               chip={<ChipVariacao valor={anteriorTemDados ? variacaoPercentual(atual.recebido, anterior.recebido) : null} comparacao={comparacao} />}
               serie={serieRecebido}
-              corSerie="#10B981"
+              corSerie="var(--sucesso)"
               idSerie="spark-recebido"
             />
             <CardValor
               titulo="Dinheiro que saiu"
               valor={atual.gasto}
               icone={TrendingDown}
-              corValor="text-white"
+              corValor="text-texto"
               descricao="Despesas já pagas"
               chip={<ChipVariacao valor={anteriorTemDados ? variacaoPercentual(atual.gasto, anterior.gasto) : null} aumentoEhBom={false} comparacao={comparacao} />}
               serie={serieGasto}
-              corSerie="#F43F5E"
+              corSerie="var(--alerta)"
               idSerie="spark-gasto"
             />
           </section>
 
           {/* ----------------------------------------------------- Gráfico */}
           <Recolhivel titulo={tituloGrafico} dica="Veja quanto entrou e saiu em cada período." aberto={graficoAberto} onAlternar={() => setGraficoAberto((v) => !v)}>
-          <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-6">
+          <section className="rounded-2xl border border-linha obs-card p-4 sm:p-6">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h3 className="text-lg font-bold text-zinc-50">{tituloGrafico}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-400">Só entra o que já foi pago ou recebido. Toque numa barra para ver os valores.</p>
+                <h3 className="text-lg font-bold text-texto">{tituloGrafico}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-texto-suave">Só entra o que já foi pago ou recebido. Toque numa barra para ver os valores.</p>
               </div>
-              <div className="flex gap-4 text-xs text-zinc-300">
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" /> Entrou</span>
-                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-rose-500" /> Saiu</span>
+              <div className="flex gap-4 text-xs text-texto">
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-primaria" /> Entrou</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-alerta" /> Saiu</span>
               </div>
             </div>
 
@@ -768,13 +768,13 @@ export default function AnaliseFinanceiraView({
               tabIndex={0}
               onKeyDown={teclasGrafico}
               aria-label={`${tituloGrafico}: use as setas para trocar. Selecionado: ${baldeAtivo?.rotuloLongo ?? ''}`}
-              className="relative mt-5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+              className="relative mt-5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primaria/60"
             >
               <div className="pointer-events-none absolute inset-x-0 top-0 bottom-7" aria-hidden="true">
                 {[0, 0.5, 1].map((fracao) => (
-                  <div key={fracao} className="absolute inset-x-0 border-t border-dashed border-white/[0.07]" style={{ top: `${fracao * 100}%` }}>
+                  <div key={fracao} className="absolute inset-x-0 border-t border-dashed border-linha" style={{ top: `${fracao * 100}%` }}>
                     {fracao < 1 && maiorBalde > 0 && (
-                      <span className="absolute -top-2 left-0 bg-[var(--obs-card)] pr-1 text-[10px] text-zinc-500 tabular-nums">{formatarCompacto(maiorBalde * (1 - fracao))}</span>
+                      <span className="absolute -top-2 left-0 bg-[var(--obs-card)] pr-1 text-xs text-texto-suave tabular-nums">{formatarCompacto(maiorBalde * (1 - fracao))}</span>
                     )}
                   </div>
                 ))}
@@ -791,20 +791,20 @@ export default function AnaliseFinanceiraView({
                       tabIndex={-1}
                       onClick={() => setBaldeEscolhido({ periodo, indice })}
                       aria-label={`${balde.rotuloLongo}: entrou ${formatarMoeda(balde.recebido)}, saiu ${formatarMoeda(balde.gasto)}`}
-                      className={`group flex min-w-0 flex-1 flex-col rounded-lg transition-colors ${ativo ? 'bg-white/[0.05]' : 'hover:bg-white/[0.03]'}`}
+                      className={`group flex min-w-0 flex-1 flex-col rounded-lg transition-colors ${ativo ? 'bg-superficie-suave' : 'hover:bg-superficie-suave'}`}
                     >
                       <span className="flex min-h-0 flex-1 items-end justify-center gap-0.5 px-0.5 pt-2 sm:gap-1">
                         {!balde.futuro && (
                           <>
                             <motion.span
-                              className="w-full max-w-[22px] origin-bottom rounded-t-md bg-emerald-500"
+                              className="w-full max-w-[22px] origin-bottom rounded-t-md bg-primaria"
                               style={{ height: `${Math.max(alturaRecebido, balde.recebido > 0 ? 2 : 0)}%` }}
                               initial={{ scaleY: 0 }}
                               animate={{ scaleY: 1 }}
                               transition={{ duration: 0.6, delay: indice * 0.04, ease: [0.22, 1, 0.36, 1] }}
                             />
                             <motion.span
-                              className="w-full max-w-[22px] origin-bottom rounded-t-md bg-rose-500"
+                              className="w-full max-w-[22px] origin-bottom rounded-t-md bg-alerta"
                               style={{ height: `${Math.max(alturaGasto, balde.gasto > 0 ? 2 : 0)}%` }}
                               initial={{ scaleY: 0 }}
                               animate={{ scaleY: 1 }}
@@ -813,7 +813,7 @@ export default function AnaliseFinanceiraView({
                           </>
                         )}
                       </span>
-                      <span className={`mt-1 h-6 truncate pt-1 text-center text-[10px] sm:text-xs ${ativo ? 'font-bold text-white' : balde.futuro ? 'text-zinc-600' : 'text-zinc-400'}`}>
+                      <span className={`mt-1 h-6 truncate pt-1 text-center text-xs sm:text-xs ${ativo ? 'font-bold text-texto' : balde.futuro ? 'text-texto-suave' : 'text-texto-suave'}`}>
                         {balde.rotulo}
                       </span>
                     </button>
@@ -823,15 +823,15 @@ export default function AnaliseFinanceiraView({
             </div>
 
             {baldeAtivo && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-elevated px-3 py-2.5 text-xs sm:text-sm" aria-live="polite">
-                <span className="font-bold text-zinc-100">{capitalizar(baldeAtivo.rotuloLongo)}</span>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-superficie px-3 py-2.5 text-xs sm:text-sm" aria-live="polite">
+                <span className="font-bold text-texto">{capitalizar(baldeAtivo.rotuloLongo)}</span>
                 {baldeAtivo.futuro ? (
-                  <span className="text-zinc-400">Ainda não chegou.</span>
+                  <span className="text-texto-suave">Ainda não chegou.</span>
                 ) : (
                   <>
-                    <span className="text-emerald-300 tabular-nums">Entrou {formatarMoeda(baldeAtivo.recebido)}</span>
-                    <span className="text-rose-300 tabular-nums">Saiu {formatarMoeda(baldeAtivo.gasto)}</span>
-                    <span className={`font-semibold tabular-nums ${baldeAtivo.recebido - baldeAtivo.gasto >= 0 ? 'text-gold-text' : 'text-rose-300'}`}>
+                    <span className="text-sucesso tabular-nums">Entrou {formatarMoeda(baldeAtivo.recebido)}</span>
+                    <span className="text-alerta tabular-nums">Saiu {formatarMoeda(baldeAtivo.gasto)}</span>
+                    <span className={`font-semibold tabular-nums ${baldeAtivo.recebido - baldeAtivo.gasto >= 0 ? 'text-texto-destaque' : 'text-alerta'}`}>
                       Diferença {formatarMoeda(baldeAtivo.recebido - baldeAtivo.gasto)}
                     </span>
                   </>
@@ -843,65 +843,65 @@ export default function AnaliseFinanceiraView({
 
           {/* ------------------------------------------- Para onde foi */}
           <Recolhivel id="analise-para-onde-foi" titulo="Para onde foi o dinheiro" dica="Veja os gastos por categoria, despesa por despesa." aberto={gastosAberto} onAlternar={() => setGastosAberto((v) => !v)}>
-          <section className="rounded-2xl border border-white/[0.08] obs-card p-4 sm:p-6">
-            <h3 className="text-lg font-bold text-zinc-50">Para onde foi o dinheiro</h3>
-            <p className="mt-1 text-sm text-zinc-400">Escolha uma categoria para ver despesa por despesa.</p>
+          <section className="rounded-2xl border border-linha obs-card p-4 sm:p-6">
+            <h3 className="text-lg font-bold text-texto">Para onde foi o dinheiro</h3>
+            <p className="mt-1 text-sm text-texto-suave">Escolha uma categoria para ver despesa por despesa.</p>
 
             <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3" role="group" aria-label="Despesas pagas ou a pagar">
               <button
                 type="button"
                 aria-pressed={painelGastos === 'pagas'}
                 onClick={() => setPainelGastos('pagas')}
-                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'pagas' ? 'border-emerald-400/40 bg-emerald-500/15' : 'border-transparent bg-emerald-500/[0.06] hover:bg-emerald-500/10'}`}
+                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'pagas' ? 'border-sucesso/40 bg-sucesso/15' : 'border-transparent bg-sucesso/[0.06] hover:bg-sucesso/10'}`}
               >
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-emerald-300">Já pago</span>
-                <span className="mt-1 block text-lg font-bold text-emerald-100 tabular-nums sm:text-xl">{formatarMoeda(atual.gasto)}</span>
+                <span className="block text-xs font-bold uppercase tracking-wider text-sucesso">Já pago</span>
+                <span className="mt-1 block text-lg font-bold text-sucesso tabular-nums sm:text-xl">{formatarMoeda(atual.gasto)}</span>
               </button>
               <button
                 type="button"
                 aria-pressed={painelGastos === 'abertas'}
                 onClick={() => setPainelGastos('abertas')}
-                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'abertas' ? 'border-amber-400/40 bg-amber-500/15' : 'border-transparent bg-amber-500/[0.06] hover:bg-amber-500/10'}`}
+                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'abertas' ? 'border-aviso/40 bg-aviso/15' : 'border-transparent bg-aviso/[0.06] hover:bg-aviso/10'}`}
               >
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-300">Ainda a pagar</span>
-                <span className="mt-1 block text-lg font-bold text-amber-100 tabular-nums sm:text-xl">{formatarMoeda(totalAberto)}</span>
-                <span className="mt-0.5 block text-[11px] text-amber-200/80">{plural(contasAbertas.length, 'conta', 'contas')}</span>
+                <span className="block text-xs font-bold uppercase tracking-wider text-aviso">Ainda a pagar</span>
+                <span className="mt-1 block text-lg font-bold text-aviso tabular-nums sm:text-xl">{formatarMoeda(totalAberto)}</span>
+                <span className="mt-0.5 block text-xs text-aviso/80">{plural(contasAbertas.length, 'conta', 'contas')}</span>
               </button>
             </div>
 
             {painelGastos === 'abertas' ? (
               <div className="mt-4">
                 {contasAbertas.length ? (
-                  <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-xl border border-white/[0.08]">
+                  <ul className="divide-y divide-linha overflow-hidden rounded-xl border border-linha">
                     {contasAbertas.map((item) => {
                       const vencida = chaveDataLocal(item.data_vencimento) < hoje;
                       return (
                         <li key={item.id} className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-zinc-100">{item.descricao}</span>
-                            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
+                            <span className="block truncate text-sm font-semibold text-texto">{item.descricao}</span>
+                            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-texto-suave">
                               <CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />
                               {vencida ? 'Venceu em' : 'Vence em'} {formatarDataLocal(item.data_vencimento)}
                               {item.categoria ? ` · ${item.categoria}` : ''}
                             </span>
                           </span>
                           <span className="flex shrink-0 flex-col items-end gap-1">
-                            <span className="text-sm font-bold text-zinc-50 tabular-nums">{formatarMoeda(item.valor)}</span>
-                            {vencida && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-200">Vencida</span>}
+                            <span className="text-sm font-bold text-texto tabular-nums">{formatarMoeda(item.valor)}</span>
+                            {vencida && <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-xs font-bold text-alerta">Vencida</span>}
                           </span>
                         </li>
                       );
                     })}
                   </ul>
                 ) : (
-                  <p className="rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-sm text-zinc-400">Nenhuma conta em aberto {nomePeriodo}.</p>
+                  <p className="rounded-xl border border-dashed border-linha p-4 text-center text-sm text-texto-suave">Nenhuma conta em aberto {nomePeriodo}.</p>
                 )}
               </div>
             ) : (
               <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(220px,0.7fr)_minmax(0,1.3fr)] lg:items-start">
                 <div className="mx-auto hidden w-full max-w-[260px] lg:block">
                   <svg viewBox="0 0 180 180" className="mx-auto w-full" role="img" aria-label="Despesas pagas por categoria">
-                    <circle cx="90" cy="90" r="58" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="24" />
+                    <circle cx="90" cy="90" r="58" fill="none" stroke="var(--superficie-suave)" strokeWidth="24" />
                     {segmentosDonut.map(({ categoria, comprimento, offset, cor }) => {
                       const selecionada = categoriaHover === categoria.nome || categoriaAberta === categoria.nome;
                       return (
@@ -926,8 +926,8 @@ export default function AnaliseFinanceiraView({
                       );
                     })}
                     <circle cx="90" cy="90" r="43" style={{ fill: 'var(--obs-card)' }} pointerEvents="none" />
-                    <text x="90" y="84" textAnchor="middle" fill="#A1A1AA" fontSize="9" fontWeight="600">TOTAL PAGO</text>
-                    <text x="90" y="101" textAnchor="middle" fill="#FAFAFA" fontSize="12" fontWeight="700">{formatarMoeda(totalCategorias)}</text>
+                    <text x="90" y="84" textAnchor="middle" fill="var(--texto-suave)" fontSize="9" fontWeight="600">TOTAL PAGO</text>
+                    <text x="90" y="101" textAnchor="middle" fill="var(--texto)" fontSize="12" fontWeight="700">{formatarMoeda(totalCategorias)}</text>
                   </svg>
                 </div>
 
@@ -938,23 +938,23 @@ export default function AnaliseFinanceiraView({
                     const percentual = totalCategorias > 0 ? categoria.valor / totalCategorias * 100 : 0;
                     const aberta = categoriaAberta === categoria.nome;
                     return (
-                      <div key={categoria.nome} className={`rounded-xl transition ${aberta ? 'bg-white/[0.05]' : ''}`}>
+                      <div key={categoria.nome} className={`rounded-xl transition ${aberta ? 'bg-superficie-suave' : ''}`}>
                         <button
                           type="button"
                           onClick={() => alternarCategoria(categoria.nome)}
                           onMouseEnter={() => setCategoriaHover(categoria.nome)}
                           onMouseLeave={() => setCategoriaHover(null)}
                           aria-expanded={aberta}
-                          className="w-full rounded-xl px-3 py-2.5 text-left hover:bg-white/[0.04]"
+                          className="w-full rounded-xl px-3 py-2.5 text-left hover:bg-superficie-suave"
                         >
                           <span className="flex items-center gap-2 sm:gap-3">
                             <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: cor }} />
-                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-200">{categoria.nome}</span>
-                            <span className="shrink-0 text-sm font-bold text-zinc-50 tabular-nums">{formatarMoeda(categoria.valor)}</span>
-                            <span className="w-10 shrink-0 text-right text-xs text-zinc-400 tabular-nums">{percentual.toFixed(0)}%</span>
-                            <ChevronDown className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform ${aberta ? 'rotate-180' : ''}`} aria-hidden="true" />
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-texto">{categoria.nome}</span>
+                            <span className="shrink-0 text-sm font-bold text-texto tabular-nums">{formatarMoeda(categoria.valor)}</span>
+                            <span className="w-10 shrink-0 text-right text-xs text-texto-suave tabular-nums">{percentual.toFixed(0)}%</span>
+                            <ChevronDown className={`h-4 w-4 shrink-0 text-texto-suave transition-transform ${aberta ? 'rotate-180' : ''}`} aria-hidden="true" />
                           </span>
-                          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-superficie-suave">
                             <motion.span
                               className="block h-full rounded-full"
                               style={{ backgroundColor: cor }}
@@ -974,12 +974,12 @@ export default function AnaliseFinanceiraView({
                               className="overflow-hidden px-3"
                             >
                               {categoria.lancamentos.map((item) => (
-                                <li key={item.id} className="flex items-center justify-between gap-3 border-t border-white/[0.06] py-2.5">
+                                <li key={item.id} className="flex items-center justify-between gap-3 border-t border-linha py-2.5">
                                   <span className="min-w-0">
-                                    <span className="block truncate text-sm text-zinc-100">{item.descricao}</span>
-                                    <span className="text-xs text-zinc-400">Pago em {formatarDataLocal(item.data_pagamento || item.data_vencimento)}</span>
+                                    <span className="block truncate text-sm text-texto">{item.descricao}</span>
+                                    <span className="text-xs text-texto-suave">Pago em {formatarDataLocal(item.data_pagamento || item.data_vencimento)}</span>
                                   </span>
-                                  <span className="shrink-0 text-sm font-semibold text-zinc-50 tabular-nums">{formatarMoeda(item.valor)}</span>
+                                  <span className="shrink-0 text-sm font-semibold text-texto tabular-nums">{formatarMoeda(item.valor)}</span>
                                 </li>
                               ))}
                             </motion.ul>
@@ -992,13 +992,13 @@ export default function AnaliseFinanceiraView({
                     <button
                       type="button"
                       onClick={() => setTodasCategorias((todas) => !todas)}
-                      className="min-h-11 w-full rounded-xl text-sm font-semibold text-emerald-300 hover:bg-white/[0.04]"
+                      className="min-h-11 w-full rounded-xl text-sm font-semibold text-sucesso hover:bg-superficie-suave"
                     >
                       {todasCategorias ? 'Mostrar só as 5 maiores' : `Ver todas as ${categorias.length} categorias`}
                     </button>
                   )}
                   {!categorias.length && (
-                    <p className="rounded-xl border border-dashed border-white/[0.08] p-4 text-center text-sm text-zinc-400">Nenhuma despesa paga {nomePeriodo}.</p>
+                    <p className="rounded-xl border border-dashed border-linha p-4 text-center text-sm text-texto-suave">Nenhuma despesa paga {nomePeriodo}.</p>
                   )}
                 </div>
               </div>
@@ -1007,7 +1007,7 @@ export default function AnaliseFinanceiraView({
           </Recolhivel>
 
           {/* ------------------------------------------- Detalhes */}
-          <section className="rounded-2xl border border-white/[0.08] obs-card">
+          <section className="rounded-2xl border border-linha obs-card">
             <button
               type="button"
               onClick={() => setDetalhesAbertos((aberto) => !aberto)}
@@ -1015,64 +1015,64 @@ export default function AnaliseFinanceiraView({
               className="flex min-h-14 w-full items-center justify-between gap-3 p-4 text-left sm:p-5 print:hidden"
             >
               <span>
-                <span className="block text-base font-bold text-zinc-50">Entender os detalhes</span>
-                <span className="mt-0.5 block text-xs text-zinc-400">Custos dos trabalhos, gastos fixos, impostos e o resultado passo a passo</span>
+                <span className="block text-base font-bold text-texto">Entender os detalhes</span>
+                <span className="mt-0.5 block text-xs text-texto-suave">Custos dos trabalhos, gastos fixos, impostos e o resultado passo a passo</span>
               </span>
-              <ChevronDown className={`h-5 w-5 shrink-0 text-zinc-300 transition-transform ${detalhesAbertos ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <ChevronDown className={`h-5 w-5 shrink-0 text-texto transition-transform ${detalhesAbertos ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
 
-            <div className={`${detalhesAbertos ? 'block' : 'hidden print:block'} space-y-3 border-t border-white/[0.08] p-4 sm:p-5`}>
+            <div className={`${detalhesAbertos ? 'block' : 'hidden print:block'} space-y-3 border-t border-linha p-4 sm:p-5`}>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div className="rounded-xl bg-white/[0.03] p-4">
-                  <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400"><Briefcase className="h-4 w-4" aria-hidden="true" /> Contratos em andamento</p>
-                  <p className="mt-2 text-2xl font-bold text-zinc-50 tabular-nums">{contratosEmAndamento}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">Trabalhos que não foram cancelados nem encerrados.</p>
+                <div className="rounded-xl bg-superficie-suave p-4">
+                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-texto-suave"><Briefcase className="h-4 w-4" aria-hidden="true" /> Contratos em andamento</p>
+                  <p className="mt-2 text-2xl font-bold text-texto tabular-nums">{contratosEmAndamento}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-texto-suave">Trabalhos que não foram cancelados nem encerrados.</p>
                 </div>
-                <div className="rounded-xl bg-white/[0.03] p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Custos dos trabalhos</p>
-                  <p className="mt-2 text-2xl font-bold text-zinc-50 tabular-nums">{formatarMoeda(atual.custosTrabalhos)}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                <div className="rounded-xl bg-superficie-suave p-4">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-texto-suave">Custos dos trabalhos</p>
+                  <p className="mt-2 text-2xl font-bold text-texto tabular-nums">{formatarMoeda(atual.custosTrabalhos)}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-texto-suave">
                     Gastos que só existem porque houve trabalho: equipe, transporte, locação.
                     {atual.recebido > 0 && ` Foram ${formatarPercentual(atual.custosTrabalhos / atual.recebido * 100)} do que entrou.`}
                   </p>
                 </div>
-                <div className="rounded-xl bg-white/[0.03] p-4">
-                  <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400">Gastos fixos do negócio <AjudaTermo termo="Gastos fixos" texto="Contas que você paga todo mês, mesmo sem nenhum trabalho: programas, internet, aluguel." /></p>
-                  <p className="mt-2 text-2xl font-bold text-zinc-50 tabular-nums">{formatarMoeda(atual.gastosFixos)}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-zinc-400">Gastos que existem mesmo sem trabalho marcado, como programas e internet.</p>
-                  {custosFixosCadastrados > 0 && <p className="mt-1.5 text-xs text-zinc-300">Cadastrados: {formatarMoeda(custosFixosCadastrados)} por mês</p>}
+                <div className="rounded-xl bg-superficie-suave p-4">
+                  <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-[0.12em] text-texto-suave">Gastos fixos do negócio <AjudaTermo termo="Gastos fixos" texto="Contas que você paga todo mês, mesmo sem nenhum trabalho: programas, internet, aluguel." /></p>
+                  <p className="mt-2 text-2xl font-bold text-texto tabular-nums">{formatarMoeda(atual.gastosFixos)}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-texto-suave">Gastos que existem mesmo sem trabalho marcado, como programas e internet.</p>
+                  {custosFixosCadastrados > 0 && <p className="mt-1.5 text-xs text-texto">Cadastrados: {formatarMoeda(custosFixosCadastrados)} por mês</p>}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
-                <article className="rounded-xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.06] p-4">
+                <article className="rounded-xl border border-destaque bg-destaque/30 p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="flex items-center gap-2 text-base font-bold text-zinc-50"><Receipt className="h-5 w-5 text-gold-text" aria-hidden="true" /> Impostos</p>
-                    <button type="button" onClick={onIrParaConfigurarImpostos} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-bold hover:bg-white/20 print:hidden">
+                    <p className="flex items-center gap-2 text-base font-bold text-texto"><Receipt className="h-5 w-5 text-texto-destaque" aria-hidden="true" /> Impostos</p>
+                    <button type="button" onClick={onIrParaConfigurarImpostos} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-superficie-suave px-3 text-xs font-bold hover:bg-linha print:hidden">
                       <Settings2 className="h-4 w-4" aria-hidden="true" /> Configurar
                     </button>
                   </div>
-                  <p className="mt-1 text-xs text-amber-100/80">{regimeTributarioLabel}</p>
+                  <p className="mt-1 text-xs text-aviso/80">{regimeTributarioLabel}</p>
                   {atual.impostoConfigurado ? (
                     <div className="mt-3 space-y-2 text-sm">
                       {configuracoes.regime_tributario === 'mei' ? (
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-zinc-300">DAS mensal cadastrado</span>
+                          <span className="text-texto">DAS mensal cadastrado</span>
                           <span className="font-semibold tabular-nums">{formatarMoeda(atual.dasMensal)}</span>
                         </div>
                       ) : (
                         <div className="flex items-center justify-between gap-3">
-                          <span className="text-zinc-300">{atual.aliquota}% sobre {formatarMoeda(atual.recebido)} recebidos</span>
+                          <span className="text-texto">{atual.aliquota}% sobre {formatarMoeda(atual.recebido)} recebidos</span>
                           <span className="font-semibold tabular-nums">{formatarMoeda(atual.recebido * atual.aliquota / 100)}</span>
                         </div>
                       )}
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-zinc-300">Já pago {nomePeriodo}</span>
+                        <span className="text-texto">Já pago {nomePeriodo}</span>
                         <span className="font-semibold tabular-nums">{formatarMoeda(atual.impostosPagos)}</span>
                       </div>
                       {(configuracoes.regime_tributario !== 'mei' || atual.mesesPrevistos > 0) && (
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-zinc-300">
+                        <span className="text-texto">
                           {configuracoes.regime_tributario === 'mei'
                             ? `Previsto (${plural(atual.mesesPrevistos, 'mês', 'meses')} sem DAS lançado)`
                             : 'Ainda a separar'}
@@ -1080,26 +1080,26 @@ export default function AnaliseFinanceiraView({
                         <span className="font-semibold tabular-nums">{formatarMoeda(atual.impostoPrevisto)}</span>
                       </div>
                       )}
-                      <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-2">
-                        <span className="font-bold text-white">Total de imposto</span>
-                        <span className="font-bold text-gold-text tabular-nums">{formatarMoeda(atual.imposto)}</span>
+                      <div className="flex items-center justify-between gap-3 border-t border-linha pt-2">
+                        <span className="font-bold text-texto">Total de imposto</span>
+                        <span className="font-bold text-texto-destaque tabular-nums">{formatarMoeda(atual.imposto)}</span>
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-3 text-sm leading-relaxed text-amber-50">
+                    <p className="mt-3 text-sm leading-relaxed text-aviso">
                       Você ainda não cadastrou seu imposto. Sem ele, o lucro aparece maior do que é. Toque em Configurar e informe o valor do DAS ou a sua alíquota.
                     </p>
                   )}
-                  <p className="mt-3 text-[11px] leading-relaxed text-amber-100/70">Estimativa feita com os dados cadastrados. Confirme os valores com sua contabilidade.</p>
+                  <p className="mt-3 text-xs leading-relaxed text-aviso/70">Estimativa feita com os dados cadastrados. Confirme os valores com sua contabilidade.</p>
                 </article>
 
-                <article className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4">
-                  <p className="flex items-center gap-2 text-base font-bold text-zinc-50">
-                    <Scale className="h-5 w-5 text-emerald-300" aria-hidden="true" /> Resultado do período
-                    <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-zinc-400">DRE</span>
+                <article className="rounded-xl border border-linha bg-superficie-suave p-4">
+                  <p className="flex items-center gap-2 text-base font-bold text-texto">
+                    <Scale className="h-5 w-5 text-sucesso" aria-hidden="true" /> Resultado do período
+                    <span className="rounded-md bg-superficie-suave px-1.5 py-0.5 text-xs font-semibold text-texto-suave">DRE</span>
                     <AjudaTermo termo="DRE" texto="É o resumo do período: tudo o que entrou, menos impostos e gastos, até chegar no lucro." />
                   </p>
-                  <p className="mt-1 text-xs text-zinc-400">{capitalizar(nomePeriodo)}: do dinheiro que entrou até o lucro de verdade, passo a passo.</p>
+                  <p className="mt-1 text-xs text-texto-suave">{capitalizar(nomePeriodo)}: do dinheiro que entrou até o lucro de verdade, passo a passo.</p>
                   <div className="mt-3 space-y-1">
                     <LinhaResultado sinal="+" rotulo="Dinheiro recebido" valor={atual.recebido} />
                     <LinhaResultado sinal="−" rotulo="Impostos" valor={atual.imposto} />

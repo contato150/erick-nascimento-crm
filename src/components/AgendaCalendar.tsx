@@ -1259,24 +1259,24 @@ export function AgendaCalendar({
   const googleConectado = statusConexaoGoogle === 'conectado' && conectadoGoogle;
 
   return (
-    <section className="obs-card relative mx-auto w-full max-w-7xl overflow-visible rounded-3xl border text-zinc-50 max-lg:overflow-x-hidden">
-      <header className="obs-hero space-y-3 rounded-t-3xl border-0 border-b p-3.5 text-white sm:p-5">
+    <section className="obs-card relative mx-auto w-full max-w-7xl overflow-visible rounded-3xl border text-texto max-lg:overflow-x-hidden">
+      <header className="obs-hero space-y-3 rounded-t-3xl border-0 border-b p-3.5 text-texto sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-300"><Calendar className="h-4 w-4" /></span>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sucesso/25 bg-sucesso/10 text-sucesso"><Calendar className="h-4 w-4" /></span>
             <div className="min-w-0">
               <h2 className="text-lg font-bold tracking-tight sm:text-xl">Agenda</h2>
-              <p className="hidden text-xs text-zinc-400 sm:block">Trabalhos, compromissos pessoais e disponibilidade em um só lugar.</p>
+              <p className="hidden text-xs text-texto-suave sm:block">Trabalhos, compromissos pessoais e disponibilidade em um só lugar.</p>
             </div>
           </div>
           {googleConectado ? (
-            <button type="button" onClick={() => void sincronizarAgora()} title={mensagemConexaoGoogle || 'Sincronizar agora'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 text-[11px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20">
-              <span className="relative flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>
+            <button type="button" onClick={() => void sincronizarAgora()} title={mensagemConexaoGoogle || 'Sincronizar agora'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-sucesso/30 bg-sucesso/10 px-3 text-xs font-semibold text-sucesso transition hover:bg-sucesso/20">
+              <span className="relative flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primaria opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-primaria" /></span>
               <span className="truncate"><span className="sm:hidden">Google</span><span className="hidden sm:inline">Google · {totalEventosGoogle} eventos · {horaUltimaSincronizacao(ultimaSincronizacao)}</span></span>
             </button>
           ) : (
-            <a href="/api/google/auth" title={mensagemConexaoGoogle || 'Reconectar Google Calendar'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-3 text-[11px] font-semibold text-gold-text transition hover:bg-[#D4AF37]/20">
-              <span className={`h-2 w-2 shrink-0 rounded-full ${statusConexaoGoogle === 'erro_api' || statusConexaoGoogle === 'token_expirado' ? 'bg-rose-400' : 'bg-[#D4AF37]'}`} />
+            <a href="/api/google/auth" title={mensagemConexaoGoogle || 'Reconectar Google Calendar'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-destaque bg-destaque/30 px-3 text-xs font-semibold text-texto-destaque transition hover:bg-destaque/40">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${statusConexaoGoogle === 'erro_api' || statusConexaoGoogle === 'token_expirado' ? 'bg-alerta' : 'bg-destaque'}`} />
               <span className="truncate">
                 <span className="sm:hidden">Reconectar Google</span>
                 <span className="hidden sm:inline">{statusConexaoGoogle === 'token_expirado' ? 'Google expirou · clique para reconectar' : statusConexaoGoogle === 'erro_api' ? 'Erro no Google · clique para reconectar' : 'Google Agenda opcional · clique para conectar'}</span>
@@ -1287,14 +1287,14 @@ export function AgendaCalendar({
 
         <div className="flex items-center gap-2">
           <label className="relative block min-w-0 flex-1">
-            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+            <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-suave" />
             <input
               type="search"
               value={busca}
               onChange={(event) => setBusca(event.target.value)}
               placeholder="Buscar cliente, tipo ou local..."
               aria-label="Buscar agendamentos"
-              className="min-h-11 w-full rounded-xl border border-white/[0.1] bg-black/30 py-2.5 pl-10 pr-3 text-base text-white placeholder:text-zinc-500 focus:border-emerald-400/70 focus:outline-none sm:text-sm"
+              className="min-h-11 w-full rounded-xl border border-linha bg-superficie-suave py-2.5 pl-10 pr-3 text-base text-texto placeholder:text-texto-suave focus:border-primaria/70 focus:outline-none sm:text-sm"
             />
           </label>
           <button
@@ -1303,20 +1303,20 @@ export function AgendaCalendar({
             disabled={sincronizando}
             aria-label="Sincronizar"
             className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-all duration-200 active:scale-95 disabled:opacity-50 ${
-              sincronizacaoConcluida ? 'border-emerald-400/50 bg-emerald-400/15 text-emerald-100' : 'border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08]'
+              sincronizacaoConcluida ? 'border-sucesso/50 bg-sucesso/15 text-sucesso' : 'border-linha bg-superficie-suave hover:bg-linha/50'
             }`}
           >
             {sincronizando ? <RefreshCw className="h-4 w-4 animate-spin" /> : sincronizacaoConcluida ? <Check className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
             <span className="hidden md:inline">{sincronizando ? 'Sincronizando...' : sincronizacaoConcluida ? 'Sincronizado' : 'Sincronizar'}</span>
           </button>
-          <a href="/api/google/auth" title="Conectar ou reconectar Google Agenda" aria-label="Conectar ou reconectar Google Agenda" className="hidden h-11 w-11 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] transition hover:bg-white/[0.08] sm:flex">
+          <a href="/api/google/auth" title="Conectar ou reconectar Google Agenda" aria-label="Conectar ou reconectar Google Agenda" className="hidden h-11 w-11 items-center justify-center rounded-xl border border-linha bg-superficie-suave transition hover:bg-linha/50 sm:flex">
             <Settings className="h-4 w-4" />
           </a>
           <button
             ref={botaoNovoRef}
             type="button"
             onClick={() => abrirNovoEvento()}
-            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.8)] transition hover:bg-emerald-400 active:scale-95"
+            className="flex min-h-11 items-center gap-1.5 rounded-xl bg-primaria px-3.5 text-sm font-semibold text-texto-sobre-primaria transition hover:bg-primaria/90 active:scale-95"
           >
             <Plus className="h-4 w-4" />
             Novo
@@ -1324,19 +1324,19 @@ export function AgendaCalendar({
         </div>
 
         <div className="flex min-w-0 items-center gap-3">
-          <div role="tablist" aria-label="Filtrar por origem" className="relative flex rounded-xl border border-white/[0.08] bg-black/30 p-1">
+          <div role="tablist" aria-label="Filtrar por origem" className="relative flex rounded-xl border border-linha bg-superficie-suave p-1">
             {([
               ['todos', 'Todos'],
               ['trabalho', 'Trabalho'],
               ['pessoal', 'Pessoal'],
             ] as const).map(([value, label]) => (
-              <button key={value} type="button" role="tab" aria-selected={filtroOrigem === value} onClick={() => setFiltroOrigem(value)} className={`relative min-h-8 rounded-lg px-3 text-xs font-semibold transition-colors ${filtroOrigem === value ? 'text-emerald-100' : 'text-zinc-400 hover:text-zinc-100'}`}>
-                {filtroOrigem === value && <SlidingTabIndicator layoutId="agenda-filtro-origem" className="rounded-lg border border-emerald-500/30 bg-emerald-500/15" />}
+              <button key={value} type="button" role="tab" aria-selected={filtroOrigem === value} onClick={() => setFiltroOrigem(value)} className={`relative min-h-8 rounded-lg px-3 text-xs font-semibold transition-colors ${filtroOrigem === value ? 'text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
+                {filtroOrigem === value && <SlidingTabIndicator layoutId="agenda-filtro-origem" className="rounded-lg border border-sucesso/30 bg-sucesso/15" />}
                 <span className="relative">{label}</span>
               </button>
             ))}
           </div>
-          {busca && <span className="truncate text-xs text-zinc-400">{itensFiltrados.length} resultado(s)</span>}
+          {busca && <span className="truncate text-xs text-texto-suave">{itensFiltrados.length} resultado(s)</span>}
         </div>
 
         <AnimatePresence initial={false}>
@@ -1348,20 +1348,20 @@ export function AgendaCalendar({
               transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
               className="overflow-hidden"
             >
-              <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.07] p-3">
+              <div className="rounded-2xl border border-destaque bg-destaque/30 p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="flex items-center gap-2 text-xs font-semibold text-gold-text">
+                  <p className="flex items-center gap-2 text-xs font-semibold text-texto-destaque">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     {preReservasPendentes.length === 1 ? '1 pré-reserva esperando confirmação' : `${preReservasPendentes.length} pré-reservas esperando confirmação`}
                   </p>
-                  <button type="button" onClick={() => setAlertaPreReservaAberto(false)} aria-label="Esconder aviso" className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06]"><X className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => setAlertaPreReservaAberto(false)} aria-label="Esconder aviso" className="flex h-7 w-7 items-center justify-center rounded-lg text-texto-suave hover:bg-superficie-suave"><X className="h-3.5 w-3.5" /></button>
                 </div>
                 <ul className="mt-2 flex gap-2 overflow-x-auto pb-1 scrollbar-subtle">
                   {preReservasPendentes.slice(0, 6).map(({ item, diasAteEvento, diasParado }) => (
                     <li key={item.id} className="shrink-0">
-                      <button type="button" onClick={() => abrirDetalhe(item)} className="flex min-w-48 flex-col rounded-xl border border-white/[0.08] bg-black/30 px-3 py-2 text-left transition hover:border-[#D4AF37]/40">
-                        <span className="truncate text-xs font-semibold text-zinc-100">{item.titulo}</span>
-                        <span className="text-[11px] text-zinc-400">
+                      <button type="button" onClick={() => abrirDetalhe(item)} className="flex min-w-48 flex-col rounded-xl border border-linha bg-superficie-suave px-3 py-2 text-left transition hover:border-destaque">
+                        <span className="truncate text-xs font-semibold text-texto">{item.titulo}</span>
+                        <span className="text-xs text-texto-suave">
                           {diasAteEvento <= 0 ? 'É hoje' : diasAteEvento === 1 ? 'Amanhã' : `Em ${diasAteEvento} dias`}
                           {diasParado !== null && diasParado >= 3 ? ` · parada há ${diasParado} dias` : ''}
                         </span>
@@ -1406,7 +1406,7 @@ export function AgendaCalendar({
             exit={{ opacity: 0, scale: 0.6, y: 12 }}
             whileTap={{ scale: 0.9 }}
             transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-            className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow-[0_14px_40px_-10px_rgba(16,185,129,0.9)] lg:hidden"
+            className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primaria text-texto-sobre-primaria lg:hidden"
           >
             <Plus className="h-6 w-6" />
           </motion.button>
@@ -1416,26 +1416,26 @@ export function AgendaCalendar({
       <ObsidianSheet open={Boolean(diaModal)} onClose={fecharDia} zClassName="z-50" className="max-w-2xl sm:max-w-lg" labelledBy="agenda-day-title">
         {diaModal && (
           <>
-            <header className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-gradient-to-r from-emerald-500/[0.10] via-[#131317] to-[#D4AF37]/[0.06] px-5 pb-4 pt-5 sm:px-6">
+            <header className="flex items-start justify-between gap-4 border-b border-linha bg-sucesso/15 px-5 pb-4 pt-5 sm:px-6">
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">Agenda do dia</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-sucesso">Agenda do dia</p>
                 <h3 id="agenda-day-title" className="mt-1 text-lg font-bold leading-tight first-letter:uppercase sm:text-xl">{dataPorExtenso(dataDoModal)}</h3>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+                  <span className="inline-flex rounded-full bg-sucesso/15 px-2.5 py-1 text-xs font-semibold text-sucesso">
                     {eventosDoDia.length} {eventosDoDia.length === 1 ? 'evento' : 'eventos'}
                   </span>
-                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${disponibilidadeDia === 'livre' ? 'bg-emerald-500/15 text-emerald-300' : disponibilidadeDia === 'ocupado' ? 'bg-amber-500/15 text-amber-300' : 'bg-rose-500/15 text-rose-300'}`}>
-                    <i className={`h-1.5 w-1.5 rounded-full ${disponibilidadeDia === 'livre' ? 'bg-emerald-500' : disponibilidadeDia === 'ocupado' ? 'bg-amber-500' : 'bg-rose-600'}`} />
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${disponibilidadeDia === 'livre' ? 'bg-sucesso/15 text-sucesso' : disponibilidadeDia === 'ocupado' ? 'bg-aviso/15 text-aviso' : 'bg-alerta/15 text-alerta'}`}>
+                    <i className={`h-1.5 w-1.5 rounded-full ${disponibilidadeDia === 'livre' ? 'bg-primaria' : disponibilidadeDia === 'ocupado' ? 'bg-aviso' : 'bg-alerta'}`} />
                     {disponibilidadeDia === 'livre' ? 'Livre' : disponibilidadeDia === 'ocupado' ? 'Parcialmente ocupado' : 'Dia lotado'}
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-zinc-400">
+                <p className="mt-2 text-xs text-texto-suave">
                   {eventosDoDia.filter((item) => item.origem === 'crm').length} trabalhos · {eventosDoDia.filter((item) => item.origem === 'google').length} pessoais
                   {eventosDoDia.some((item) => item.origem === 'captacao') ? ` · ${eventosDoDia.filter((item) => item.origem === 'captacao').length} captação(ões)` : ''}
                   {slotsLivres.length > 0 ? ` · Livre ${slotsLivres.slice(0, 2).map((slot) => `${horaTimestamp(slot.inicio)}–${horaTimestamp(slot.fim)}`).join(', ')}` : ' · Sem janela livre de 1h entre 08:00 e 22:00'}
                 </p>
               </div>
-              <button type="button" onClick={(event) => { event.stopPropagation(); fecharDia(); }} aria-label="Fechar agenda do dia" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-50">
+              <button type="button" onClick={(event) => { event.stopPropagation(); fecharDia(); }} aria-label="Fechar agenda do dia" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-texto-suave transition hover:bg-superficie-suave hover:text-texto">
                 <X className="h-5 w-5" />
               </button>
             </header>
@@ -1447,16 +1447,16 @@ export function AgendaCalendar({
                     {[0, 1, 2].map((skeleton) => <div key={skeleton} className="crm-skeleton-block h-20 rounded-xl" />)}
                   </div>
                 ) : (
-                  <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.12] bg-elevated px-5 text-center">
-                    <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300"><Calendar className="h-5 w-5" /></span>
-                    <p className="font-semibold text-zinc-100">
+                  <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-linha bg-superficie px-5 text-center">
+                    <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-sucesso/15 text-sucesso"><Calendar className="h-5 w-5" /></span>
+                    <p className="font-semibold text-texto">
                       {todosEventosDoDiaModal.length === 0 ? 'Dia livre para novos trabalhos' : 'Nenhum evento corresponde aos filtros atuais'}
                     </p>
-                    <p className="mt-1 text-sm text-zinc-400">
+                    <p className="mt-1 text-sm text-texto-suave">
                       {todosEventosDoDiaModal.length === 0 ? 'Aproveite para reservar este horário na sua agenda.' : 'Altere os filtros para ver os compromissos deste dia.'}
                     </p>
                     {todosEventosDoDiaModal.length === 0 && (
-                      <button type="button" onClick={() => abrirNovoEvento(dataDoModal)} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-500">
+                      <button type="button" onClick={() => abrirNovoEvento(dataDoModal)} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria shadow-cartao transition hover:-translate-y-0.5 hover:bg-primaria/90">
                         <Plus className="h-4 w-4" /> Agendar para este dia
                       </button>
                     )}
@@ -1468,20 +1468,20 @@ export function AgendaCalendar({
                     const expanded = eventoExpandido === item.id;
                     return (
                       <li key={item.id} className="agenda-event-enter" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}>
-                        <article className={`overflow-hidden rounded-xl border border-white/[0.08] obs-card transition-shadow hover:shadow-md ${item.status === 'pre_reserva' ? 'border-dashed' : ''}`} style={{ borderLeftWidth: 4, borderLeftColor: corEvento(item) }}>
+                        <article className={`overflow-hidden rounded-xl border border-linha obs-card transition-shadow hover:shadow-cartao ${item.status === 'pre_reserva' ? 'border-dashed' : ''}`} style={{ borderLeftWidth: 4, borderLeftColor: corEvento(item) }}>
                           <button type="button" aria-expanded={expanded} onClick={() => setEventoExpandido(expanded ? null : item.id)} className="flex w-full items-center gap-3 px-3 py-3.5 text-left sm:px-4">
-                            <span className="w-[5.2rem] shrink-0 text-sm font-extrabold tabular-nums text-emerald-300 sm:w-24">{item.horario}</span>
+                            <span className="w-[5.2rem] shrink-0 text-sm font-extrabold tabular-nums text-sucesso sm:w-24">{item.horario}</span>
                             <span className="min-w-0 flex-1">
                               <span className="flex flex-wrap items-center gap-1.5">
-                                <span className="block truncate text-sm font-bold text-zinc-50">{item.titulo}</span>
+                                <span className="block truncate text-sm font-bold text-texto">{item.titulo}</span>
                               </span>
-                              <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400">
+                              <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-texto-suave">
                                 <span className="font-semibold" style={{ color: corEvento(item) }}>{tipoEventoAgenda(item).rotulo}</span>
-                                {item.status && <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusBadgeClass(item.status)}`}>{statusTexto(item.status)}</span>}
+                                {item.status && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusBadgeClass(item.status)}`}>{statusTexto(item.status)}</span>}
                                 {item.local && <><span>·</span><span className="inline-flex min-w-0 items-center gap-1 truncate"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span></>}
                               </span>
                             </span>
-                            <ChevronDown className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                            <ChevronDown className={`h-4 w-4 shrink-0 text-texto-suave transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
                           </button>
                           <AnimatePresence initial={false}>
                             {expanded && (
@@ -1493,13 +1493,13 @@ export function AgendaCalendar({
                                 transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
                                 className="overflow-hidden"
                               >
-                            <div className="space-y-3 border-t border-white/[0.06] bg-elevated/80 px-4 py-3 sm:ml-[6.2rem] sm:px-4">
-                              {item.descricao && <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-300">{item.descricao}</p>}
-                              {item.observacoesTecnicas && <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-400"><strong>Call sheet:</strong> {item.observacoesTecnicas}</p>}
+                            <div className="space-y-3 border-t border-linha bg-superficie px-4 py-3 sm:ml-[6.2rem] sm:px-4">
+                              {item.descricao && <p className="whitespace-pre-wrap text-sm leading-relaxed text-texto">{item.descricao}</p>}
+                              {item.observacoesTecnicas && <p className="whitespace-pre-wrap text-sm leading-relaxed text-texto-suave"><strong>Call sheet:</strong> {item.observacoesTecnicas}</p>}
                               <div className="flex flex-wrap items-center gap-2">
-                                {item.link && <a href={item.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] obs-card px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-emerald-400 hover:text-emerald-300"><ExternalLink className="h-3.5 w-3.5" />Abrir no Google Calendar</a>}
-                                <button type="button" onClick={() => abrirDetalhe(item)} className="rounded-lg border border-white/[0.12] obs-card px-3 py-2 text-xs font-semibold text-zinc-300 hover:border-emerald-400">{item.origem === 'captacao' ? 'Ver captação' : 'Ver detalhes'}</button>
-                                {item.origem !== 'captacao' && <button type="button" onClick={() => void excluirEvento(item)} disabled={excluindo} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/25 obs-card px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/10 disabled:opacity-60">
+                                {item.link && <a href={item.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linha obs-card px-3 py-2 text-xs font-semibold text-texto transition hover:border-sucesso hover:text-sucesso"><ExternalLink className="h-3.5 w-3.5" />Abrir no Google Calendar</a>}
+                                <button type="button" onClick={() => abrirDetalhe(item)} className="rounded-lg border border-linha obs-card px-3 py-2 text-xs font-semibold text-texto hover:border-sucesso">{item.origem === 'captacao' ? 'Ver captação' : 'Ver detalhes'}</button>
+                                {item.origem !== 'captacao' && <button type="button" onClick={() => void excluirEvento(item)} disabled={excluindo} className="inline-flex items-center gap-1.5 rounded-lg border border-alerta/25 obs-card px-3 py-2 text-xs font-semibold text-alerta transition hover:bg-alerta/10 disabled:opacity-60">
                                   {excluindo ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}Excluir
                                 </button>}
                               </div>
@@ -1514,8 +1514,8 @@ export function AgendaCalendar({
                 </ol>
               )}
             </div>
-            <footer className="sticky bottom-0 border-t border-white/[0.08] bg-card/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur sm:px-6">
-              <button type="button" onClick={() => abrirNovoEvento(dataDoModal)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.8)] transition hover:bg-emerald-400 active:scale-[0.98]">
+            <footer className="sticky bottom-0 border-t border-linha bg-superficie p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+              <button type="button" onClick={() => abrirNovoEvento(dataDoModal)} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 py-3 text-sm font-semibold text-texto-sobre-primaria transition hover:bg-primaria/90 active:scale-[0.98]">
                 <Plus className="h-4 w-4" /> Novo evento neste dia
               </button>
             </footer>
@@ -1526,28 +1526,28 @@ export function AgendaCalendar({
       <ObsidianSheet open={modalNovo} onClose={() => setModalNovo(false)} as="form" onSubmit={salvarEvento} className="max-w-2xl">
         {modalNovo && (
           <>
-            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.08] obs-card px-4 py-4 sm:px-6">
+            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-linha obs-card px-4 py-4 sm:px-6">
               <div>
                 <h3 className="text-lg font-bold">{form.edicaoGoogle ? 'Editar evento do Google' : form.edicaoId ? 'Editar agendamento' : 'Novo agendamento'}</h3>
-                <p className="text-xs text-zinc-400">{form.edicaoGoogle ? 'As mudanças vão direto para o seu Google Agenda.' : 'Organize horário, classificação e produção.'}</p>
+                <p className="text-xs text-texto-suave">{form.edicaoGoogle ? 'As mudanças vão direto para o seu Google Agenda.' : 'Organize horário, classificação e produção.'}</p>
               </div>
-              <button type="button" onClick={(event) => { event.stopPropagation(); setModalNovo(false); }} aria-label="Fechar" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-400 hover:bg-white/[0.06]">
+              <button type="button" onClick={(event) => { event.stopPropagation(); setModalNovo(false); }} aria-label="Fechar" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-texto-suave hover:bg-superficie-suave">
                 <X className="h-5 w-5" />
               </button>
             </header>
 
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-              <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
+              <section className="space-y-3 rounded-2xl border border-linha p-4">
                 <div>
-                  <h4 className="text-sm font-bold text-zinc-50">1. Quando &amp; o quê</h4>
-                  <p className="mt-0.5 text-xs text-zinc-400">Defina o compromisso e o horário previsto.</p>
+                  <h4 className="text-sm font-bold text-texto">1. Quando &amp; o quê</h4>
+                  <p className="mt-0.5 text-xs text-texto-suave">Defina o compromisso e o horário previsto.</p>
                 </div>
                 <label className="block space-y-1 text-sm font-medium">
                   <span>Título</span>
-                  <input required value={form.titulo} onChange={(event) => setForm({ ...form, titulo: event.target.value })} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
+                  <input required value={form.titulo} onChange={(event) => setForm({ ...form, titulo: event.target.value })} className="min-h-11 w-full rounded-xl border border-linha px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm" />
                 </label>
                 {form.edicaoGoogle && (
-                  <div className="relative grid grid-cols-2 gap-1 rounded-xl border border-white/[0.1] bg-black/30 p-1" role="radiogroup" aria-label="Tipo de horário">
+                  <div className="relative grid grid-cols-2 gap-1 rounded-xl border border-linha bg-superficie-suave p-1" role="radiogroup" aria-label="Tipo de horário">
                     {([[true, 'Dia inteiro'], [false, 'Com horário']] as const).map(([valor, rotulo]) => {
                       const ativo = Boolean(form.diaInteiro) === valor;
                       return (
@@ -1557,9 +1557,9 @@ export function AgendaCalendar({
                           role="radio"
                           aria-checked={ativo}
                           onClick={() => { setForm({ ...form, diaInteiro: valor }); setConflitoConfirmado(false); }}
-                          className={`relative min-h-10 rounded-lg text-sm font-semibold transition-colors ${ativo ? 'text-zinc-950' : 'text-zinc-300 hover:text-white'}`}
+                          className={`relative min-h-10 rounded-lg text-sm font-semibold transition-colors ${ativo ? 'text-texto' : 'text-texto hover:text-texto'}`}
                         >
-                          {ativo && <motion.span layoutId="form-tipo-horario" className="absolute inset-0 rounded-lg bg-emerald-400" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+                          {ativo && <motion.span layoutId="form-tipo-horario" className="absolute inset-0 rounded-lg bg-primaria" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
                           <span className="relative inline-flex items-center gap-1.5">{valor ? <Calendar className="h-4 w-4" /> : <Clock3 className="h-4 w-4" />}{rotulo}</span>
                         </button>
                       );
@@ -1569,20 +1569,20 @@ export function AgendaCalendar({
                 <div className={`grid grid-cols-1 gap-3 ${form.diaInteiro ? '' : 'sm:grid-cols-3'}`}>
                   <label className="space-y-1 text-sm font-medium">
                     <span>{form.diaInteiro ? 'Dia' : 'Data'}</span>
-                    <input required type="date" value={form.data} onChange={(event) => { setForm({ ...form, data: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
+                    <input required type="date" value={form.data} onChange={(event) => { setForm({ ...form, data: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-linha px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm" />
                   </label>
                   {!form.diaInteiro && <label className="space-y-1 text-sm font-medium">
                     <span>Hora de início</span>
-                    <input required type="time" value={form.horaInicio} onChange={(event) => { setForm({ ...form, horaInicio: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
+                    <input required type="time" value={form.horaInicio} onChange={(event) => { setForm({ ...form, horaInicio: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-linha px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm" />
                   </label>}
                   {!form.diaInteiro && <label className="space-y-1 text-sm font-medium">
                     <span>Hora de fim</span>
-                    <input required type="time" value={form.horaFim} onChange={(event) => { setForm({ ...form, horaFim: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
+                    <input required type="time" value={form.horaFim} onChange={(event) => { setForm({ ...form, horaFim: event.target.value }); setConflitoConfirmado(false); }} className="min-h-11 w-full rounded-xl border border-linha px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm" />
                   </label>}
                 </div>
-                {!form.edicaoGoogle && <p className="text-xs text-zinc-400">Inclua a margem de deslocamento e montagem para visualizar o tempo protegido antes e depois do evento.</p>}
+                {!form.edicaoGoogle && <p className="text-xs text-texto-suave">Inclua a margem de deslocamento e montagem para visualizar o tempo protegido antes e depois do evento.</p>}
                 {conflitos.length > 0 && (
-                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
+                  <div className="rounded-xl border border-aviso/30 bg-aviso/10 p-3 text-sm text-aviso">
                     <p className="flex items-center gap-2 font-bold">
                       <AlertTriangle className="h-4 w-4" />
                       {form.bufferMinutos > 0
@@ -1590,19 +1590,19 @@ export function AgendaCalendar({
                         : 'Conflito de horário detectado'}
                     </p>
                     <ul className="mt-1.5 space-y-1 text-xs">{conflitos.map((item) => <li key={item.id}>• {item.titulo} ({item.origem === 'google' ? 'Pessoal / Google' : item.categoria}) — {item.horario}</li>)}</ul>
-                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={conflitoConfirmado} onChange={(event) => setConflitoConfirmado(event.target.checked)} className="accent-amber-700" />Entendi o conflito e quero continuar mesmo assim</label>
+                    <label className="mt-2 flex cursor-pointer items-center gap-2 text-xs font-semibold"><input type="checkbox" checked={conflitoConfirmado} onChange={(event) => setConflitoConfirmado(event.target.checked)} className="accent-primaria" />Entendi o conflito e quero continuar mesmo assim</label>
                   </div>
                 )}
               </section>
 
               {form.edicaoGoogle ? (
-                <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
+                <section className="space-y-3 rounded-2xl border border-linha p-4">
                   <div>
-                    <h4 className="text-sm font-bold text-zinc-50">2. Cor e destaque</h4>
-                    <p className="mt-0.5 text-xs text-zinc-400">A cor aparece aqui e no Google Agenda. Tomate (vermelho) marca prioridade alta.</p>
+                    <h4 className="text-sm font-bold text-texto">2. Cor e destaque</h4>
+                    <p className="mt-0.5 text-xs text-texto-suave">A cor aparece aqui e no Google Agenda. Tomate (vermelho) marca prioridade alta.</p>
                   </div>
                   <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cor do evento">
-                    <button type="button" role="radio" aria-checked={!form.corGoogle} onClick={() => setForm({ ...form, corGoogle: '' })} className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${!form.corGoogle ? 'border-emerald-400 bg-emerald-500/10 text-emerald-200' : 'border-white/[0.12] text-zinc-400 hover:text-zinc-100'}`}>Automática</button>
+                    <button type="button" role="radio" aria-checked={!form.corGoogle} onClick={() => setForm({ ...form, corGoogle: '' })} className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${!form.corGoogle ? 'border-sucesso bg-sucesso/10 text-sucesso' : 'border-linha text-texto-suave hover:text-texto'}`}>Automática</button>
                     {Object.entries(CORES_GOOGLE).map(([id, cor]) => (
                       <button
                         key={id}
@@ -1612,27 +1612,27 @@ export function AgendaCalendar({
                         aria-label={cor.nome}
                         title={id === '11' ? `${cor.nome} (prioridade alta)` : cor.nome}
                         onClick={() => setForm({ ...form, corGoogle: id })}
-                        className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${form.corGoogle === id ? 'ring-2 ring-white ring-offset-2 ring-offset-[#131317]' : 'hover:scale-110'}`}
+                        className={`relative flex h-9 w-9 items-center justify-center rounded-full transition ${form.corGoogle === id ? 'ring-2 ring-superficie ring-offset-2 ring-offset-fundo' : 'hover:scale-110'}`}
                         style={{ backgroundColor: cor.cor }}
                       >
-                        {id === '11' && <span className="text-xs font-black text-white">!</span>}
-                        {form.corGoogle === id && id !== '11' && <Check className="h-4 w-4 text-zinc-950" />}
+                        {id === '11' && <span className="text-xs font-black text-texto">!</span>}
+                        {form.corGoogle === id && id !== '11' && <Check className="h-4 w-4 text-texto" />}
                       </button>
                     ))}
                   </div>
                 </section>
               ) : (
-              <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
+              <section className="space-y-3 rounded-2xl border border-linha p-4">
                 <div>
-                  <h4 className="text-sm font-bold text-zinc-50">2. Classificação</h4>
-                  <p className="mt-0.5 text-xs text-zinc-400">Tipo e status ajudam a organizar sua agenda.</p>
+                  <h4 className="text-sm font-bold text-texto">2. Classificação</h4>
+                  <p className="mt-0.5 text-xs text-texto-suave">Tipo e status ajudam a organizar sua agenda.</p>
                 </div>
                 <div className="space-y-1.5">
                   <span className="text-sm font-medium">Prioridade</span>
                   <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Prioridade">
-                    {([['alta', 'Alta', 'border-rose-400 bg-rose-500/15 text-rose-200'], ['media', 'Normal', 'border-emerald-400 bg-emerald-500/10 text-emerald-200'], ['baixa', 'Baixa', 'border-zinc-400 bg-white/[0.06] text-zinc-200']] as const).map(([valor, rotulo, ativo]) => (
-                      <button key={valor} type="button" role="radio" aria-checked={form.prioridade === valor} onClick={() => setForm({ ...form, prioridade: valor })} className={`min-h-10 rounded-xl border text-sm font-semibold transition ${form.prioridade === valor ? ativo : 'border-white/[0.12] text-zinc-400 hover:text-zinc-100'}`}>
-                        {valor === 'alta' && <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-black text-white">!</span>}{rotulo}
+                    {([['alta', 'Alta', 'border-alerta bg-alerta/15 text-alerta'], ['media', 'Normal', 'border-sucesso bg-sucesso/10 text-sucesso'], ['baixa', 'Baixa', 'border-linha-forte bg-superficie-suave text-texto']] as const).map(([valor, rotulo, ativo]) => (
+                      <button key={valor} type="button" role="radio" aria-checked={form.prioridade === valor} onClick={() => setForm({ ...form, prioridade: valor })} className={`min-h-10 rounded-xl border text-sm font-semibold transition ${form.prioridade === valor ? ativo : 'border-linha text-texto-suave hover:text-texto'}`}>
+                        {valor === 'alta' && <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-alerta text-xs font-black text-sobre-status">!</span>}{rotulo}
                       </button>
                     ))}
                   </div>
@@ -1640,13 +1640,13 @@ export function AgendaCalendar({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm font-medium">
                     <span>Tipo de trabalho</span>
-                    <select value={form.categoria} onChange={(event) => { const categoria = event.target.value; const suggested = EQUIPAMENTOS_SUGERIDOS[categoria] || []; const knownSuggestions = Object.values(EQUIPAMENTOS_SUGERIDOS).flat(); const custom = form.checklistEquipamentos.filter((item) => !knownSuggestions.includes(item)); setForm({ ...form, categoria, checklistEquipamentos: [...suggested, ...custom] }); }} className="min-h-11 w-full rounded-xl border border-white/[0.12] obs-card px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm">
+                    <select value={form.categoria} onChange={(event) => { const categoria = event.target.value; const suggested = EQUIPAMENTOS_SUGERIDOS[categoria] || []; const knownSuggestions = Object.values(EQUIPAMENTOS_SUGERIDOS).flat(); const custom = form.checklistEquipamentos.filter((item) => !knownSuggestions.includes(item)); setForm({ ...form, categoria, checklistEquipamentos: [...suggested, ...custom] }); }} className="min-h-11 w-full rounded-xl border border-linha obs-card px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm">
                       {CATEGORIAS.map((categoria) => <option key={categoria}>{categoria}</option>)}
                     </select>
                   </label>
                   <label className="space-y-1 text-sm font-medium">
                     <span>Status</span>
-                    <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as StatusAgendamento })} className="min-h-11 w-full rounded-xl border border-white/[0.12] obs-card px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm">
+                    <select value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value as StatusAgendamento })} className="min-h-11 w-full rounded-xl border border-linha obs-card px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm">
                       <option value="pre_reserva">Pré-reserva</option><option value="confirmado">Confirmado</option><option value="realizado">Realizado</option>
                     </select>
                   </label>
@@ -1654,92 +1654,92 @@ export function AgendaCalendar({
               </section>
               )}
 
-              <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
+              <section className="space-y-3 rounded-2xl border border-linha p-4">
                 <div>
-                  <h4 className="flex items-center gap-2 text-sm font-bold text-zinc-50"><Copy className="h-4 w-4 text-emerald-300" />Vários de uma vez</h4>
-                  <p className="mt-0.5 text-xs text-zinc-400">Mude todos os eventos iguais ou repita este em outros dias.</p>
+                  <h4 className="flex items-center gap-2 text-sm font-bold text-texto"><Copy className="h-4 w-4 text-sucesso" />Vários de uma vez</h4>
+                  <p className="mt-0.5 text-xs text-texto-suave">Mude todos os eventos iguais ou repita este em outros dias.</p>
                 </div>
                 {(form.edicaoGoogle || form.edicaoId) && eventosIguais.length > 0 && (
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${form.aplicarEmTodos ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-white/[0.08] hover:bg-white/[0.03]'}`}>
-                    <input type="checkbox" checked={Boolean(form.aplicarEmTodos)} onChange={(event) => setForm({ ...form, aplicarEmTodos: event.target.checked })} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${form.aplicarEmTodos ? 'border-sucesso/40 bg-sucesso/10' : 'border-linha hover:bg-superficie-suave'}`}>
+                    <input type="checkbox" checked={Boolean(form.aplicarEmTodos)} onChange={(event) => setForm({ ...form, aplicarEmTodos: event.target.checked })} className="mt-0.5 h-4 w-4 accent-primaria" />
                     <span>
-                      <span className="block font-semibold text-zinc-100">
+                      <span className="block font-semibold text-texto">
                         {form.edicaoGoogle ? 'Aplicar esta cor' : 'Aplicar esta prioridade e tipo'} em todos os “{form.tituloOriginal}”
                       </span>
-                      <span className="mt-0.5 block text-xs text-zinc-400">
+                      <span className="mt-0.5 block text-xs text-texto-suave">
                         Mais {plural(eventosIguais.length, 'evento com o mesmo nome', 'eventos com o mesmo nome')}{form.edicaoGoogle ? ', incluindo as próximas repetições se ele se repete no Google. Escolha "Automática" para tirar a cor e a prioridade alta de todos.' : '.'} Horário e data mudam só neste.
                       </span>
                     </span>
                   </label>
                 )}
                 {form.edicaoGoogle && eventosIguais.length > 0 && (
-                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${form.horarioEmTodos ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-white/[0.08] hover:bg-white/[0.03]'}`}>
-                    <input type="checkbox" checked={Boolean(form.horarioEmTodos)} onChange={(event) => setForm({ ...form, horarioEmTodos: event.target.checked })} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition ${form.horarioEmTodos ? 'border-sucesso/40 bg-sucesso/10' : 'border-linha hover:bg-superficie-suave'}`}>
+                    <input type="checkbox" checked={Boolean(form.horarioEmTodos)} onChange={(event) => setForm({ ...form, horarioEmTodos: event.target.checked })} className="mt-0.5 h-4 w-4 accent-primaria" />
                     <span>
-                      <span className="block font-semibold text-zinc-100">
+                      <span className="block font-semibold text-texto">
                         {form.diaInteiro ? 'Deixar todos' : `Usar ${form.horaInicio}–${form.horaFim} em todos`} os “{form.tituloOriginal}”{form.diaInteiro ? ' como dia inteiro' : ''}
                       </span>
-                      <span className="mt-0.5 block text-xs text-zinc-400">
+                      <span className="mt-0.5 block text-xs text-texto-suave">
                         Cada um continua no seu dia; muda só o horário. Vale também para as próximas repetições se ele se repete no Google.
                       </span>
                     </span>
                   </label>
                 )}
                 <div className="space-y-2">
-                  <p className="text-sm font-medium text-zinc-100">Repetir em outros dias</p>
+                  <p className="text-sm font-medium text-texto">Repetir em outros dias</p>
                   <div className="flex flex-wrap gap-2">
                     <input
                       type="date"
                       aria-label="Escolher dia para repetir"
                       value={diaParaCopiar}
                       onChange={(event) => setDiaParaCopiar(event.target.value)}
-                      className="min-h-10 rounded-xl border border-white/[0.12] px-3 text-base outline-none focus:border-emerald-500 sm:text-sm"
+                      className="min-h-10 rounded-xl border border-linha px-3 text-base outline-none focus:border-primaria sm:text-sm"
                     />
                     <button
                       type="button"
                       disabled={!diaParaCopiar || diaParaCopiar === form.data || form.copiarPara.includes(diaParaCopiar) || form.copiarPara.length >= 60}
                       onClick={() => { setForm({ ...form, copiarPara: [...form.copiarPara, diaParaCopiar].sort() }); setDiaParaCopiar(''); }}
-                      className="min-h-10 rounded-xl bg-white/[0.06] px-3 text-xs font-semibold text-zinc-200 transition hover:bg-white/10 disabled:opacity-40"
+                      className="min-h-10 rounded-xl bg-superficie-suave px-3 text-xs font-semibold text-texto transition hover:bg-linha/50 disabled:opacity-40"
                     >
                       Adicionar dia
                     </button>
-                    <button type="button" onClick={() => setForm({ ...form, copiarPara: [...new Set([...form.copiarPara, ...[1, 2, 3, 4].map((semana) => somarDiasChave(form.data, semana * 7))])].sort() })} className="min-h-10 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.05]">
+                    <button type="button" onClick={() => setForm({ ...form, copiarPara: [...new Set([...form.copiarPara, ...[1, 2, 3, 4].map((semana) => somarDiasChave(form.data, semana * 7))])].sort() })} className="min-h-10 rounded-xl border border-linha px-3 text-xs font-semibold text-texto transition hover:bg-superficie-suave">
                       Próximas 4 semanas
                     </button>
-                    <button type="button" onClick={() => setForm({ ...form, copiarPara: [...new Set([...form.copiarPara, ...[1, 2, 3, 4, 5, 6].map((dia) => somarDiasChave(form.data, dia))])].sort() })} className="min-h-10 rounded-xl border border-white/[0.12] px-3 text-xs font-semibold text-zinc-300 transition hover:bg-white/[0.05]">
+                    <button type="button" onClick={() => setForm({ ...form, copiarPara: [...new Set([...form.copiarPara, ...[1, 2, 3, 4, 5, 6].map((dia) => somarDiasChave(form.data, dia))])].sort() })} className="min-h-10 rounded-xl border border-linha px-3 text-xs font-semibold text-texto transition hover:bg-superficie-suave">
                       Próximos 6 dias
                     </button>
                   </div>
                   {form.copiarPara.length > 0 ? (
                     <div className="flex flex-wrap gap-1.5">
                       {form.copiarPara.map((dia) => (
-                        <span key={dia} className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 py-1 pl-2.5 pr-1 text-xs font-semibold text-emerald-200">
+                        <span key={dia} className="inline-flex items-center gap-1 rounded-full border border-sucesso/30 bg-sucesso/10 py-1 pl-2.5 pr-1 text-xs font-semibold text-sucesso">
                           {dataFormatada(dia)}
-                          <button type="button" aria-label={`Remover ${dataFormatada(dia)}`} onClick={() => setForm({ ...form, copiarPara: form.copiarPara.filter((item) => item !== dia) })} className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-emerald-500/20"><X className="h-3 w-3" /></button>
+                          <button type="button" aria-label={`Remover ${dataFormatada(dia)}`} onClick={() => setForm({ ...form, copiarPara: form.copiarPara.filter((item) => item !== dia) })} className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-sucesso/20"><X className="h-3 w-3" /></button>
                         </span>
                       ))}
-                      <button type="button" onClick={() => setForm({ ...form, copiarPara: [] })} className="px-1 text-xs text-zinc-500 hover:text-zinc-300">Limpar</button>
+                      <button type="button" onClick={() => setForm({ ...form, copiarPara: [] })} className="px-1 text-xs text-texto-suave hover:text-texto">Limpar</button>
                     </div>
                   ) : (
-                    <p className="text-xs text-zinc-500">Cria uma cópia em cada dia escolhido, no mesmo horário.</p>
+                    <p className="text-xs text-texto-suave">Cria uma cópia em cada dia escolhido, no mesmo horário.</p>
                   )}
                 </div>
               </section>
 
-              <section className="space-y-3 rounded-2xl border border-white/[0.08] p-4">
+              <section className="space-y-3 rounded-2xl border border-linha p-4">
                 <div>
-                  <h4 className="text-sm font-bold text-zinc-50">{form.edicaoGoogle ? '3. Local e descrição' : '3. Logística audiovisual'}</h4>
-                  <p className="mt-0.5 text-xs text-zinc-400">{form.edicaoGoogle ? 'Onde vai ser e o que anotar.' : 'Local, equipe, equipamentos e informações de produção.'}</p>
+                  <h4 className="text-sm font-bold text-texto">{form.edicaoGoogle ? '3. Local e descrição' : '3. Logística audiovisual'}</h4>
+                  <p className="mt-0.5 text-xs text-texto-suave">{form.edicaoGoogle ? 'Onde vai ser e o que anotar.' : 'Local, equipe, equipamentos e informações de produção.'}</p>
                 </div>
                 <label className="block space-y-1 text-sm font-medium">
                   <span>Local</span>
-                  <input value={form.local} onChange={(event) => setForm({ ...form, local: event.target.value })} placeholder="Endereço ou local" className="min-h-11 w-full rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
+                  <input value={form.local} onChange={(event) => setForm({ ...form, local: event.target.value })} placeholder="Endereço ou local" className="min-h-11 w-full rounded-xl border border-linha px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm" />
                 </label>
                 {!form.edicaoGoogle && <>
                 <div className="space-y-2">
                   <div>
-                    <h5 className="text-sm font-semibold text-zinc-100">Tempo de deslocamento e montagem</h5>
-                    <p className="mt-1 text-xs leading-relaxed text-zinc-400">
+                    <h5 className="text-sm font-semibold text-texto">Tempo de deslocamento e montagem</h5>
+                    <p className="mt-1 text-xs leading-relaxed text-texto-suave">
                       Evita marcar trabalhos colados um no outro. Reserva uma folga automática antes e depois do horário do evento.
                     </p>
                   </div>
@@ -1760,8 +1760,8 @@ export function AgendaCalendar({
                         }}
                         className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition ${
                           form.bufferMinutos === minutos
-                            ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                            : 'border-white/[0.12] obs-card text-zinc-300 hover:border-emerald-400 hover:bg-emerald-500/10'
+                            ? 'border-sucesso bg-primaria text-texto-sobre-primaria shadow-cartao'
+                            : 'border-linha obs-card text-texto hover:border-sucesso hover:bg-sucesso/10'
                         }`}
                       >
                         {texto}
@@ -1769,46 +1769,46 @@ export function AgendaCalendar({
                     ))}
                   </div>
                   {form.bufferMinutos > 0 && form.horaInicio && form.horaFim && faixaProtegida && (
-                    <div className="rounded-xl border border-white/[0.08] bg-elevated p-3 text-xs text-zinc-300">
+                    <div className="rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">
                       <p><strong>Horário do compromisso:</strong> {form.horaInicio} – {form.horaFim}</p>
                       <p className="mt-1"><strong>Faixa protegida na agenda:</strong> {faixaProtegida}</p>
-                      <p className="mt-1 text-zinc-400">Inclui {formatarMargem(form.bufferMinutos)} antes e depois para deslocamento e montagem.</p>
+                      <p className="mt-1 text-texto-suave">Inclui {formatarMargem(form.bufferMinutos)} antes e depois para deslocamento e montagem.</p>
                     </div>
                   )}
                 </div>
 
-                <div className="rounded-xl border border-white/[0.08] p-3">
-                  <div className="mb-2 flex items-center gap-2 text-sm font-bold text-zinc-100"><Briefcase className="h-4 w-4 text-emerald-300" />Checklist de equipamentos</div>
-                  <p className="mb-2 text-xs text-zinc-400">Sugestões preenchidas conforme o tipo de trabalho; você pode editar a lista.</p>
+                <div className="rounded-xl border border-linha p-3">
+                  <div className="mb-2 flex items-center gap-2 text-sm font-bold text-texto"><Briefcase className="h-4 w-4 text-sucesso" />Checklist de equipamentos</div>
+                  <p className="mb-2 text-xs text-texto-suave">Sugestões preenchidas conforme o tipo de trabalho; você pode editar a lista.</p>
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     {(EQUIPAMENTOS_SUGERIDOS[form.categoria] || []).map((item) => (
-                      <label key={item} className="flex min-h-11 items-center gap-2 text-xs text-zinc-400"><input type="checkbox" checked={form.checklistEquipamentos.includes(item)} onChange={(event) => setForm({ ...form, checklistEquipamentos: event.target.checked ? [...form.checklistEquipamentos, item] : form.checklistEquipamentos.filter((selected) => selected !== item) })} className="accent-emerald-600" />{item}</label>
+                      <label key={item} className="flex min-h-11 items-center gap-2 text-xs text-texto-suave"><input type="checkbox" checked={form.checklistEquipamentos.includes(item)} onChange={(event) => setForm({ ...form, checklistEquipamentos: event.target.checked ? [...form.checklistEquipamentos, item] : form.checklistEquipamentos.filter((selected) => selected !== item) })} className="accent-primaria" />{item}</label>
                     ))}
                     {form.checklistEquipamentos.filter((item) => !(EQUIPAMENTOS_SUGERIDOS[form.categoria] || []).includes(item)).map((item) => (
-                      <label key={item} className="flex min-h-11 items-center gap-2 text-xs text-zinc-400"><input type="checkbox" checked onChange={() => setForm({ ...form, checklistEquipamentos: form.checklistEquipamentos.filter((selected) => selected !== item) })} className="accent-emerald-600" />{item}</label>
+                      <label key={item} className="flex min-h-11 items-center gap-2 text-xs text-texto-suave"><input type="checkbox" checked onChange={() => setForm({ ...form, checklistEquipamentos: form.checklistEquipamentos.filter((selected) => selected !== item) })} className="accent-primaria" />{item}</label>
                     ))}
                   </div>
                   <div className="mt-2 flex gap-2">
-                    <input value={itemChecklistNovo} onChange={(event) => setItemChecklistNovo(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addChecklistItem(); } }} placeholder="Adicionar equipamento" className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/[0.12] px-2.5 py-2 text-base sm:text-sm" />
-                    <button type="button" onClick={addChecklistItem} className="min-h-11 shrink-0 rounded-lg bg-white/[0.06] px-3 text-xs font-semibold text-zinc-300 hover:bg-white/10">Adicionar</button>
+                    <input value={itemChecklistNovo} onChange={(event) => setItemChecklistNovo(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addChecklistItem(); } }} placeholder="Adicionar equipamento" className="min-h-11 min-w-0 flex-1 rounded-lg border border-linha px-2.5 py-2 text-base sm:text-sm" />
+                    <button type="button" onClick={addChecklistItem} className="min-h-11 shrink-0 rounded-lg bg-superficie-suave px-3 text-xs font-semibold text-texto hover:bg-linha/50">Adicionar</button>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-white/[0.08] p-3">
+                <div className="rounded-xl border border-linha p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm font-bold text-zinc-100"><Users className="h-4 w-4 text-emerald-300" />Equipe / freelancers</div>
-                    <button type="button" onClick={() => setForm({ ...form, equipe: [...form.equipe, { nome: '', funcao: '', email: '' }] })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-emerald-500/10 px-2.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/15"><Plus className="h-3 w-3" />Adicionar</button>
+                    <div className="flex items-center gap-2 text-sm font-bold text-texto"><Users className="h-4 w-4 text-sucesso" />Equipe / freelancers</div>
+                    <button type="button" onClick={() => setForm({ ...form, equipe: [...form.equipe, { nome: '', funcao: '', email: '' }] })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-sucesso/10 px-2.5 text-xs font-semibold text-sucesso hover:bg-sucesso/15"><Plus className="h-3 w-3" />Adicionar</button>
                   </div>
                   {form.equipe.length === 0 ? (
-                    <p className="text-xs text-zinc-400">Adicione pessoas; e-mails válidos recebem convite no Google Calendar.</p>
+                    <p className="text-xs text-texto-suave">Adicione pessoas; e-mails válidos recebem convite no Google Calendar.</p>
                   ) : (
                     <div className="space-y-2">
                       {form.equipe.map((member, index) => (
                         <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                          <input value={member.nome} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, nome: event.target.value } : person) })} placeholder="Nome" className="min-h-11 min-w-0 rounded-lg border border-white/[0.12] px-2.5 py-2 text-base sm:text-sm" />
-                          <input value={member.funcao} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, funcao: event.target.value } : person) })} placeholder="Função" className="min-h-11 min-w-0 rounded-lg border border-white/[0.12] px-2.5 py-2 text-base sm:text-sm" />
-                          <input type="email" value={member.email || ''} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, email: event.target.value } : person) })} placeholder="E-mail (opcional)" className="min-h-11 min-w-0 rounded-lg border border-white/[0.12] px-2.5 py-2 text-base sm:text-sm" />
-                          <button type="button" onClick={() => setForm({ ...form, equipe: form.equipe.filter((_, i) => i !== index) })} aria-label="Remover membro" className="min-h-11 min-w-11 rounded-lg p-2 text-rose-400 hover:bg-rose-500/10"><X className="h-4 w-4" /></button>
+                          <input value={member.nome} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, nome: event.target.value } : person) })} placeholder="Nome" className="min-h-11 min-w-0 rounded-lg border border-linha px-2.5 py-2 text-base sm:text-sm" />
+                          <input value={member.funcao} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, funcao: event.target.value } : person) })} placeholder="Função" className="min-h-11 min-w-0 rounded-lg border border-linha px-2.5 py-2 text-base sm:text-sm" />
+                          <input type="email" value={member.email || ''} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, email: event.target.value } : person) })} placeholder="E-mail (opcional)" className="min-h-11 min-w-0 rounded-lg border border-linha px-2.5 py-2 text-base sm:text-sm" />
+                          <button type="button" onClick={() => setForm({ ...form, equipe: form.equipe.filter((_, i) => i !== index) })} aria-label="Remover membro" className="min-h-11 min-w-11 rounded-lg p-2 text-alerta hover:bg-alerta/10"><X className="h-4 w-4" /></button>
                         </div>
                       ))}
                     </div>
@@ -1819,26 +1819,26 @@ export function AgendaCalendar({
 
                 <label className="block space-y-1 text-sm font-medium">
                   <span>Descrição</span>
-                  <textarea rows={2} value={form.descricao} onChange={(event) => setForm({ ...form, descricao: event.target.value })} className="w-full resize-y rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
+                  <textarea rows={2} value={form.descricao} onChange={(event) => setForm({ ...form, descricao: event.target.value })} className="w-full resize-y rounded-xl border border-linha px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm" />
                 </label>
                 {!form.edicaoGoogle && <label className="block space-y-1 text-sm font-medium">
                   <span>Observações técnicas / Call sheet</span>
-                  <textarea rows={3} value={form.observacoesTecnicas} onChange={(event) => setForm({ ...form, observacoesTecnicas: event.target.value })} placeholder="Briefing, referências, cronograma, observações de produção..." className="w-full resize-y rounded-xl border border-white/[0.12] px-3 py-2.5 text-base outline-none focus:border-emerald-500 sm:text-sm" />
+                  <textarea rows={3} value={form.observacoesTecnicas} onChange={(event) => setForm({ ...form, observacoesTecnicas: event.target.value })} placeholder="Briefing, referências, cronograma, observações de produção..." className="w-full resize-y rounded-xl border border-linha px-3 py-2.5 text-base outline-none focus:border-primaria sm:text-sm" />
                 </label>}
-                {!form.edicaoId && !form.edicaoGoogle && <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-sm text-zinc-300">
-                  <input type="checkbox" checked={form.sincronizarGoogle && conectadoGoogle} disabled={!conectadoGoogle} onChange={(event) => setForm({ ...form, sincronizarGoogle: event.target.checked })} className="h-4 w-4 accent-emerald-600 disabled:opacity-50" />
+                {!form.edicaoId && !form.edicaoGoogle && <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-sucesso/10 px-3 py-2.5 text-sm text-texto">
+                  <input type="checkbox" checked={form.sincronizarGoogle && conectadoGoogle} disabled={!conectadoGoogle} onChange={(event) => setForm({ ...form, sincronizarGoogle: event.target.checked })} className="h-4 w-4 accent-primaria disabled:opacity-50" />
                   <span>Sincronizar com Google Agenda</span>
                 </label>}
-                {!form.edicaoId && !form.edicaoGoogle && !conectadoGoogle && <p className="text-xs text-zinc-400">Seu Google Agenda não está conectado, e tudo bem: o evento fica salvo só no CRM. Se quiser, conecte depois em Integrações.</p>}
-                {form.edicaoId && form.sincronizarGoogle && <p className="text-xs text-zinc-400">As alterações também serão enviadas ao Google Agenda.</p>}
+                {!form.edicaoId && !form.edicaoGoogle && !conectadoGoogle && <p className="text-xs text-texto-suave">Seu Google Agenda não está conectado, e tudo bem: o evento fica salvo só no CRM. Se quiser, conecte depois em Integrações.</p>}
+                {form.edicaoId && form.sincronizarGoogle && <p className="text-xs text-texto-suave">As alterações também serão enviadas ao Google Agenda.</p>}
               </section>
             </div>
 
-            <footer className="flex shrink-0 gap-2 border-t border-white/[0.08] obs-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
-              <button type="button" onClick={(event) => { event.stopPropagation(); setModalNovo(false); }} className="relative z-20 min-h-11 cursor-pointer rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-300 transition hover:bg-white/[0.05]">
+            <footer className="flex shrink-0 gap-2 border-t border-linha obs-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+              <button type="button" onClick={(event) => { event.stopPropagation(); setModalNovo(false); }} className="relative z-20 min-h-11 cursor-pointer rounded-xl border border-linha px-4 text-sm font-semibold text-texto transition hover:bg-superficie-suave">
                 Cancelar
               </button>
-              <button type="submit" disabled={salvando || (conflitos.length > 0 && !conflitoConfirmado)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60">
+              <button type="submit" disabled={salvando || (conflitos.length > 0 && !conflitoConfirmado)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition hover:bg-primaria/90 disabled:opacity-60">
                 {salvando ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{salvando ? 'Salvando...' : form.edicaoId || form.edicaoGoogle ? 'Salvar alterações' : 'Salvar agendamento'}
               </button>
             </footer>
@@ -1850,20 +1850,20 @@ export function AgendaCalendar({
         {eventoDetalhe && (
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-start justify-between gap-4">
-              <div><p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: corEvento(eventoDetalhe) }}><i className="h-2 w-2 rounded-full" style={{ backgroundColor: corEvento(eventoDetalhe) }} />{tipoEventoAgenda(eventoDetalhe).rotulo}{prioridadeAltaAgenda(eventoDetalhe) && <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] tracking-wide text-rose-300">Prioridade alta</span>}</p><h3 className="mt-1 text-xl font-extrabold">{eventoDetalhe.titulo}</h3></div>
-              <button type="button" onClick={(event) => { event.stopPropagation(); setEventoDetalhe(null); }} aria-label="Fechar detalhes" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06]"><X className="h-5 w-5" /></button>
+              <div><p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: corEvento(eventoDetalhe) }}><i className="h-2 w-2 rounded-full" style={{ backgroundColor: corEvento(eventoDetalhe) }} />{tipoEventoAgenda(eventoDetalhe).rotulo}{prioridadeAltaAgenda(eventoDetalhe) && <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-xs tracking-wide text-alerta">Prioridade alta</span>}</p><h3 className="mt-1 text-xl font-extrabold">{eventoDetalhe.titulo}</h3></div>
+              <button type="button" onClick={(event) => { event.stopPropagation(); setEventoDetalhe(null); }} aria-label="Fechar detalhes" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
             </div>
-            <div className="space-y-3 rounded-xl bg-elevated p-4 text-sm text-zinc-300">
-              <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-emerald-300" />{dataFormatada(eventoDetalhe.dataChave)}</p>
-              <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-emerald-300" />{eventoDetalhe.horarioInicio && eventoDetalhe.horarioFim ? `${eventoDetalhe.horarioInicio}–${eventoDetalhe.horarioFim}` : 'Dia inteiro'}</p>
-              <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-emerald-300" />{eventoDetalhe.local || 'Local não informado'}</p>
+            <div className="space-y-3 rounded-xl bg-superficie p-4 text-sm text-texto">
+              <p className="flex items-center gap-2"><Calendar className="h-4 w-4 text-sucesso" />{dataFormatada(eventoDetalhe.dataChave)}</p>
+              <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-sucesso" />{eventoDetalhe.horarioInicio && eventoDetalhe.horarioFim ? `${eventoDetalhe.horarioInicio}–${eventoDetalhe.horarioFim}` : 'Dia inteiro'}</p>
+              <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sucesso" />{eventoDetalhe.local || 'Local não informado'}</p>
               {eventoDetalhe.bufferMinutos > 0 && (
                 <p className="flex items-center gap-2">
-                  <Clock3 className="h-4 w-4 text-emerald-300" />
+                  <Clock3 className="h-4 w-4 text-sucesso" />
                   Margem de deslocamento: {formatarMargem(eventoDetalhe.bufferMinutos)} antes e depois
                 </p>
               )}
-              {eventoDetalhe.agendamentoId && <label className="flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">Status</span><select value={eventoDetalhe.status || 'confirmado'} disabled={atualizandoStatus} onChange={(event) => void atualizarStatus(eventoDetalhe, event.target.value as StatusAgendamento)} className="min-h-11 rounded-lg border border-white/[0.12] obs-card px-2.5 py-1.5 text-base sm:text-sm"><option value="pre_reserva">Pré-reserva</option><option value="confirmado">Confirmado</option><option value="realizado">Realizado</option></select>{atualizandoStatus && <LoaderCircle className="h-4 w-4 animate-spin text-emerald-300" />}</label>}
+              {eventoDetalhe.agendamentoId && <label className="flex flex-wrap items-center gap-2 text-sm"><span className="font-semibold">Status</span><select value={eventoDetalhe.status || 'confirmado'} disabled={atualizandoStatus} onChange={(event) => void atualizarStatus(eventoDetalhe, event.target.value as StatusAgendamento)} className="min-h-11 rounded-lg border border-linha obs-card px-2.5 py-1.5 text-base sm:text-sm"><option value="pre_reserva">Pré-reserva</option><option value="confirmado">Confirmado</option><option value="realizado">Realizado</option></select>{atualizandoStatus && <LoaderCircle className="h-4 w-4 animate-spin text-sucesso" />}</label>}
             </div>
             {(() => {
               const agendamento = eventoDetalhe.agendamentoId ? (agendamentos || []).find((item) => item.id === eventoDetalhe.agendamentoId) : undefined;
@@ -1874,35 +1874,35 @@ export function AgendaCalendar({
               const pagas = parcelas.filter((item) => item.status === 'pago');
               const recebido = pagas.reduce((total, item) => total + (Number(item.valor) || 0), 0);
               return (
-                <div className="space-y-2 rounded-xl border border-white/[0.08] bg-obsidian p-4 text-sm">
+                <div className="space-y-2 rounded-xl border border-linha bg-fundo p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wide text-zinc-400">Contrato</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>
+                    <span className="text-xs font-bold uppercase tracking-wide text-texto-suave">Contrato</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>
                   </div>
-                  <p className="text-zinc-200"><span className="text-zinc-500">Cliente:</span> {contrato.clientes?.nome || 'Não informado'}</p>
-                  <p className="text-zinc-200"><span className="text-zinc-500">Valor:</span> {formatarMoeda(Number(contrato.valor_total) || 0, moeda)} · <span className="text-emerald-300">{formatarMoeda(recebido, moeda)} recebido</span> ({pagas.length} de {parcelas.length} {parcelas.length === 1 ? 'parcela' : 'parcelas'})</p>
+                  <p className="text-texto"><span className="text-texto-suave">Cliente:</span> {contrato.clientes?.nome || 'Não informado'}</p>
+                  <p className="text-texto"><span className="text-texto-suave">Valor:</span> {formatarMoeda(Number(contrato.valor_total) || 0, moeda)} · <span className="text-sucesso">{formatarMoeda(recebido, moeda)} recebido</span> ({pagas.length} de {parcelas.length} {parcelas.length === 1 ? 'parcela' : 'parcelas'})</p>
                   {onVerContrato && (
-                    <button type="button" onClick={() => { setEventoDetalhe(null); onVerContrato(contrato.id); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-xs font-semibold text-zinc-100 hover:border-white/25">Ver contrato</button>
+                    <button type="button" onClick={() => { setEventoDetalhe(null); onVerContrato(contrato.id); }} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:border-linha-forte">Ver contrato</button>
                   )}
                 </div>
               );
             })()}
-            <div><h4 className="text-xs font-bold uppercase tracking-wide text-zinc-400">Descrição</h4><p className="mt-1 whitespace-pre-wrap text-sm text-zinc-300">{eventoDetalhe.descricao || 'Sem descrição.'}</p></div>
-            {eventoDetalhe.observacoesTecnicas && <div><h4 className="text-xs font-bold uppercase tracking-wide text-zinc-400">Call sheet / observações técnicas</h4><p className="mt-1 whitespace-pre-wrap text-sm text-zinc-300">{eventoDetalhe.observacoesTecnicas}</p></div>}
-            {eventoDetalhe.checklist.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-zinc-400">Equipamentos</h4><ul className="grid grid-cols-2 gap-1 text-xs text-zinc-300">{eventoDetalhe.checklist.map((item) => <li key={item} className="flex items-center gap-1.5"><Check className="h-3 w-3 text-emerald-400" />{item}</li>)}</ul></div>}
-            {eventoDetalhe.equipe.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-zinc-400">Equipe</h4><ul className="space-y-1 text-xs text-zinc-300">{eventoDetalhe.equipe.map((member, index) => <li key={`${member.nome}-${index}`} className="flex items-center gap-1.5"><Users className="h-3 w-3 text-zinc-400" />{member.nome} · {member.funcao}{member.email ? ` · ${member.email}` : ''}</li>)}</ul></div>}
-            <div className="flex flex-wrap justify-between gap-2 border-t border-white/[0.08] pt-4">
+            <div><h4 className="text-xs font-bold uppercase tracking-wide text-texto-suave">Descrição</h4><p className="mt-1 whitespace-pre-wrap text-sm text-texto">{eventoDetalhe.descricao || 'Sem descrição.'}</p></div>
+            {eventoDetalhe.observacoesTecnicas && <div><h4 className="text-xs font-bold uppercase tracking-wide text-texto-suave">Call sheet / observações técnicas</h4><p className="mt-1 whitespace-pre-wrap text-sm text-texto">{eventoDetalhe.observacoesTecnicas}</p></div>}
+            {eventoDetalhe.checklist.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Equipamentos</h4><ul className="grid grid-cols-2 gap-1 text-xs text-texto">{eventoDetalhe.checklist.map((item) => <li key={item} className="flex items-center gap-1.5"><Check className="h-3 w-3 text-sucesso" />{item}</li>)}</ul></div>}
+            {eventoDetalhe.equipe.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Equipe</h4><ul className="space-y-1 text-xs text-texto">{eventoDetalhe.equipe.map((member, index) => <li key={`${member.nome}-${index}`} className="flex items-center gap-1.5"><Users className="h-3 w-3 text-texto-suave" />{member.nome} · {member.funcao}{member.email ? ` · ${member.email}` : ''}</li>)}</ul></div>}
+            <div className="flex flex-wrap justify-between gap-2 border-t border-linha pt-4">
               <div className="flex flex-wrap gap-2">
                 {(eventoDetalhe.agendamentoId || eventoDetalhe.googleId) && (
-                  <button type="button" onClick={() => abrirEdicao(eventoDetalhe)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-500/20">
+                  <button type="button" onClick={() => abrirEdicao(eventoDetalhe)} className="inline-flex items-center gap-2 rounded-xl border border-sucesso/30 bg-sucesso/10 px-3 py-2 text-sm font-semibold text-sucesso transition hover:bg-sucesso/20">
                     <Pencil className="h-4 w-4" />Editar / reagendar
                   </button>
                 )}
-                {eventoDetalhe.link && <a href={eventoDetalhe.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-white/[0.05]"><ExternalLink className="h-4 w-4" />Google Calendar</a>}
-                {eventoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-white/[0.05]"><MapPin className="h-4 w-4" />Google Maps</a>}
-                <a href={`https://wa.me/${eventoDetalhe.clienteWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Lembrete: ${eventoDetalhe.titulo} — ${dataFormatada(eventoDetalhe.dataChave)}, ${eventoDetalhe.horario}${eventoDetalhe.local ? `, ${eventoDetalhe.local}` : ''}.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-300 hover:bg-emerald-500/15"><MessageCircle className="h-4 w-4" />WhatsApp</a>
+                {eventoDetalhe.link && <a href={eventoDetalhe.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha px-3 py-2 text-sm font-medium text-texto hover:bg-superficie-suave"><ExternalLink className="h-4 w-4" />Google Calendar</a>}
+                {eventoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha px-3 py-2 text-sm font-medium text-texto hover:bg-superficie-suave"><MapPin className="h-4 w-4" />Google Maps</a>}
+                <a href={`https://wa.me/${eventoDetalhe.clienteWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Lembrete: ${eventoDetalhe.titulo} — ${dataFormatada(eventoDetalhe.dataChave)}, ${eventoDetalhe.horario}${eventoDetalhe.local ? `, ${eventoDetalhe.local}` : ''}.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-sucesso/25 bg-sucesso/10 px-3 py-2 text-sm font-medium text-sucesso hover:bg-sucesso/15"><MessageCircle className="h-4 w-4" />WhatsApp</a>
               </div>
-              <button type="button" onClick={() => void excluirEvento(eventoDetalhe)} disabled={excluindo} className="inline-flex items-center gap-2 rounded-xl bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-60">
+              <button type="button" onClick={() => void excluirEvento(eventoDetalhe)} disabled={excluindo} className="inline-flex items-center gap-2 rounded-xl bg-alerta px-3 py-2 text-sm font-semibold text-sobre-status hover:bg-alerta/90 disabled:opacity-60">
                 {excluindo ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}{excluindo ? 'Excluindo...' : 'Excluir'}
               </button>
             </div>
@@ -1922,56 +1922,56 @@ export function AgendaCalendar({
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: COR_CAPTACAO }}>
                     <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />Captação · Conteúdo
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] normal-case tracking-wide ${statusBadgeClass(captacaoDetalhe.status)}`}>{statusTexto(captacaoDetalhe.status)}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs normal-case tracking-wide ${statusBadgeClass(captacaoDetalhe.status)}`}>{statusTexto(captacaoDetalhe.status)}</span>
                   </p>
                   <h3 id="agenda-captacao-titulo" className="mt-1 break-words text-xl font-extrabold">{captacaoDetalhe.titulo}</h3>
                 </div>
-                <button type="button" onClick={(event) => { event.stopPropagation(); fecharCaptacao(); }} aria-label="Fechar captação" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06]"><X className="h-5 w-5" /></button>
+                <button type="button" onClick={(event) => { event.stopPropagation(); fecharCaptacao(); }} aria-label="Fechar captação" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
               </div>
-              <div className="space-y-3 rounded-xl bg-elevated p-4 text-sm text-zinc-300">
-                <p className="flex items-center gap-2"><Calendar className="h-4 w-4 shrink-0 text-lime-300" />{dataFormatada(captacaoDetalhe.dataChave)}</p>
-                <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 shrink-0 text-lime-300" />{captacaoDetalhe.horarioInicio || 'Dia inteiro (sem horário marcado)'}</p>
-                <p className="flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0 text-lime-300" /><span className="min-w-0 break-words">{captacaoDetalhe.local || 'Local não informado'}</span></p>
+              <div className="space-y-3 rounded-xl bg-superficie p-4 text-sm text-texto">
+                <p className="flex items-center gap-2"><Calendar className="h-4 w-4 shrink-0 text-sucesso" />{dataFormatada(captacaoDetalhe.dataChave)}</p>
+                <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 shrink-0 text-sucesso" />{captacaoDetalhe.horarioInicio || 'Dia inteiro (sem horário marcado)'}</p>
+                <p className="flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0 text-sucesso" /><span className="min-w-0 break-words">{captacaoDetalhe.local || 'Local não informado'}</span></p>
                 <p className="flex items-center gap-2">
                   {resumo?.perfilNome
                     ? <><i className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: resumo.perfilCor || COR_CAPTACAO }} />Perfil: {resumo.perfilNome}</>
-                    : <><i className="h-3 w-3 shrink-0 rounded-full bg-zinc-600" />Vários perfis / nenhum</>}
+                    : <><i className="h-3 w-3 shrink-0 rounded-full bg-linha-forte" />Vários perfis / nenhum</>}
                 </p>
-                {Boolean(resumo?.posts) && <p className="flex items-center gap-2"><Clapperboard className="h-4 w-4 shrink-0 text-lime-300" />{resumo?.posts} post{(resumo?.posts || 0) > 1 ? 's' : ''} para gravar</p>}
+                {Boolean(resumo?.posts) && <p className="flex items-center gap-2"><Clapperboard className="h-4 w-4 shrink-0 text-sucesso" />{resumo?.posts} post{(resumo?.posts || 0) > 1 ? 's' : ''} para gravar</p>}
               </div>
               <div>
-                <h4 className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-zinc-400">
+                <h4 className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-texto-suave">
                   <span className="inline-flex items-center gap-1.5"><ListChecks className="h-3.5 w-3.5" />Checklist de equipamentos</span>
-                  <span className="tabular-nums text-zinc-200">{feitos}/{total}</span>
+                  <span className="tabular-nums text-texto">{feitos}/{total}</span>
                 </h4>
                 {total > 0 ? (
-                  <div role="progressbar" aria-label="Checklist de equipamentos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={feitos} className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
-                    <span className="block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.round((feitos / total) * 100)}%`, backgroundColor: feitos === total ? '#10B981' : '#F59E0B' }} />
+                  <div role="progressbar" aria-label="Checklist de equipamentos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={feitos} className="h-2 overflow-hidden rounded-full bg-superficie-suave">
+                    <span className="block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.round((feitos / total) * 100)}%`, backgroundColor: feitos === total ? 'var(--sucesso)' : 'var(--aviso)' }} />
                   </div>
-                ) : <p className="text-xs text-zinc-500">Nenhum item no checklist.</p>}
+                ) : <p className="text-xs text-texto-suave">Nenhum item no checklist.</p>}
               </div>
               <div>
-                <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-400"><Users className="h-3.5 w-3.5" />Quem vai</h4>
+                <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-texto-suave"><Users className="h-3.5 w-3.5" />Quem vai</h4>
                 {resumo?.participantes.length ? (
                   <ul className="flex flex-wrap gap-1.5">
-                    {resumo.participantes.map((nome, indice) => <li key={`${nome}-${indice}`} className="rounded-full border border-white/[0.12] px-2.5 py-1 text-xs font-semibold text-zinc-200">{nome}</li>)}
+                    {resumo.participantes.map((nome, indice) => <li key={`${nome}-${indice}`} className="rounded-full border border-linha px-2.5 py-1 text-xs font-semibold text-texto">{nome}</li>)}
                   </ul>
-                ) : <p className="text-xs text-zinc-500">Ninguém escolhido ainda.</p>}
+                ) : <p className="text-xs text-texto-suave">Ninguém escolhido ainda.</p>}
               </div>
-              {captacaoDetalhe.descricao && <div><h4 className="text-xs font-bold uppercase tracking-wide text-zinc-400">Roteiro do dia</h4><p className="mt-1 line-clamp-6 whitespace-pre-wrap text-sm text-zinc-300">{captacaoDetalhe.descricao}</p></div>}
-              <p className="text-[11px] leading-relaxed text-zinc-500">Captações ficam só no CRM (não vão para o Google Agenda). Para mudar data, horário ou checklist, abra no Conteúdo.</p>
-              <div className="flex flex-col gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:flex-wrap">
+              {captacaoDetalhe.descricao && <div><h4 className="text-xs font-bold uppercase tracking-wide text-texto-suave">Roteiro do dia</h4><p className="mt-1 line-clamp-6 whitespace-pre-wrap text-sm text-texto">{captacaoDetalhe.descricao}</p></div>}
+              <p className="text-xs leading-relaxed text-texto-suave">Captações ficam só no CRM (não vão para o Google Agenda). Para mudar data, horário ou checklist, abra no Conteúdo.</p>
+              <div className="flex flex-col gap-2 border-t border-linha pt-4 sm:flex-row sm:flex-wrap">
                 {onAbrirCaptacao && resumo && (
-                  <button type="button" onClick={() => { fecharCaptacao(); onAbrirCaptacao(resumo.id); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-lime-400/30 bg-lime-400/10 px-3 py-2 text-sm font-semibold text-lime-200 transition hover:bg-lime-400/20">
+                  <button type="button" onClick={() => { fecharCaptacao(); onAbrirCaptacao(resumo.id); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sucesso/30 bg-sucesso/10 px-3 py-2 text-sm font-semibold text-sucesso transition hover:bg-sucesso/20">
                     <ExternalLink className="h-4 w-4" />Abrir no Conteúdo
                   </button>
                 )}
                 {!gravada && (
-                  <button type="button" onClick={() => void marcarGravada(captacaoDetalhe)} disabled={marcandoGravada} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60">
+                  <button type="button" onClick={() => void marcarGravada(captacaoDetalhe)} disabled={marcandoGravada} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-3 py-2 text-sm font-semibold text-texto-sobre-primaria transition hover:bg-primaria/90 disabled:opacity-60">
                     {marcandoGravada ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{marcandoGravada ? 'Salvando...' : 'Marcar como gravada'}
                   </button>
                 )}
-                {captacaoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(captacaoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-white/[0.05]"><MapPin className="h-4 w-4" />Google Maps</a>}
+                {captacaoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(captacaoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 py-2 text-sm font-medium text-texto hover:bg-superficie-suave"><MapPin className="h-4 w-4" />Google Maps</a>}
               </div>
             </div>
           );
@@ -1987,11 +1987,11 @@ export function AgendaCalendar({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.98 }}
             transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-            className={`fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[70] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-2xl shadow-black/50 backdrop-blur-xl lg:bottom-5 lg:right-5 ${toast.erro ? 'border-rose-500/30 bg-[#1a0f12]/95 text-rose-200' : 'border-emerald-500/30 bg-[#0d1714]/95 text-emerald-200'}`}
+            className={`fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-[70] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-cartao lg:bottom-5 lg:right-5 ${toast.erro ? 'border-alerta/30 bg-superficie text-alerta' : 'border-sucesso/30 bg-superficie text-sucesso'}`}
           >
             <span>{toast.mensagem}</span>
             {toast.acao && (
-              <button type="button" onClick={() => { const acao = toast.acao; setToast(null); acao?.executar(); }} className="shrink-0 rounded-lg border border-white/15 px-2.5 py-1 text-xs font-bold text-zinc-50 transition hover:bg-white/10">
+              <button type="button" onClick={() => { const acao = toast.acao; setToast(null); acao?.executar(); }} className="shrink-0 rounded-lg border border-linha-forte px-2.5 py-1 text-xs font-bold text-texto transition hover:bg-superficie-suave">
                 {toast.acao.rotulo}
               </button>
             )}

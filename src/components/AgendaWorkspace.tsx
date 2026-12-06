@@ -217,7 +217,7 @@ export function buildAgendaWorkspaceItems(
 }
 
 /** Cor própria das captações do Conteúdo (lima: nenhum tipo do CRM usa). */
-export const COR_CAPTACAO = '#A3E635';
+export const COR_CAPTACAO = '#7C8A4E';
 export const ROTULO_CAPTACAO = 'Captação';
 
 /**
@@ -346,34 +346,34 @@ export function formatarDuracao(minutos: number) {
 
 /* ------------------------- tipo, cor e prioridade ------------------------- */
 
-/** Cores do Google Agenda, clareadas para o tema escuro. */
+/** Cores oficiais dos eventos do Google Agenda (as mesmas que a pessoa vê lá). */
 export const CORES_GOOGLE: Record<string, { nome: string; cor: string }> = {
-  '1': { nome: 'Lavanda', cor: '#A5B4FC' },
-  '2': { nome: 'Sálvia', cor: '#6EE7B7' },
-  '3': { nome: 'Uva', cor: '#C084FC' },
-  '4': { nome: 'Flamingo', cor: '#FDA4AF' },
-  '5': { nome: 'Banana', cor: '#FCD34D' },
-  '6': { nome: 'Tangerina', cor: '#FB923C' },
-  '7': { nome: 'Pavão', cor: '#38BDF8' },
-  '8': { nome: 'Grafite', cor: '#A1A1AA' },
-  '9': { nome: 'Mirtilo', cor: '#818CF8' },
-  '10': { nome: 'Manjericão', cor: '#4ADE80' },
-  '11': { nome: 'Tomate', cor: '#F87171' },
+  '1': { nome: 'Lavanda', cor: '#7986CB' },
+  '2': { nome: 'Sálvia', cor: '#33B679' },
+  '3': { nome: 'Uva', cor: '#8E24AA' },
+  '4': { nome: 'Flamingo', cor: '#E67C73' },
+  '5': { nome: 'Banana', cor: '#F6BF26' },
+  '6': { nome: 'Tangerina', cor: '#F4511E' },
+  '7': { nome: 'Pavão', cor: '#039BE5' },
+  '8': { nome: 'Grafite', cor: '#616161' },
+  '9': { nome: 'Mirtilo', cor: '#3F51B5' },
+  '10': { nome: 'Manjericão', cor: '#0B8043' },
+  '11': { nome: 'Tomate', cor: '#D50000' },
 };
 
 const CORES_CATEGORIA_CRM: Record<string, string> = {
-  Casamento: '#F472B6', Gestante: '#C084FC', Aniversário: '#FB923C',
-  Eventos: '#38BDF8', '15 Anos': '#A78BFA', Corporativo: '#2DD4BF',
-  Ensaios: '#E879F9', Filmagem: '#60A5FA', Reunião: '#93C5FD', Pessoal: '#A1A1AA',
+  Casamento: '#9C6B5E', Gestante: '#8A6A4A', Aniversário: '#B08A2E',
+  Eventos: '#5E7D6A', '15 Anos': '#8A6A4A', Corporativo: '#2F5D45',
+  Ensaios: '#9C6B5E', Filmagem: '#5E7D6A', Reunião: '#5E7D6A', Pessoal: '#8A857A',
 };
 
 const TIPOS_GOOGLE: Array<{ chave: string; rotulo: string; cor: string; teste: RegExp }> = [
-  { chave: 'folga', rotulo: 'Folga', cor: '#F9A8D4', teste: /\b(day ?off|folga|f[eé]rias|descanso|feriado)\b/i },
-  { chave: 'reuniao', rotulo: 'Reunião / call', cor: '#60A5FA', teste: /(reuni|\bcall\b|\bmeet|alinhament|briefing|entrevista|apresenta|consultoria|mentoria|workshop)/i },
-  { chave: 'captacao', rotulo: 'Gravação / sessão', cor: '#2DD4BF', teste: /(grava|capta|filmag|ensaio|sess[aã]o|est[uú]dio|cobertura|evento|casamento|anivers|15 anos|shoot|fotos?\b|v[ií]deo)/i },
-  { chave: 'edicao', rotulo: 'Edição / entrega', cor: '#FB923C', teste: /(edi[cç]|entrega|prazo|render|tratament|deadline)/i },
-  { chave: 'conteudo', rotulo: 'Conteúdo / marketing', cor: '#C084FC', teste: /(\bpost|reels?\b|conte[uú]do|\bmkt\b|marketing|stor(y|ies)|instagram|roteiro|tr[aá]fego)/i },
-  { chave: 'rotina', rotulo: 'Rotina', cor: '#94A3B8', teste: /(leitura|academia|treino|rotina|h[aá]bito|medita|estudo|corrida)/i },
+  { chave: 'folga', rotulo: 'Folga', cor: '#9C6B5E', teste: /\b(day ?off|folga|f[eé]rias|descanso|feriado)\b/i },
+  { chave: 'reuniao', rotulo: 'Reunião / call', cor: '#5E7D6A', teste: /(reuni|\bcall\b|\bmeet|alinhament|briefing|entrevista|apresenta|consultoria|mentoria|workshop)/i },
+  { chave: 'captacao', rotulo: 'Gravação / sessão', cor: '#2F5D45', teste: /(grava|capta|filmag|ensaio|sess[aã]o|est[uú]dio|cobertura|evento|casamento|anivers|15 anos|shoot|fotos?\b|v[ií]deo)/i },
+  { chave: 'edicao', rotulo: 'Edição / entrega', cor: '#B08A2E', teste: /(edi[cç]|entrega|prazo|render|tratament|deadline)/i },
+  { chave: 'conteudo', rotulo: 'Conteúdo / marketing', cor: '#8A6A4A', teste: /(\bpost|reels?\b|conte[uú]do|\bmkt\b|marketing|stor(y|ies)|instagram|roteiro|tr[aá]fego)/i },
+  { chave: 'rotina', rotulo: 'Rotina', cor: '#8A857A', teste: /(leitura|academia|treino|rotina|h[aá]bito|medita|estudo|corrida)/i },
 ];
 
 export interface TipoEventoAgenda {
@@ -386,14 +386,14 @@ export interface TipoEventoAgenda {
 export function tipoEventoAgenda(item: AgendaWorkspaceEvent): TipoEventoAgenda {
   if (item.origem === 'captacao') return { chave: 'captacao-conteudo', rotulo: ROTULO_CAPTACAO, cor: COR_CAPTACAO };
   if (item.origem === 'crm') {
-    return { chave: `crm-${item.categoria}`, rotulo: item.categoria || 'Trabalho', cor: CORES_CATEGORIA_CRM[item.categoria] || '#10B981' };
+    return { chave: `crm-${item.categoria}`, rotulo: item.categoria || 'Trabalho', cor: CORES_CATEGORIA_CRM[item.categoria] || '#3F7A52' };
   }
   const tipo = TIPOS_GOOGLE.find((candidato) => candidato.teste.test(item.titulo));
   const corEscolhida = item.corGoogle ? CORES_GOOGLE[item.corGoogle] : undefined;
   if (tipo) return { chave: tipo.chave, rotulo: tipo.rotulo, cor: corEscolhida?.cor || tipo.cor };
-  if (item.allDay) return { chave: 'rotina', rotulo: 'Rotina', cor: corEscolhida?.cor || '#94A3B8' };
+  if (item.allDay) return { chave: 'rotina', rotulo: 'Rotina', cor: corEscolhida?.cor || '#8A857A' };
   if (corEscolhida) return { chave: `google-${item.corGoogle}`, rotulo: `Pessoal (${corEscolhida.nome})`, cor: corEscolhida.cor };
-  return { chave: 'pessoal', rotulo: 'Pessoal / Google', cor: '#A1A1AA' };
+  return { chave: 'pessoal', rotulo: 'Pessoal / Google', cor: '#8A857A' };
 }
 
 export function corEventoAgenda(item: AgendaWorkspaceEvent) {
@@ -429,10 +429,10 @@ export function statusTextoAgenda(value?: string) {
 }
 
 export function statusBadgeAgenda(value?: string) {
-  if (value === 'pre_reserva') return 'border border-dashed border-[#D4AF37]/70 bg-[#D4AF37]/10 text-gold-text';
-  if (value === 'realizado' || value === 'gravada') return 'border border-white/[0.08] bg-white/[0.06] text-zinc-400';
-  if (value === 'agendada') return 'border border-lime-400/25 bg-lime-400/10 text-lime-300';
-  return 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-300';
+  if (value === 'pre_reserva') return 'border border-dashed border-destaque bg-destaque/30 text-texto-destaque';
+  if (value === 'realizado' || value === 'gravada') return 'border border-linha bg-superficie-suave text-texto-suave';
+  if (value === 'agendada') return 'border border-sucesso/25 bg-sucesso/10 text-sucesso';
+  return 'border border-sucesso/25 bg-sucesso/10 text-sucesso';
 }
 
 function dataDaChave(chave: string) {
@@ -811,7 +811,7 @@ export default function AgendaWorkspace({
   const visaoMes = (
     <>
       <div className="mb-2 grid grid-cols-7 gap-1 text-center sm:gap-1.5">
-        {DIAS_SEMANA.map((dia) => <span key={dia} className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500 sm:text-[11px]">{dia}</span>)}
+        {DIAS_SEMANA.map((dia) => <span key={dia} className="text-xs font-semibold uppercase tracking-wide text-texto-suave sm:text-xs">{dia}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {celulasMes.map(({ chave: dateKey, dia, foraDoMes }) => {
@@ -852,21 +852,21 @@ export default function AgendaWorkspace({
               onDragLeave={() => { if (alvoArraste === dateKey) setAlvoArraste(null); }}
               onDrop={(event) => { event.preventDefault(); soltarEm(dateKey); }}
               aria-label={`${dia} de ${dateLabel}, ${plural(totalDayItems.length, 'evento', 'eventos')}, ${estado === 'livre' ? 'livre' : estado === 'ocupado' ? 'parcialmente ocupado' : 'lotado'}`}
-              className={`group relative flex min-h-14 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl p-1 outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:ring-2 focus-visible:ring-emerald-500/70 sm:min-h-20 lg:min-h-[104px] lg:items-stretch lg:p-2 ${
-                foraDoMes ? 'bg-transparent text-zinc-600 hover:bg-white/[0.03]' : totalDayItems.length ? 'border border-white/[0.06] bg-white/[0.055] text-zinc-50 hover:bg-white/[0.08]' : 'border border-white/[0.04] bg-white/[0.03] text-zinc-300 hover:bg-white/[0.06]'
-              } ${alvo ? 'z-10 scale-[1.03] ring-2 ring-[#D4AF37]/70 bg-[#D4AF37]/10 shadow-[0_0_28px_-6px_rgba(212,175,55,0.6)]' : ''}`}
+              className={`group relative flex min-h-14 min-w-0 cursor-pointer flex-col items-center gap-1 rounded-xl p-1 outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:ring-2 focus-visible:ring-primaria/70 sm:min-h-20 lg:min-h-[104px] lg:items-stretch lg:p-2 ${
+                foraDoMes ? 'bg-transparent text-texto-suave hover:bg-superficie-suave' : totalDayItems.length ? 'border border-linha bg-superficie-suave text-texto hover:bg-linha/50' : 'border border-linha bg-superficie-suave text-texto hover:bg-linha/50'
+              } ${alvo ? 'z-10 scale-[1.03] ring-2 ring-destaque bg-destaque/30' : ''}`}
             >
               {selected && (
                 <motion.span
                   layoutId="agenda-dia-selecionado"
                   transition={reduzirMovimento ? { duration: 0 } : SPRING_INDICADOR}
-                  className="pointer-events-none absolute inset-0 rounded-xl bg-emerald-500/[0.14] ring-1 ring-emerald-400/60 shadow-[0_0_24px_-8px_rgba(16,185,129,0.7)]"
+                  className="pointer-events-none absolute inset-0 rounded-xl bg-sucesso/[0.14] ring-1 ring-primaria/60"
                   aria-hidden="true"
                 />
               )}
               <span className={`relative z-10 flex w-full items-center justify-center gap-1 lg:justify-between ${passado && !selected ? 'opacity-70' : ''}`}>
                 <span className={`flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-bold leading-none tabular-nums sm:text-[13px] ${
-                  ehHoje ? 'bg-emerald-400 text-zinc-950 shadow-[0_0_14px_rgba(16,185,129,0.6)]' : ''
+                  ehHoje ? 'bg-primaria text-texto-sobre-primaria' : ''
                 }`}>
                   {dia}
                 </span>
@@ -875,8 +875,8 @@ export default function AgendaWorkspace({
                     title={estado === 'lotado'
                       ? `Lotado: ${formatarDuracao(minutosOcupados)} de compromissos com horário (jornada de ${formatarDuracao(JORNADA_MINUTOS)})`
                       : `${formatarDuracao(minutosOcupados)} ocupadas de ${formatarDuracao(JORNADA_MINUTOS)}`}
-                    className={`hidden items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-semibold tabular-nums sm:inline-flex ${
-                      estado === 'lotado' ? 'bg-rose-500/12 text-rose-300' : 'text-zinc-400'
+                    className={`hidden items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums sm:inline-flex ${
+                      estado === 'lotado' ? 'bg-alerta/12 text-alerta' : 'text-texto-suave'
                     }`}
                   >
                     {estado === 'lotado' ? <span className="hidden lg:inline">Lotado</span> : <Clock3 className="h-2.5 w-2.5" />}
@@ -888,8 +888,8 @@ export default function AgendaWorkspace({
                 <>
                   <span className={`relative z-10 flex h-2 items-center justify-center gap-0.5 sm:hidden ${passado && !selected ? 'opacity-70' : ''}`} aria-hidden="true">
                     {principais.slice(0, 3).map((item) => <i key={item.id} className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />)}
-                    {principais.length > 3 && <span className="text-[8px] font-bold text-zinc-400">+{principais.length - 3}</span>}
-                    {estado === 'lotado' && <i className="ml-0.5 h-1.5 w-1.5 rounded-full ring-1 ring-rose-400" />}
+                    {principais.length > 3 && <span className="text-[8px] font-bold text-texto-suave">+{principais.length - 3}</span>}
+                    {estado === 'lotado' && <i className="ml-0.5 h-1.5 w-1.5 rounded-full ring-1 ring-alerta" />}
                   </span>
                   <span className={`relative z-10 hidden w-full min-w-0 flex-1 flex-col items-stretch gap-1 overflow-hidden sm:flex ${passado && !selected ? 'opacity-80' : ''}`}>
                     {visiveis.map((item) => {
@@ -906,7 +906,7 @@ export default function AgendaWorkspace({
                             onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
                             aria-label={`Detalhes: ${item.titulo}`}
                             title={`${item.titulo} (${tipo.rotulo})`}
-                            className={`flex max-w-full items-center gap-1 truncate rounded-md border border-white/[0.06] bg-white/[0.05] px-1.5 py-0.5 text-left text-[9px] font-medium leading-4 text-zinc-300 transition hover:bg-white/[0.09] hover:text-white sm:text-[10px] ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
+                            className={`flex max-w-full items-center gap-1 truncate rounded-md border border-linha bg-superficie-suave px-1.5 py-0.5 text-left text-xs font-medium leading-4 text-texto transition hover:bg-linha/50 hover:text-texto sm:text-xs ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
                           >
                             {item.origem === 'captacao'
                               ? <Clapperboard className="h-2.5 w-2.5 shrink-0" style={{ color: tipo.cor }} aria-hidden="true" />
@@ -922,20 +922,20 @@ export default function AgendaWorkspace({
                           {...propsArrastavel(item)}
                           onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
                           aria-label={`Detalhes: ${item.horario} ${item.titulo}${alta ? ', prioridade alta' : ''}`}
-                          className={`flex max-w-full items-center gap-1 rounded-md py-0.5 pl-1.5 pr-1 text-left text-[9px] font-semibold leading-4 text-zinc-100 transition-[transform,opacity,filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-400 sm:text-[10px] ${
-                            item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/80' : ''
-                          } ${alta ? 'ring-1 ring-rose-400/60' : ''} ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                          className={`flex max-w-full items-center gap-1 rounded-md py-0.5 pl-1.5 pr-1 text-left text-xs font-semibold leading-4 text-texto transition-[transform,opacity,filter] hover:brightness-125 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primaria sm:text-xs ${
+                            item.status === 'pre_reserva' ? 'border border-dashed border-destaque' : ''
+                          } ${alta ? 'ring-1 ring-alerta/60' : ''} ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
                           style={{ backgroundColor: `${tipo.cor}${item.origem === 'crm' ? '33' : '24'}`, boxShadow: `inset 3px 0 0 ${tipo.cor}` }}
                           title={`${item.horario} · ${item.titulo} · ${tipo.rotulo}${alta ? ' · prioridade alta' : ''}${arrastavel ? ' (arraste para mudar)' : ''}`}
                         >
-                          {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black leading-none text-white">!</span>}
+                          {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-alerta text-[8px] font-black leading-none text-sobre-status">!</span>}
                           {item.origem === 'captacao' && <Clapperboard className="h-2.5 w-2.5 shrink-0" style={{ color: tipo.cor }} aria-hidden="true" />}
                           <span className="shrink-0 tabular-nums" style={{ color: tipo.cor }}>{item.horarioInicio || 'Dia'}</span>
                           <span className="min-w-0 truncate">{item.titulo}</span>
                         </button>
                       );
                     })}
-                    {restantes > 0 && <span role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); } }} className="cursor-pointer rounded-md px-1 py-0.5 text-left text-[9px] font-bold text-emerald-300 transition hover:bg-emerald-500/15 hover:text-emerald-200">+{restantes} mais</span>}
+                    {restantes > 0 && <span role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); } }} className="cursor-pointer rounded-md px-1 py-0.5 text-left text-xs font-bold text-sucesso transition hover:bg-sucesso/15 hover:text-sucesso">+{restantes} mais</span>}
                   </span>
                 </>
               )}
@@ -972,7 +972,7 @@ export default function AgendaWorkspace({
       <div
         key={dia}
         data-dia={dia}
-        className={`relative border-l border-white/[0.05] ${alvoArraste === dia && arrastando ? 'bg-[#D4AF37]/[0.06]' : ehHoje ? 'bg-emerald-500/[0.03]' : ''}`}
+        className={`relative border-l border-linha ${alvoArraste === dia && arrastando ? 'bg-destaque/30' : ehHoje ? 'bg-sucesso/[0.03]' : ''}`}
         style={{ height: alturaGrade }}
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;
@@ -993,12 +993,12 @@ export default function AgendaWorkspace({
         }}
       >
         {horas.map((hora) => (
-          <span key={hora} className="pointer-events-none absolute inset-x-0 border-t border-white/[0.05]" style={{ top: (hora - HORA_INICIO_GRADE) * ALTURA_HORA }} />
+          <span key={hora} className="pointer-events-none absolute inset-x-0 border-t border-linha" style={{ top: (hora - HORA_INICIO_GRADE) * ALTURA_HORA }} />
         ))}
         {livres.map((faixa) => (
           <span
             key={`livre-${faixa.inicio}`}
-            className="pointer-events-none absolute inset-x-2 flex items-start rounded-lg border border-dashed border-emerald-500/25 bg-emerald-500/[0.04] px-2 py-1 text-[10px] font-semibold text-emerald-300/80"
+            className="pointer-events-none absolute inset-x-2 flex items-start rounded-lg border border-dashed border-sucesso/25 bg-sucesso/[0.04] px-2 py-1 text-xs font-semibold text-sucesso/80"
             style={{ top: ((faixa.inicio - HORA_INICIO_GRADE * 60) / 60) * ALTURA_HORA + 2, height: ((faixa.fim - faixa.inicio) / 60) * ALTURA_HORA - 4 }}
           >
             Livre {horarioDosMinutos(faixa.inicio)}–{horarioDosMinutos(faixa.fim)}
@@ -1015,9 +1015,9 @@ export default function AgendaWorkspace({
               key={item.id}
               {...propsArrastavel(item)}
               onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
-              className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg px-2 py-1 text-left text-[10px] leading-tight transition-[filter,opacity] hover:brightness-125 ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
-                item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/80' : ''
-              } ${alta ? 'ring-1 ring-rose-400/70' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-55' : ''}`}
+              className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg px-2 py-1 text-left text-xs leading-tight transition-[filter,opacity] hover:brightness-125 ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-primaria ${
+                item.status === 'pre_reserva' ? 'border border-dashed border-destaque' : ''
+              } ${alta ? 'ring-1 ring-alerta/70' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-55' : ''}`}
               style={{
                 top: topo,
                 height: altura,
@@ -1029,21 +1029,21 @@ export default function AgendaWorkspace({
               }}
               title={`${item.horario} · ${item.titulo} · ${tipoEventoAgenda(item).rotulo}${alta ? ' · prioridade alta' : ''}`}
             >
-              <span className="flex items-center gap-1 font-bold text-zinc-50">
-                {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black text-white">!</span>}
+              <span className="flex items-center gap-1 font-bold text-texto">
+                {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-alerta text-[8px] font-black text-sobre-status">!</span>}
                 {item.origem === 'captacao' && <Clapperboard className="h-3 w-3 shrink-0" style={{ color: cor }} aria-hidden="true" />}
                 <span className="truncate">{item.titulo}</span>
               </span>
               <span className="block tabular-nums" style={{ color: cor }}>{item.horario}{captacaoGravadaAgenda(item) ? ' · gravada' : ''}</span>
-              {largo && altura > 50 && <span className="mt-0.5 block truncate text-zinc-400">{tipoEventoAgenda(item).rotulo}</span>}
-              {largo && item.local && altura > 66 && <span className="mt-0.5 flex items-center gap-1 truncate text-zinc-400"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span>}
+              {largo && altura > 50 && <span className="mt-0.5 block truncate text-texto-suave">{tipoEventoAgenda(item).rotulo}</span>}
+              {largo && item.local && altura > 66 && <span className="mt-0.5 flex items-center gap-1 truncate text-texto-suave"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span>}
             </button>
           );
         })}
         {linhaAgora !== null && linhaAgora <= alturaGrade && (
           <span className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: linhaAgora }} aria-hidden="true">
-            <i className="-ml-1 h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            <span className="h-px flex-1 bg-emerald-400/45" />
+            <i className="-ml-1 h-1.5 w-1.5 rounded-full bg-primaria" />
+            <span className="h-px flex-1 bg-sucesso/45" />
           </span>
         )}
       </div>
@@ -1067,10 +1067,10 @@ export default function AgendaWorkspace({
                 type="button"
                 onClick={() => (largo ? onSelectDate(dia) : onNavigateDate(dia))}
                 onDoubleClick={() => { onNavigateDate(dia); setModo('dia'); }}
-                className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold uppercase tracking-wide transition-colors ${selecionado && !largo ? 'bg-emerald-500/10 text-emerald-200' : 'text-zinc-500 hover:bg-white/[0.04]'}`}
+                className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ${selecionado && !largo ? 'bg-sucesso/10 text-sucesso' : 'text-texto-suave hover:bg-superficie-suave'}`}
               >
                 <span>{largo ? DIAS_SEMANA_LONGOS[data?.getDay() ?? 0] : DIAS_SEMANA[data?.getDay() ?? 0]}</span>
-                <span className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm font-bold tabular-nums normal-case ${ehHoje ? 'bg-emerald-400 text-zinc-950 shadow-[0_0_14px_rgba(16,185,129,0.6)]' : 'text-zinc-100'}`}>
+                <span className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm font-bold tabular-nums normal-case ${ehHoje ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto'}`}>
                   {data?.getDate()}
                 </span>
               </button>
@@ -1078,12 +1078,12 @@ export default function AgendaWorkspace({
           })}
         </div>
         {temDiaInteiro && (
-          <div className="mt-1 grid border-y border-white/[0.06] py-1" style={{ gridTemplateColumns: `3rem repeat(${dias.length}, minmax(0, 1fr))` }}>
-            <span className="self-center pr-2 text-right text-[9px] font-semibold uppercase text-zinc-500">Dia todo</span>
+          <div className="mt-1 grid border-y border-linha py-1" style={{ gridTemplateColumns: `3rem repeat(${dias.length}, minmax(0, 1fr))` }}>
+            <span className="self-center pr-2 text-right text-xs font-semibold uppercase text-texto-suave">Dia todo</span>
             {diaInteiro.map((lista, indice) => (
               <div
                 key={dias[indice]}
-                className={`flex min-w-0 flex-col gap-1 rounded-md px-0.5 ${alvoArraste === `todo-${dias[indice]}` && arrastando ? 'bg-[#D4AF37]/10' : ''}`}
+                className={`flex min-w-0 flex-col gap-1 rounded-md px-0.5 ${alvoArraste === `todo-${dias[indice]}` && arrastando ? 'bg-destaque/30' : ''}`}
                 onDragOver={(event) => {
                   if (!arrastando) return;
                   event.preventDefault();
@@ -1098,7 +1098,7 @@ export default function AgendaWorkspace({
                     {...propsArrastavel(item)}
                     onClick={() => onEventClick(item)}
                     title={`${item.titulo} · ${tipoEventoAgenda(item).rotulo}`}
-                    className={`flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium ${eventoDiscretoAgenda(item) ? 'border border-white/[0.06] bg-white/[0.05] text-zinc-300 hover:text-white' : 'text-zinc-100'} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
+                    className={`flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-xs font-medium ${eventoDiscretoAgenda(item) ? 'border border-linha bg-superficie-suave text-texto hover:text-texto' : 'text-texto'} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
                     style={eventoDiscretoAgenda(item) ? undefined : { backgroundColor: `${corEventoAgenda(item)}26`, boxShadow: `inset 3px 0 0 ${corEventoAgenda(item)}` }}
                   >
                     {item.origem === 'captacao'
@@ -1120,7 +1120,7 @@ export default function AgendaWorkspace({
           <div className="grid" style={{ gridTemplateColumns: `3rem repeat(${dias.length}, minmax(0, 1fr))` }}>
             <div className="relative" style={{ height: alturaGrade }}>
               {horas.map((hora) => (
-                <span key={hora} className="absolute right-2 -translate-y-1/2 text-[10px] tabular-nums text-zinc-500" style={{ top: (hora - HORA_INICIO_GRADE) * ALTURA_HORA }}>
+                <span key={hora} className="absolute right-2 -translate-y-1/2 text-xs tabular-nums text-texto-suave" style={{ top: (hora - HORA_INICIO_GRADE) * ALTURA_HORA }}>
                   {hora === HORA_INICIO_GRADE ? '' : `${String(hora).padStart(2, '0')}:00`}
                 </span>
               ))}
@@ -1136,10 +1136,10 @@ export default function AgendaWorkspace({
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6">
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-white/[0.08] obs-card lg:col-span-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-gradient-to-r from-emerald-500/[0.08] via-transparent to-[#D4AF37]/[0.06] px-3 py-2.5 sm:px-4 sm:py-3">
+      <section className="min-w-0 overflow-hidden rounded-2xl border border-linha obs-card lg:col-span-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-linha bg-sucesso/15 px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-            <button type="button" onClick={() => navegar(-1)} aria-label="Anterior" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-300 transition hover:bg-white/[0.06] active:scale-95">
+            <button type="button" onClick={() => navegar(-1)} aria-label="Anterior" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-texto transition hover:bg-superficie-suave active:scale-95">
               <ChevronLeft className="h-4 w-4" />
             </button>
             <div className="relative min-w-0 overflow-hidden">
@@ -1152,18 +1152,18 @@ export default function AgendaWorkspace({
                   animate="centro"
                   exit="sair"
                   transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                  className="block truncate px-1 text-sm font-bold text-zinc-50 sm:text-base"
+                  className="block truncate px-1 text-sm font-bold text-texto sm:text-base"
                 >
                   {tituloPeriodo || 'Agenda'}
                 </motion.span>
               </AnimatePresence>
             </div>
-            <button type="button" onClick={() => navegar(1)} aria-label="Próximo" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-300 transition hover:bg-white/[0.06] active:scale-95">
+            <button type="button" onClick={() => navegar(1)} aria-label="Próximo" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-texto transition hover:bg-superficie-suave active:scale-95">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
           <div className="flex items-center gap-2">
-            <div role="tablist" aria-label="Modo de visualização" className="relative flex rounded-xl border border-white/[0.08] bg-black/30 p-1">
+            <div role="tablist" aria-label="Modo de visualização" className="relative flex rounded-xl border border-linha bg-superficie-suave p-1">
               {([['mes', 'Mês'], ['semana', 'Semana'], ['dia', 'Dia']] as const).map(([valor, rotulo]) => (
                 <button
                   key={valor}
@@ -1171,18 +1171,18 @@ export default function AgendaWorkspace({
                   role="tab"
                   aria-selected={modo === valor}
                   onClick={() => setModo(valor)}
-                  className={`relative min-h-8 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3 ${modo === valor ? 'text-zinc-950' : 'text-zinc-400 hover:text-zinc-100'}`}
+                  className={`relative min-h-8 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3 ${modo === valor ? 'text-texto' : 'text-texto-suave hover:text-texto'}`}
                 >
-                  {modo === valor && <SlidingTabIndicator layoutId="agenda-modo" className="rounded-lg bg-emerald-400 shadow-[0_0_16px_-4px_rgba(16,185,129,0.8)]" />}
+                  {modo === valor && <SlidingTabIndicator layoutId="agenda-modo" className="rounded-lg bg-primaria" />}
                   <span className="relative">{rotulo}</span>
                 </button>
               ))}
             </div>
-            <button type="button" onClick={onToday} className="min-h-10 shrink-0 rounded-xl border border-white/[0.08] px-3 text-xs font-bold text-zinc-100 transition hover:bg-white/[0.06] active:scale-95">Hoje</button>
+            <button type="button" onClick={onToday} className="min-h-10 shrink-0 rounded-xl border border-linha px-3 text-xs font-bold text-texto transition hover:bg-superficie-suave active:scale-95">Hoje</button>
           </div>
         </div>
 
-        <div className="scrollbar-subtle flex items-center gap-3 overflow-x-auto border-b border-white/[0.06] px-3 py-2 text-[11px] font-medium text-zinc-300 sm:gap-4 sm:px-4">
+        <div className="scrollbar-subtle flex items-center gap-3 overflow-x-auto border-b border-linha px-3 py-2 text-xs font-medium text-texto sm:gap-4 sm:px-4">
           {tiposVisiveis.map((tipo) => (
             <span key={tipo.chave} className="inline-flex shrink-0 items-center gap-1.5">
               {tipo.rotulo === ROTULO_CAPTACAO
@@ -1191,9 +1191,9 @@ export default function AgendaWorkspace({
               {tipo.rotulo}
             </span>
           ))}
-          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-3 rounded-sm border border-dashed border-[#D4AF37]" />Pré-reserva</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5"><span className="flex h-3 w-3 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black text-white">!</span>Prioridade alta</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5" title="Conta só compromissos com horário marcado (lembretes de dia inteiro não contam)."><span className="rounded-full bg-rose-500/12 px-1.5 text-[9px] font-semibold text-rose-300">Lotado</span>= {formatarDuracao(JORNADA_MINUTOS)} ou mais de compromissos</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-3 rounded-sm border border-dashed border-destaque" />Pré-reserva</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5"><span className="flex h-3 w-3 items-center justify-center rounded-full bg-alerta text-[8px] font-black text-sobre-status">!</span>Prioridade alta</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5" title="Conta só compromissos com horário marcado (lembretes de dia inteiro não contam)."><span className="rounded-full bg-alerta/12 px-1.5 text-xs font-semibold text-alerta">Lotado</span>= {formatarDuracao(JORNADA_MINUTOS)} ou mais de compromissos</span>
         </div>
 
         <AnimatePresence initial={false}>
@@ -1203,16 +1203,16 @@ export default function AgendaWorkspace({
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
-              className="overflow-hidden border-b border-white/[0.06]"
+              className="overflow-hidden border-b border-linha"
             >
-              <div className="flex items-start gap-3 bg-emerald-500/[0.06] px-3 py-2.5 sm:px-4">
-                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                <ol className="grid min-w-0 flex-1 gap-x-5 gap-y-1 text-xs text-zinc-200 sm:grid-cols-3">
-                  <li><strong className="text-emerald-300">1.</strong> Toque num dia para ver o resumo e as horas livres.</li>
-                  <li><strong className="text-emerald-300">2.</strong> Toque num evento para editar, mudar a cor ou repetir.</li>
-                  <li><strong className="text-emerald-300">3.</strong> {toque ? 'Deslize para o lado para trocar de período.' : 'Arraste um evento para outro dia ou horário.'}</li>
+              <div className="flex items-start gap-3 bg-sucesso/[0.06] px-3 py-2.5 sm:px-4">
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-sucesso" />
+                <ol className="grid min-w-0 flex-1 gap-x-5 gap-y-1 text-xs text-texto sm:grid-cols-3">
+                  <li><strong className="text-sucesso">1.</strong> Toque num dia para ver o resumo e as horas livres.</li>
+                  <li><strong className="text-sucesso">2.</strong> Toque num evento para editar, mudar a cor ou repetir.</li>
+                  <li><strong className="text-sucesso">3.</strong> {toque ? 'Deslize para o lado para trocar de período.' : 'Arraste um evento para outro dia ou horário.'}</li>
                 </ol>
-                <button type="button" onClick={ocultarDica} aria-label="Esconder dicas" className="-mr-1 -mt-0.5 flex h-8 shrink-0 items-center rounded-lg px-2 text-[11px] font-semibold text-zinc-400 transition hover:bg-white/[0.06] hover:text-zinc-100">Entendi</button>
+                <button type="button" onClick={ocultarDica} aria-label="Esconder dicas" className="-mr-1 -mt-0.5 flex h-8 shrink-0 items-center rounded-lg px-2 text-xs font-semibold text-texto-suave transition hover:bg-superficie-suave hover:text-texto">Entendi</button>
               </div>
             </motion.div>
           )}
@@ -1251,9 +1251,9 @@ export default function AgendaWorkspace({
       </section>
 
       <aside className="min-w-0 self-start lg:sticky lg:top-4 lg:col-span-4">
-        <div className="flex max-h-[calc(100vh-160px)] flex-col overflow-hidden rounded-2xl border border-white/[0.08] obs-card">
-          <header className="border-b border-white/[0.06] bg-gradient-to-br from-emerald-500/[0.10] via-[#131317] to-[#D4AF37]/[0.06] p-4 sm:p-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-300">Painel da agenda</p>
+        <div className="flex max-h-[calc(100vh-160px)] flex-col overflow-hidden rounded-2xl border border-linha obs-card">
+          <header className="border-b border-linha bg-sucesso/15 p-4 sm:p-5">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sucesso">Painel da agenda</p>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={effectiveSelectedDate}
@@ -1262,29 +1262,29 @@ export default function AgendaWorkspace({
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
               >
-                <h3 className="mt-1 text-base font-bold text-zinc-50 sm:text-lg">{dataPorExtenso(effectiveSelectedDate)}</h3>
-                <p className="mt-1 text-xs font-medium text-zinc-400 sm:text-sm">
+                <h3 className="mt-1 text-base font-bold text-texto sm:text-lg">{dataPorExtenso(effectiveSelectedDate)}</h3>
+                <p className="mt-1 text-xs font-medium text-texto-suave sm:text-sm">
                   {loading ? 'Carregando compromissos...' : `${plural(totalTrabalhos, 'trabalho', 'trabalhos')} · ${plural(totalPessoais, 'pessoal', 'pessoais')}${totalCaptacoes ? ` · ${plural(totalCaptacoes, 'captação', 'captações')}` : ''}`}
                 </p>
               </motion.div>
             </AnimatePresence>
-            <div className="mt-3 rounded-xl border border-white/[0.06] bg-black/20 p-3">
+            <div className="mt-3 rounded-xl border border-linha bg-superficie-suave p-3">
               <p className="flex items-center justify-between gap-2 text-xs font-semibold">
                 <span className={`inline-flex items-center gap-1.5 ${
-                  loading ? 'text-zinc-400' : availability === 'livre' ? 'text-emerald-300' : availability === 'ocupado' ? 'text-zinc-200' : 'text-rose-300'
+                  loading ? 'text-texto-suave' : availability === 'livre' ? 'text-sucesso' : availability === 'ocupado' ? 'text-texto' : 'text-alerta'
                 }`}>
                   <i className={`h-2 w-2 rounded-full ${
-                    loading ? 'bg-zinc-500' : availability === 'livre' ? 'bg-emerald-400' : availability === 'ocupado' ? 'bg-[#D4AF37]' : 'bg-rose-400'
+                    loading ? 'bg-linha-forte' : availability === 'livre' ? 'bg-primaria' : availability === 'ocupado' ? 'bg-destaque' : 'bg-alerta'
                   }`} />
                   {loading ? 'Atualizando agenda' : availability === 'livre' ? 'Livre para novos trabalhos' : availability === 'ocupado' ? 'Parcialmente ocupado' : 'Dia lotado'}
                 </span>
                 {!loading && resumoDia && resumoDia.minutos > 0 && (
-                  <span className="tabular-nums text-zinc-400">{formatarDuracao(resumoDia.minutos)} de {formatarDuracao(JORNADA_MINUTOS)}</span>
+                  <span className="tabular-nums text-texto-suave">{formatarDuracao(resumoDia.minutos)} de {formatarDuracao(JORNADA_MINUTOS)}</span>
                 )}
               </p>
               {!loading && resumoDia && (
                 <>
-                  <div className="relative mt-2.5 h-2 overflow-hidden rounded-full bg-white/[0.06]" aria-hidden="true">
+                  <div className="relative mt-2.5 h-2 overflow-hidden rounded-full bg-superficie-suave" aria-hidden="true">
                     {resumoDia.faixas.map((faixa) => {
                       const inicioGrade = 7 * 60;
                       const totalGrade = 17 * 60;
@@ -1293,7 +1293,7 @@ export default function AgendaWorkspace({
                       return (
                         <motion.span
                           key={`${faixa.inicio}-${faixa.fim}`}
-                          className={`absolute inset-y-0 rounded-full ${availability === 'lotado' ? 'bg-rose-400/80' : 'bg-[#D4AF37]/80'}`}
+                          className={`absolute inset-y-0 rounded-full ${availability === 'lotado' ? 'bg-alerta/80' : 'bg-destaque'}`}
                           style={{ left: `${esquerda * 100}%`, width: `${largura * 100}%`, originX: 0 }}
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: 1 }}
@@ -1302,14 +1302,14 @@ export default function AgendaWorkspace({
                       );
                     })}
                   </div>
-                  <div className="mt-1 flex justify-between text-[9px] tabular-nums text-zinc-600"><span>07h</span><span>12h</span><span>18h</span><span>24h</span></div>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">
+                  <div className="mt-1 flex justify-between text-xs tabular-nums text-texto-suave"><span>07h</span><span>12h</span><span>18h</span><span>24h</span></div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-texto-suave">
                     {resumoDia.minutos === 0
                       ? 'Nenhum compromisso com horário neste dia.'
                       : availability === 'lotado'
                         ? `Lotado porque tem ${formatarDuracao(resumoDia.minutos)} de compromissos com horário (${plural(resumoDia.compromissos, 'compromisso', 'compromissos')}, contando deslocamento), e a jornada é de ${formatarDuracao(JORNADA_MINUTOS)}.`
                         : `Ocupado: ${resumoDia.faixas.map((faixa) => `${horarioDosMinutos(faixa.inicio)}–${horarioDosMinutos(Math.min(faixa.fim, 24 * 60 - 1))}`).join(' · ')}. Ainda cabem ${formatarDuracao(Math.max(0, JORNADA_MINUTOS - resumoDia.minutos))}.`}
-                    {' '}<span className="text-zinc-500">Lembretes de dia inteiro não contam.</span>
+                    {' '}<span className="text-texto-suave">Lembretes de dia inteiro não contam.</span>
                   </p>
                 </>
               )}
@@ -1317,16 +1317,16 @@ export default function AgendaWorkspace({
             <button
               type="button"
               onClick={() => onCreate(effectiveSelectedDate)}
-              className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 shadow-[0_10px_30px_-12px_rgba(16,185,129,0.8)] transition hover:bg-emerald-400 active:scale-[0.98]"
+              className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition hover:bg-primaria/90 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" /> Novo neste dia
             </button>
           </header>
 
-          <div role="tablist" className="relative grid grid-cols-2 gap-1 border-b border-white/[0.06] bg-black/20 p-1.5">
+          <div role="tablist" className="relative grid grid-cols-2 gap-1 border-b border-linha bg-superficie-suave p-1.5">
             {([['dia', 'Dia selecionado'], ['proximos', 'Próximos']] as const).map(([valor, rotulo]) => (
-              <button key={valor} type="button" role="tab" aria-selected={painelModo === valor} onClick={() => setPainelModo(valor)} className={`relative min-h-10 rounded-lg px-2 text-xs font-semibold transition-colors ${painelModo === valor ? 'text-emerald-200' : 'text-zinc-400 hover:text-zinc-100'}`}>
-                {painelModo === valor && <SlidingTabIndicator layoutId="agenda-painel-aba" className="rounded-lg border border-emerald-500/25 bg-emerald-500/10" />}
+              <button key={valor} type="button" role="tab" aria-selected={painelModo === valor} onClick={() => setPainelModo(valor)} className={`relative min-h-10 rounded-lg px-2 text-xs font-semibold transition-colors ${painelModo === valor ? 'text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
+                {painelModo === valor && <SlidingTabIndicator layoutId="agenda-painel-aba" className="rounded-lg border border-sucesso/25 bg-sucesso/10" />}
                 <span className="relative">{rotulo}</span>
               </button>
             ))}
@@ -1347,13 +1347,13 @@ export default function AgendaWorkspace({
                   transition={{ duration: 0.15 }}
                 >
                   {panelItems.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-emerald-500/25 bg-emerald-500/[0.06] p-4 text-center sm:p-5">
-                      <CalendarDays className="mx-auto h-6 w-6 text-emerald-300" />
-                      <p className="mt-2 text-sm font-bold text-zinc-100">
+                    <div className="rounded-xl border border-dashed border-sucesso/25 bg-sucesso/[0.06] p-4 text-center sm:p-5">
+                      <CalendarDays className="mx-auto h-6 w-6 text-sucesso" />
+                      <p className="mt-2 text-sm font-bold text-texto">
                         {painelModo === 'proximos' ? 'Nenhum próximo agendamento.' : noEventsForDate ? 'Dia livre para novos trabalhos' : 'Nenhum evento corresponde aos filtros atuais.'}
                       </p>
                       {painelModo === 'dia' && noEventsForDate && (
-                        <p className="mt-1 text-xs leading-relaxed text-zinc-400">Toque duas vezes num dia do calendário ou aperte N para agendar.</p>
+                        <p className="mt-1 text-xs leading-relaxed text-texto-suave">Toque duas vezes num dia do calendário ou aperte N para agendar.</p>
                       )}
                     </div>
                   ) : (
@@ -1368,24 +1368,24 @@ export default function AgendaWorkspace({
                           <button
                             type="button"
                             onClick={() => onEventClick(item)}
-                            className={`w-full rounded-xl border border-white/[0.08] border-l-4 bg-white/[0.02] p-3 text-left transition hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.04] ${item.status === 'pre_reserva' ? 'border-dashed' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
+                            className={`w-full rounded-xl border border-linha border-l-4 bg-superficie-suave p-3 text-left transition hover:-translate-y-0.5 hover:border-linha-forte hover:bg-linha/50 ${item.status === 'pre_reserva' ? 'border-dashed' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
                             style={{ borderLeftColor: corEventoAgenda(item) }}
                           >
                             <span className="flex items-start justify-between gap-2">
                               <span className="min-w-0">
-                                <span className="flex items-center gap-1.5 text-sm font-bold text-zinc-50">{prioridadeAltaAgenda(item) && <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[10px] font-black text-white">!</span>}<span className="truncate">{item.titulo}</span></span>
-                                <span className="mt-1 block text-xs font-semibold tabular-nums text-emerald-300">
+                                <span className="flex items-center gap-1.5 text-sm font-bold text-texto">{prioridadeAltaAgenda(item) && <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-alerta text-xs font-black text-sobre-status">!</span>}<span className="truncate">{item.titulo}</span></span>
+                                <span className="mt-1 block text-xs font-semibold tabular-nums text-sucesso">
                                   {painelModo === 'proximos' ? `${dataFormatada(item.dataChave)} · ` : ''}
                                   {item.horario || 'Dia inteiro'}
                                 </span>
                               </span>
                               {item.origem === 'captacao'
                                 ? <Clapperboard className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COR_CAPTACAO }} aria-hidden="true" />
-                                : <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />}
+                                : <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-texto-suave" />}
                             </span>
-                            <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
+                            <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
                               <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold" style={{ backgroundColor: `${corEventoAgenda(item)}1f`, color: corEventoAgenda(item) }}><i className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />{tipoEventoAgenda(item).rotulo}</span>
-                              {prioridadeAltaAgenda(item) && <span className="rounded-full bg-rose-500/15 px-2 py-1 font-semibold text-rose-300">Prioridade alta</span>}
+                              {prioridadeAltaAgenda(item) && <span className="rounded-full bg-alerta/15 px-2 py-1 font-semibold text-alerta">Prioridade alta</span>}
                               {item.status && <span className={`rounded-full px-2 py-1 ${statusBadgeAgenda(item.status)}`}>{statusTextoAgenda(item.status)}</span>}
                               {item.local && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{item.local}</span></span>}
                             </span>

@@ -19,7 +19,7 @@ interface Props {
   onNotificar: (mensagem: string, erro?: boolean) => void;
 }
 
-const campo = 'min-h-11 w-full rounded-xl border border-white/[0.12] bg-elevated px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/60';
+const campo = 'min-h-11 w-full rounded-xl border border-linha bg-superficie px-3 text-sm text-texto outline-none focus:border-primaria/60';
 
 function progresso(t: TrabalhoEdicaoCRM) {
   const itens = lerChecklist(t).filter((i) => i.etapa === t.etapa);
@@ -109,11 +109,11 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
       <header className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Pós-produção</p>
-            <h1 className="mt-1 text-2xl font-bold text-zinc-50">Produção</h1>
-            <p className="mt-1 text-sm text-zinc-400">Do backup até a entrega, com responsável e prazo em cada trabalho.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sucesso">Pós-produção</p>
+            <h1 className="mt-1 text-2xl font-bold text-texto">Produção</h1>
+            <p className="mt-1 text-sm text-texto-suave">Do backup até a entrega, com responsável e prazo em cada trabalho.</p>
           </div>
-          <button type="button" onClick={() => setNovo(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-black hover:bg-emerald-400"><Plus className="h-4 w-4" /> Novo trabalho</button>
+          <button type="button" onClick={() => setNovo(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90"><Plus className="h-4 w-4" /> Novo trabalho</button>
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <Resumo rotulo="Em andamento" valor={abertos.length} />
@@ -123,12 +123,12 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
       </header>
 
       <section className="obs-card rounded-2xl p-3 sm:p-4">
-        <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400"><CalendarDays className="h-3.5 w-3.5" /> Entregas dos próximos 7 dias</p>
+        <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-texto-suave"><CalendarDays className="h-3.5 w-3.5" /> Entregas dos próximos 7 dias</p>
         <div className="grid grid-cols-7 gap-1.5">
           {semana.map(({ dia, itens }) => (
-            <div key={dia} className={`min-h-16 rounded-lg border p-1.5 text-center ${itens.length ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/[0.06]'}`}>
-              <p className="text-[10px] text-zinc-400">{dataCurta(dia)}</p>
-              <p className={`text-lg font-bold ${itens.length ? 'text-amber-200' : 'text-zinc-600'}`}>{itens.length || '·'}</p>
+            <div key={dia} className={`min-h-16 rounded-lg border p-1.5 text-center ${itens.length ? 'border-aviso/40 bg-aviso/10' : 'border-linha'}`}>
+              <p className="text-xs text-texto-suave">{dataCurta(dia)}</p>
+              <p className={`text-lg font-bold ${itens.length ? 'text-aviso' : 'text-texto-suave'}`}>{itens.length || '·'}</p>
             </div>
           ))}
         </div>
@@ -136,29 +136,29 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-suave" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por cliente ou trabalho..." className={`${campo} pl-9`} />
         </div>
-        <select value={filtroResp} onChange={(e) => setFiltroResp(e.target.value)} className="min-h-11 rounded-xl border border-white/[0.12] bg-elevated px-3 text-sm text-zinc-100 outline-none focus:border-emerald-400/60">
+        <select value={filtroResp} onChange={(e) => setFiltroResp(e.target.value)} className="min-h-11 rounded-xl border border-linha bg-superficie px-3 text-sm text-texto outline-none focus:border-primaria/60">
           <option value="todos">Toda a equipe</option>
           <option value="sem">Sem responsável</option>
           {equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
         </select>
-        {meuMembro && <button type="button" onClick={() => setFiltroResp(filtroResp === meuMembro.id ? 'todos' : meuMembro.id)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${filtroResp === meuMembro.id ? 'border-emerald-400 bg-emerald-500/15 text-emerald-200' : 'border-white/[0.12] text-zinc-300'}`}>Minha fila</button>}
-        <button type="button" onClick={() => setSoAtrasados((v) => !v)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${soAtrasados ? 'border-rose-400 bg-rose-500/15 text-rose-200' : 'border-white/[0.12] text-zinc-300'}`}>Só atrasados</button>
+        {meuMembro && <button type="button" onClick={() => setFiltroResp(filtroResp === meuMembro.id ? 'todos' : meuMembro.id)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${filtroResp === meuMembro.id ? 'border-sucesso bg-sucesso/15 text-sucesso' : 'border-linha text-texto'}`}>Minha fila</button>}
+        <button type="button" onClick={() => setSoAtrasados((v) => !v)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${soAtrasados ? 'border-alerta bg-alerta/15 text-alerta' : 'border-linha text-texto'}`}>Só atrasados</button>
       </div>
 
       {/* Celular: uma coluna por vez */}
       <div className="lg:hidden">
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
           {ETAPAS_PRODUCAO.map((e) => (
-            <button key={e.chave} type="button" onClick={() => setColunaCelular(e.chave)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${colunaCelular === e.chave ? 'text-black' : 'border-white/[0.12] text-zinc-300'}`} style={colunaCelular === e.chave ? { background: e.cor, borderColor: e.cor } : undefined}>
+            <button key={e.chave} type="button" onClick={() => setColunaCelular(e.chave)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${colunaCelular === e.chave ? 'text-texto' : 'border-linha text-texto'}`} style={colunaCelular === e.chave ? { background: e.cor, borderColor: e.cor } : undefined}>
               {e.rotulo} <span className="opacity-70">{porEtapa(e.chave).length}</span>
             </button>
           ))}
         </div>
         <div className="space-y-2.5">
-          {porEtapa(colunaCelular).length === 0 && <p className="rounded-xl border border-dashed border-white/[0.12] p-6 text-center text-sm text-zinc-500">Nenhum trabalho nesta etapa.</p>}
+          {porEtapa(colunaCelular).length === 0 && <p className="rounded-xl border border-dashed border-linha p-6 text-center text-sm text-texto-suave">Nenhum trabalho nesta etapa.</p>}
           {porEtapa(colunaCelular).map((t) => <CardTrabalho key={t.id} t={t} hoje={hoje} resp={nomeResp(t.responsavel_id)} onAbrir={() => setDetalheId(t.id)} onMover={(e) => void mover(t, e)} />)}
         </div>
       </div>
@@ -177,7 +177,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
 
       {entreguesAntigos.length > 0 && (
         <section className="obs-card rounded-2xl">
-          <button type="button" onClick={() => setArquivoAberto((v) => !v)} className="flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold text-zinc-200">
+          <button type="button" onClick={() => setArquivoAberto((v) => !v)} className="flex min-h-12 w-full items-center justify-between px-4 text-sm font-semibold text-texto">
             Entregues há mais de 7 dias ({entreguesAntigos.length})
             <ChevronDown className={`h-4 w-4 transition ${arquivoAberto ? 'rotate-180' : ''}`} />
           </button>
@@ -194,9 +194,9 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
 
 function Resumo({ rotulo, valor, alerta }: { rotulo: string; valor: number; alerta?: boolean }) {
   return (
-    <div className={`rounded-xl border px-2 py-2.5 ${alerta ? 'border-rose-400/40 bg-rose-500/10' : 'border-white/[0.08] bg-white/[0.03]'}`}>
-      <p className={`text-xl font-bold ${alerta ? 'text-rose-300' : 'text-zinc-50'}`}>{valor}</p>
-      <p className="text-[11px] text-zinc-400">{rotulo}</p>
+    <div className={`rounded-xl border px-2 py-2.5 ${alerta ? 'border-alerta/40 bg-alerta/10' : 'border-linha bg-superficie-suave'}`}>
+      <p className={`text-xl font-bold ${alerta ? 'text-alerta' : 'text-texto'}`}>{valor}</p>
+      <p className="text-xs text-texto-suave">{rotulo}</p>
     </div>
   );
 }
@@ -204,10 +204,10 @@ function Resumo({ rotulo, valor, alerta }: { rotulo: string; valor: number; aler
 function Coluna({ etapa, rotulo, cor, quantidade, children }: { etapa: string; rotulo: string; cor: string; quantidade: number; children: React.ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: etapa });
   return (
-    <div ref={setNodeRef} className={`min-h-[260px] rounded-2xl border p-2.5 transition ${isOver ? 'border-white/40 bg-white/[0.06]' : 'border-white/[0.08] bg-white/[0.02]'}`}>
+    <div ref={setNodeRef} className={`min-h-[260px] rounded-2xl border p-2.5 transition ${isOver ? 'border-linha-forte bg-superficie-suave' : 'border-linha bg-superficie-suave'}`}>
       <div className="mb-2.5 flex items-center justify-between px-1">
-        <span className="flex items-center gap-2 text-sm font-bold text-zinc-100"><span className="h-2.5 w-2.5 rounded-full" style={{ background: cor }} />{rotulo}</span>
-        <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-xs font-semibold text-zinc-300">{quantidade}</span>
+        <span className="flex items-center gap-2 text-sm font-bold text-texto"><span className="h-2.5 w-2.5 rounded-full" style={{ background: cor }} />{rotulo}</span>
+        <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-xs font-semibold text-texto">{quantidade}</span>
       </div>
       <div className="space-y-2">{children}</div>
     </div>
@@ -225,19 +225,19 @@ function CardTrabalho({ t, hoje, resp, onAbrir, onMover }: { t: TrabalhoEdicaoCR
   return (
     <div className="obs-card rounded-xl p-3">
       <button type="button" onClick={onAbrir} className="block w-full text-left">
-        <p className="text-sm font-semibold leading-snug text-zinc-50">{t.nome}</p>
-        <p className="mt-0.5 text-xs text-zinc-400">{[t.cliente_nome, t.tipo].filter(Boolean).join(' · ')}</p>
+        <p className="text-sm font-semibold leading-snug text-texto">{t.nome}</p>
+        <p className="mt-0.5 text-xs text-texto-suave">{[t.cliente_nome, t.tipo].filter(Boolean).join(' · ')}</p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${prazo.classe}`}>{prazo.rotulo}{t.prazo_entrega ? ` · ${dataCurta(t.prazo_entrega)}` : ''}</span>
-          {total > 0 && <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-zinc-300">{feitos}/{total}</span>}
-          <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-zinc-400">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.08] text-[10px] font-bold text-zinc-200">{resp ? iniciais(resp) : <UserRound className="h-3 w-3" />}</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${prazo.classe}`}>{prazo.rotulo}{t.prazo_entrega ? ` · ${dataCurta(t.prazo_entrega)}` : ''}</span>
+          {total > 0 && <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-xs text-texto">{feitos}/{total}</span>}
+          <span className="ml-auto inline-flex items-center gap-1 text-xs text-texto-suave">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-superficie-suave text-xs font-bold text-texto">{resp ? iniciais(resp) : <UserRound className="h-3 w-3" />}</span>
           </span>
         </div>
       </button>
       <label className="mt-2 block lg:hidden">
         <span className="sr-only">Mover para</span>
-        <select value="" onChange={(e) => e.target.value && onMover(e.target.value as EtapaTrabalhoEdicao)} className="min-h-10 w-full rounded-lg border border-white/[0.12] bg-elevated px-2 text-xs text-zinc-200">
+        <select value="" onChange={(e) => e.target.value && onMover(e.target.value as EtapaTrabalhoEdicao)} className="min-h-10 w-full rounded-lg border border-linha bg-superficie px-2 text-xs text-texto">
           <option value="">Mover para...</option>
           {ETAPAS_PRODUCAO.filter((e) => e.chave !== t.etapa).map((e) => <option key={e.chave} value={e.chave}>{e.rotulo}</option>)}
         </select>
@@ -266,16 +266,16 @@ function NovoTrabalho({ equipe, hoje, onFechar, onCriado, onErro }: { equipe: Eq
   return (
     <ObsidianModal open onClose={onFechar} title="Novo trabalho" description="Entra na coluna Backup.">
       <form onSubmit={enviar} className="space-y-3">
-        <label className="block text-sm text-zinc-300">Nome do trabalho <span className="text-rose-400">*</span><input value={nome} onChange={(e) => setNome(e.target.value)} className={`${campo} mt-1`} placeholder="Ex.: Casamento Ana e João" /></label>
-        <label className="block text-sm text-zinc-300">Cliente<input value={cliente} onChange={(e) => setCliente(e.target.value)} className={`${campo} mt-1`} /></label>
+        <label className="block text-sm text-texto">Nome do trabalho <span className="text-alerta">*</span><input value={nome} onChange={(e) => setNome(e.target.value)} className={`${campo} mt-1`} placeholder="Ex.: Casamento Ana e João" /></label>
+        <label className="block text-sm text-texto">Cliente<input value={cliente} onChange={(e) => setCliente(e.target.value)} className={`${campo} mt-1`} /></label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="block text-sm text-zinc-300">Tipo<select value={tipo} onChange={(e) => { setTipo(e.target.value); setPrazo(somarDias(dataTrabalho, prazoPadraoDias(e.target.value)) || ''); }} className={`${campo} mt-1`}>{['Casamento', 'Ensaio', 'Aniversário', 'Corporativo', 'Vídeo institucional', 'Formatura', 'Outro'].map((o) => <option key={o}>{o}</option>)}</select></label>
-          <label className="block text-sm text-zinc-300">Responsável<select value={resp} onChange={(e) => setResp(e.target.value)} className={`${campo} mt-1`}><option value="">Sem responsável</option>{equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
-          <label className="block text-sm text-zinc-300">Data do trabalho<input type="date" value={dataTrabalho} onChange={(e) => { setDataTrabalho(e.target.value); setPrazo(somarDias(e.target.value, prazoPadraoDias(tipo)) || ''); }} className={`${campo} mt-1`} /></label>
-          <label className="block text-sm text-zinc-300">Prazo de entrega<input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} className={`${campo} mt-1`} /></label>
+          <label className="block text-sm text-texto">Tipo<select value={tipo} onChange={(e) => { setTipo(e.target.value); setPrazo(somarDias(dataTrabalho, prazoPadraoDias(e.target.value)) || ''); }} className={`${campo} mt-1`}>{['Casamento', 'Ensaio', 'Aniversário', 'Corporativo', 'Vídeo institucional', 'Formatura', 'Outro'].map((o) => <option key={o}>{o}</option>)}</select></label>
+          <label className="block text-sm text-texto">Responsável<select value={resp} onChange={(e) => setResp(e.target.value)} className={`${campo} mt-1`}><option value="">Sem responsável</option>{equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>
+          <label className="block text-sm text-texto">Data do trabalho<input type="date" value={dataTrabalho} onChange={(e) => { setDataTrabalho(e.target.value); setPrazo(somarDias(e.target.value, prazoPadraoDias(tipo)) || ''); }} className={`${campo} mt-1`} /></label>
+          <label className="block text-sm text-texto">Prazo de entrega<input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} className={`${campo} mt-1`} /></label>
         </div>
-        <p className="text-xs text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
-        <button type="submit" disabled={Boolean(falta) || salvando} className="min-h-12 w-full rounded-xl bg-emerald-500 text-sm font-bold text-black disabled:bg-white/10 disabled:text-zinc-400">{falta || (salvando ? 'Criando...' : 'Criar trabalho')}</button>
+        <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
+        <button type="submit" disabled={Boolean(falta) || salvando} className="min-h-12 w-full rounded-xl bg-primaria text-sm font-bold text-texto-sobre-primaria disabled:bg-superficie-suave disabled:text-texto-suave">{falta || (salvando ? 'Criando...' : 'Criar trabalho')}</button>
       </form>
     </ObsidianModal>
   );
@@ -288,12 +288,12 @@ function Entrega({ t, onFechar, onConfirmar }: { t: TrabalhoEdicaoCRM; onFechar:
   return (
     <ObsidianModal open onClose={onFechar} title="Entregar ao cliente" description={t.nome}>
       <div className="space-y-3">
-        <label className="block text-sm text-zinc-300">Link da galeria ou pasta <span className="text-zinc-500">(opcional)</span><input value={link} onChange={(e) => setLink(e.target.value)} className={`${campo} mt-1`} placeholder="https://..." /></label>
-        <p className="text-xs text-zinc-400">Já entregou por outro meio (por exemplo, a galeria é do cliente)? Pode marcar como entregue sem link.</p>
-        {link.trim() && <p className="rounded-xl bg-white/[0.04] p-3 text-xs text-zinc-300">{mensagem}</p>}
+        <label className="block text-sm text-texto">Link da galeria ou pasta <span className="text-texto-suave">(opcional)</span><input value={link} onChange={(e) => setLink(e.target.value)} className={`${campo} mt-1`} placeholder="https://..." /></label>
+        <p className="text-xs text-texto-suave">Já entregou por outro meio (por exemplo, a galeria é do cliente)? Pode marcar como entregue sem link.</p>
+        {link.trim() && <p className="rounded-xl bg-superficie-suave p-3 text-xs text-texto">{mensagem}</p>}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <a href={link.trim() ? `https://wa.me/?text=${encodeURIComponent(mensagem)}` : undefined} target="_blank" rel="noreferrer" aria-disabled={Boolean(falta)} className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-400/50 text-sm font-semibold text-emerald-200 ${falta ? 'pointer-events-none opacity-40' : ''}`}><MessageCircle className="h-4 w-4" /> Abrir no WhatsApp</a>
-          <button type="button" onClick={() => onConfirmar(link.trim())} className="min-h-12 flex-1 rounded-xl bg-emerald-500 text-sm font-bold text-black">{falta ? 'Marcar como entregue (sem link)' : 'Marcar como entregue'}</button>
+          <a href={link.trim() ? `https://wa.me/?text=${encodeURIComponent(mensagem)}` : undefined} target="_blank" rel="noreferrer" aria-disabled={Boolean(falta)} className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-sucesso/50 text-sm font-semibold text-sucesso ${falta ? 'pointer-events-none opacity-40' : ''}`}><MessageCircle className="h-4 w-4" /> Abrir no WhatsApp</a>
+          <button type="button" onClick={() => onConfirmar(link.trim())} className="min-h-12 flex-1 rounded-xl bg-primaria text-sm font-bold text-texto-sobre-primaria">{falta ? 'Marcar como entregue (sem link)' : 'Marcar como entregue'}</button>
         </div>
       </div>
     </ObsidianModal>
@@ -348,64 +348,64 @@ function DetalheTrabalho({ t, equipe, hoje, nomeUsuario, onFechar, onSalvo, onMo
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${prazoInfo.classe}`}>{prazoInfo.rotulo}</span>
-          <label className="ml-auto flex items-center gap-2 text-xs text-zinc-400">Etapa
-            <select value={t.etapa} onChange={(e) => onMover(e.target.value as EtapaTrabalhoEdicao)} className="min-h-10 rounded-lg border border-white/[0.12] bg-elevated px-2 text-sm text-zinc-100">
+          <label className="ml-auto flex items-center gap-2 text-xs text-texto-suave">Etapa
+            <select value={t.etapa} onChange={(e) => onMover(e.target.value as EtapaTrabalhoEdicao)} className="min-h-10 rounded-lg border border-linha bg-superficie px-2 text-sm text-texto">
               {ETAPAS_PRODUCAO.map((e) => <option key={e.chave} value={e.chave}>{e.rotulo}</option>)}
             </select>
           </label>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block text-sm text-zinc-300 sm:col-span-2">Nome<input value={nome} onChange={(e) => setNome(e.target.value)} onBlur={() => nome.trim() && nome !== t.nome && void salvar({ nome })} className={`${campo} mt-1`} /></label>
-          <label className="block text-sm text-zinc-300">Responsável
+          <label className="block text-sm text-texto sm:col-span-2">Nome<input value={nome} onChange={(e) => setNome(e.target.value)} onBlur={() => nome.trim() && nome !== t.nome && void salvar({ nome })} className={`${campo} mt-1`} /></label>
+          <label className="block text-sm text-texto">Responsável
             <select value={resp} onChange={(e) => { setResp(e.target.value); void salvar({ responsavel_id: e.target.value || null }); }} className={`${campo} mt-1`}><option value="">Sem responsável</option>{equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
           </label>
-          <label className="block text-sm text-zinc-300">Prazo de entrega<input type="date" value={prazo} onChange={(e) => { setPrazo(e.target.value); void salvar({ prazo_entrega: e.target.value || null }); }} className={`${campo} mt-1`} /></label>
-          <label className="block text-sm text-zinc-300 sm:col-span-2">Link do material
-            <div className="mt-1 flex gap-2"><input value={link} onChange={(e) => setLink(e.target.value)} onBlur={() => link !== (t.link_material || '') && void salvar({ link_material: link.trim() || null })} className={campo} placeholder="Pasta, Drive, galeria..." />{t.link_material && <a href={t.link_material} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-white/[0.12] px-3 text-sm text-zinc-200"><Link2 className="h-4 w-4" /> Abrir</a>}</div>
+          <label className="block text-sm text-texto">Prazo de entrega<input type="date" value={prazo} onChange={(e) => { setPrazo(e.target.value); void salvar({ prazo_entrega: e.target.value || null }); }} className={`${campo} mt-1`} /></label>
+          <label className="block text-sm text-texto sm:col-span-2">Link do material
+            <div className="mt-1 flex gap-2"><input value={link} onChange={(e) => setLink(e.target.value)} onBlur={() => link !== (t.link_material || '') && void salvar({ link_material: link.trim() || null })} className={campo} placeholder="Pasta, Drive, galeria..." />{t.link_material && <a href={t.link_material} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-linha px-3 text-sm text-texto"><Link2 className="h-4 w-4" /> Abrir</a>}</div>
           </label>
-          <label className="block text-sm text-zinc-300 sm:col-span-2">Etiquetas (separe por vírgula)<input value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => void salvar({ tags: tags.split(',').map((x) => x.trim()).filter(Boolean) }, false)} className={`${campo} mt-1`} placeholder="Urgente, Álbum, Vídeo" /></label>
-          <label className="block text-sm text-zinc-300 sm:col-span-2">Observações<textarea value={obs} onChange={(e) => setObs(e.target.value)} onBlur={() => obs !== (t.observacoes || '') && void salvar({ observacoes: obs })} rows={2} className={`${campo} mt-1 py-2`} /></label>
+          <label className="block text-sm text-texto sm:col-span-2">Etiquetas (separe por vírgula)<input value={tags} onChange={(e) => setTags(e.target.value)} onBlur={() => void salvar({ tags: tags.split(',').map((x) => x.trim()).filter(Boolean) }, false)} className={`${campo} mt-1`} placeholder="Urgente, Álbum, Vídeo" /></label>
+          <label className="block text-sm text-texto sm:col-span-2">Observações<textarea value={obs} onChange={(e) => setObs(e.target.value)} onBlur={() => obs !== (t.observacoes || '') && void salvar({ observacoes: obs })} rows={2} className={`${campo} mt-1 py-2`} /></label>
         </div>
 
         <section>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Checklist</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Checklist</p>
           <div className="space-y-1.5">
-            {checklist.length === 0 && <p className="text-sm text-zinc-500">Sem itens ainda.</p>}
+            {checklist.length === 0 && <p className="text-sm text-texto-suave">Sem itens ainda.</p>}
             {checklist.map((item) => (
-              <label key={item.id} className="flex min-h-11 items-center gap-3 rounded-lg bg-white/[0.03] px-3 text-sm text-zinc-200">
-                <input type="checkbox" checked={item.feito} onChange={() => salvarChecklist(checklist.map((i) => (i.id === item.id ? { ...i, feito: !i.feito } : i)))} className="h-5 w-5 accent-emerald-500" />
-                <span className={`flex-1 ${item.feito ? 'text-zinc-500 line-through' : ''}`}>{item.texto}</span>
-                <span className="text-[10px] text-zinc-500">{rotuloEtapa(item.etapa)}</span>
+              <label key={item.id} className="flex min-h-11 items-center gap-3 rounded-lg bg-superficie-suave px-3 text-sm text-texto">
+                <input type="checkbox" checked={item.feito} onChange={() => salvarChecklist(checklist.map((i) => (i.id === item.id ? { ...i, feito: !i.feito } : i)))} className="h-5 w-5 accent-primaria" />
+                <span className={`flex-1 ${item.feito ? 'text-texto-suave line-through' : ''}`}>{item.texto}</span>
+                <span className="text-xs text-texto-suave">{rotuloEtapa(item.etapa)}</span>
               </label>
             ))}
           </div>
           <form onSubmit={(e) => { e.preventDefault(); if (!novoItem.trim()) return; salvarChecklist([...checklist, { id: Math.random().toString(36).slice(2, 10), texto: novoItem.trim(), feito: false, etapa: t.etapa }]); setNovoItem(''); }} className="mt-2 flex gap-2">
             <input value={novoItem} onChange={(e) => setNovoItem(e.target.value)} placeholder="Adicionar item..." className={campo} />
-            <button type="submit" className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-white/[0.12] px-3 text-sm text-zinc-200"><Check className="h-4 w-4" /> Incluir</button>
+            <button type="submit" className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-linha px-3 text-sm text-texto"><Check className="h-4 w-4" /> Incluir</button>
           </form>
         </section>
 
         <section>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Comentários</p>
-          <form onSubmit={comentar} className="flex gap-2"><input value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Escreva um recado para a equipe..." className={campo} /><button type="submit" disabled={!comentario.trim()} className="min-h-11 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-black disabled:bg-white/10 disabled:text-zinc-400">Enviar</button></form>
-          <div className="mt-2 space-y-1.5">{comentarios.map((c) => <p key={c.id} className="rounded-lg bg-white/[0.03] px-3 py-2 text-sm text-zinc-200"><span className="font-semibold text-zinc-50">{c.autor || 'Equipe'}</span> <span className="text-[11px] text-zinc-500">{new Date(c.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><br />{c.texto}</p>)}</div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Comentários</p>
+          <form onSubmit={comentar} className="flex gap-2"><input value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Escreva um recado para a equipe..." className={campo} /><button type="submit" disabled={!comentario.trim()} className="min-h-11 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria disabled:bg-superficie-suave disabled:text-texto-suave">Enviar</button></form>
+          <div className="mt-2 space-y-1.5">{comentarios.map((c) => <p key={c.id} className="rounded-lg bg-superficie-suave px-3 py-2 text-sm text-texto"><span className="font-semibold text-texto">{c.autor || 'Equipe'}</span> <span className="text-xs text-texto-suave">{new Date(c.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><br />{c.texto}</p>)}</div>
         </section>
 
         {historico.length > 0 && (
           <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">Histórico</p>
-            <ul className="space-y-1 text-xs text-zinc-400">{historico.map((h) => <li key={h.id}>{new Date(h.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · {h.quem || 'Alguém'} moveu {h.de ? `de ${rotuloEtapa(h.de)} ` : ''}para {rotuloEtapa(h.para)}</li>)}</ul>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Histórico</p>
+            <ul className="space-y-1 text-xs text-texto-suave">{historico.map((h) => <li key={h.id}>{new Date(h.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · {h.quem || 'Alguém'} moveu {h.de ? `de ${rotuloEtapa(h.de)} ` : ''}para {rotuloEtapa(h.para)}</li>)}</ul>
           </section>
         )}
 
-        <div className="border-t border-white/[0.08] pt-3">
+        <div className="border-t border-linha pt-3">
           {confirmaExcluir ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-rose-200"><AlertTriangle className="h-4 w-4" /> Remover este trabalho para sempre?
-              <button type="button" onClick={onExcluir} className="min-h-10 rounded-lg bg-rose-500 px-3 font-bold text-white">Sim, remover</button>
-              <button type="button" onClick={() => setConfirmaExcluir(false)} className="min-h-10 rounded-lg border border-white/[0.12] px-3 text-zinc-200">Cancelar</button></div>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-alerta"><AlertTriangle className="h-4 w-4" /> Remover este trabalho para sempre?
+              <button type="button" onClick={onExcluir} className="min-h-10 rounded-lg bg-alerta px-3 font-bold text-sobre-status">Sim, remover</button>
+              <button type="button" onClick={() => setConfirmaExcluir(false)} className="min-h-10 rounded-lg border border-linha px-3 text-texto">Cancelar</button></div>
           ) : (
-            <button type="button" onClick={() => setConfirmaExcluir(true)} className="inline-flex min-h-10 items-center gap-2 text-sm text-rose-300"><Trash2 className="h-4 w-4" /> Remover trabalho</button>
+            <button type="button" onClick={() => setConfirmaExcluir(true)} className="inline-flex min-h-10 items-center gap-2 text-sm text-alerta"><Trash2 className="h-4 w-4" /> Remover trabalho</button>
           )}
         </div>
       </div>

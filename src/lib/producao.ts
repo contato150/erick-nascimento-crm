@@ -9,11 +9,11 @@ export interface EtapaProducao {
 
 // A chave 'revisao' continua a mesma no banco; só o rótulo vira "Finalização".
 export const ETAPAS_PRODUCAO: EtapaProducao[] = [
-  { chave: 'backup', rotulo: 'Backup', cor: '#38BDF8' },
-  { chave: 'selecao', rotulo: 'Seleção', cor: '#10B981' },
-  { chave: 'edicao', rotulo: 'Edição', cor: '#F59E0B' },
-  { chave: 'revisao', rotulo: 'Finalização', cor: '#A78BFA' },
-  { chave: 'entregue', rotulo: 'Entrega', cor: '#F472B6' },
+  { chave: 'backup', rotulo: 'Backup', cor: '#5E7D6A' },
+  { chave: 'selecao', rotulo: 'Seleção', cor: '#3F7A52' },
+  { chave: 'edicao', rotulo: 'Edição', cor: '#B08A2E' },
+  { chave: 'revisao', rotulo: 'Finalização', cor: '#8A6A4A' },
+  { chave: 'entregue', rotulo: 'Entrega', cor: '#9C6B5E' },
 ];
 
 export function rotuloEtapa(chave: string) {
@@ -35,13 +35,13 @@ function diasAte(prazo: string, hoje: string) {
 }
 
 export function situacaoPrazo(prazo: string | null | undefined, hoje: string, entregue = false): SituacaoPrazo {
-  if (entregue) return { nivel: 'no_prazo', rotulo: 'Entregue', classe: 'bg-emerald-500/15 text-emerald-300' };
-  if (!prazo) return { nivel: 'sem', rotulo: 'Sem prazo', classe: 'bg-white/[0.06] text-zinc-400' };
+  if (entregue) return { nivel: 'no_prazo', rotulo: 'Entregue', classe: 'bg-sucesso/15 text-sucesso' };
+  if (!prazo) return { nivel: 'sem', rotulo: 'Sem prazo', classe: 'bg-superficie-suave text-texto-suave' };
   const dias = diasAte(prazo, hoje);
-  if (dias < 0) return { nivel: 'atrasado', rotulo: dias === -1 ? 'Atrasado 1 dia' : `Atrasado ${-dias} dias`, classe: 'bg-rose-500/15 text-rose-300' };
-  if (dias <= 1) return { nivel: 'urgente', rotulo: dias === 0 ? 'Entrega hoje' : 'Entrega amanhã', classe: 'bg-orange-500/15 text-orange-300' };
-  if (dias <= 3) return { nivel: 'proximo', rotulo: `Em ${dias} dias`, classe: 'bg-amber-400/15 text-amber-200' };
-  return { nivel: 'no_prazo', rotulo: `Em ${dias} dias`, classe: 'bg-emerald-500/15 text-emerald-300' };
+  if (dias < 0) return { nivel: 'atrasado', rotulo: dias === -1 ? 'Atrasado 1 dia' : `Atrasado ${-dias} dias`, classe: 'bg-alerta/15 text-alerta' };
+  if (dias <= 1) return { nivel: 'urgente', rotulo: dias === 0 ? 'Entrega hoje' : 'Entrega amanhã', classe: 'bg-aviso/15 text-aviso' };
+  if (dias <= 3) return { nivel: 'proximo', rotulo: `Em ${dias} dias`, classe: 'bg-aviso/15 text-aviso' };
+  return { nivel: 'no_prazo', rotulo: `Em ${dias} dias`, classe: 'bg-sucesso/15 text-sucesso' };
 }
 
 export function somarDias(data: string | null | undefined, dias: number) {
