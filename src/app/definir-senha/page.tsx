@@ -1,8 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Camera, KeyRound, Loader2 } from 'lucide-react';
+import { KeyRound, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
 // Página do link de acesso: o cliente convidado (ou quem pediu senha nova)
@@ -10,7 +11,7 @@ import { createClient } from '@/lib/supabase/client';
 
 type Fase = 'carregando' | 'confirmar' | 'pronto' | 'invalido';
 
-const INPUT = 'min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white obs-focus focus:border-emerald-500 sm:text-sm';
+const INPUT = 'min-h-12 w-full rounded-xl border border-linha bg-fundo px-3.5 py-2.5 text-base text-texto obs-focus focus:border-primaria sm:text-sm';
 
 export default function DefinirSenhaPage() {
   const router = useRouter();
@@ -122,27 +123,25 @@ export default function DefinirSenhaPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-obsidian p-4">
-      <div className="obs-entrar w-full max-w-sm rounded-2xl border border-white/[0.08] bg-card p-8 shadow-2xl">
+    <div data-theme="claro" className="flex min-h-screen items-center justify-center bg-fundo p-4">
+      <div className="obs-entrar w-full max-w-sm rounded-2xl border border-linha bg-superficie p-8 shadow-cartao">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-            <Camera className="h-6 w-6" />
-          </div>
-          <h1 className="text-xl font-bold text-white">{convite ? 'Bem-vindo ao CRM' : 'Criar nova senha'}</h1>
-          <p className="mt-1 text-xs text-zinc-400">
+          <Image src="/marca/assinatura-escura.png" alt="Erick Nascimento" width={1307} height={318} priority className="mb-5 h-10 w-auto object-contain" />
+          <h1 className="text-xl font-bold text-texto">{convite ? 'Bem-vindo ao CRM' : 'Criar nova senha'}</h1>
+          <p className="mt-1 text-xs text-texto-suave">
             {fase === 'pronto' ? `Crie a senha da conta ${email}` : 'Seu CRM'}
           </p>
         </div>
 
         {fase === 'carregando' && (
-          <p className="flex items-center justify-center gap-2 text-sm text-zinc-400"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o link…</p>
+          <p className="flex items-center justify-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Conferindo o link…</p>
         )}
 
         {fase === 'confirmar' && (
           <div className="space-y-4">
-            <p className="text-center text-sm text-zinc-300">Toque no botão para liberar a criação da sua senha.</p>
-            {erro && <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
-            <button type="button" onClick={() => void confirmarLink()} disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50">
+            <p className="text-center text-sm text-texto">Toque no botão para liberar a criação da sua senha.</p>
+            {erro && <p role="alert" className="rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+            <button type="button" onClick={() => void confirmarLink()} disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-50">
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               {salvando ? 'Conferindo…' : 'Continuar'}
             </button>
@@ -151,29 +150,29 @@ export default function DefinirSenhaPage() {
 
         {fase === 'invalido' && (
           <div className="space-y-4">
-            <p role="alert" className="rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>
-            <a href="/login" className="flex min-h-12 w-full items-center justify-center rounded-xl border border-white/[0.12] text-sm font-semibold text-zinc-200 hover:bg-white/[0.05]">Ir para o login</a>
+            <p role="alert" className="rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>
+            <a href="/login" className="flex min-h-12 w-full items-center justify-center rounded-xl border border-linha text-sm font-semibold text-texto hover:bg-superficie-suave">Ir para o login</a>
           </div>
         )}
 
         {fase === 'pronto' && (
           <form onSubmit={salvar} className="space-y-4">
             <div>
-              <label htmlFor="nova-senha" className="mb-1.5 block text-xs font-medium text-zinc-300">Nova senha</label>
+              <label htmlFor="nova-senha" className="mb-1.5 block text-xs font-medium text-texto">Nova senha</label>
               <input id="nova-senha" type="password" required minLength={8} autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Pelo menos 8 caracteres" className={INPUT} />
             </div>
             <div>
-              <label htmlFor="confirmar-senha" className="mb-1.5 block text-xs font-medium text-zinc-300">Repita a senha</label>
+              <label htmlFor="confirmar-senha" className="mb-1.5 block text-xs font-medium text-texto">Repita a senha</label>
               <input id="confirmar-senha" type="password" required minLength={8} autoComplete="new-password" value={confirmar} onChange={(e) => setConfirmar(e.target.value)} className={INPUT} />
             </div>
             {precisaCodigo && (
               <div>
-                <label htmlFor="codigo-mfa" className="mb-1.5 block text-xs font-medium text-zinc-300">Código do app autenticador</label>
+                <label htmlFor="codigo-mfa" className="mb-1.5 block text-xs font-medium text-texto">Código do app autenticador</label>
                 <input id="codigo-mfa" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="6 números" className={INPUT} />
               </div>
             )}
-            {erro && <p key={erro} role="alert" className="obs-shake rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
-            <button type="submit" disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50">
+            {erro && <p key={erro} role="alert" className="obs-shake rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+            <button type="submit" disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-50">
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               {salvando ? 'Salvando…' : 'Salvar senha e entrar'}
             </button>

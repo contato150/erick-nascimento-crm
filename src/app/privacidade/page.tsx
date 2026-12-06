@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -9,11 +10,12 @@ const ATUALIZADA_EM = '1 de dezembro de 2026';
 
 export default function PoliticaDePrivacidade() {
   return (
-    <main className="public-paper min-h-dvh bg-[#FAF8F5] px-4 py-10 text-[#18181B]">
+    <main data-theme="claro" className="public-paper min-h-dvh bg-fundo px-4 py-10 text-texto">
       <article className="mx-auto max-w-2xl space-y-6 text-[15px] leading-relaxed">
         <header className="space-y-1">
+          <Image src="/marca/assinatura-escura.png" alt="Erick Nascimento" width={1307} height={318} priority className="mb-6 h-10 w-auto object-contain" />
           <h1 className="text-2xl font-bold">Política de Privacidade</h1>
-          <p className="text-sm text-zinc-500">Erick Nascimento · fotografia e vídeo · Maceió, AL · atualizada em {ATUALIZADA_EM}</p>
+          <p className="text-sm text-texto-suave">Erick Nascimento · fotografia e vídeo · Maceió, AL · atualizada em {ATUALIZADA_EM}</p>
         </header>
 
         <section className="space-y-2">

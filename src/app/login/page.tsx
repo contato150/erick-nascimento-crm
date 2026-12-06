@@ -1,8 +1,10 @@
 'use client';
+
+import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { Camera, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 // Verificação "não sou robô" (Cloudflare Turnstile). Só aparece se a chave do site estiver configurada.
 const CHAVE_TURNSTILE = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '';
@@ -127,18 +129,16 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-obsidian flex items-center justify-center p-4">
-      <div className="obs-entrar w-full max-w-sm bg-card border border-white/[0.08] rounded-2xl p-8 shadow-2xl">
+    <div data-theme="claro" className="min-h-screen bg-fundo flex items-center justify-center p-4">
+      <div className="obs-entrar w-full max-w-sm bg-superficie border border-linha rounded-2xl p-8 shadow-cartao">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
-            <Camera className="w-6 h-6" />
-          </div>
-          <h1 className="text-xl font-bold text-white">Entrar no CRM</h1>
-          <p className="text-xs text-zinc-400 mt-1">Seu CRM</p>
+          <Image src="/marca/assinatura-escura.png" alt="Erick Nascimento" width={1307} height={318} priority className="mb-5 h-10 w-auto object-contain" />
+          <h1 className="text-xl font-bold text-texto">Entrar no CRM</h1>
+          <p className="text-xs text-texto-suave mt-1">Seu CRM</p>
         </div>
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-zinc-300">E-mail</label>
+            <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-texto">E-mail</label>
             <input
               id="login-email"
               type="email"
@@ -151,11 +151,11 @@ export default function LoginPage() {
               placeholder="seuemail@exemplo.com"
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? 'login-error' : undefined}
-              className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white obs-focus focus:border-emerald-500 sm:text-sm"
+              className="min-h-12 w-full rounded-xl border border-linha bg-fundo px-3.5 py-2.5 text-base text-texto obs-focus focus:border-primaria sm:text-sm"
             />
           </div>
           <div>
-            <label htmlFor="login-password" className="mb-1.5 block text-xs font-medium text-zinc-300">Senha</label>
+            <label htmlFor="login-password" className="mb-1.5 block text-xs font-medium text-texto">Senha</label>
             <input
               id="login-password"
               type="password"
@@ -166,21 +166,21 @@ export default function LoginPage() {
               placeholder="••••••••"
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? 'login-error' : undefined}
-              className="min-h-12 w-full rounded-xl border border-white/[0.08] bg-obsidian px-3.5 py-2.5 text-base text-white obs-focus focus:border-emerald-500 sm:text-sm"
+              className="min-h-12 w-full rounded-xl border border-linha bg-fundo px-3.5 py-2.5 text-base text-texto obs-focus focus:border-primaria sm:text-sm"
             />
           </div>
           {CHAVE_TURNSTILE && <div ref={caixaCaptcha} className="flex min-h-[65px] justify-center" aria-label="Verificação de segurança" />}
-          {aviso && <p role="status" className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-300">{aviso}</p>}
-          {erro && <p key={erro} id="login-error" role="alert" className="obs-shake rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300">{erro}</p>}
+          {aviso && <p role="status" className="rounded-lg bg-sucesso/10 p-3 text-sm text-sucesso">{aviso}</p>}
+          {erro && <p key={erro} id="login-error" role="alert" className="obs-shake rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
           <button
             type="submit"
             disabled={loading || Boolean(CHAVE_TURNSTILE && !captcha)}
-            className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50"
+            className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-50"
           >
             <Lock className="w-4 h-4" />
             {loading ? 'Entrando...' : CHAVE_TURNSTILE && !captcha ? 'Aguarde a verificação acima' : 'Entrar no CRM'}
           </button>
-          <button type="button" onClick={() => void esqueciSenha()} disabled={loading} className="min-h-11 w-full rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 disabled:opacity-50">Esqueci minha senha</button>
+          <button type="button" onClick={() => void esqueciSenha()} disabled={loading} className="min-h-11 w-full rounded-xl text-sm font-medium text-texto-suave hover:text-texto disabled:opacity-50">Esqueci minha senha</button>
         </form>
       </div>
     </div>

@@ -86,22 +86,22 @@ function ConteudoAprovacaoPublica() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] py-10 px-4 flex justify-center">
-      <div className="w-full max-w-xl bg-white rounded-3xl shadow-sm border border-zinc-200/80 p-6 sm:p-8 space-y-6 h-fit">
-        <div className="border-b border-zinc-100 pb-4">
-          <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
+    <div data-theme="claro" className="min-h-screen bg-fundo text-texto py-10 px-4 flex justify-center">
+      <div className="w-full max-w-xl bg-superficie rounded-3xl shadow-cartao border border-linha p-6 sm:p-8 space-y-6 h-fit">
+        <div className="border-b border-linha pb-4">
+          <span className="text-xs font-semibold uppercase tracking-wider text-sucesso">
             Aprovação de Conteúdo
           </span>
           <h1 className="text-2xl font-bold mt-1">
             {carregando ? 'Carregando material...' : dados?.entrega?.titulo || 'Link de Aprovação'}
           </h1>
           {dados?.entrega?.cliente_nome && (
-            <p className="text-sm text-zinc-500 mt-0.5">Cliente: {dados.entrega.cliente_nome}</p>
+            <p className="text-sm text-texto-suave mt-0.5">Cliente: {dados.entrega.cliente_nome}</p>
           )}
         </div>
 
         {!carregando && !dados?.ok && (
-          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-700">
+          <div className="p-4 rounded-2xl bg-alerta border border-alerta text-sm text-alerta">
             {dados?.erro || 'Link inválido ou indisponível.'}
           </div>
         )}
@@ -109,29 +109,29 @@ function ConteudoAprovacaoPublica() {
         {!carregando && dados?.ok && dados.entrega && (
           <>
             <div className="flex flex-wrap gap-2 text-xs">
-              <span className="px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 font-medium">
+              <span className="px-3 py-1 rounded-full bg-superficie-suave text-texto font-medium">
                 {dados.entrega.tipo}
               </span>
               {dados.entrega.rede_social && (
-                <span className="px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 font-medium">
+                <span className="px-3 py-1 rounded-full bg-superficie-suave text-texto font-medium">
                   {dados.entrega.rede_social}
                 </span>
               )}
               {dados.entrega.data_publicacao && (
-                <span className="px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 font-medium">
+                <span className="px-3 py-1 rounded-full bg-superficie-suave text-texto font-medium">
                   Data prevista: {dados.entrega.data_publicacao}
                 </span>
               )}
             </div>
 
             {dados.entrega.link_material && (
-              <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/70 flex items-center justify-between gap-3">
-                <span className="text-xs text-zinc-600 truncate">{dados.entrega.link_material}</span>
+              <div className="p-4 rounded-2xl bg-superficie-suave border border-linha flex items-center justify-between gap-3">
+                <span className="text-xs text-texto-suave truncate">{dados.entrega.link_material}</span>
                 <a
                   href={/^https?:\/\//i.test(dados.entrega.link_material) ? dados.entrega.link_material : '#'}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-4 py-2 rounded-xl bg-[#18181B] text-white text-xs font-semibold shrink-0 inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-superficie-suave text-texto text-xs font-semibold shrink-0 inline-flex items-center gap-1.5"
                 >
                   Abrir material
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -141,15 +141,15 @@ function ConteudoAprovacaoPublica() {
 
             {dados.entrega.legenda && (
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-600 block">Legenda / Roteiro</label>
-                <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/70 text-sm text-zinc-800 whitespace-pre-wrap">
+                <label className="text-xs font-semibold text-texto-suave block">Legenda / Roteiro</label>
+                <div className="p-4 rounded-2xl bg-superficie-suave border border-linha text-sm text-texto whitespace-pre-wrap">
                   {dados.entrega.legenda}
                 </div>
               </div>
             )}
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-600 block">
+              <label className="text-xs font-semibold text-texto-suave block">
                 Comentário ou observação de ajuste
               </label>
               <textarea
@@ -157,12 +157,12 @@ function ConteudoAprovacaoPublica() {
                 value={comentario}
                 onChange={(e) => setComentario(e.target.value)}
                 placeholder="Escreva aqui caso queira pedir algum ajuste no texto, corte ou imagem..."
-                className="w-full p-3 rounded-2xl border border-zinc-300 text-sm text-zinc-900 focus:outline-none focus:border-emerald-700"
+                className="w-full p-3 rounded-2xl border border-linha text-sm text-texto focus:outline-none focus:border-primaria"
               />
             </div>
 
             {mensagemFinal && (
-              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-sm font-medium text-emerald-800">
+              <div className="p-3.5 rounded-2xl bg-primaria border border-sucesso text-sm font-medium text-sucesso">
                 {mensagemFinal}
               </div>
             )}
@@ -172,7 +172,7 @@ function ConteudoAprovacaoPublica() {
                 type="button"
                 disabled={enviando}
                 onClick={() => enviarResposta('aprovado')}
-                className="flex-1 py-3 px-4 rounded-2xl bg-[#15803D] hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
+                className="flex-1 py-3 px-4 rounded-2xl bg-primaria hover:bg-primaria/90 disabled:opacity-50 text-texto-sobre-primaria text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 Aprovar material
@@ -182,7 +182,7 @@ function ConteudoAprovacaoPublica() {
                 type="button"
                 disabled={enviando}
                 onClick={() => enviarResposta('ajuste_solicitado')}
-                className="flex-1 py-3 px-4 rounded-2xl bg-zinc-100 hover:bg-zinc-200 disabled:opacity-50 text-zinc-800 text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
+                className="flex-1 py-3 px-4 rounded-2xl bg-superficie-suave hover:bg-linha/50 disabled:opacity-50 text-texto text-sm font-semibold inline-flex items-center justify-center gap-2 transition"
               >
                 <MessageSquareWarning className="w-4 h-4" />
                 Solicitar ajuste
@@ -199,7 +199,7 @@ export default function PaginaAprovacaoPublica() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center text-sm text-zinc-500">
+        <div data-theme="claro" className="min-h-screen bg-fundo flex items-center justify-center text-sm text-texto-suave">
           A carregar aprovação...
         </div>
       }

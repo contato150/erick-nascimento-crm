@@ -46,9 +46,9 @@ const FORMATOS: Record<Formato, { rotulo: string; Icone: typeof ImageIcon; propo
   shorts: { rotulo: 'Shorts', Icone: Zap, proporcao: 'aspect-[9/16] max-h-[70dvh]' },
 };
 const STATUS: Record<Resposta, { rotulo: string; classe: string }> = {
-  aprovado: { rotulo: 'Você aprovou', classe: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200' },
-  ajustes: { rotulo: 'Você pediu ajustes', classe: 'border-amber-400/50 bg-amber-400/15 text-amber-100' },
-  reprovado: { rotulo: 'Você reprovou', classe: 'border-rose-500/50 bg-rose-500/15 text-rose-200' },
+  aprovado: { rotulo: 'Você aprovou', classe: 'border-sucesso/50 bg-sucesso/15 text-sucesso' },
+  ajustes: { rotulo: 'Você pediu ajustes', classe: 'border-aviso/50 bg-aviso/15 text-aviso' },
+  reprovado: { rotulo: 'Você reprovou', classe: 'border-alerta/50 bg-alerta/15 text-alerta' },
 };
 
 function dataBonita(valor: string | null, hora?: string | null) {
@@ -60,14 +60,14 @@ function dataBonita(valor: string | null, hora?: string | null) {
 
 export default function PaginaAprovarConteudo() {
   return (
-    <Suspense fallback={<Centro><LoaderCircle className="h-6 w-6 animate-spin text-emerald-400" /> Abrindo os posts...</Centro>}>
+    <Suspense fallback={<Centro><LoaderCircle className="h-6 w-6 animate-spin text-sucesso" /> Abrindo os posts...</Centro>}>
       <AprovarConteudo />
     </Suspense>
   );
 }
 
 function Centro({ children }: { children: React.ReactNode }) {
-  return <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-obsidian px-6 text-center text-sm text-zinc-400">{children}</main>;
+  return <main data-theme="claro" className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-fundo px-6 text-center text-sm text-texto-suave">{children}</main>;
 }
 
 function AprovarConteudo() {
@@ -109,60 +109,60 @@ function AprovarConteudo() {
   if (erro) {
     return (
       <Centro>
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-300"><Lock className="h-6 w-6" /></span>
-        <h1 className="text-lg font-bold text-zinc-50">Não deu para abrir</h1>
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-alerta/10 text-alerta"><Lock className="h-6 w-6" /></span>
+        <h1 className="text-lg font-bold text-texto">Não deu para abrir</h1>
         <p className="max-w-sm">{erro}</p>
         <Botao variante="secundario" onClick={() => void carregar()}>Tentar de novo</Botao>
       </Centro>
     );
   }
-  if (!dados) return <Centro><LoaderCircle className="h-6 w-6 animate-spin text-emerald-400" /> Abrindo os posts...</Centro>;
+  if (!dados) return <Centro><LoaderCircle className="h-6 w-6 animate-spin text-sucesso" /> Abrindo os posts...</Centro>;
 
   const respondidos = dados.itens.filter((i) => i.aprovacao_status !== 'pendente').length;
   const total = dados.itens.length;
-  const cor = dados.perfil?.cor || '#10B981';
+  const cor = dados.perfil?.cor || '#3F7A52';
   const arroba = dados.perfil?.arroba ? `@${dados.perfil.arroba.replace(/^@+/, '')}` : '';
 
   return (
-    <main className="min-h-dvh bg-obsidian pb-16 text-zinc-100">
-      <header className="sticky top-0 z-20 border-b border-white/[0.06] bg-obsidian/90 px-4 py-3 backdrop-blur-md">
+    <main data-theme="claro" className="min-h-dvh bg-fundo pb-16 text-texto">
+      <header className="sticky top-0 z-20 border-b border-linha bg-fundo px-4 py-3">
         <div className="mx-auto flex max-w-xl items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[2px]" style={{ background: `linear-gradient(135deg, ${cor}, #D4AF37)` }}>
-            <span className="flex h-full w-full items-center justify-center rounded-full bg-obsidian text-sm font-extrabold" style={{ color: cor }}>{(dados.perfil?.nome || 'P').trim()[0]?.toUpperCase()}</span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-[2px]" style={{ background: cor }}>
+            <span className="flex h-full w-full items-center justify-center rounded-full bg-fundo text-sm font-extrabold" style={{ color: cor }}>{(dados.perfil?.nome || 'P').trim()[0]?.toUpperCase()}</span>
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-zinc-50">{arroba || dados.perfil?.nome || 'Aprovação de conteúdo'}</p>
-            <p className="truncate text-[11px] text-zinc-400">{dados.responsavel ? `Enviado por ${dados.responsavel}` : 'Aprovação de conteúdo'}</p>
+            <p className="truncate text-sm font-bold text-texto">{arroba || dados.perfil?.nome || 'Aprovação de conteúdo'}</p>
+            <p className="truncate text-xs text-texto-suave">{dados.responsavel ? `Enviado por ${dados.responsavel}` : 'Aprovação de conteúdo'}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm font-bold tabular-nums text-zinc-50">{respondidos}/{total}</p>
-            <p className="text-[10px] text-zinc-500">respondidos</p>
+            <p className="text-sm font-bold tabular-nums text-texto">{respondidos}/{total}</p>
+            <p className="text-xs text-texto-suave">respondidos</p>
           </div>
         </div>
-        <div className="mx-auto mt-2 h-1 max-w-xl overflow-hidden rounded-full bg-white/[0.06]" role="progressbar" aria-label="Posts respondidos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={respondidos}>
-          <div className="h-full rounded-full bg-emerald-400 transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${total ? (respondidos / total) * 100 : 0}%` }} />
+        <div className="mx-auto mt-2 h-1 max-w-xl overflow-hidden rounded-full bg-superficie-suave" role="progressbar" aria-label="Posts respondidos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={respondidos}>
+          <div className="h-full rounded-full bg-primaria transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${total ? (respondidos / total) * 100 : 0}%` }} />
         </div>
       </header>
 
       <div className="mx-auto max-w-xl space-y-5 px-4 pt-5">
         {!nomeConfirmado ? (
-          <form onSubmit={confirmarNome} className="obs-card obs-entrar space-y-4 rounded-3xl border border-white/[0.08] p-5">
+          <form onSubmit={confirmarNome} className="obs-card obs-entrar space-y-4 rounded-3xl border border-linha p-5">
             <div>
-              <h1 className="text-xl font-bold text-zinc-50">Olá! Bora aprovar os posts?</h1>
-              <p className="mt-1 text-sm text-zinc-400">São {total} {total === 1 ? 'post' : 'posts'}. Em cada um você vê os slides, lê a legenda e marca se aprova ou se quer ajustes.</p>
+              <h1 className="text-xl font-bold text-texto">Olá! Bora aprovar os posts?</h1>
+              <p className="mt-1 text-sm text-texto-suave">São {total} {total === 1 ? 'post' : 'posts'}. Em cada um você vê os slides, lê a legenda e marca se aprova ou se quer ajustes.</p>
             </div>
             <LegendaObrigatorio />
             <Campo rotulo="Seu nome" obrigatorio value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como você se chama?" maxLength={80} autoComplete="name" dica="Assim a equipe sabe quem respondeu." />
             <Botao type="submit" larguraTotal tamanho="grande" desabilitadoPorque={nome.trim().length < 2 ? 'Escreva seu nome para começar' : undefined}>Ver os posts</Botao>
           </form>
         ) : (
-          <p className="flex items-center gap-2 text-xs text-zinc-400">
-            <UserRound className="h-3.5 w-3.5" /> Respondendo como <strong className="text-zinc-200">{nomeConfirmado}</strong>
-            <button type="button" onClick={() => setNomeConfirmado('')} className="obs-focus ml-1 rounded px-1 font-semibold text-emerald-300 underline-offset-2 hover:underline">trocar</button>
+          <p className="flex items-center gap-2 text-xs text-texto-suave">
+            <UserRound className="h-3.5 w-3.5" /> Respondendo como <strong className="text-texto">{nomeConfirmado}</strong>
+            <button type="button" onClick={() => setNomeConfirmado('')} className="obs-focus ml-1 rounded px-1 font-semibold text-sucesso underline-offset-2 hover:underline">trocar</button>
           </p>
         )}
 
-        {total === 0 && <p className="rounded-2xl border border-dashed border-white/[0.12] p-6 text-center text-sm text-zinc-500">Nenhum post disponível neste link.</p>}
+        {total === 0 && <p className="rounded-2xl border border-dashed border-linha p-6 text-center text-sm text-texto-suave">Nenhum post disponível neste link.</p>}
 
         {nomeConfirmado && dados.itens.map((item, indice) => (
           <CartaoPost
@@ -179,13 +179,13 @@ function AprovarConteudo() {
         ))}
 
         {nomeConfirmado && total > 0 && respondidos === total && (
-          <section className="obs-entrar flex flex-col items-center gap-2 rounded-3xl border border-emerald-500/40 bg-emerald-500/10 p-6 text-center">
-            <CheckCircle2 className="h-10 w-10 text-emerald-300" />
-            <h2 className="text-lg font-bold text-zinc-50">Tudo respondido. Obrigado!</h2>
-            <p className="text-sm text-zinc-300">A equipe já recebeu suas respostas. Se mudar de ideia, ainda dá para trocar enquanto o post não for agendado.</p>
+          <section className="obs-entrar flex flex-col items-center gap-2 rounded-3xl border border-sucesso/40 bg-sucesso/10 p-6 text-center">
+            <CheckCircle2 className="h-10 w-10 text-sucesso" />
+            <h2 className="text-lg font-bold text-texto">Tudo respondido. Obrigado!</h2>
+            <p className="text-sm text-texto">A equipe já recebeu suas respostas. Se mudar de ideia, ainda dá para trocar enquanto o post não for agendado.</p>
           </section>
         )}
-        <p className="pt-4 text-center text-[11px] text-zinc-600">Link válido até {new Date(dados.expira_em).toLocaleDateString('pt-BR')}.</p>
+        <p className="pt-4 text-center text-xs text-texto-suave">Link válido até {new Date(dados.expira_em).toLocaleDateString('pt-BR')}.</p>
       </div>
     </main>
   );
@@ -257,22 +257,22 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
   }
 
   return (
-    <article className="obs-card obs-entrar overflow-hidden rounded-3xl border border-white/[0.08]" aria-labelledby={`post-${item.id}`}>
+    <article className="obs-card obs-entrar overflow-hidden rounded-3xl border border-linha" aria-labelledby={`post-${item.id}`}>
       <div className="flex items-start gap-3 p-4">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-zinc-300"><formato.Icone className="h-4 w-4" aria-hidden="true" /></span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-superficie-suave text-texto"><formato.Icone className="h-4 w-4" aria-hidden="true" /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold text-zinc-500">Post {numero} de {total} · {formato.rotulo}{item.data_publicacao ? ` · ${dataBonita(item.data_publicacao, item.hora)}` : ''}</p>
-          <h2 id={`post-${item.id}`} className="mt-0.5 font-bold leading-snug text-zinc-50">{item.titulo}</h2>
+          <p className="text-xs font-semibold text-texto-suave">Post {numero} de {total} · {formato.rotulo}{item.data_publicacao ? ` · ${dataBonita(item.data_publicacao, item.hora)}` : ''}</p>
+          <h2 id={`post-${item.id}`} className="mt-0.5 font-bold leading-snug text-texto">{item.titulo}</h2>
         </div>
       </div>
 
       {item.arquivos.length > 0 ? (
-        <div className="relative bg-black">
+        <div className="relative bg-preto">
           <div ref={trilho} onScroll={aoRolar} className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={`Slides do post ${numero}`}>
             {item.arquivos.map((a, i) => (
               <div key={a.id} className="flex w-full shrink-0 snap-center items-center justify-center" aria-label={`Slide ${i + 1} de ${item.arquivos.length}`}>
                 <div className={`relative mx-auto w-full ${formato.proporcao} flex items-center justify-center`}>
-                  {!a.url ? <span className="text-xs text-zinc-500">Arquivo indisponível</span>
+                  {!a.url ? <span className="text-xs text-texto-suave">Arquivo indisponível</span>
                     : a.tipo.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(a.nome)
                       ? <video src={a.url} controls playsInline preload="metadata" className="h-full w-full object-contain" />
                       // eslint-disable-next-line @next/next/no-img-element
@@ -283,13 +283,13 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
           </div>
           {item.arquivos.length > 1 && (
             <>
-              <span className="absolute right-3 top-3 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white">{slide + 1}/{item.arquivos.length}</span>
-              {slide > 0 && <button type="button" onClick={() => irPara(slide - 1)} aria-label="Slide anterior" className="obs-focus absolute left-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white sm:flex"><ChevronLeft className="h-5 w-5" /></button>}
-              {slide < item.arquivos.length - 1 && <button type="button" onClick={() => irPara(slide + 1)} aria-label="Próximo slide" className="obs-focus absolute right-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white sm:flex"><ChevronRight className="h-5 w-5" /></button>}
+              <span className="absolute right-3 top-3 rounded-full bg-preto/60 px-2 py-0.5 text-xs font-bold text-texto">{slide + 1}/{item.arquivos.length}</span>
+              {slide > 0 && <button type="button" onClick={() => irPara(slide - 1)} aria-label="Slide anterior" className="obs-focus absolute left-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-texto sm:flex"><ChevronLeft className="h-5 w-5" /></button>}
+              {slide < item.arquivos.length - 1 && <button type="button" onClick={() => irPara(slide + 1)} aria-label="Próximo slide" className="obs-focus absolute right-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-texto sm:flex"><ChevronRight className="h-5 w-5" /></button>}
               <div className="flex justify-center gap-1.5 py-2.5">
                 {item.arquivos.map((a, i) => (
                   <button key={a.id} type="button" onClick={() => irPara(i)} aria-label={`Ir para o slide ${i + 1}`} aria-current={i === slide} className="flex h-6 w-6 items-center justify-center">
-                    <span className={`block h-1.5 rounded-full transition-all ${i === slide ? 'w-4 bg-emerald-400' : 'w-1.5 bg-white/30'}`} />
+                    <span className={`block h-1.5 rounded-full transition-all ${i === slide ? 'w-4 bg-primaria' : 'w-1.5 bg-linha'}`} />
                   </button>
                 ))}
               </div>
@@ -297,15 +297,15 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
           )}
         </div>
       ) : (
-        <div className="mx-4 flex aspect-[4/3] items-center justify-center rounded-2xl border border-dashed border-white/[0.1] text-sm text-zinc-500">Sem imagem ou vídeo ainda</div>
+        <div className="mx-4 flex aspect-[4/3] items-center justify-center rounded-2xl border border-dashed border-linha text-sm text-texto-suave">Sem imagem ou vídeo ainda</div>
       )}
 
       <div className="space-y-4 p-4">
         {item.legenda && (
           <div>
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Legenda</p>
-            <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-zinc-200 ${legendaLonga && !legendaAberta ? 'line-clamp-4' : ''}`}>{item.legenda}</p>
-            {legendaLonga && <button type="button" onClick={() => setLegendaAberta((v) => !v)} className="obs-focus mt-1 min-h-9 rounded text-xs font-semibold text-emerald-300">{legendaAberta ? 'ver menos' : 'ver legenda inteira'}</button>}
+            <p className="mb-1 text-xs font-bold uppercase tracking-wider text-texto-suave">Legenda</p>
+            <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-texto ${legendaLonga && !legendaAberta ? 'line-clamp-4' : ''}`}>{item.legenda}</p>
+            {legendaLonga && <button type="button" onClick={() => setLegendaAberta((v) => !v)} className="obs-focus mt-1 min-h-9 rounded text-xs font-semibold text-sucesso">{legendaAberta ? 'ver menos' : 'ver legenda inteira'}</button>}
           </div>
         )}
 
@@ -317,13 +317,13 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
         )}
 
         {item.bloqueado ? (
-          <p className="flex items-center gap-2 text-xs text-zinc-500"><Lock className="h-3.5 w-3.5" /> Este post já foi agendado ou publicado.</p>
+          <p className="flex items-center gap-2 text-xs text-texto-suave"><Lock className="h-3.5 w-3.5" /> Este post já foi agendado ou publicado.</p>
         ) : pedido ? (
-          <div className="space-y-2 rounded-2xl border border-white/[0.1] bg-white/[0.03] p-3">
-            <label htmlFor={`motivo-${item.id}`} className="block text-sm font-semibold text-zinc-100">
-              {pedido === 'ajustes' ? 'O que precisa mudar?' : 'Por que não aprovou?'} <span className="text-rose-400">*</span>
+          <div className="space-y-2 rounded-2xl border border-linha bg-superficie-suave p-3">
+            <label htmlFor={`motivo-${item.id}`} className="block text-sm font-semibold text-texto">
+              {pedido === 'ajustes' ? 'O que precisa mudar?' : 'Por que não aprovou?'} <span className="text-alerta">*</span>
             </label>
-            <textarea id={`motivo-${item.id}`} value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={2000} autoFocus placeholder={pedido === 'ajustes' ? 'Ex.: trocar a música, tirar a foto 3, mudar o texto...' : 'Conte o motivo para a equipe entender'} className="w-full rounded-xl border border-white/[0.12] bg-field px-3 py-2.5 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm" />
+            <textarea id={`motivo-${item.id}`} value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={2000} autoFocus placeholder={pedido === 'ajustes' ? 'Ex.: trocar a música, tirar a foto 3, mudar o texto...' : 'Conte o motivo para a equipe entender'} className="w-full rounded-xl border border-linha bg-superficie px-3 py-2.5 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm" />
             <div className="flex gap-2">
               <Botao variante="secundario" onClick={() => { setPedido(null); setMotivo(''); }}>Voltar</Botao>
               <Botao variante={pedido === 'ajustes' ? 'dourado' : 'perigo'} larguraTotal carregando={enviando === pedido} desabilitadoPorque={!motivo.trim() ? 'Escreva o que precisa mudar' : undefined} onClick={() => void responder(pedido)}>
@@ -334,34 +334,34 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
         ) : (
           <div className="grid grid-cols-3 gap-2">
             <button type="button" onClick={() => void responder('aprovado')} disabled={Boolean(enviando)} aria-pressed={item.aprovacao_status === 'aprovado'}
-              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'aprovado' ? 'bg-emerald-400 text-zinc-950 ring-2 ring-emerald-200' : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'}`}>
+              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'aprovado' ? 'bg-primaria text-texto-sobre-primaria ring-2 ring-primaria' : 'bg-primaria text-texto-sobre-primaria hover:bg-primaria/90'}`}>
               {enviando === 'aprovado' ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <ThumbsUp className="h-5 w-5" />} Aprovar
             </button>
             <button type="button" onClick={() => setPedido('ajustes')} disabled={Boolean(enviando)} aria-pressed={item.aprovacao_status === 'ajustes'}
-              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'ajustes' ? 'border-amber-300 bg-amber-400/25 text-amber-50' : 'border-amber-400/50 bg-amber-400/10 text-amber-100 hover:bg-amber-400/20'}`}>
+              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'ajustes' ? 'border-aviso bg-aviso/25 text-aviso' : 'border-aviso/50 bg-aviso/10 text-aviso hover:bg-aviso/20'}`}>
               <PencilLine className="h-5 w-5" /> Pedir ajustes
             </button>
             <button type="button" onClick={() => setPedido('reprovado')} disabled={Boolean(enviando)} aria-pressed={item.aprovacao_status === 'reprovado'}
-              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'reprovado' ? 'border-rose-300 bg-rose-500/25 text-rose-50' : 'border-rose-500/50 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20'}`}>
+              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'reprovado' ? 'border-alerta bg-alerta/25 text-alerta' : 'border-alerta/50 bg-alerta/10 text-alerta hover:bg-alerta/20'}`}>
               <CircleX className="h-5 w-5" /> Reprovar
             </button>
           </div>
         )}
-        {erro && <p role="alert" className="text-sm text-rose-300">{erro}</p>}
+        {erro && <p role="alert" className="text-sm text-alerta">{erro}</p>}
 
-        <section aria-label="Comentários" className="border-t border-white/[0.06] pt-3">
-          <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500"><MessageCircle className="h-3.5 w-3.5" /> Comentários</p>
+        <section aria-label="Comentários" className="border-t border-linha pt-3">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-texto-suave"><MessageCircle className="h-3.5 w-3.5" /> Comentários</p>
           {comentarios.length > 0 && (
             <ul className="mb-3 space-y-2">
               {comentarios.map((c) => {
                 const indiceSlide = c.arquivo_id ? item.arquivos.findIndex((a) => a.id === c.arquivo_id) : -1;
                 const cliente = c.autor === 'cliente';
                 return (
-                  <li key={c.id} className={`rounded-2xl px-3 py-2 text-sm ${cliente ? 'ml-6 bg-emerald-500/10 text-zinc-100' : 'mr-6 bg-white/[0.05] text-zinc-200'}`}>
-                    <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-zinc-400">
-                      <span className="font-bold text-zinc-200">{c.nome_autor || (cliente ? 'Cliente' : 'Equipe')}</span>
-                      {!cliente && <span className="rounded-full bg-white/[0.08] px-1.5 text-[10px]">Equipe</span>}
-                      {indiceSlide >= 0 && <button type="button" onClick={() => irPara(indiceSlide)} className="rounded-full bg-white/[0.08] px-1.5 text-[10px] font-semibold text-zinc-200">Slide {indiceSlide + 1}</button>}
+                  <li key={c.id} className={`rounded-2xl px-3 py-2 text-sm ${cliente ? 'ml-6 bg-sucesso/10 text-texto' : 'mr-6 bg-superficie-suave text-texto'}`}>
+                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-texto-suave">
+                      <span className="font-bold text-texto">{c.nome_autor || (cliente ? 'Cliente' : 'Equipe')}</span>
+                      {!cliente && <span className="rounded-full bg-superficie-suave px-1.5 text-xs">Equipe</span>}
+                      {indiceSlide >= 0 && <button type="button" onClick={() => irPara(indiceSlide)} className="rounded-full bg-superficie-suave px-1.5 text-xs font-semibold text-texto">Slide {indiceSlide + 1}</button>}
                     </p>
                     <p className="mt-0.5 whitespace-pre-wrap break-words">{c.texto}</p>
                   </li>
@@ -372,12 +372,12 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
           <form onSubmit={(e) => void comentar(e)} className="space-y-2">
             <div className="flex gap-2">
               <label htmlFor={`comentario-${item.id}`} className="sr-only">Escrever comentário</label>
-              <input id={`comentario-${item.id}`} value={comentario} onChange={(e) => setComentario(e.target.value)} maxLength={2000} placeholder="Escreva um comentário..." className="min-h-11 w-full min-w-0 rounded-xl border border-white/[0.12] bg-field px-3 text-base text-white outline-none placeholder:text-zinc-500 focus:border-emerald-400 sm:text-sm" />
+              <input id={`comentario-${item.id}`} value={comentario} onChange={(e) => setComentario(e.target.value)} maxLength={2000} placeholder="Escreva um comentário..." className="min-h-11 w-full min-w-0 rounded-xl border border-linha bg-superficie px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm" />
               <Botao type="submit" disabled={!comentario.trim()} carregando={enviando === 'comentar'} icone={<Send className="h-4 w-4" />} aria-label="Enviar comentário" />
             </div>
             {item.arquivos.length > 1 && (
-              <label className="flex min-h-9 items-center gap-2 text-xs text-zinc-400">
-                <input type="checkbox" checked={sobreSlide} onChange={(e) => setSobreSlide(e.target.checked)} className="h-4 w-4 accent-emerald-500" />
+              <label className="flex min-h-9 items-center gap-2 text-xs text-texto-suave">
+                <input type="checkbox" checked={sobreSlide} onChange={(e) => setSobreSlide(e.target.checked)} className="h-4 w-4 accent-primaria" />
                 Comentário sobre o slide {slide + 1}
               </label>
             )}
