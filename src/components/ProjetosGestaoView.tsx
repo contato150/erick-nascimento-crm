@@ -7,15 +7,21 @@ import {
   Clock,
   ExternalLink,
   FolderKanban,
+  MoreVertical,
+  Pause,
+  Pencil,
+  Play,
   Plus,
   RefreshCw,
   Repeat,
   Send,
   Sparkles,
+  Trash2,
   Users,
   Wallet,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 
 export interface ServicoRecorrente {
   id: string;
@@ -130,6 +136,47 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
   const [mDiaVenc, setMDiaVenc] = useState('10');
   const [mPosts, setMPosts] = useState('12');
   const [mVideos, setMVideos] = useState('4');
+  const [mEditandoId, setMEditandoId] = useState<string | null>(null);
+
+  // Ações do card de cliente mensal
+  const [menuAcoesId, setMenuAcoesId] = useState<string | null>(null);
+  const [srvParaApagar, setSrvParaApagar] = useState<ServicoRecorrente | null>(null);
+  const [apagando, setApagando] = useState(false);
+  const [alternandoId, setAlternandoId] = useState<string | null>(null);
+
+  // Menu "..." fecha com clique fora ou Esc
+  useEffect(() => {
+    if (!menuAcoesId) return;
+    const aoClicar = (ev: MouseEvent) => {
+      const alvo = ev.target as HTMLElement | null;
+      if (alvo && alvo.closest(`[data-menu-acoes="${menuAcoesId}"]`)) return;
+      setMenuAcoesId(null);
+    };
+    const aoTeclar = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setMenuAcoesId(null);
+    };
+    document.addEventListener('mousedown', aoClicar);
+    document.addEventListener('keydown', aoTeclar);
+    return () => {
+      document.removeEventListener('mousedown', aoClicar);
+      document.removeEventListener('keydown', aoTeclar);
+    };
+  }, [menuAcoesId]);
+
+  // Esc fecha o modal do cliente mensal e a confirmação de apagar
+  useEffect(() => {
+    if (!modalMensalAberto && !srvParaApagar) return;
+    const aoTeclar = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      if (srvParaApagar) {
+        if (!apagando) setSrvParaApagar(null);
+      } else if (!salvando) {
+        setModalMensalAberto(false);
+      }
+    };
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, [modalMensalAberto, srvParaApagar, apagando, salvando]);
 
   const carregarDados = useCallback(async () => {
     setLoading(true);
@@ -314,47 +361,147 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
     }
   }
 
-  async function criarServicoRecorrente(e: React.FormEvent) {
+  function abrirNovoMensal() {
+    setMEditandoId(null);
+    setMCliente('');
+    setMNomePlano('Gestão Mensal de Conteúdo');
+    setMValor('1800');
+    setMDiaVenc('10');
+    setMPosts('12');
+    setMVideos('4');
+    setModalMensalAberto(true);
+  }
+
+  function abrirEditarMensal(srv: ServicoRecorrente) {
+    setMenuAcoesId(null);
+    setMEditandoId(srv.id);
+    setMCliente(srv.cliente_nome || '');
+    setMNomePlano(srv.nome || '');
+    setMValor(String(Number(srv.valor_mensal || 0)).replace('.', ','));
+    setMDiaVenc(String(srv.dia_vencimento || 10));
+    setMPosts(String(Number(srv.entregas_mes_combinadas?.posts || 0)));
+    setMVideos(String(Number(srv.entregas_mes_combinadas?.videos || 0)));
+    setModalMensalAberto(true);
+  }
+
+  async function salvarServicoRecorrente(e: React.FormEvent) {
     e.preventDefault();
     if (!mCliente.trim() || !uid) return;
     setSalvando(true);
     setFeedback('');
     try {
-      const valorMensal = Number(String(mValor).replace(',', '.')) || 0;
+      const valorTxt = String(mValor).trim();
+      const valorMensal =
+        Number(valorTxt.includes(',') ? valorTxt.replace(/\./g, '').replace(',', '.') : valorTxt) || 0;
       const diaVenc = Math.min(31, Math.max(1, Number(mDiaVenc) || 10));
-      const { data, error } = await supabase
-        .from('servicos_recorrentes')
-        .insert({
-          user_id: uid,
-          cliente_nome: mCliente.trim(),
-          nome: mNomePlano.trim() || 'Plano Mensal',
-          valor_mensal: valorMensal,
-          dia_vencimento: diaVenc,
-          entregas_mes_combinadas: {
-            posts: Number(mPosts) || 0,
-            videos: Number(mVideos) || 0,
-          },
-          ativo: true,
-        })
-        .select('*')
-        .single();
+      const campos = {
+        cliente_nome: mCliente.trim(),
+        nome: mNomePlano.trim() || 'Plano Mensal',
+        valor_mensal: valorMensal,
+        dia_vencimento: diaVenc,
+        entregas_mes_combinadas: {
+          posts: Number(mPosts) || 0,
+          videos: Number(mVideos) || 0,
+        },
+      };
 
-      if (error) throw error;
-      if (data) {
-        setServicos((prev) => [data as ServicoRecorrente, ...prev]);
+      if (mEditandoId) {
+        const { data, error } = await supabase
+          .from('servicos_recorrentes')
+          .update({ ...campos, updated_at: new Date().toISOString() })
+          .eq('id', mEditandoId)
+          .eq('user_id', uid)
+          .select('*')
+          .single();
+        if (error) throw error;
+        if (data) {
+          setServicos((prev) => prev.map((s) => (s.id === mEditandoId ? (data as ServicoRecorrente) : s)));
+        }
+        setFeedback('Cliente mensal atualizado.');
+      } else {
+        const { data, error } = await supabase
+          .from('servicos_recorrentes')
+          .insert({ user_id: uid, ...campos, ativo: true })
+          .select('*')
+          .single();
+        if (error) throw error;
+        if (data) {
+          setServicos((prev) => [data as ServicoRecorrente, ...prev]);
+        }
+        setFeedback('Cliente mensal ativado.');
       }
       setMCliente('');
+      setMEditandoId(null);
       setModalMensalAberto(false);
-      setFeedback('Cliente mensal ativado.');
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Erro ao criar cliente mensal.');
+      setFeedback(err instanceof Error ? err.message : 'Erro ao salvar cliente mensal.');
     } finally {
       setSalvando(false);
     }
   }
 
+  async function alternarAtivoServico(srv: ServicoRecorrente) {
+    if (!uid) return;
+    setMenuAcoesId(null);
+    setAlternandoId(srv.id);
+    setFeedback('');
+    const novoAtivo = !srv.ativo;
+    const { error } = await supabase
+      .from('servicos_recorrentes')
+      .update({ ativo: novoAtivo, updated_at: new Date().toISOString() })
+      .eq('id', srv.id)
+      .eq('user_id', uid);
+    setAlternandoId(null);
+    if (error) {
+      setFeedback(`Erro ao ${novoAtivo ? 'reativar' : 'pausar'}: ${error.message}`);
+      return;
+    }
+    setServicos((prev) => prev.map((s) => (s.id === srv.id ? { ...s, ativo: novoAtivo } : s)));
+    setFeedback(novoAtivo ? `${srv.cliente_nome} reativado.` : `${srv.cliente_nome} pausado.`);
+  }
+
+  async function apagarServicoConfirmado() {
+    const srv = srvParaApagar;
+    if (!srv || !uid) return;
+    setApagando(true);
+    setFeedback('');
+    try {
+      // Desvincula as entregas antes (o banco já faz "set null", isto só garante).
+      const { error: erroEntregas } = await supabase
+        .from('entregas')
+        .update({ servico_recorrente_id: null })
+        .eq('servico_recorrente_id', srv.id)
+        .eq('user_id', uid);
+      if (erroEntregas) throw erroEntregas;
+
+      const { error } = await supabase
+        .from('servicos_recorrentes')
+        .delete()
+        .eq('id', srv.id)
+        .eq('user_id', uid);
+      if (error) {
+        if ((error as { code?: string }).code === '23503') {
+          setFeedback('Não deu para apagar porque há registros ligados a este cliente mensal. Use "Pausar" em vez de apagar.');
+          setSrvParaApagar(null);
+          return;
+        }
+        throw error;
+      }
+      setServicos((prev) => prev.filter((s) => s.id !== srv.id));
+      setEntregas((prev) =>
+        prev.map((e) => (e.servico_recorrente_id === srv.id ? { ...e, servico_recorrente_id: null } : e))
+      );
+      setSrvParaApagar(null);
+      setFeedback(`${srv.cliente_nome} apagado. As cobranças já lançadas no Financeiro continuam lá.`);
+    } catch (err) {
+      setFeedback(err instanceof Error ? `Erro ao apagar: ${err.message}` : 'Erro ao apagar cliente mensal.');
+    } finally {
+      setApagando(false);
+    }
+  }
+
   async function gerarCobrancaMensal(srv: ServicoRecorrente) {
-    if (!uid || !hojeStr) return;
+    if (!uid || !hojeStr || !srv.ativo) return;
     setFeedback('');
     const anoMes = hojeStr.slice(0, 7);
     const dia = String(Math.min(28, Math.max(1, srv.dia_vencimento || 10))).padStart(2, '0');
@@ -481,7 +628,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
           <button
             type="button"
-            onClick={() => setModalMensalAberto(true)}
+            onClick={abrirNovoMensal}
             className="px-3.5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-xs font-semibold text-amber-200 flex items-center gap-1.5 transition"
           >
             <Repeat className="w-3.5 h-3.5" />
@@ -731,7 +878,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
               </p>
               <button
                 type="button"
-                onClick={() => setModalMensalAberto(true)}
+                onClick={abrirNovoMensal}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -755,10 +902,12 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                 return (
                   <div
                     key={srv.id}
-                    className="p-5 rounded-2xl bg-[#121216] border border-white/[0.08] space-y-4"
+                    className={`p-5 rounded-2xl bg-[#121216] border space-y-4 transition ${
+                      srv.ativo ? 'border-white/[0.08]' : 'border-white/[0.05] opacity-60'
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-xs font-semibold text-emerald-400">{srv.cliente_nome}</span>
                         <h3 className="text-base font-bold text-white">{srv.nome}</h3>
                         <p className="text-xs text-zinc-400 mt-0.5 tabular-nums">
@@ -768,9 +917,67 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                           </span>
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                        {srv.ativo ? 'Ativo' : 'Pausado'}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-medium border ${
+                            srv.ativo
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              : 'bg-zinc-500/15 text-zinc-300 border-zinc-500/30'
+                          }`}
+                        >
+                          {srv.ativo ? 'Ativo' : 'Pausado'}
+                        </span>
+                        <div className="relative" data-menu-acoes={srv.id}>
+                          <button
+                            type="button"
+                            aria-label={`Ações de ${srv.cliente_nome}`}
+                            aria-haspopup="menu"
+                            aria-expanded={menuAcoesId === srv.id}
+                            onClick={() => setMenuAcoesId((atual) => (atual === srv.id ? null : srv.id))}
+                            className="w-9 h-9 rounded-xl flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] border border-transparent hover:border-white/10 transition"
+                          >
+                            <MoreVertical className="w-4 h-4" />
+                          </button>
+                          {menuAcoesId === srv.id && (
+                            <div
+                              role="menu"
+                              className="absolute right-0 top-10 z-30 w-48 rounded-xl bg-[#18181D] border border-white/15 shadow-2xl shadow-black/60 p-1 text-xs"
+                            >
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => abrirEditarMensal(srv)}
+                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-zinc-200 hover:bg-white/[0.07] text-left"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                disabled={alternandoId === srv.id}
+                                onClick={() => alternarAtivoServico(srv)}
+                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-zinc-200 hover:bg-white/[0.07] disabled:opacity-50 text-left"
+                              >
+                                {srv.ativo ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                                {srv.ativo ? 'Pausar' : 'Reativar'}
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setMenuAcoesId(null);
+                                  setSrvParaApagar(srv);
+                                }}
+                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-rose-300 hover:bg-rose-500/10 text-left"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Apagar
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
 
                     <div className="space-y-1.5">
@@ -789,14 +996,21 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-                      <button
-                        type="button"
-                        onClick={() => gerarCobrancaMensal(srv)}
-                        className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white flex items-center gap-1.5 transition"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Gerar cobrança no Financeiro
-                      </button>
+                      <div className="flex flex-col gap-1">
+                        <button
+                          type="button"
+                          onClick={() => gerarCobrancaMensal(srv)}
+                          disabled={!srv.ativo}
+                          title={srv.ativo ? undefined : 'Cliente pausado: reative para gerar cobrança'}
+                          className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-700 disabled:hover:bg-zinc-700 disabled:text-zinc-400 disabled:cursor-not-allowed text-xs font-semibold text-white flex items-center gap-1.5 transition"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Gerar cobrança no Financeiro
+                        </button>
+                        {!srv.ativo && (
+                          <span className="text-[11px] text-zinc-500">Pausado: reative no menu ⋮ para gerar cobrança.</span>
+                        )}
+                      </div>
 
                       <button
                         type="button"
@@ -1025,15 +1239,25 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
         </div>
       )}
 
-      {/* MODAL NOVO CLIENTE MENSAL */}
+      {/* MODAL NOVO / EDITAR CLIENTE MENSAL */}
       {modalMensalAberto && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <JanelaNoTopo>
+        <div
+          role="presentation"
+          className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onMouseDown={(ev) => {
+            if (ev.target === ev.currentTarget && !salvando) setModalMensalAberto(false);
+          }}
+        >
           <form
-            onSubmit={criarServicoRecorrente}
-            className="w-full max-w-md rounded-2xl bg-[#121216] border border-white/15 p-5 space-y-4"
+            onSubmit={salvarServicoRecorrente}
+            role="dialog"
+            aria-modal="true"
+            aria-label={mEditandoId ? 'Editar cliente mensal' : 'Novo cliente mensal'}
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-[#121216] border border-white/15 p-5 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="text-base font-bold text-white">Novo cliente mensal</h2>
+              <h2 className="text-base font-bold text-white">{mEditandoId ? 'Editar cliente mensal' : 'Novo cliente mensal'}</h2>
               <button
                 type="button"
                 onClick={() => setModalMensalAberto(false)}
@@ -1055,6 +1279,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                   placeholder="Nome do cliente"
                   className="w-full px-3 py-2 rounded-xl bg-[#0C0C0F] border border-white/15 text-base sm:text-xs text-white"
                 />
+                <p className="mt-1 text-[11px] text-zinc-500"><span className="text-rose-400">*</span> obrigatório</p>
               </div>
 
               <div>
@@ -1125,11 +1350,83 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                 disabled={salvando || !mCliente.trim()}
                 className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-xs font-semibold text-white"
               >
-                {salvando ? 'Salvando...' : 'Salvar plano mensal'}
+                {salvando ? 'Salvando...' : mEditandoId ? 'Salvar alterações' : 'Salvar plano mensal'}
               </button>
             </div>
           </form>
         </div>
+        </JanelaNoTopo>
+      )}
+
+      {/* CONFIRMAÇÃO DE APAGAR CLIENTE MENSAL */}
+      {srvParaApagar && (
+        <JanelaNoTopo>
+        <div
+          role="presentation"
+          className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onMouseDown={(ev) => {
+            if (ev.target === ev.currentTarget && !apagando) setSrvParaApagar(null);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Apagar cliente mensal"
+            className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-[#121216] border border-white/15 p-5 space-y-4"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
+                <Trash2 className="w-4 h-4 text-rose-300" />
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-base font-bold text-white">Apagar cliente mensal?</h2>
+                <p className="text-xs text-zinc-300">
+                  <span className="font-semibold text-white">{srvParaApagar.cliente_nome}</span> · {srvParaApagar.nome}
+                </p>
+              </div>
+            </div>
+            <ul className="text-xs text-zinc-400 space-y-1.5 list-disc pl-5">
+              <li>
+                As cobranças já lançadas no Financeiro <span className="text-zinc-200 font-semibold">NÃO</span> são apagadas.
+              </li>
+              <li>As entregas deste cliente continuam na lista, só deixam de estar ligadas ao plano.</li>
+              <li>Isto não pode ser desfeito. Se for só uma pausa, use &quot;Pausar&quot; no menu.</li>
+            </ul>
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                disabled={apagando}
+                onClick={() => setSrvParaApagar(null)}
+                className="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-xs text-zinc-300 disabled:opacity-50"
+              >
+                Cancelar
+              </button>
+              {srvParaApagar.ativo && (
+                <button
+                  type="button"
+                  disabled={apagando}
+                  onClick={() => {
+                    const alvo = srvParaApagar;
+                    setSrvParaApagar(null);
+                    void alternarAtivoServico(alvo);
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-zinc-200 disabled:opacity-50"
+                >
+                  Só pausar
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={apagando}
+                onClick={apagarServicoConfirmado}
+                className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-xs font-semibold text-white"
+              >
+                {apagando ? 'Apagando...' : 'Apagar'}
+              </button>
+            </div>
+          </div>
+        </div>
+        </JanelaNoTopo>
       )}
     </div>
   );
