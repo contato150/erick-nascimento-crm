@@ -17,6 +17,14 @@ const SCRIPT_TEMA = `try{var t=localStorage.getItem('crm:tema');document.documen
 export const metadata: Metadata = {
   title: "Erick Nascimento | CRM",
   description: "Gestão de clientes, contratos, financeiro e agenda audiovisual.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icones/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icones/icone-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icones/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   // Verificação do Google Search Console: só aparece quando a variável existe no Vercel.
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }

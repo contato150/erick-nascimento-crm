@@ -10,16 +10,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#F2F2F2',
     theme_color: '#0D351D',
     icons: [
-      {
-        src: '/favicon.ico',
-        sizes: 'any',
-        type: 'image/x-icon',
-      },
-      {
-        src: '/marca/simbolo-claro.png',
-        sizes: '517x416',
-        type: 'image/png',
-      },
+      { src: '/icones/icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }
