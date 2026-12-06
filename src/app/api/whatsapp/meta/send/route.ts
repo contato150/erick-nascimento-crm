@@ -1,18 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createClient as createAdminClient } from '@supabase/supabase-js';
+import { createClient as createServerClient } from '@/lib/supabase/server';
 
-const supabaseAdmin = createClient(
+const supabaseAdmin = createAdminClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
 export async function POST(req: NextRequest) {
   try {
-    const { userId, telefone, mensagem } = await req.json();
+    const supabase = await createServerClient();
+    const { data: { user }, error: authError } = await supabase.auth.getUser();
 
-    if (!userId || !telefone || !mensagem) {
+    if (authError || !user) {
+      return NextResponse.json({ ok: false, error: 'Não autorizado.' }, { status: 401 });
+    }
+
+    const userId = user.id;
+    const { telefone, mensagem } = await req.json();
+
+    const telefoneLimpo = String(telefone || '').replace(/\D/g, '');
+    const mensagemLimpa = typeof mensagem === 'string' ? mensagem.trim() : '';
+
+    if (telefoneLimpo.length < 10 || telefoneLimpo.length > 15 || !mensagemLimpa || mensagemLimpa.length > 4096) {
       return NextResponse.json(
-        { ok: false, error: 'userId, telefone e mensagem são obrigatórios.' },
+        { ok: false, error: 'Telefone válido e mensagem (até 4096 caracteres) são obrigatórios.' },
         { status: 400 }
       );
     }
@@ -33,8 +45,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const telefoneLimpo = String(telefone).replace(/\D/g, '');
-
     const metaRes = await fetch(`https://graph.facebook.com/v22.0/${phoneNumberId}/messages`, {
       method: 'POST',
       headers: {
@@ -45,7 +55,7 @@ export async function POST(req: NextRequest) {
         messaging_product: 'whatsapp',
         to: telefoneLimpo,
         type: 'text',
-        text: { body: mensagem },
+        text: { body: mensagemLimpa },
       }),
     });
 
@@ -62,7 +72,7 @@ export async function POST(req: NextRequest) {
     const novaMsg = {
       remetente: 'voce',
       autor: 'voce',
-      texto: mensagem,
+      texto: mensagemLimpa,
       timestamp: agora,
       id: metaData?.messages?.[0]?.id || undefined,
     };
@@ -78,11 +88,7 @@ export async function POST(req: NextRequest) {
       const lista = Array.isArray(conversa.mensagens) ? [...conversa.mensagens, novaMsg] : [novaMsg];
       await supabaseAdmin
         .from('conversas_whatsapp')
-        .update({
-          mensagens: lista,
-          total_mensagens: lista.length,
-          ultima_mensagem_em: agora,
-        })
+        .update({ mensagens: lista, total_mensagens: lista.length, ultima_mensagem_em: agora })
         .eq('id', conversa.id);
     } else {
       await supabaseAdmin.from('conversas_whatsapp').insert({
@@ -97,10 +103,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json({ ok: true, messageId: metaData?.messages?.[0]?.id || null });
-  } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : 'Erro interno ao enviar.' },
-      { status: 500 }
-    );
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Erro interno ao enviar mensagem.' }, { status: 500 });
   }
 }

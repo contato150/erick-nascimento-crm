@@ -93,7 +93,7 @@ const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precifica
 type Aba = (typeof ABAS_VALIDAS)[number];
 
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
-  { id: 'inicio', label: 'Início', dica: 'Resumo do seu mês e o que fazer agora', icon: LayoutDashboard, grupo: 'inicio' },
+  { id: 'inicio', label: 'Dashboard', dica: 'Resumo do seu mês e o que fazer agora', icon: LayoutDashboard, grupo: 'inicio' },
   { id: 'orcamentos', label: 'Orçamentos', dica: 'Pedidos de clientes e conversas do WhatsApp', icon: Inbox, grupo: 'vendas' },
   { id: 'contratos', label: 'Contratos Fechados', curto: 'Contratos', dica: 'Vendas já fechadas e pagamentos de cada uma', icon: FileText, grupo: 'vendas' },
   { id: 'projetos', label: 'Projetos', dica: 'Entregas, clientes mensais e aprovação do cliente', icon: FolderKanban, grupo: 'vendas' },

@@ -958,7 +958,7 @@ export default function ContratosView({
         <div className="scrollbar-subtle flex gap-2 overflow-x-auto">
           {([['todos', 'Todos'], ['aguardando_assinatura', 'Aguardando cliente'], ['assinado', 'Assinados'], ['cancelado', 'Cancelados']] as const).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setFiltro(id)} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold ${filtro === id ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto-suave hover:text-texto'}`}>
-              {label}<span className="rounded-full bg-fundo px-2 py-0.5 text-xs">{contagens[id]}</span>
+              {label}<span className={`rounded-full px-2 py-0.5 text-xs ${filtro === id ? "bg-superficie text-texto" : "bg-fundo text-texto-suave"}`}>{contagens[id]}</span>
             </button>
           ))}
         </div>

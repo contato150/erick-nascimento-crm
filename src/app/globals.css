@@ -36,26 +36,26 @@
 
 [data-theme="noturno"] {
   color-scheme: dark;
-  --fundo: #1A1A1A;
-  --superficie: #213328;
-  --superficie-suave: #2A3F32;
-  --menu: #111111;
+  --fundo: #121211;
+  --superficie: #1A1A19;
+  --superficie-suave: #242321;
+  --menu: #0C0C0B;
   --texto-menu: #F2F2F2;
   --texto: #F2F2F2;
-  --texto-suave: #BDB7AA;
+  --texto-suave: #A8A39A;
   --primaria: #DACCB2;
   --texto-sobre-primaria: #1A1A1A;
   --destaque: #DACCB2;
   --texto-sobre-destaque: #1A1A1A;
   --texto-destaque: #DACCB2;
-  --linha: #3A5043;
-  --linha-forte: #7E8F84;
+  --linha: #2E2C29;
+  --linha-forte: #6E6A62;
   --alerta: #E8968B;
   --aviso: #DCBF7A;
   --sucesso: #9FCAA9;
   --texto-sobre-status: #1A1A1A;
   --sombra-cartao: none;
-  --sombra-janela: none;
+  --sombra-janela: 0 24px 64px rgba(0, 0, 0, 0.55);
 }
 
 :root {

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState, type ComponentType } from 'react';
-import { ChevronDown, ChevronRight, LogOut, MoreHorizontal, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, LogOut, Moon, MoreHorizontal, Plus, Sun, X } from 'lucide-react';
 import Image from 'next/image';
 import { SlidingTabIndicator, JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import { travarRolagem } from '@/components/ui/travarRolagem';
@@ -42,6 +42,51 @@ function Contador({ valor, pequeno }: { valor: number; pequeno?: boolean }) {
     >
       {valor > 99 ? '99+' : valor}
     </motion.span>
+  );
+}
+
+
+function BotaoTema({ compacto = false }: { compacto?: boolean }) {
+  const [noturno, setNoturno] = useState(false);
+
+  useEffect(() => {
+    const ler = () => setNoturno(document.documentElement.getAttribute('data-theme') === 'noturno');
+    ler();
+    window.addEventListener('crm:tema-alterado', ler);
+    return () => window.removeEventListener('crm:tema-alterado', ler);
+  }, []);
+
+  const alternar = () => {
+    const proximo = noturno ? 'claro' : 'noturno';
+    document.documentElement.setAttribute('data-theme', proximo);
+    try { localStorage.setItem('crm:tema', proximo); } catch { /* ignora */ }
+    setNoturno(proximo === 'noturno');
+    window.dispatchEvent(new Event('crm:tema-alterado'));
+  };
+
+  if (compacto) {
+    return (
+      <button
+        type="button"
+        onClick={alternar}
+        title={noturno ? 'Mudar para modo claro' : 'Mudar para modo noturno'}
+        aria-label={noturno ? 'Mudar para modo claro' : 'Mudar para modo noturno'}
+        className="obs-press obs-focus flex h-10 w-10 items-center justify-center rounded-xl border border-linha bg-superficie text-texto hover:bg-superficie-suave"
+      >
+        {noturno ? <Sun className="h-4 w-4 text-destaque" /> : <Moon className="h-4 w-4 text-texto" />}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={alternar}
+      className="obs-press obs-focus flex min-h-11 w-full items-center gap-2 rounded-[var(--obs-radius-sm)] px-3 text-xs font-medium text-texto-menu/80 hover:bg-texto-menu/10 hover:text-texto-menu"
+    >
+      {noturno ? <Sun className="h-4 w-4 text-destaque" /> : <Moon className="h-4 w-4 text-destaque" />}
+      <span>{noturno ? 'Modo claro' : 'Modo noturno'}</span>
+    </button>
   );
 }
 
@@ -149,7 +194,11 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
         </button>
       )}
 
-      <button type="button" onClick={onSair} className="obs-press obs-focus mt-6 flex min-h-11 items-center gap-2 rounded-[var(--obs-radius-sm)] px-3 text-xs font-medium text-texto-menu/70 hover:bg-texto-menu/10 hover:text-texto-menu">
+      <div className="mt-6 space-y-1">
+        <BotaoTema />
+      </div>
+
+      <button type="button" onClick={onSair} className="obs-press obs-focus mt-1 flex min-h-11 items-center gap-2 rounded-[var(--obs-radius-sm)] px-3 text-xs font-medium text-texto-menu/70 hover:bg-texto-menu/10 hover:text-texto-menu">
         <LogOut className="h-4 w-4" /> Sair da conta
       </button>
     </aside>
@@ -182,7 +231,7 @@ export function CabecalhoCelular({ nomeEstudio, titulo, acoes, marcaErick }: { n
           </AnimatePresence>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1">{acoes}</div>
+      <div className="flex shrink-0 items-center gap-1.5"><BotaoTema compacto />{acoes}</div>
     </header>
   );
 }
