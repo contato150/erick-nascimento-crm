@@ -112,7 +112,7 @@ export default function PautasConteudo() {
           {grupos.map(([nomeTema, lista]) => {
             const cor = nomeTema === 'Sem tema' ? '#8A857A' : corDoTema(nomeTema, temas);
             return (
-              <section key={nomeTema} className="min-w-0 rounded-2xl border bg-superficie-suave p-3" style={{ borderColor: `${cor}40` }}>
+              <section key={nomeTema} className="min-w-0 rounded-2xl border bg-superficie p-3" style={{ borderColor: `${cor}40` }}>
                 <h3 className="mb-2 flex items-center gap-2 px-1 text-sm font-bold" style={{ color: cor }}>
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: cor }} aria-hidden="true" />
                   {nomeTema}

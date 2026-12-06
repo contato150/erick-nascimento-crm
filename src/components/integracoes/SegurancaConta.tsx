@@ -73,7 +73,7 @@ export default function SegurancaConta({
           )}
         </div>
         {googleConectado && confirmandoGoogle && (
-          <div className="mt-3 rounded-xl border border-alerta/25 bg-alerta/[0.07] p-3">
+          <div className="mt-3 rounded-xl border border-alerta/40 bg-superficie p-3">
             <p className="text-xs leading-relaxed text-alerta">Ao desconectar, a agenda deixa de sincronizar e os eventos do Google somem da tela. Os dados do CRM continuam. Você pode conectar de novo depois.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" disabled={ocupado === 'google'} onClick={() => void desconectarGoogle()} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-alerta px-4 text-xs font-bold text-sobre-status hover:bg-alerta/90 disabled:opacity-60">
@@ -105,7 +105,7 @@ export default function SegurancaConta({
       <p className="px-1 text-xs text-texto-suave">
         Veja como cuidamos dos seus dados na <Link href="/privacidade" className="text-sucesso underline-offset-2 hover:underline">Política de Privacidade</Link> e nos <Link href="/termos" className="text-sucesso underline-offset-2 hover:underline">Termos de Uso</Link>.
       </p>
-      {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
     </section>
   );
 }

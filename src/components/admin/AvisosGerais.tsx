@@ -127,8 +127,8 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
         </button>
       </form>
 
-      {resultado && <p role="status" className="mt-4 rounded-xl bg-sucesso/10 p-3 text-sm text-sucesso">{resultado}</p>}
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {resultado && <p role="status" className="mt-4 rounded-xl bg-superficie-suave p-3 text-sm text-sucesso">{resultado}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
       {avisos === null && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
       {avisos && avisos.length === 0 && <p className="mt-4 text-sm text-texto-suave">Nenhum aviso publicado ainda.</p>}
@@ -140,9 +140,9 @@ export default function AvisosGerais({ onPrecisaCodigo }: { onPrecisaCodigo: (me
                 <p className="text-sm text-texto">{aviso.mensagem}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs font-bold">
                   {noAr(aviso)
-                    ? <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-sucesso">No ar</span>
+                    ? <span className="rounded-full bg-superficie px-2 py-0.5 text-sucesso border-sucesso/50 border">No ar</span>
                     : <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Fora do ar</span>}
-                  <span className={`rounded-full px-2 py-0.5 ${aviso.tipo === 'alerta' ? 'bg-aviso/15 text-aviso' : 'bg-destaque/30 text-texto-suave'}`}>{aviso.tipo === 'alerta' ? 'Atenção' : 'Informação'}</span>
+                  <span className={`rounded-full px-2 py-0.5 ${aviso.tipo === 'alerta' ? 'bg-superficie text-aviso border border-aviso/40' : 'bg-destaque/30 text-texto-suave'}`}>{aviso.tipo === 'alerta' ? 'Atenção' : 'Informação'}</span>
                   <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Publicado {dataCurta(aviso.criado_em)}{aviso.expira_em ? ` · some em ${dataCurta(aviso.expira_em)}` : ''}</span>
                 </div>
               </div>

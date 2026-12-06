@@ -101,7 +101,7 @@ function ConteudoAprovacaoPublica() {
         </div>
 
         {!carregando && !dados?.ok && (
-          <div className="p-4 rounded-2xl bg-alerta border border-alerta text-sm text-alerta">
+          <div className="p-4 rounded-2xl bg-superficie border border-alerta/40 text-sm text-alerta">
             {dados?.erro || 'Link inválido ou indisponível.'}
           </div>
         )}
@@ -125,7 +125,7 @@ function ConteudoAprovacaoPublica() {
             </div>
 
             {dados.entrega.link_material && (
-              <div className="p-4 rounded-2xl bg-superficie-suave border border-linha flex items-center justify-between gap-3">
+              <div className="p-4 rounded-2xl bg-superficie border border-linha flex items-center justify-between gap-3">
                 <span className="text-xs text-texto-suave truncate">{dados.entrega.link_material}</span>
                 <a
                   href={/^https?:\/\//i.test(dados.entrega.link_material) ? dados.entrega.link_material : '#'}
@@ -142,7 +142,7 @@ function ConteudoAprovacaoPublica() {
             {dados.entrega.legenda && (
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-texto-suave block">Legenda / Roteiro</label>
-                <div className="p-4 rounded-2xl bg-superficie-suave border border-linha text-sm text-texto whitespace-pre-wrap">
+                <div className="p-4 rounded-2xl bg-superficie border border-linha text-sm text-texto whitespace-pre-wrap">
                   {dados.entrega.legenda}
                 </div>
               </div>
@@ -162,7 +162,7 @@ function ConteudoAprovacaoPublica() {
             </div>
 
             {mensagemFinal && (
-              <div className="p-3.5 rounded-2xl bg-primaria border border-sucesso text-sm font-medium text-sucesso">
+              <div className="p-3.5 rounded-2xl bg-superficie border border-sucesso/40 text-sm font-medium text-sucesso">
                 {mensagemFinal}
               </div>
             )}

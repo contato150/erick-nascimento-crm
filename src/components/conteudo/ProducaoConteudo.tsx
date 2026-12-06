@@ -111,7 +111,7 @@ export default function ProducaoConteudo() {
 }
 
 function Alternar({ ativo, onClick, children, cor }: { ativo: boolean; onClick: () => void; children: ReactNode; cor?: 'rose' }) {
-  const ligado = cor === 'rose' ? 'border-alerta bg-alerta/15 text-alerta' : 'border-sucesso bg-sucesso/15 text-sucesso';
+  const ligado = cor === 'rose' ? 'border-alerta bg-superficie text-alerta' : 'border-sucesso bg-superficie-suave text-sucesso';
   return (
     <button type="button" onClick={onClick} aria-pressed={ativo} className={`obs-press obs-focus inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${ativo ? ligado : 'border-linha text-texto hover:text-texto'}`}>
       {children}
@@ -155,7 +155,7 @@ export function CartaoProducao({ item, mostrarMover, colunas }: { item: ItemCont
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <SeloFormato formato={item.formato} />
         {item.data_publicacao ? (
-          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${atrasado ? 'bg-alerta/20 text-alerta' : 'bg-superficie-suave text-texto'}`}>
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${atrasado ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie-suave text-texto'}`}>
             {atrasado ? <AlertTriangle className="h-3 w-3" /> : <CalendarDays className="h-3 w-3" />}
             {atrasado ? 'Atrasado · ' : ''}{dataCurta(item.data_publicacao)}{item.hora ? ` ${horaCurta(item.hora)}` : ''}
           </span>
@@ -163,7 +163,7 @@ export function CartaoProducao({ item, mostrarMover, colunas }: { item: ItemCont
         <span className="ml-auto"><AvatarResponsavel nome={nomeResponsavel(item.responsavel_id)} /></span>
       </div>
       {resposta && (
-        <p className={`mt-2 flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${item.aprovacao_status === 'reprovado' ? 'bg-alerta/15 text-alerta' : 'bg-aviso/15 text-aviso'}`}>
+        <p className={`mt-2 flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold ${item.aprovacao_status === 'reprovado' ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie text-aviso border border-aviso/40'}`}>
           <MessageSquareWarning className="h-3.5 w-3.5 shrink-0" /> {resposta.rotulo}
         </p>
       )}

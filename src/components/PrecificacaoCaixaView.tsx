@@ -92,7 +92,7 @@ export default function PrecificacaoCaixaView({
               role="tab"
               aria-selected={ativo}
               onClick={() => setSubAba(item.id)}
-              className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-texto' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
+              className={`relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
             >
               {ativo && <SlidingTabIndicator layoutId="precificacao-subaba" className="rounded-xl bg-primaria" />}
               <Icone className="relative h-4 w-4" />

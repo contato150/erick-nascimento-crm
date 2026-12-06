@@ -106,7 +106,7 @@ export default function GuiaCaixaAudiovisual({
       valor: valoresPotes[2],
       descricao: 'Seu salário limpo. É o dinheiro que vai para sua vida pessoal sem culpa.',
       cor: 'text-sucesso',
-      fundo: 'bg-sucesso/10',
+      fundo: 'bg-superficie-suave',
       icone: Wallet,
     },
     {
@@ -133,7 +133,7 @@ export default function GuiaCaixaAudiovisual({
       valor: valorFixos,
       descricao: `Custos cadastrados somam ${formatarMoeda(totalCustosFixos)}/mês. Após quitar 100%, o excedente é repartido entre Pró-labore, Reserva e Equipamentos.`,
       cor: 'text-aviso',
-      fundo: 'bg-aviso/10',
+      fundo: 'bg-superficie border border-aviso/40',
       icone: CircleDollarSign,
     },
     {
@@ -144,7 +144,7 @@ export default function GuiaCaixaAudiovisual({
         ? `Sem provisão percentual duplicada. DAS-MEI de referência: ${formatarMoeda(DAS_MEI_SERVICOS_2026)} mensais${temDasMei ? ', incluído nos custos fixos cadastrados.' : '; cadastre-o no card de custos fixos.'}`
         : `Reserva intocável para o DAS: provisão de ${aliquota}% sobre o faturamento recebido.`,
       cor: 'text-aviso',
-      fundo: 'bg-aviso/10',
+      fundo: 'bg-superficie border border-aviso/40',
       icone: Banknote,
     },
   ] satisfies PoteGuia[];
@@ -155,7 +155,7 @@ export default function GuiaCaixaAudiovisual({
     <div className="space-y-6">
       <section className="obs-hero overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sucesso/15 text-sucesso">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-superficie-suave text-texto-suave">
             <BookOpen className="h-5 w-5" />
           </span>
           <div>
@@ -173,7 +173,7 @@ export default function GuiaCaixaAudiovisual({
           <h2 className="text-base font-bold text-texto">
             Assista: Como organizar o caixa da sua produtora em 3 minutos
           </h2>
-          <span className="rounded-full bg-sucesso/15 px-3 py-1 text-xs font-semibold text-sucesso">Aula Rápida</span>
+          <span className="rounded-full bg-superficie px-3 py-1 text-xs font-semibold text-sucesso border-sucesso/50 border">Aula Rápida</span>
         </div>
         {videoConfigurado ? (
           <div className="aspect-video w-full overflow-hidden rounded-2xl border border-linha shadow-cartao">
@@ -187,7 +187,7 @@ export default function GuiaCaixaAudiovisual({
             />
           </div>
         ) : (
-          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-linha bg-superficie-suave p-6 text-center shadow-inner">
+          <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-linha bg-superficie p-6 text-center shadow-inner">
             <div className="relative max-w-lg">
               <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-linha-forte bg-superficie-suave text-sucesso shadow-cartao">
                 <Play className="ml-1 h-6 w-6 fill-current" />
@@ -236,7 +236,7 @@ export default function GuiaCaixaAudiovisual({
             Base: {formatarMoeda(EXEMPLO_FATURAMENTO)}
           </span>
         </div>
-        <div className="mb-4 rounded-2xl border border-sucesso/20 bg-sucesso/5 p-4">
+        <div className="mb-4 rounded-2xl border border-linha bg-superficie p-4">
           <p className="text-sm font-semibold text-sucesso">
             Modelo híbrido: {formatarMoeda(totalCustosFixos)} em custos fixos mensais representam {percentualFixos.toFixed(1)}% de cada trabalho.
           </p>
@@ -296,12 +296,12 @@ export default function GuiaCaixaAudiovisual({
             </p>
           </article>
         </div>
-        <p className="mt-3 rounded-xl border border-sucesso/20 bg-sucesso/5 p-4 text-sm leading-relaxed text-texto">
+        <p className="mt-3 rounded-xl border border-linha bg-superficie p-4 text-sm leading-relaxed text-texto">
           Configure um <strong className="text-sucesso">Raio Local Isento</strong>: nos jobs próximos, embuta a logística no preço do serviço e guarde o custo real internamente. Para distâncias maiores, orce como <strong className="text-texto">“Logística / Taxa de Deslocamento”</strong> — não como “gasolina”.
         </p>
       </section>
 
-      <section className="flex flex-col gap-4 rounded-2xl border border-sucesso/20 bg-sucesso/10 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <section className="flex flex-col gap-4 rounded-2xl border border-linha bg-superficie p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
           <h2 className="font-bold text-texto">Quer testar com o valor de um trabalho real?</h2>
           <p className="mt-1 text-sm text-texto">Simule o faturamento e veja quanto separar em cada pote.</p>

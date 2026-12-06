@@ -44,7 +44,7 @@ export default function BaixarMeusDados() {
           {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar arquivo
         </button>
       </div>
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
     </section>
   );
 }

@@ -126,7 +126,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
         <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-texto-suave"><CalendarDays className="h-3.5 w-3.5" /> Entregas dos próximos 7 dias</p>
         <div className="grid grid-cols-7 gap-1.5">
           {semana.map(({ dia, itens }) => (
-            <div key={dia} className={`min-h-16 rounded-lg border p-1.5 text-center ${itens.length ? 'border-aviso/40 bg-aviso/10' : 'border-linha'}`}>
+            <div key={dia} className={`min-h-16 rounded-lg border p-1.5 text-center ${itens.length ? 'border-aviso/40 bg-superficie' : 'border-linha'}`}>
               <p className="text-xs text-texto-suave">{dataCurta(dia)}</p>
               <p className={`text-lg font-bold ${itens.length ? 'text-aviso' : 'text-texto-suave'}`}>{itens.length || '·'}</p>
             </div>
@@ -144,8 +144,8 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
           <option value="sem">Sem responsável</option>
           {equipe.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
         </select>
-        {meuMembro && <button type="button" onClick={() => setFiltroResp(filtroResp === meuMembro.id ? 'todos' : meuMembro.id)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${filtroResp === meuMembro.id ? 'border-sucesso bg-sucesso/15 text-sucesso' : 'border-linha text-texto'}`}>Minha fila</button>}
-        <button type="button" onClick={() => setSoAtrasados((v) => !v)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${soAtrasados ? 'border-alerta bg-alerta/15 text-alerta' : 'border-linha text-texto'}`}>Só atrasados</button>
+        {meuMembro && <button type="button" onClick={() => setFiltroResp(filtroResp === meuMembro.id ? 'todos' : meuMembro.id)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${filtroResp === meuMembro.id ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto'}`}>Minha fila</button>}
+        <button type="button" onClick={() => setSoAtrasados((v) => !v)} className={`min-h-11 rounded-xl border px-3 text-sm font-semibold ${soAtrasados ? 'border-alerta bg-superficie text-alerta' : 'border-linha text-texto'}`}>Só atrasados</button>
       </div>
 
       {/* Celular: uma coluna por vez */}
@@ -194,7 +194,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
 
 function Resumo({ rotulo, valor, alerta }: { rotulo: string; valor: number; alerta?: boolean }) {
   return (
-    <div className={`rounded-xl border px-2 py-2.5 ${alerta ? 'border-alerta/40 bg-alerta/10' : 'border-linha bg-superficie-suave'}`}>
+    <div className={`rounded-xl border px-2 py-2.5 ${alerta ? 'border-alerta/40 bg-superficie' : 'border-linha bg-superficie-suave'}`}>
       <p className={`text-xl font-bold ${alerta ? 'text-alerta' : 'text-texto'}`}>{valor}</p>
       <p className="text-xs text-texto-suave">{rotulo}</p>
     </div>

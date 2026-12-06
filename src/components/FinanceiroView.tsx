@@ -346,14 +346,14 @@ export default function FinanceiroView({
             <button
               type="button"
               onClick={() => setPeriodoEscolhido(todosPeriodos ? periodoAtual : 'todos')}
-              className={`min-h-11 rounded-xl border px-3 text-xs font-semibold ${todosPeriodos ? 'border-sucesso/40 bg-sucesso/15 text-sucesso' : 'border-linha text-texto hover:bg-superficie-suave'}`}
+              className={`min-h-11 rounded-xl border px-3 text-xs font-semibold ${todosPeriodos ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto hover:bg-superficie-suave'}`}
             >
               {todosPeriodos ? 'Ver mês' : 'Todos os períodos'}
             </button>
             <button
               type="button"
               onClick={abrirModal}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/40 bg-alerta/15 px-4 text-sm font-semibold text-alerta transition-[background-color,box-shadow] hover:bg-alerta/25"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/40 bg-superficie px-4 text-sm font-semibold text-alerta transition-[background-color,box-shadow] hover:bg-alerta/25"
             >
               <Plus className="h-4 w-4" /> Nova despesa
             </button>
@@ -368,7 +368,7 @@ export default function FinanceiroView({
           role="tab"
           aria-selected={visao === 'analise'}
           onClick={() => onVisaoChange('analise')}
-          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'analise' ? 'text-texto' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
+          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'analise' ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
         >
           {visao === 'analise' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-primaria" />}
           <span className="relative">Análise Financeira</span>
@@ -378,7 +378,7 @@ export default function FinanceiroView({
           role="tab"
           aria-selected={visao === 'lancamentos'}
           onClick={() => onVisaoChange('lancamentos')}
-          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'lancamentos' ? 'text-texto' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
+          className={`relative min-h-11 shrink-0 rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm ${visao === 'lancamentos' ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
         >
           {visao === 'lancamentos' && <SlidingTabIndicator layoutId="financeiro-subtab" className="rounded-xl bg-primaria" />}
           <span className="relative">Lançamentos</span>
@@ -434,7 +434,7 @@ export default function FinanceiroView({
                 onClick={() => setFiltro(id)}
                 className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition ${
                   filtro === id
-                    ? 'border-sucesso/40 bg-sucesso/15 text-sucesso'
+                    ? 'border-primaria bg-superficie-suave text-texto'
                     : 'border-linha bg-superficie text-texto-suave hover:text-texto'
                 }`}
               >
@@ -614,7 +614,7 @@ export default function FinanceiroView({
             className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-linha bg-superficie p-5 shadow-cartao sm:max-w-md sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-alerta/10 text-alerta"><Trash2 className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie text-alerta border-alerta/40 border"><Trash2 className="h-5 w-5" /></span>
               <div className="min-w-0">
                 <h2 id="excluir-lancamento-titulo" className="font-bold text-texto">Excluir lançamento?</h2>
                 <p className="mt-2 break-words text-sm text-texto">{excluindo.descricao}</p>
@@ -623,7 +623,7 @@ export default function FinanceiroView({
               <button type="button" onClick={fecharExclusao} aria-label="Fechar" className="ml-auto rounded-lg p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-4 w-4" /></button>
             </div>
             {excluindo.eh_sinal && (
-              <p className="mt-4 rounded-xl border border-aviso/20 bg-aviso/5 p-3 text-xs leading-relaxed text-aviso">
+              <p className="mt-4 rounded-xl border border-aviso/20 bg-superficie p-3 text-xs leading-relaxed text-aviso">
                 Este lançamento é um sinal vinculado a um trabalho. Se estiver pago e não houver outro sinal pago, a pré-reserva correspondente voltará para a Agenda.
               </p>
             )}
@@ -749,10 +749,10 @@ function LancamentoTitulo({ item, contratos }: { item: LancamentoFinanceiroCRM; 
 function StatusLancamento({ item, hoje }: { item: LancamentoFinanceiroCRM; hoje: string }) {
   const status = tituloStatus(item, hoje);
   const classe = status === 'Pago'
-    ? 'bg-sucesso/10 text-sucesso'
+    ? 'border-primaria bg-superficie-suave text-texto'
     : status === 'Atrasado'
-      ? 'bg-alerta/10 text-alerta'
-      : 'bg-aviso/10 text-aviso';
+      ? 'bg-superficie text-alerta border-alerta/40 border'
+      : 'bg-superficie text-aviso border border-aviso/40';
   return <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${classe}`}>{status}</span>;
 }
 
@@ -781,7 +781,7 @@ function LancamentoAcoes({
           onClick={() => onEstornarBaixa(item)}
           aria-label={`Estornar baixa de ${item.descricao}`}
           title="Desfazer baixa"
-          className="inline-flex min-h-9 min-w-9 animate-[crm-view-enter_220ms_cubic-bezier(0.22,1,0.36,1)_both] items-center justify-center gap-1.5 rounded-lg bg-aviso/10 px-2.5 text-xs font-semibold text-aviso hover:bg-aviso/20 disabled:opacity-50"
+          className="inline-flex min-h-9 min-w-9 animate-[crm-view-enter_220ms_cubic-bezier(0.22,1,0.36,1)_both] items-center justify-center gap-1.5 rounded-lg bg-superficie px-2.5 text-xs font-semibold text-aviso hover:bg-aviso/20 disabled:opacity-50 border border-aviso/40"
         >
           <RotateCcw className="h-4 w-4" /><span>Estornar</span>
         </button>
@@ -842,7 +842,7 @@ function BotaoDarBaixa({
       whileTap={{ scale: 0.92 }}
       animate={confirmado ? { scale: [1, 1.08, 1] } : { scale: 1 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${confirmado ? 'bg-primaria text-texto-sobre-primaria' : 'bg-sucesso/15 text-sucesso hover:bg-sucesso/25'}`}
+      className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${confirmado ? 'bg-primaria text-texto-sobre-primaria' : 'bg-superficie-suave text-sucesso hover:bg-sucesso/25'}`}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span

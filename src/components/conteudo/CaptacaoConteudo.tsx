@@ -86,7 +86,7 @@ function CartaoCaptacao({ c, hoje, onAbrir, onGravada }: { c: CaptacaoConteudo; 
     <li className={`obs-card min-w-0 rounded-2xl border p-4 ${atrasada ? 'border-alerta/40' : ehHoje ? 'border-sucesso/50' : 'border-linha'}`}>
       <button type="button" onClick={onAbrir} className="obs-focus block w-full rounded-lg text-left">
         <div className="flex items-start gap-3">
-          <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border text-center ${ehHoje ? 'border-sucesso/50 bg-sucesso/15 text-sucesso' : 'border-linha bg-superficie-suave text-texto'}`}>
+          <span className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border text-center ${ehHoje ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha bg-superficie-suave text-texto'}`}>
             <span className="text-xs font-bold uppercase">{diaDaSemana(c.data)}</span>
             <span className="text-sm font-extrabold leading-none">{dataCurta(c.data)}</span>
           </span>
@@ -256,13 +256,13 @@ function FormCaptacao({ captacao, onFechar }: { captacao: CaptacaoConteudo | nul
             {equipe.map((m) => {
               const dentro = participantes.some((p) => p.id === m.id);
               return (
-                <button key={m.id} type="button" onClick={() => alternarParticipante({ id: m.id, nome: m.nome })} aria-pressed={dentro} className={`obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${dentro ? 'border-sucesso bg-sucesso/15 text-sucesso' : 'border-linha text-texto'}`}>
+                <button key={m.id} type="button" onClick={() => alternarParticipante({ id: m.id, nome: m.nome })} aria-pressed={dentro} className={`obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${dentro ? 'border border-sucesso/50 bg-superficie text-sucesso' : 'border-linha text-texto'}`}>
                   {dentro && <Check className="h-3.5 w-3.5" />}{m.nome}
                 </button>
               );
             })}
             {participantes.filter((p) => !equipe.some((m) => m.id === p.id)).map((p) => (
-              <button key={p.id} type="button" onClick={() => alternarParticipante(p)} aria-label={`Tirar ${p.nome}`} className="obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border border-sucesso bg-sucesso/15 px-3 text-xs font-semibold text-sucesso">{p.nome} <X className="h-3 w-3" /></button>
+              <button key={p.id} type="button" onClick={() => alternarParticipante(p)} aria-label={`Tirar ${p.nome}`} className="obs-press obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-full border border-sucesso bg-superficie px-3 text-xs font-semibold text-sucesso">{p.nome} <X className="h-3 w-3" /></button>
             ))}
           </div>
           <div className="mt-2 flex gap-2">
@@ -275,7 +275,7 @@ function FormCaptacao({ captacao, onFechar }: { captacao: CaptacaoConteudo | nul
         {captacao && (
           <div className="border-t border-linha pt-4">
             {confirmar ? (
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-alerta/30 bg-alerta/10 p-3 text-sm text-alerta">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-alerta/40 bg-superficie p-3 text-sm text-alerta">
                 <AlertTriangle className="h-4 w-4" /> <span className="flex-1">Excluir esta captação? Os posts ligados continuam.</span>
                 <Botao variante="perigo" tamanho="pequeno" onClick={() => void excluir()}>Excluir</Botao>
                 <Botao variante="secundario" tamanho="pequeno" onClick={() => setConfirmar(false)}>Cancelar</Botao>

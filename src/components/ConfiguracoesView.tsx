@@ -102,11 +102,11 @@ const CARDS: {
   cor: string;
 }[] = [
   { id: 'perfil', titulo: 'Meu Perfil', descricao: 'Sua foto, seus dados, a empresa e onde te acham', icon: UserRound, cor: 'text-texto-suave bg-destaque/30' },
-  { id: 'dinheiro', titulo: 'Dinheiro', descricao: 'Moeda, metas comerciais e categorias de despesa', icon: CircleDollarSign, cor: 'text-sucesso bg-sucesso/10' },
+  { id: 'dinheiro', titulo: 'Dinheiro', descricao: 'Moeda, metas comerciais e categorias de despesa', icon: CircleDollarSign, cor: 'text-sucesso bg-superficie-suave' },
   { id: 'trabalho', titulo: 'Como você trabalha', descricao: 'Tipos de trabalho, origens, campos, tags e contratos', icon: BriefcaseBusiness, cor: 'text-texto-suave bg-destaque/30' },
-  { id: 'avisos', titulo: 'Avisos', descricao: 'O que o sistema avisa para você e para o seu cliente', icon: Bell, cor: 'text-aviso bg-aviso/10' },
-  { id: 'fiscal', titulo: 'Dados fiscais', descricao: 'MEI, Simples Nacional ou contador: define como você emite notas', icon: Receipt, cor: 'text-sucesso bg-sucesso/10' },
-  { id: 'seguranca', titulo: 'Alterar senha', descricao: 'Troque a senha de acesso ao CRM', icon: LockKeyhole, cor: 'text-alerta bg-alerta/10' },
+  { id: 'avisos', titulo: 'Avisos', descricao: 'O que o sistema avisa para você e para o seu cliente', icon: Bell, cor: 'text-aviso bg-superficie border border-aviso/40' },
+  { id: 'fiscal', titulo: 'Dados fiscais', descricao: 'MEI, Simples Nacional ou contador: define como você emite notas', icon: Receipt, cor: 'text-sucesso bg-superficie-suave' },
+  { id: 'seguranca', titulo: 'Alterar senha', descricao: 'Troque a senha de acesso ao CRM', icon: LockKeyhole, cor: 'text-alerta bg-superficie border-alerta/40 border' },
 ];
 const TITULOS_MODAL: Record<SecaoConfiguracao, { titulo: string; descricao: string }> = {
   perfil: { titulo: 'Meu Perfil', descricao: 'Seus dados aparecem automaticamente nos próximos documentos.' },
@@ -571,7 +571,7 @@ export default function ConfiguracoesView({
             </div>
           </div>
           {funcoesAbertas && (
-            <div className="mt-4 rounded-2xl border border-sucesso/20 bg-sucesso/5 p-4">
+            <div className="mt-4 rounded-2xl border border-linha bg-superficie p-4">
               <h3 className="text-sm font-bold text-texto">Funções disponíveis</h3>
               <p className="mt-1 text-xs leading-relaxed text-texto">{FUNCOES.join(' · ')}</p>
               <p className="mt-2 text-xs text-texto-suave">A função escolhida é uma referência para organização; permissões são configuradas individualmente por membro.</p>
@@ -594,7 +594,7 @@ export default function ConfiguracoesView({
                     {remocaoConfirmada === membro.id ? (
                       <div className="flex items-center gap-2 text-xs">
                         <span className="text-texto-suave">Remover?</span>
-                        <button type="button" disabled={salvando} onClick={() => void excluirMembro(membro)} className="min-h-10 rounded-lg bg-alerta/15 px-3 font-semibold text-alerta">Confirmar</button>
+                        <button type="button" disabled={salvando} onClick={() => void excluirMembro(membro)} className="min-h-10 rounded-lg bg-superficie px-3 font-semibold text-alerta border-alerta/40 border">Confirmar</button>
                         <button type="button" onClick={() => setRemocaoConfirmada(null)} className="min-h-10 rounded-lg px-3 text-texto-suave">Cancelar</button>
                       </div>
                     ) : (
@@ -629,7 +629,7 @@ export default function ConfiguracoesView({
           {secao === 'perfil' && (
             <div className="space-y-6">
               <section className="relative overflow-hidden rounded-2xl border border-linha bg-fundo">
-                <div className="relative h-28 bg-sucesso/15 sm:h-36" style={perfil.capa_url ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.2)),url("${perfil.capa_url}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
+                <div className="relative h-28 bg-superficie-suave sm:h-36" style={perfil.capa_url ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.2)),url("${perfil.capa_url}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
                   <label className="absolute right-3 top-3 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-linha-forte bg-preto/40 px-3 text-xs font-semibold text-texto">
                     <ImagePlus className="h-4 w-4" />Alterar capa
                     <input type="file" accept="image/*" className="sr-only" onChange={(event) => void atualizarImagem(event.target.files?.[0], 'capa_url')} />
@@ -687,7 +687,7 @@ export default function ConfiguracoesView({
                   <Campo label="Portfólio"><input type="url" value={perfil.portfolio_produtora} onChange={(event) => setPerfil((atual) => ({ ...atual, portfolio_produtora: event.target.value }))} placeholder="https://..." className={INPUT} /></Campo>
                 </div>
               </section>
-              <p className="rounded-xl border border-sucesso/20 bg-sucesso/5 p-3 text-xs leading-relaxed text-sucesso">Estes dados são usados automaticamente como modelo em todos os próximos contratos e links de fechamento.</p>
+              <p className="rounded-xl border border-linha bg-superficie p-3 text-xs leading-relaxed text-sucesso">Estes dados são usados automaticamente como modelo em todos os próximos contratos e links de fechamento.</p>
             </div>
           )}
 
@@ -706,7 +706,7 @@ export default function ConfiguracoesView({
                   <Campo label="Meta de taxa de conversão (%)"><input type="number" min="0" max="100" step="1" value={dinheiro.meta_taxa_conversao} onChange={(event) => setDinheiro((atual) => ({ ...atual, meta_taxa_conversao: numeroOuZero(event.target.value) }))} className={INPUT} /></Campo>
                   <Campo label={`Meta de ticket médio (${dinheiro.moeda})`}><input type="number" min="0" step="0.01" value={dinheiro.meta_ticket_medio} onChange={(event) => setDinheiro((atual) => ({ ...atual, meta_ticket_medio: numeroOuZero(event.target.value) }))} className={INPUT} /></Campo>
                 </div>
-                <div className="rounded-2xl border border-sucesso/20 bg-sucesso/5 p-4">
+                <div className="rounded-2xl border border-linha bg-superficie p-4">
                   <p className="text-sm font-semibold text-sucesso">Faturamento projetado: {moedaFormatada.format(faturamentoProjetado)}/mês</p>
                   <p className="mt-1 text-xs text-texto-suave">Contratos por mês × ticket médio.</p>
                   <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs text-texto"><input type="checkbox" checked={dinheiro.sincronizar_meta_mensal === true} onChange={(event) => setDinheiro((atual) => ({ ...atual, sincronizar_meta_mensal: event.target.checked }))} className="mt-0.5 h-4 w-4 accent-primaria" />Atualizar também a Meta Mensal do painel Início com esse valor ao salvar.</label>
@@ -762,7 +762,7 @@ export default function ConfiguracoesView({
                     ['titulo_agendamento', 'Título do Agendamento', 'Usa o título preenchido no contrato, ex.: Casamento Ana & Bruno.'],
                     ['nome_cliente', 'Nome do Cliente', 'Usa o nome do cliente na agenda, parcelas e demais telas.'],
                   ] as const).map(([id, titulo, descricao]) => (
-                    <label key={id} className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${trabalho.modo_exibicao_contrato === id ? 'border-sucesso/40 bg-sucesso/5' : 'border-linha'}`}>
+                    <label key={id} className={`flex cursor-pointer gap-3 rounded-xl border p-4 ${trabalho.modo_exibicao_contrato === id ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha'}`}>
                       <input type="radio" name="modo-exibicao" checked={trabalho.modo_exibicao_contrato === id} onChange={() => setTrabalho((atual) => ({ ...atual, modo_exibicao_contrato: id }))} className="mt-1 h-4 w-4 accent-primaria" />
                       <span><span className="block text-sm font-semibold text-texto">{titulo}</span><span className="mt-1 block text-xs leading-relaxed text-texto-suave">{descricao}</span></span>
                     </label>
@@ -795,7 +795,7 @@ export default function ConfiguracoesView({
                 onMudar={(chave, valor) => mudarAviso('cliente', chave, valor)}
                 onTudo={(valor) => setAvisos((atual) => ({ ...atual, cliente: Object.fromEntries(Object.keys(atual.cliente).map((chave) => [chave, valor])) as PreferenciasAvisos['cliente'] }))}
               />
-              <p className="rounded-xl border border-aviso/20 bg-aviso/5 p-3 text-xs leading-relaxed text-aviso">Estas preferências controlam os alertas internos do sistema e servem de base para disparos automáticos via WhatsApp/E-mail.</p>
+              <p className="rounded-xl border border-aviso/20 bg-superficie p-3 text-xs leading-relaxed text-aviso">Estas preferências controlam os alertas internos do sistema e servem de base para disparos automáticos via WhatsApp/E-mail.</p>
             </div>
           )}
 
@@ -858,7 +858,7 @@ function AdicionarTipo({ onAdicionar }: { onAdicionar: (tipo: TipoTrabalhoConfig
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {CORES.map((item) => <button key={item} type="button" onClick={() => setCor(item)} aria-label={`Selecionar cor ${item}`} aria-pressed={cor === item} className={`h-7 w-7 rounded-full border-2 ${cor === item ? 'border-superficie' : 'border-transparent'}`} style={{ backgroundColor: item }} />)}
-        <button type="button" disabled={!nome.trim()} onClick={() => { onAdicionar({ id: gerarId(), nome: nome.trim(), modalidade, cor }); setNome(''); }} className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-lg bg-sucesso/10 px-3 text-xs font-bold text-sucesso disabled:opacity-40"><Plus className="h-4 w-4" />Adicionar</button>
+        <button type="button" disabled={!nome.trim()} onClick={() => { onAdicionar({ id: gerarId(), nome: nome.trim(), modalidade, cor }); setNome(''); }} className="ml-auto inline-flex min-h-10 items-center gap-1 rounded-lg bg-superficie-suave px-3 text-xs font-bold text-sucesso disabled:opacity-40"><Plus className="h-4 w-4" />Adicionar</button>
       </div>
     </div>
   );

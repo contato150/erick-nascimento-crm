@@ -40,7 +40,7 @@ export default function MinhaAssinatura() {
         </div>
       </div>
       {aberta && aberta.link && (
-        <a href={aberta.link} target="_blank" rel="noreferrer" className={`mt-4 flex min-h-11 items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${aberta.status === 'OVERDUE' ? 'border-alerta/30 bg-alerta/10 text-alerta' : 'border-aviso/30 bg-aviso/10 text-aviso'}`}>
+        <a href={aberta.link} target="_blank" rel="noreferrer" className={`mt-4 flex min-h-11 items-center justify-between gap-3 rounded-2xl border p-4 text-sm ${aberta.status === 'OVERDUE' ? 'border-alerta/40 bg-superficie text-alerta' : 'border-aviso/30 bg-superficie text-aviso'}`}>
           <span><strong>{aberta.status === 'OVERDUE' ? 'Fatura vencida' : 'Próxima fatura'}:</strong> {aberta.valor !== null ? formatarMoeda(Number(aberta.valor)) : ''}, vence {dataBr(aberta.vencimento)}</span>
           <span className="inline-flex shrink-0 items-center gap-1 font-bold"><ExternalLink className="h-4 w-4" /> Pagar</span>
         </a>

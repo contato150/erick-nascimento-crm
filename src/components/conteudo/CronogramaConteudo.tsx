@@ -112,7 +112,7 @@ export default function CronogramaConteudo() {
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-texto-suave">
         <span className="font-semibold text-texto">{doMes.length} {doMes.length === 1 ? 'post' : 'posts'} no mês</span>
-        {atrasadosMes > 0 && <span className="inline-flex items-center gap-1 rounded-full border border-alerta/40 bg-alerta/10 px-2 py-0.5 font-bold text-alerta"><AlertTriangle className="h-3 w-3" /> {atrasadosMes} atrasado{atrasadosMes > 1 ? 's' : ''}</span>}
+        {atrasadosMes > 0 && <span className="inline-flex items-center gap-1 rounded-full border border-alerta/40 bg-superficie px-2 py-0.5 font-bold text-alerta"><AlertTriangle className="h-3 w-3" /> {atrasadosMes} atrasado{atrasadosMes > 1 ? 's' : ''}</span>}
       </div>
 
       {campanhas.length > 0 && (
@@ -196,7 +196,7 @@ export default function CronogramaConteudo() {
 
 function BotaoVisao({ ativo, onClick, icone, children }: { ativo: boolean; onClick: () => void; icone: ReactNode; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={ativo} className={`obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${ativo ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
+    <button type="button" onClick={onClick} aria-pressed={ativo} className={`obs-focus inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-xs font-bold ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'text-texto-suave hover:text-texto'}`}>
       {icone}{children}
     </button>
   );
@@ -222,7 +222,7 @@ function CelulaDia({ dia, hoje, posts, datas, selecionado, onSelecionar, onNovo,
   return (
     <div
       ref={setNodeRef}
-      className={`group relative min-h-14 border-b border-r border-linha p-1 transition-colors sm:min-h-28 sm:p-1.5 ${isOver ? 'bg-sucesso/15' : selecionado ? 'bg-superficie-suave' : passado ? 'bg-superficie-suave' : ''}`}
+      className={`group relative min-h-14 border-b border-r border-linha p-1 transition-colors sm:min-h-28 sm:p-1.5 ${isOver ? 'border-primaria bg-superficie-suave text-texto' : selecionado ? 'bg-superficie-suave' : passado ? 'bg-superficie-suave' : ''}`}
     >
       {/* Celular: o dia inteiro é um botão que abre a lista do dia */}
       <button type="button" onClick={onSelecionar} className="obs-focus absolute inset-0 sm:hidden" aria-label={`${numero}: ${posts.length} posts${datas.length ? `, ${datas.map((d) => d.nome).join(', ')}` : ''}`} />

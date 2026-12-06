@@ -14,11 +14,11 @@ interface Estado { asaasLigado: boolean; sandbox: boolean; ativa: boolean; ativa
 const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 
 export const STATUS_FATURA: Record<string, { texto: string; cor: string }> = {
-  PENDING: { texto: 'Aguardando pagamento', cor: 'bg-aviso/15 text-aviso' },
-  OVERDUE: { texto: 'Vencida', cor: 'bg-alerta/15 text-alerta' },
-  RECEIVED: { texto: 'Paga', cor: 'bg-sucesso/15 text-sucesso' },
-  CONFIRMED: { texto: 'Paga', cor: 'bg-sucesso/15 text-sucesso' },
-  RECEIVED_IN_CASH: { texto: 'Paga (em dinheiro)', cor: 'bg-sucesso/15 text-sucesso' },
+  PENDING: { texto: 'Aguardando pagamento', cor: 'bg-superficie text-aviso border border-aviso/40' },
+  OVERDUE: { texto: 'Vencida', cor: 'bg-superficie text-alerta border-alerta/40 border' },
+  RECEIVED: { texto: 'Paga', cor: 'bg-superficie-suave text-sucesso' },
+  CONFIRMED: { texto: 'Paga', cor: 'bg-superficie-suave text-sucesso' },
+  RECEIVED_IN_CASH: { texto: 'Paga (em dinheiro)', cor: 'bg-superficie-suave text-sucesso' },
   REFUNDED: { texto: 'Estornada', cor: 'bg-superficie-suave text-texto-suave' },
   DELETED: { texto: 'Cancelada', cor: 'bg-superficie-suave text-texto-suave' },
 };
@@ -111,7 +111,7 @@ export default function CobrancaModal({ conta, onFechar, onFeito, onPrecisaCodig
           {!estado && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
 
           {estado && !estado.asaasLigado && (
-            <p className="mt-4 rounded-xl border border-aviso/30 bg-aviso/10 p-3 text-sm text-aviso">O Asaas ainda não está ligado. Falta colocar a chave do Asaas na Vercel. Enquanto isso, continue marcando os pagamentos em &quot;Plano&quot;.</p>
+            <p className="mt-4 rounded-xl border border-aviso/30 bg-superficie p-3 text-sm text-aviso">O Asaas ainda não está ligado. Falta colocar a chave do Asaas na Vercel. Enquanto isso, continue marcando os pagamentos em &quot;Plano&quot;.</p>
           )}
           {estado?.sandbox && <p className="mt-3 rounded-xl bg-destaque/30 p-2 text-xs text-texto-suave">Modo de teste do Asaas: nenhuma cobrança é de verdade.</p>}
 
@@ -126,7 +126,7 @@ export default function CobrancaModal({ conta, onFechar, onFeito, onPrecisaCodig
               <p className="mt-3 text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
               {ativando && (
                 <>
-                  {!planoPronto && <p className="mt-2 rounded-xl bg-aviso/10 p-3 text-xs text-aviso">Antes, defina em &quot;Plano&quot;: um plano pago (Básico, Pro ou Personalizado), o valor e a data do próximo vencimento. A primeira fatura vence nessa data.</p>}
+                  {!planoPronto && <p className="mt-2 rounded-xl bg-superficie p-3 text-xs text-aviso border border-aviso/40">Antes, defina em &quot;Plano&quot;: um plano pago (Básico, Pro ou Personalizado), o valor e a data do próximo vencimento. A primeira fatura vence nessa data.</p>}
                   <label className="mt-2 block">
                     <span className="mb-1.5 block text-xs font-medium text-texto">Nome de quem paga</span>
                     <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} placeholder="Nome do estúdio ou da pessoa" className={INPUT} />
@@ -152,7 +152,7 @@ export default function CobrancaModal({ conta, onFechar, onFeito, onPrecisaCodig
             </>
           )}
 
-          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
           {estado && estado.faturas.length > 0 && (
             <div className="mt-5">

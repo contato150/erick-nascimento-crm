@@ -226,7 +226,7 @@ export default function AvisoWhatsApp({ onNotificar, onAbrirWhatsApp }: Props) {
   return (
     <div role="dialog" aria-label="Ativar avisos do WhatsApp"
       className="fixed bottom-24 right-4 z-40 flex max-w-xs items-start gap-3 rounded-2xl border border-sucesso/30 bg-superficie p-4 shadow-cartao lg:bottom-6">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sucesso/15 text-sucesso">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-texto-suave">
         <BellRing className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">

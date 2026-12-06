@@ -321,9 +321,9 @@ export default function IntegracoesView({
             { nome: 'Google Agenda', detalhe: googleConnected ? 'Sincronizado' : statusGoogle === 'token_expirado' ? 'Token expirado' : 'Desconectado', ok: googleConnected, icon: CalendarDays },
             { nome: 'Assistente IA', detalhe: assistantToken ? 'Token ativo' : 'Sem token', ok: Boolean(assistantToken), icon: Bot },
           ]).map(({ nome, detalhe, ok, icon: Icone }) => (
-            <StaggerCard key={nome} className="relative overflow-hidden rounded-2xl border border-linha bg-superficie-suave p-3.5">
+            <StaggerCard key={nome} className="relative overflow-hidden rounded-2xl border border-linha bg-superficie p-3.5">
               <div className="flex items-center justify-between gap-2">
-                <span className={`flex h-8 w-8 items-center justify-center rounded-xl border ${ok ? 'border-sucesso/30 bg-sucesso/10 text-sucesso' : 'border-linha bg-superficie-suave text-texto-suave'}`}><Icone className="h-4 w-4" /></span>
+                <span className={`flex h-8 w-8 items-center justify-center rounded-xl border ${ok ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha bg-superficie-suave text-texto-suave'}`}><Icone className="h-4 w-4" /></span>
                 <span className="relative flex h-2.5 w-2.5">
                   {ok && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primaria opacity-60" />}
                   <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${ok ? 'bg-primaria' : 'bg-linha-forte'}`} />
@@ -337,7 +337,7 @@ export default function IntegracoesView({
       </section>
 
       {feedback && (
-        <motion.div role="status" initial={{ opacity: 0, y: -8 }} animate={feedback.erro ? { opacity: 1, y: 0, x: [0, -4, 4, -4, 4, 0] } : { opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${feedback.erro ? 'border-alerta/25 bg-alerta/10 text-alerta' : 'border-sucesso/25 bg-sucesso/10 text-sucesso'}`}>
+        <motion.div role="status" initial={{ opacity: 0, y: -8 }} animate={feedback.erro ? { opacity: 1, y: 0, x: [0, -4, 4, -4, 4, 0] } : { opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${feedback.erro ? 'border-alerta/40 bg-superficie text-alerta' : 'border-linha bg-superficie-suave text-sucesso'}`}>
           {feedback.erro ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" />}
           <span>{feedback.texto}</span>
         </motion.div>
@@ -346,7 +346,7 @@ export default function IntegracoesView({
       <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className="rounded-xl border border-sucesso/20 bg-sucesso/10 p-2.5 text-sucesso"><Globe className="h-5 w-5" /></span>
+            <span className="rounded-xl border border-linha bg-superficie-suave p-2.5 text-sucesso"><Globe className="h-5 w-5" /></span>
             <div className="min-w-0">
               <h2 className="text-lg font-bold text-texto">Formulários do site (webhook)</h2>
               <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">
@@ -372,7 +372,7 @@ export default function IntegracoesView({
                     onClick={() => setExpandedWebhook(aberto ? null : webhook.id)}
                     className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${webhook.ativo ? 'bg-sucesso/15 text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}><Globe className="h-4 w-4" /></span>
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${webhook.ativo ? 'border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave text-texto-suave'}`}><Globe className="h-4 w-4" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-bold text-texto">{webhook.nome}</span>
@@ -430,14 +430,14 @@ export default function IntegracoesView({
         </div>
       </section>
 
-      <section className={`rounded-3xl border p-4 shadow-cartao transition-colors sm:p-6 ${whatsappConectado ? 'border-sucesso/25 bg-sucesso/10' : 'border-linha obs-card'}`}>
+      <section className={`rounded-3xl border p-4 shadow-cartao transition-colors sm:p-6 ${whatsappConectado ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha obs-card'}`}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span className={`rounded-xl p-2.5 ${whatsappConectado ? 'bg-sucesso/15 text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}><MessageCircle className="h-5 w-5" /></span>
+            <span className={`rounded-xl p-2.5 ${whatsappConectado ? 'border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave text-texto-suave'}`}><MessageCircle className="h-5 w-5" /></span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-texto">WhatsApp</h2>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${whatsappConectado ? 'bg-sucesso/15 text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${whatsappConectado ? 'border border-sucesso/50 bg-superficie text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}>
                   {whatsappConectado ? 'WhatsApp Conectado' : 'Desconectado'}
                 </span>
               </div>
@@ -479,7 +479,7 @@ export default function IntegracoesView({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-texto">Integração Google Agenda</h2>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${googleConnected ? 'bg-sucesso/15 text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${googleConnected ? 'border border-sucesso/50 bg-superficie text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}>
                   {googleConnected ? 'Conectado ao Google Agenda' : statusGoogle === 'token_expirado' ? 'Token expirado' : 'Desconectado'}
                 </span>
               </div>
@@ -562,7 +562,7 @@ export default function IntegracoesView({
                 <Field label="Especialidade padrão">
                   <input maxLength={120} value={formWebhook.especialidade_padrao} onChange={(event) => setFormWebhook((atual) => ({ ...atual, especialidade_padrao: event.target.value }))} placeholder="Ex.: Casamento · foto e vídeo" className={INPUT_CLASS} />
                 </Field>
-                {erroFormulario && <p role="alert" className="rounded-xl bg-alerta/10 p-3 text-xs text-alerta">{erroFormulario}</p>}
+                {erroFormulario && <p role="alert" className="rounded-xl bg-superficie p-3 text-xs text-alerta border-alerta/40 border">{erroFormulario}</p>}
               </div>
               <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
                 <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
@@ -586,7 +586,7 @@ export default function IntegracoesView({
                   <li>Envie uma mensagem de teste e use “Verificar Status” para conferir a configuração.</li>
                   <li>As mensagens precisam incluir telefone e conteúdo; leads são agrupados por telefone enquanto estiverem abertos.</li>
                 </ol>
-                <p className="rounded-xl border border-aviso/20 bg-aviso/10 p-3 text-xs leading-relaxed text-aviso">Este endereço contém uma credencial privada. Não publique a URL nem a inclua em código do navegador.</p>
+                <p className="rounded-xl border border-aviso/20 bg-superficie p-3 text-xs leading-relaxed text-aviso">Este endereço contém uma credencial privada. Não publique a URL nem a inclua em código do navegador.</p>
               </div>
               <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
                 <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Fechar</button>

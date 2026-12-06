@@ -28,7 +28,7 @@ const PAPEIS: Papel[] = ['suporte', 'financeiro', 'leitura', 'dono'];
 const COR_PAPEL: Record<Papel, string> = {
   dono: 'bg-[var(--obs-gold-bg)] text-texto-destaque',
   suporte: 'bg-destaque/30 text-texto-suave',
-  financeiro: 'bg-sucesso/10 text-sucesso',
+  financeiro: 'bg-superficie-suave text-sucesso',
   leitura: 'bg-superficie-suave text-texto',
 };
 
@@ -82,9 +82,9 @@ export default function EquipeAdmin({ onPrecisaCodigo }: { onPrecisaCodigo: (men
         ))}
       </div>
 
-      {aviso && <p role="status" className="mt-4 rounded-xl bg-sucesso/10 p-3 text-sm text-sucesso">{aviso}</p>}
+      {aviso && <p role="status" className="mt-4 rounded-xl bg-superficie-suave p-3 text-sm text-sucesso">{aviso}</p>}
       {link && (
-        <div className="mt-4 rounded-2xl border border-sucesso/25 bg-sucesso/[0.07] p-4">
+        <div className="mt-4 rounded-2xl border border-linha bg-superficie p-4">
           <p className="text-sm font-bold text-sucesso">Link de acesso da pessoa nova</p>
           <p className="mt-1 text-xs text-texto-suave">Ela ainda não tinha conta. Mande este link: ela cria a senha, depois entra em Administração e cadastra o autenticador. Vale por 24 horas.</p>
           <code className="mt-3 block break-all rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">{link}</code>
@@ -93,7 +93,7 @@ export default function EquipeAdmin({ onPrecisaCodigo }: { onPrecisaCodigo: (men
           </button>
         </div>
       )}
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
       {membros === null && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
       {membros && (
@@ -103,11 +103,11 @@ export default function EquipeAdmin({ onPrecisaCodigo }: { onPrecisaCodigo: (men
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-texto">{membro.email}</p>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
-                  {membro.voce && <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-sucesso">Você</span>}
+                  {membro.voce && <span className="rounded-full bg-superficie px-2 py-0.5 text-sucesso border-sucesso/50 border">Você</span>}
                   <span className={`rounded-full px-2 py-0.5 ${COR_PAPEL[membro.papel]}`}>{NOMES_PAPEIS[membro.papel].nome}</span>
                   {membro.temAutenticador
                     ? <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto">Autenticador ok</span>
-                    : <span className="inline-flex items-center gap-1 rounded-full bg-aviso/15 px-2 py-0.5 text-aviso"><ShieldAlert className="h-3 w-3" /> Ainda sem autenticador</span>}
+                    : <span className="inline-flex items-center gap-1 rounded-full bg-superficie px-2 py-0.5 text-aviso border border-aviso/40"><ShieldAlert className="h-3 w-3" /> Ainda sem autenticador</span>}
                   <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">{membro.ultimoAcesso ? `Último acesso ${dataCurta(membro.ultimoAcesso)}` : 'Ainda não entrou'}</span>
                 </div>
               </div>
@@ -215,7 +215,7 @@ function JanelaEquipe({ janela, onFechar, onFeito, onPrecisaCodigo }: {
               <legend className="mb-1.5 block text-xs font-medium text-texto">Nível de acesso <span className="text-alerta" aria-hidden="true">*</span></legend>
               <div className="space-y-2">
                 {PAPEIS.map((opcao) => (
-                  <label key={opcao} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${papel === opcao ? 'border-sucesso/40 bg-sucesso/[0.06]' : 'border-linha'}`}>
+                  <label key={opcao} className={`flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border p-3 ${papel === opcao ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha'}`}>
                     <input type="radio" name="papel" checked={papel === opcao} onChange={() => setPapel(opcao)} className="mt-0.5 h-4 w-4 accent-primaria" />
                     <span className="text-sm text-texto">{NOMES_PAPEIS[opcao].nome}<span className="mt-0.5 block text-xs text-texto-suave">{NOMES_PAPEIS[opcao].explica}</span></span>
                   </label>
@@ -233,7 +233,7 @@ function JanelaEquipe({ janela, onFechar, onFeito, onPrecisaCodigo }: {
             <input value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${INPUT} font-mono tracking-[0.3em]`} />
           </label>
           {!pronto && !erro && <p className="mt-3 text-xs text-aviso">Para liberar o botão, falta: {falta}.</p>}
-          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
             <button type="submit" disabled={!pronto || ocupado} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${janela.tipo === 'remover' ? 'bg-alerta text-sobre-status hover:bg-alerta/90' : 'bg-primaria text-texto-sobre-primaria hover:bg-primaria/90'}`}>

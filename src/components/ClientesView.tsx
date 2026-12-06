@@ -216,7 +216,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     });
   };
   const iniciais = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
-  const coresAvatar = ['bg-alerta/15 text-alerta', 'bg-aviso/15 text-aviso', 'bg-sucesso/15 text-sucesso', 'bg-destaque/40 text-texto-suave', 'bg-destaque/40 text-texto-suave', 'bg-linha-forte text-texto'];
+  const coresAvatar = ['bg-superficie-suave text-texto', 'bg-superficie-suave text-texto', 'bg-superficie-suave text-texto', 'bg-superficie-suave text-texto', 'bg-superficie-suave text-texto', 'bg-superficie-suave text-texto'];
   const corAvatar = (nome: string) => coresAvatar[[...nome].reduce((t, ch) => t + ch.charCodeAt(0), 0) % coresAvatar.length];
   const relativo = (ms: number | null) => {
     if (!ms) return 'nunca comprou';
@@ -306,7 +306,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     }
   }
 
-  const botaoTopo = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie-suave px-3 text-sm font-semibold text-texto transition hover:bg-linha/50 active:scale-[0.98] disabled:opacity-50';
+  const botaoTopo = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-3 text-sm font-semibold text-texto transition hover:bg-superficie-suave active:scale-[0.98] disabled:opacity-50';
   const cabecalho = (campo: string, rotulo: string, extra = '') => (
     <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-texto ${extra}`}>
       {rotulo}<ArrowUpDown className={`h-3 w-3 ${ordem.campo === campo ? 'text-sucesso' : 'text-texto-suave'}`} />
@@ -344,7 +344,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                   <p className={ROTULO}>Tipo de documento</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {([['todos', 'Todos'], ['pf', 'CPF'], ['pj', 'CNPJ'], ['sem', 'Sem documento']] as Array<[Filtro, string]>).map(([id, rotulo]) => (
-                      <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filtro === id ? 'border-sucesso/50 bg-sucesso/15 text-sucesso' : 'border-linha text-texto'}`}>{rotulo} ({contagem[id]})</button>
+                      <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id} className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${filtro === id ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto'}`}>{rotulo} ({contagem[id]})</button>
                     ))}
                   </div>
                   <p className={`${ROTULO} mt-3`}>Origem</p>
@@ -410,7 +410,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                         <div className="flex items-center gap-3">
                           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-texto ring-1 ring-linha`}>{iniciais(c.nome)}</span>
                           <div className="min-w-0">
-                            <p className="max-w-[14rem] break-words font-bold leading-tight text-texto">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-aviso/15 px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-aviso">Possível duplicado</span>}</p>
+                            <p className="max-w-[14rem] break-words font-bold leading-tight text-texto">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-superficie px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-aviso border border-aviso/40">Possível duplicado</span>}</p>
                             <p className="text-xs text-sucesso">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
                           </div>
                         </div>
@@ -419,14 +419,14 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                       {mostrar('tags') && <td className="px-3 py-3 text-xs">{c.origem ? <span className="rounded-full bg-superficie-suave px-2 py-0.5 font-semibold text-texto-suave">{c.origem}</span> : <span className="text-texto-suave">-</span>}</td>}
                       {mostrar('ultimo') && <td className="px-3 py-3 text-xs text-texto-suave">{relativo(r?.ultimo ?? null)}</td>}
                       {mostrar('contratos') && <td className="px-3 py-3 text-center text-lg font-extrabold text-texto">{r?.qtd || 0}</td>}
-                      {mostrar('valor') && <td className="px-3 py-3 text-right font-bold text-sucesso">{formatarMoeda(r?.total || 0)}</td>}
-                      {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${st === 'ativo' ? 'bg-primaria text-sucesso' : st === 'lead' ? 'bg-aviso/15 text-aviso' : 'bg-superficie-suave text-texto-suave'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
+                      {mostrar('valor') && <td className="px-3 py-3 text-right font-bold text-texto">{formatarMoeda(r?.total || 0)}</td>}
+                      {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold border ${st === 'ativo' ? 'border-sucesso/50 bg-superficie text-sucesso' : st === 'lead' ? 'border-aviso/50 bg-superficie text-aviso' : 'border-linha bg-superficie text-texto-suave'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
                           {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso hover:bg-sucesso/10"><MessageCircle className="h-5 w-5" /></a>}
                           {parDuplicado.has(c.id) && <button type="button" title="Unir este cadastro com o outro do mesmo nome" onClick={() => { const outro = parDuplicado.get(c.id)!; const antigo = (Date.parse(c.created_at || '') || 0) <= (Date.parse(outro.created_at || '') || 0); setMesclando(antigo ? { manter: c, remover: outro } : { manter: outro, remover: c }); }} aria-label={`Unir ${c.nome} com o cadastro repetido`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-aviso text-sobre-status hover:bg-aviso/90"><GitMerge className="h-4 w-4" /></button>}
-                          <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-linha-forte text-texto hover:bg-superficie/[0.03]0"><Pencil className="h-4 w-4" /></button>
-                          <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-alerta text-sobre-status hover:bg-alerta/90"><Trash2 className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-linha text-texto-suave transition-colors hover:border-linha-forte hover:text-texto"><Pencil className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-linha text-alerta transition-colors hover:border-alerta hover:bg-alerta hover:text-sobre-status"><Trash2 className="h-4 w-4" /></button>
                         </div>
                       </td>
                     </tr>
@@ -654,7 +654,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="cliente@email.com" className={CAMPO} />
           </label>
         </div>
-        {duplicado && <p className="rounded-lg bg-aviso/10 p-3 text-xs text-aviso">Esse WhatsApp já está cadastrado para <strong>{duplicado.nome}</strong>.</p>}
+        {duplicado && <p className="rounded-lg bg-superficie p-3 text-xs text-aviso border border-aviso/40">Esse WhatsApp já está cadastrado para <strong>{duplicado.nome}</strong>.</p>}
         <div className="grid gap-4 sm:grid-cols-2">
           {tipo !== 'cnpj' && (
             <label className={`grid gap-1.5 ${ROTULO}`}>RG
@@ -706,12 +706,12 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
             <input value={uf} maxLength={2} onChange={(e) => setUf(e.target.value.toUpperCase())} className={CAMPO} />
           </label>
         </div>
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie-suave p-3 text-xs text-texto">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">
           <input type="checkbox" checked={lgpd} onChange={(e) => setLgpd(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primaria" />
           <span>O cliente autorizou o uso dos dados para este atendimento (LGPD). A data fica registrada.</span>
         </label>
         <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
-        {erro && <p role="alert" className="rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+        {erro && <p role="alert" className="rounded-lg bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onFechar} className={BOTAO_2}>Cancelar</button>
           <button type="submit" disabled={salvando || Boolean(faltando)} className={BOTAO}>

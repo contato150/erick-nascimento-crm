@@ -28,7 +28,7 @@ function Bloco({ numero, icone, titulo, subtitulo, children }: { numero: number;
   return (
     <section className="obs-card rounded-3xl border border-linha p-5 sm:p-6">
       <div className="mb-4 flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sucesso/15 text-sucesso">{icone}</span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-superficie-suave text-texto-suave">{icone}</span>
         <div className="min-w-0">
           <h2 className="text-base font-bold leading-tight text-texto"><span className="mr-1.5 text-sucesso">{numero}.</span>{titulo}</h2>
           {subtitulo && <p className="text-xs text-texto-suave">{subtitulo}</p>}
@@ -219,7 +219,7 @@ function CadastroClienteComToken() {
               const ativo = tipo === o.id;
               return (
                 <button key={o.id} type="button" role="radio" aria-checked={ativo} onClick={() => setTipo(o.id)}
-                  className={`min-h-16 rounded-2xl border px-2 py-2 text-center text-sm transition ${ativo ? 'border-sucesso bg-sucesso/10 font-bold text-sucesso ring-2 ring-primaria/20' : 'border-linha bg-transparent text-texto hover:border-linha-forte'}`}>
+                  className={`min-h-16 rounded-2xl border px-2 py-2 text-center text-sm transition ${ativo ? 'font-bold ring-2 ring-primaria/20 border-primaria bg-superficie-suave text-texto' : 'border-linha bg-transparent text-texto hover:border-linha-forte'}`}>
                   <span className="block">{o.id === 'cnpj' ? 'Sou empresa' : 'Sou pessoa física'}</span>
                   <span className="block text-xs font-normal text-texto-suave">uso {o.dica}</span>
                 </button>
@@ -312,7 +312,7 @@ function CadastroClienteComToken() {
           <span><ShieldCheck className="mr-1 inline h-4 w-4 text-sucesso" /><span className="text-alerta">* </span>Autorizo o uso destes dados apenas para o meu atendimento, orçamento e, se eu fechar, o contrato, conforme a LGPD.{ruim(lgpd) && <span className="mt-1 block text-xs font-semibold text-alerta">Marque para poder enviar</span>}</span>
         </label>
 
-        {erro && <p role="alert" className="rounded-xl bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+        {erro && <p role="alert" className="rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-linha bg-fundo px-4 py-3">

@@ -145,7 +145,7 @@ export default function EditorConteudo({ item, rascunho, onFechar }: { item: Ite
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {FORMATOS.map((f) => (
               <button key={f.chave} type="button" onClick={() => setFormato(f.chave)} aria-pressed={formato === f.chave} title={f.dica}
-                className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold ${formato === f.chave ? 'border-sucesso bg-sucesso/15 text-sucesso' : 'border-linha text-texto hover:border-linha-forte'}`}>
+                className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-xs font-semibold ${formato === f.chave ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha text-texto hover:border-linha-forte'}`}>
                 <IconeFormato formato={f.chave} className="h-4 w-4" />{f.rotulo}
               </button>
             ))}
@@ -188,7 +188,7 @@ export default function EditorConteudo({ item, rascunho, onFechar }: { item: Ite
         {item && (
           <div className="flex flex-wrap items-center gap-2 border-t border-linha pt-4">
             {confirmarExcluir ? (
-              <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-alerta/30 bg-alerta/10 p-3 text-sm text-alerta">
+              <div className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-alerta/40 bg-superficie p-3 text-sm text-alerta">
                 <AlertTriangle className="h-4 w-4 shrink-0" /> <span className="flex-1">Excluir para sempre, com arquivos e comentários? Não dá para desfazer.</span>
                 <Botao variante="perigo" tamanho="pequeno" onClick={() => void excluir()}>Sim, excluir</Botao>
                 <Botao variante="secundario" tamanho="pequeno" onClick={() => setConfirmarExcluir(false)}>Cancelar</Botao>
@@ -196,7 +196,7 @@ export default function EditorConteudo({ item, rascunho, onFechar }: { item: Ite
             ) : (
               <>
                 {item.etapa !== 'arquivado' && <Botao variante="fantasma" tamanho="pequeno" icone={<Archive className="h-4 w-4" />} onClick={() => void arquivar()}>Arquivar</Botao>}
-                <Botao variante="fantasma" tamanho="pequeno" icone={<Trash2 className="h-4 w-4" />} className="!text-alerta hover:!bg-alerta/10" onClick={() => setConfirmarExcluir(true)}>Excluir</Botao>
+                <Botao variante="fantasma" tamanho="pequeno" icone={<Trash2 className="h-4 w-4" />} className="!text-alerta hover:!bg-superficie border-alerta/40 border" onClick={() => setConfirmarExcluir(true)}>Excluir</Botao>
               </>
             )}
           </div>

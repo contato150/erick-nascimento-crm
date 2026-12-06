@@ -36,7 +36,7 @@ function BotaoEnviar({ enviando, onEscolher, rotulo }: { enviando: string; onEsc
         type="button"
         onClick={() => entrada.current?.click()}
         disabled={Boolean(enviando)}
-        className="obs-press obs-focus flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-sucesso/40 bg-sucesso/[0.06] px-3 text-sm font-semibold text-sucesso hover:bg-sucesso/[0.12] disabled:opacity-60"
+        className="obs-press obs-focus flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-linha bg-superficie px-3 text-sm font-semibold text-sucesso hover:bg-sucesso/[0.12] disabled:opacity-60"
       >
         {enviando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Upload className="h-5 w-5" aria-hidden="true" />}
         <span>{enviando || rotulo}</span>

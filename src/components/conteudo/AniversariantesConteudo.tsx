@@ -114,8 +114,8 @@ export default function AniversariantesConteudo() {
       <div className="flex flex-wrap items-center gap-2">
         <p className="max-w-xl flex-1 text-sm text-texto-suave">Aniversários dos clientes e datas dos trabalhos que você já fez. Ótimo para mandar um carinho e criar conteúdo de relacionamento.</p>
         <div className="flex rounded-xl border border-linha p-0.5" role="group" aria-label="Período">
-          <button type="button" onClick={() => setVisao('mes')} aria-pressed={visao === 'mes'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'mes' ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave'}`}>Mês</button>
-          <button type="button" onClick={() => setVisao('ano')} aria-pressed={visao === 'ano'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'ano' ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave'}`}>12 meses</button>
+          <button type="button" onClick={() => setVisao('mes')} aria-pressed={visao === 'mes'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'mes' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave'}`}>Mês</button>
+          <button type="button" onClick={() => setVisao('ano')} aria-pressed={visao === 'ano'} className={`obs-focus min-h-10 rounded-lg px-3 text-xs font-bold ${visao === 'ano' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave'}`}>12 meses</button>
         </div>
       </div>
 
@@ -133,7 +133,7 @@ export default function AniversariantesConteudo() {
             const atual = hoje.slice(5, 7) === String(i + 1).padStart(2, '0');
             return (
               <li key={nome}>
-                <button type="button" onClick={() => { setMes0(i); setVisao('mes'); }} className={`obs-press obs-focus flex h-full w-full flex-col rounded-2xl border p-3 text-left hover:bg-superficie-suave ${atual ? 'border-sucesso/50 bg-sucesso/[0.06]' : 'border-linha bg-superficie-suave'}`}>
+                <button type="button" onClick={() => { setMes0(i); setVisao('mes'); }} className={`obs-press obs-focus flex h-full w-full flex-col rounded-2xl border p-3 text-left hover:bg-superficie-suave ${atual ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha bg-superficie-suave'}`}>
                   <span className="flex items-center justify-between">
                     <span className="text-sm font-bold capitalize text-texto">{nome}</span>
                     <span className={`rounded-full px-2 text-xs font-bold tabular-nums ${lista.length ? 'bg-destaque/40 text-texto-suave' : 'bg-superficie-suave text-texto-suave'}`}>{lista.length}</span>

@@ -78,7 +78,7 @@ export default function VisaoGeralAdmin({ onPrecisaCodigo, onIrParaContas }: {
     return { total: clientes.length, ativas7d, emTeste, travadas, receita, mensagens, atencao };
   }, [contas]);
 
-  if (erro) return <p role="alert" className="rounded-xl bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>;
+  if (erro) return <p role="alert" className="rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>;
   if (!resumo) return <p className="flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando os números...</p>;
 
   const blocos = [
@@ -109,7 +109,7 @@ export default function VisaoGeralAdmin({ onPrecisaCodigo, onIrParaContas }: {
         ) : (
           <ul className="mt-4 space-y-2">
             {resumo.atencao.map((item) => (
-              <li key={item.id} className={`rounded-xl border p-3 text-sm ${item.grave ? 'border-alerta/25 bg-alerta/[0.06]' : 'border-aviso/25 bg-aviso/[0.06]'}`}>
+              <li key={item.id} className={`rounded-xl border p-3 text-sm ${item.grave ? 'border-alerta/40 bg-superficie' : 'border-aviso/25 bg-superficie'}`}>
                 <p className="font-semibold text-texto">{item.conta}</p>
                 <p className="mt-0.5 text-xs text-texto">{item.texto}</p>
               </li>

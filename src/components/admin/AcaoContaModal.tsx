@@ -191,7 +191,7 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
           {!pronto && !erro && (
             <p className="mt-3 text-xs text-aviso">Para liberar o botão: escreva o motivo (pelo menos 5 letras){PEDE_EMAIL.includes(acao) ? ', digite o e-mail da conta' : ''} e o código de 6 números.</p>
           )}
-          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+          {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={onFechar} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>

@@ -475,7 +475,7 @@ function FecharContratoComToken() {
                         role="radio"
                         aria-checked={ativo}
                         onClick={() => setTipoDocumento(opcao.id)}
-                        className={`min-h-12 rounded-xl border px-2 py-2 text-center text-sm transition ${ativo ? 'border-sucesso bg-primaria font-bold text-sucesso' : 'border-linha bg-superficie text-texto-suave hover:border-linha-forte'}`}
+                        className={`min-h-12 rounded-xl border px-2 py-2 text-center text-sm transition ${ativo ? 'border-primaria bg-primaria font-bold text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto-suave hover:border-linha-forte'}`}
                       >
                         <span className="block">{opcao.rotulo}</span>
                         <span className="block text-xs font-normal text-texto-suave">{opcao.dica}</span>
@@ -548,12 +548,12 @@ function FecharContratoComToken() {
                 />
               </div>
             </div>
-            <label data-erro={erroLgpd ? 'true' : undefined} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm leading-relaxed ${erroLgpd ? 'border-alerta bg-alerta text-alerta ring-2 ring-alerta/20' : 'border-destaque bg-destaque text-texto-suave'}`}>
+            <label data-erro={erroLgpd ? 'true' : undefined} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 text-sm leading-relaxed ${erroLgpd ? 'border-alerta bg-superficie text-alerta ring-2 ring-alerta/20' : 'border-linha bg-superficie-suave text-texto'}`}>
               <input type="checkbox" checked={aceiteLgpd} onChange={(event) => setAceiteLgpd(event.target.checked)} className="mt-1 h-4 w-4 accent-primaria" />
               <span>Estou ciente de que meus dados pessoais serão tratados para elaborar, formalizar e executar este contrato, conforme a legislação de proteção de dados (LGPD).</span>
             </label>
             <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
-                        {erro && <p role="alert" className="rounded-xl bg-alerta p-3 text-sm text-alerta">{erro}</p>}
+                        {erro && <p role="alert" className="rounded-xl border border-alerta/40 bg-superficie p-3 text-sm text-alerta">{erro}</p>}
             {!dadosProntos && cliente.nome.trim() && erroDocumento && (somenteDigitos(docCpf).length > 0 || somenteDigitos(docCnpj).length > 0) && (
               <p className="text-sm text-texto-suave">{erroDocumento}</p>
             )}
@@ -573,7 +573,7 @@ function FecharContratoComToken() {
               <pre className="whitespace-pre-wrap font-sans">{textoContrato}</pre>
             </article>
             {contrato.incluir_termo_imagem && (
-              <div className="rounded-2xl border border-aviso bg-aviso p-4">
+              <div className="rounded-2xl border border-aviso/40 bg-superficie p-4">
                 <h3 className="font-semibold text-aviso">Termo de Autorização de Uso de Imagem</h3>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-aviso">{contrato.texto_termo_imagem}</p>
                 <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-aviso">
@@ -586,7 +586,7 @@ function FecharContratoComToken() {
               <input type="checkbox" checked={aceiteContrato} onChange={(event) => setAceiteContrato(event.target.checked)} className="mt-1 h-4 w-4 accent-primaria" />
               <span>Li e concordo com todas as cláusulas do contrato acima.</span>
             </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-destaque bg-destaque p-4 text-sm leading-relaxed text-texto-suave">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie p-4 text-sm leading-relaxed text-texto">
               <input type="checkbox" checked={aceiteLgpd} onChange={(event) => setAceiteLgpd(event.target.checked)} className="mt-1 h-4 w-4 accent-primaria" />
               <span>Confirmo que estou ciente do tratamento dos meus dados pessoais para a formalização e execução deste contrato, conforme a LGPD.</span>
             </label>
@@ -600,7 +600,7 @@ function FecharContratoComToken() {
               </div>
               <canvas ref={canvasRef} aria-label="Campo de assinatura digital" onPointerDown={iniciarAssinatura} onPointerMove={desenharAssinatura} onPointerUp={terminarAssinatura} onPointerCancel={terminarAssinatura} className="h-40 w-full rounded-xl border border-dashed border-linha bg-superficie [touch-action:none]" />
             </div>
-            {erro && <p role="alert" className="rounded-xl bg-alerta p-3 text-sm text-alerta">{erro}</p>}
+            {erro && <p role="alert" className="rounded-xl border border-alerta/40 bg-superficie p-3 text-sm text-alerta">{erro}</p>}
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <button type="button" onClick={() => setEtapa(1)} className="min-h-12 flex-1 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave print:hidden">Voltar aos dados</button>
               <button type="button" disabled={!aceiteContrato || !aceiteLgpd || (contrato.incluir_termo_imagem === true && !aceiteImagem) || !assinatura || salvando} onClick={() => void concluirAssinatura()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-not-allowed disabled:opacity-50 print:hidden">
@@ -613,7 +613,7 @@ function FecharContratoComToken() {
 
         {etapa === 3 && (
           <section className="contract-print-target rounded-3xl border border-sucesso bg-superficie p-6 text-center shadow-cartao sm:p-10 print:border-0 print:p-0 print:shadow-none">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primaria text-sucesso print:hidden"><CheckCircle2 className="h-8 w-8" /></div>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-superficie-suave text-texto-suave print:hidden"><CheckCircle2 className="h-8 w-8" /></div>
             <h2 className="mt-4 text-2xl font-bold text-sucesso print:text-texto">Contrato Assinado com Sucesso!</h2>
             <p className="mt-2 text-sm text-texto-suave">{contrato.titulo_projeto} · {formatarMoeda(contrato.valor_total)}</p>
             <div className="mt-6 rounded-xl border border-linha p-5 text-left">

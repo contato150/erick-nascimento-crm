@@ -85,26 +85,26 @@ export default function ResumoProjetosInicio({ onAbrirProjetos }: Props) {
           <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Projetos</p>
           <h2 className="mt-0.5 text-base font-semibold text-texto">Entregas e clientes mensais</h2>
         </div>
-        <button type="button" onClick={onAbrirProjetos} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sucesso/30 bg-sucesso/10 px-3.5 text-sm font-semibold text-sucesso hover:bg-sucesso/20">Abrir Projetos</button>
+        <button type="button" onClick={onAbrirProjetos} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-linha bg-superficie px-3.5 text-sm font-semibold text-sucesso hover:bg-sucesso/20">Abrir Projetos</button>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-        <div className={`rounded-xl border p-3 ${resumo?.atrasadas ? 'border-alerta/40 bg-alerta/10' : 'border-linha bg-superficie-suave'}`}>
+        <div className={`rounded-xl border p-3 ${resumo?.atrasadas ? 'border-alerta/40 bg-superficie' : 'border-linha bg-superficie-suave'}`}>
           <p className={`text-xl font-bold ${resumo?.atrasadas ? 'text-alerta' : 'text-texto'}`}>{resumo?.atrasadas ?? 0}</p>
           <p className="text-xs text-texto-suave">Atrasadas</p>
         </div>
-        <div className={`rounded-xl border p-3 ${resumo?.aguardando ? 'border-aviso/40 bg-aviso/10' : 'border-linha bg-superficie-suave'}`}>
+        <div className={`rounded-xl border p-3 ${resumo?.aguardando ? 'border-aviso/40 bg-superficie' : 'border-linha bg-superficie-suave'}`}>
           <p className={`text-xl font-bold ${resumo?.aguardando ? 'text-aviso' : 'text-texto'}`}>{resumo?.aguardando ?? 0}</p>
           <p className="text-xs text-texto-suave">Aguardando cliente</p>
         </div>
-        <div className="rounded-xl border border-linha bg-superficie-suave p-3">
+        <div className="rounded-xl border border-linha bg-superficie p-3">
           <p className="text-xl font-bold text-sucesso">{resumo?.entreguesMes ?? 0}</p>
           <p className="text-xs text-texto-suave">Entregues no mês</p>
         </div>
       </div>
 
       {Boolean(resumo?.ajuste) && (
-        <button type="button" onClick={onAbrirProjetos} className="mt-3 flex min-h-11 w-full items-center justify-between rounded-lg border border-alerta/30 bg-alerta/10 px-3 text-left text-sm text-alerta hover:bg-alerta/15">
+        <button type="button" onClick={onAbrirProjetos} className="mt-3 flex min-h-11 w-full items-center justify-between rounded-lg border border-alerta/40 bg-superficie px-3 text-left text-sm text-alerta hover:bg-alerta/15">
           <span>{resumo?.ajuste} {resumo?.ajuste === 1 ? 'cliente pediu ajuste' : 'clientes pediram ajuste'}</span>
           <span className="text-xs font-semibold">Ver</span>
         </button>

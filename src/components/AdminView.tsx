@@ -106,7 +106,7 @@ export default function AdminView() {
       {estado === 'ok' && !suporte && (
         <>
           {alertas > 0 && (
-            <motion.button initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-aviso/30 bg-aviso/10 p-4 text-left text-sm text-aviso">
+            <motion.button initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} type="button" onClick={() => setAba('registro')} className="flex w-full items-start gap-3 rounded-2xl border border-aviso/30 bg-superficie p-4 text-left text-sm text-aviso">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-aviso" />
               <span><strong>{alertas} alerta(s) de segurança nos últimos 7 dias</strong>, como entrada na administração por um aparelho novo. Toque para ver no registro.</span>
             </motion.button>
@@ -123,8 +123,8 @@ export default function AdminView() {
               { id: 'registro', rotulo: 'Registro de ações', icone: ScrollText, mostra: true },
             ] as const).filter((item) => item.mostra).map(({ id, rotulo, icone: Icone }) => (
               <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
-                className={`relative inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${aba === id ? 'border-sucesso/30 text-sucesso' : 'border-linha text-texto-suave hover:text-texto'}`}>
-                {aba === id && <SlidingTabIndicator layoutId="admin-aba" className="rounded-xl bg-sucesso/15" />}
+                className={`relative inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${aba === id ? 'border-primaria text-texto-sobre-primaria' : 'border-linha text-texto-suave hover:text-texto'}`}>
+                {aba === id && <SlidingTabIndicator layoutId="admin-aba" className="rounded-xl bg-primaria" />}
                 <Icone className="relative h-4 w-4" /> <span className="relative">{rotulo}</span>
               </button>
             ))}

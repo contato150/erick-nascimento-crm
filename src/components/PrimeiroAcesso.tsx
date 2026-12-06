@@ -73,7 +73,7 @@ export default function PrimeiroAcesso({ nomeEstudio, nomeResponsavel, cidade, m
       <div className="fixed inset-0 z-[80] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4">
         <section role="dialog" aria-modal="true" aria-labelledby="primeiro-acesso-titulo" className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-linha bg-superficie shadow-cartao sm:max-w-md sm:rounded-3xl">
           <div className="obs-hero p-5 sm:p-6">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sucesso/30 bg-sucesso/15 text-sucesso"><Sparkles className="h-5 w-5" /></span>
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-linha bg-superficie-suave text-texto-suave"><Sparkles className="h-5 w-5" /></span>
             <h2 id="primeiro-acesso-titulo" className="mt-3 text-xl font-bold text-texto">Vamos deixar o CRM com a sua cara</h2>
             <p className="mt-1 text-sm text-texto-suave">Leva menos de um minuto. Dá para mudar tudo depois.</p>
           </div>
@@ -97,7 +97,7 @@ export default function PrimeiroAcesso({ nomeEstudio, nomeResponsavel, cidade, m
                 <span className="mb-1.5 block text-xs font-medium text-texto">Meta de faturamento por mês (R$)</span>
                 <input value={meta} onChange={(e) => setMeta(e.target.value)} inputMode="decimal" placeholder="10000" className={INPUT} />
               </label>
-              <div className="rounded-xl border border-linha bg-superficie-suave p-3">
+              <div className="rounded-xl border border-linha bg-superficie p-3">
                 <label className="flex cursor-pointer items-start gap-3">
                   <input type="checkbox" checked={aceitou} onChange={(e) => setAceitou(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primaria" />
                   <span className="text-sm text-texto">Li e aceito os Termos de Uso <span className="text-alerta">*</span></span>
@@ -117,7 +117,7 @@ export default function PrimeiroAcesso({ nomeEstudio, nomeResponsavel, cidade, m
                 )}
               </div>
               <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
-              {erro && <p role="alert" className="rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+              {erro && <p role="alert" className="rounded-lg bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
             </div>
             <div className="border-t border-linha p-4 sm:p-5">
               <button type="submit" disabled={salvando || !aceitou} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-60">

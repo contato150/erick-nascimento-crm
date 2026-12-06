@@ -85,7 +85,7 @@ export default function PortaoAutenticador({ modo, motivo, onLiberado }: {
             <p className="mt-1 text-sm text-texto-suave">{motivo || 'A área de administração pede o código de 6 números do app autenticador do seu celular.'}</p>
           </div>
           <CampoCodigo valor={codigo} onChange={setCodigo} />
-          {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+          {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
           {botao('Entrar na administração')}
         </form>
       ) : (
@@ -100,7 +100,7 @@ export default function PortaoAutenticador({ modo, motivo, onLiberado }: {
                 <li>Instale no celular um app autenticador: Google Authenticator ou Microsoft Authenticator.</li>
                 <li>Clique no botão abaixo para gerar o seu QR code.</li>
               </ol>
-              {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+              {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
               <button type="button" onClick={() => void comecar()} disabled={ocupado} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">
                 {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />} Gerar QR code
               </button>
@@ -116,7 +116,7 @@ export default function PortaoAutenticador({ modo, motivo, onLiberado }: {
               </details>
               <p className="text-sm text-texto">Depois digite aqui o código que o app mostrar:</p>
               <CampoCodigo valor={codigo} onChange={setCodigo} />
-              {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+              {erro && <p role="alert" className="flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
               {botao('Confirmar e ativar')}
             </form>
           )}

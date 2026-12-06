@@ -197,7 +197,7 @@ export default function ModelosContratoEditor({
                             <p className="mt-0.5 text-xs text-texto-suave">{padrao ? 'Modelo do sistema' : 'Seu modelo'} · {usadas.length} campos automáticos</p>
                           </div>
                         </div>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${padrao ? 'bg-superficie-suave text-texto' : 'bg-sucesso/15 text-sucesso'}`}>{padrao ? 'PADRÃO' : 'SEU'}</span>
+                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${padrao ? 'bg-superficie-suave text-texto' : 'bg-superficie-suave text-sucesso'}`}>{padrao ? 'PADRÃO' : 'SEU'}</span>
                       </div>
                       <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-texto-suave">{modelo.texto.replace(/\{\{[^}]+\}\}/g, '…').slice(0, 220)}</p>
                       <div className="mt-4 flex flex-wrap gap-2">
@@ -229,7 +229,7 @@ export default function ModelosContratoEditor({
                     <span className="mb-1.5 block text-xs font-semibold text-texto">Nome do modelo <span className="text-alerta">*</span></span>
                     <input value={rascunho.nome} disabled={ehPadrao} onChange={(evento) => setRascunho({ ...rascunho, nome: evento.target.value })} placeholder="Ex.: Contrato de casamento" className={classesInput} />
                   </label>
-                  {ehPadrao && <p className="rounded-xl border border-aviso/25 bg-aviso/[0.07] p-3 text-xs text-aviso">Este é um modelo do sistema e não pode ser alterado. Use &quot;Usar como base&quot; na lista para criar a sua cópia.</p>}
+                  {ehPadrao && <p className="rounded-xl border border-aviso/25 bg-superficie p-3 text-xs text-aviso">Este é um modelo do sistema e não pode ser alterado. Use &quot;Usar como base&quot; na lista para criar a sua cópia.</p>}
                   <div className="rounded-2xl border border-linha bg-fundo p-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-semibold text-texto">Campos automáticos <span className="font-normal text-texto-suave">· toque para inserir no texto</span></p>

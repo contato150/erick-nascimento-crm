@@ -42,9 +42,9 @@ const NOMES_ACOES: Record<string, string> = {
 };
 
 const CORES: Record<Registro['resultado'], string> = {
-  ok: 'bg-sucesso/10 text-sucesso',
-  falhou: 'bg-alerta/10 text-alerta',
-  alerta: 'bg-aviso/15 text-aviso',
+  ok: 'bg-superficie-suave text-sucesso',
+  falhou: 'bg-superficie text-alerta border-alerta/40 border',
+  alerta: 'bg-superficie text-aviso border border-aviso/40',
 };
 
 function dataHora(valor: string) {
@@ -119,7 +119,7 @@ export default function RegistroAdmin({ onPrecisaCodigo }: { onPrecisaCodigo: (m
         <input value={busca} onChange={(evento) => setBusca(evento.target.value)} placeholder="Buscar por e-mail, ação ou motivo" className="w-full bg-transparent text-base text-texto outline-none placeholder:text-texto-suave sm:text-sm" />
       </label>
 
-      {erro && <p role="alert" className="mt-4 rounded-xl bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+      {erro && <p role="alert" className="mt-4 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
       {!registros && !erro && <p className="mt-4 flex items-center gap-2 text-sm text-texto-suave"><Loader2 className="h-4 w-4 animate-spin" /> Carregando...</p>}
       {registros && !filtrados.length && <p className="mt-4 text-sm text-texto-suave">Nenhuma ação registrada ainda.</p>}
 

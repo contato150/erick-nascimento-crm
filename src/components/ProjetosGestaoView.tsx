@@ -66,19 +66,19 @@ const ETAPAS_POR_MODALIDADE: Record<string, string[]> = {
 };
 
 const STATUS_BADGE: Record<EntregaItem['status'], { label: string; cls: string }> = {
-  rascunho: { label: 'Rascunho', cls: 'bg-linha-forte text-texto border-linha-forte' },
+  rascunho: { label: 'Rascunho', cls: 'bg-superficie text-texto-suave border-linha-forte' },
   em_criacao: { label: 'Em criação', cls: 'bg-destaque/40 text-texto-suave border-destaque' },
-  aguardando_cliente: { label: 'Aguardando cliente', cls: 'bg-aviso/15 text-aviso border-aviso/30' },
-  aprovado: { label: 'Aprovado', cls: 'bg-sucesso/15 text-sucesso border-sucesso/30' },
-  ajuste_solicitado: { label: 'Ajuste pedido', cls: 'bg-alerta/15 text-alerta border-alerta/30' },
+  aguardando_cliente: { label: 'Aguardando cliente', cls: 'bg-superficie text-aviso border-aviso/30' },
+  aprovado: { label: 'Aprovado', cls: 'bg-superficie-suave text-sucesso border-linha' },
+  ajuste_solicitado: { label: 'Ajuste pedido', cls: 'bg-superficie text-alerta border-alerta/40' },
   agendado: { label: 'Agendado', cls: 'bg-destaque/40 text-texto-suave border-destaque' },
-  publicado: { label: 'Publicado', cls: 'bg-sucesso/20 text-sucesso border-sucesso/40' },
+  publicado: { label: 'Publicado', cls: 'bg-superficie-suave text-sucesso border-linha' },
 };
 
 const COR_REDE: Record<string, string> = {
   Instagram: 'border-destaque bg-destaque/30 text-texto-suave',
   TikTok: 'border-destaque bg-destaque/30 text-texto-suave',
-  YouTube: 'border-alerta/40 bg-alerta/10 text-alerta',
+  YouTube: 'border-alerta/40 bg-superficie text-alerta',
   LinkedIn: 'border-destaque bg-destaque/30 text-texto-suave',
 };
 
@@ -620,7 +620,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={carregarDados}
-            className="px-3 py-2.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs font-medium text-texto flex items-center gap-1.5 transition"
+            className="px-3 py-2.5 rounded-xl bg-superficie hover:bg-superficie-suave border border-linha text-xs font-medium text-texto flex items-center gap-1.5 transition"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Atualizar
@@ -629,7 +629,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={abrirNovoMensal}
-            className="px-3.5 py-2.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha-forte text-xs font-semibold text-aviso flex items-center gap-1.5 transition"
+            className="px-3.5 py-2.5 rounded-xl bg-superficie hover:bg-superficie-suave border border-linha-forte text-xs font-semibold text-aviso flex items-center gap-1.5 transition"
           >
             <Repeat className="w-3.5 h-3.5" />
             Novo cliente mensal
@@ -653,7 +653,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           onClick={() => setFiltroKpi((f) => (f === 'atrasados' ? 'todos' : 'atrasados'))}
           className={`text-left p-4 rounded-2xl border transition ${
             filtroKpi === 'atrasados'
-              ? 'bg-alerta/15 border-alerta/50'
+              ? 'bg-superficie border-alerta/40'
               : 'bg-superficie border-linha hover:border-alerta/30'
           }`}
         >
@@ -666,7 +666,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           onClick={() => setFiltroKpi((f) => (f === 'aguardando' ? 'todos' : 'aguardando'))}
           className={`text-left p-4 rounded-2xl border transition ${
             filtroKpi === 'aguardando'
-              ? 'bg-aviso/15 border-aviso/50'
+              ? 'bg-superficie border-aviso/50'
               : 'bg-superficie border-linha hover:border-aviso/30'
           }`}
         >
@@ -679,7 +679,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           onClick={() => setFiltroKpi((f) => (f === 'entregues_mes' ? 'todos' : 'entregues_mes'))}
           className={`text-left p-4 rounded-2xl border transition ${
             filtroKpi === 'entregues_mes'
-              ? 'bg-sucesso/15 border-sucesso/50'
+              ? 'border-primaria bg-superficie-suave text-texto'
               : 'bg-superficie border-linha hover:border-sucesso/30'
           }`}
         >
@@ -748,7 +748,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       </div>
 
       {feedback && (
-        <div className="p-3.5 rounded-xl bg-sucesso/10 border border-sucesso/30 text-xs text-sucesso flex items-center justify-between gap-2">
+        <div className="p-3.5 rounded-xl bg-superficie border border-linha text-xs text-sucesso flex items-center justify-between gap-2">
           <span className="break-all">{feedback}</span>
           <button type="button" onClick={() => setFeedback('')} className="text-sucesso font-semibold shrink-0">
             OK
@@ -839,7 +839,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                         <button
                           type="button"
                           onClick={() => gerarLinkAprovacao(item)}
-                          className="flex-1 px-3 py-1.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs font-medium text-texto flex items-center justify-center gap-1.5 transition"
+                          className="flex-1 px-3 py-1.5 rounded-xl bg-superficie hover:bg-superficie-suave border border-linha text-xs font-medium text-texto flex items-center justify-center gap-1.5 transition"
                         >
                           <Send className="w-3.5 h-3.5 text-sucesso" />
                           Enviar aprovação no WhatsApp
@@ -850,7 +850,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                             href={/^https?:\/\//i.test(item.link_material) ? item.link_material : "#"}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 rounded-xl bg-sucesso/10 hover:bg-sucesso/20 border border-sucesso/30 text-xs font-medium text-sucesso flex items-center gap-1 transition"
+                            className="px-3 py-1.5 rounded-xl bg-superficie hover:bg-sucesso/20 border border-linha text-xs font-medium text-sucesso flex items-center gap-1 transition"
                           >
                             Material
                             <ExternalLink className="w-3 h-3" />
@@ -921,8 +921,8 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                         <span
                           className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
                             srv.ativo
-                              ? 'bg-sucesso/15 text-sucesso border-sucesso/30'
-                              : 'bg-linha-forte text-texto border-linha-forte'
+                              ? 'border-primaria bg-superficie-suave text-texto'
+                              : 'bg-superficie text-texto-suave border-linha-forte'
                           }`}
                         >
                           {srv.ativo ? 'Ativo' : 'Pausado'}
@@ -1019,7 +1019,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                           setClienteNome(srv.cliente_nome);
                           setModalAberto(true);
                         }}
-                        className="px-3 py-2 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs font-medium text-texto flex items-center gap-1.5 transition"
+                        className="px-3 py-2 rounded-xl bg-superficie hover:bg-superficie-suave border border-linha text-xs font-medium text-texto flex items-center gap-1.5 transition"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         Nova entrega
@@ -1158,7 +1158,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
               </div>
 
               {!servicoRecorrenteId && (
-                <div className="sm:col-span-2 rounded-xl border border-sucesso/20 bg-sucesso/[0.06] p-3 space-y-2">
+                <div className="sm:col-span-2 rounded-xl border border-linha bg-superficie p-3 space-y-2">
                   <label className="flex items-start gap-2 text-texto cursor-pointer">
                     <input
                       type="checkbox"
@@ -1375,7 +1375,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
             className="w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-superficie border border-linha-forte p-5 space-y-4"
           >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-alerta/15 border border-alerta/30 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-superficie border border-alerta/40 flex items-center justify-center shrink-0">
                 <Trash2 className="w-4 h-4 text-alerta" />
               </div>
               <div className="space-y-1">
@@ -1410,7 +1410,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                     setSrvParaApagar(null);
                     void alternarAtivoServico(alvo);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-superficie-suave hover:bg-linha/50 border border-linha text-xs text-texto disabled:opacity-50"
+                  className="px-4 py-2.5 rounded-xl bg-superficie hover:bg-superficie-suave border border-linha text-xs text-texto disabled:opacity-50"
                 >
                   Só pausar
                 </button>
@@ -1511,7 +1511,7 @@ function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: Entrega
                 type="button"
                 onClick={() => setDiaManual(dia)}
                 aria-label={`Dia ${Number(dia.slice(8))}, ${itens.length} ${itens.length === 1 ? 'entrega' : 'entregas'}`}
-                className={`min-h-14 sm:min-h-20 rounded-xl border p-1.5 text-left transition ${ativo ? 'border-sucesso bg-sucesso/10' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}
+                className={`min-h-14 sm:min-h-20 rounded-xl border p-1.5 text-left transition ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}
               >
                 <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-semibold ${ehHoje ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto'}`}>{Number(dia.slice(8))}</span>
                 <span className="mt-1 flex flex-wrap gap-1">
@@ -1736,9 +1736,9 @@ function CustosFreelancer({ uid, entregas, hojeStr }: { uid: string; entregas: E
               <div className="flex items-center gap-2 shrink-0">
                 <span className="font-semibold text-alerta">{brl(Number(i.valor))}</span>
                 {i.status === 'pago' ? (
-                  <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-xs text-sucesso">Pago</span>
+                  <span className="rounded-full bg-superficie px-2 py-0.5 text-xs text-sucesso border-sucesso/50 border">Pago</span>
                 ) : (
-                  <button type="button" onClick={() => marcarPago(i)} className="rounded-full bg-aviso/15 px-2.5 py-1 text-xs text-aviso hover:bg-aviso/25">
+                  <button type="button" onClick={() => marcarPago(i)} className="rounded-full bg-superficie px-2.5 py-1 text-xs text-aviso hover:bg-aviso/25 border border-aviso/40">
                     Marcar pago
                   </button>
                 )}

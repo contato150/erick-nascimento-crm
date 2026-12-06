@@ -140,7 +140,7 @@ export default function DefinirSenhaPage() {
         {fase === 'confirmar' && (
           <div className="space-y-4">
             <p className="text-center text-sm text-texto">Toque no botão para liberar a criação da sua senha.</p>
-            {erro && <p role="alert" className="rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+            {erro && <p role="alert" className="rounded-lg bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
             <button type="button" onClick={() => void confirmarLink()} disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-50">
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               {salvando ? 'Conferindo…' : 'Continuar'}
@@ -150,7 +150,7 @@ export default function DefinirSenhaPage() {
 
         {fase === 'invalido' && (
           <div className="space-y-4">
-            <p role="alert" className="rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>
+            <p role="alert" className="rounded-lg bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>
             <a href="/login" className="flex min-h-12 w-full items-center justify-center rounded-xl border border-linha text-sm font-semibold text-texto hover:bg-superficie-suave">Ir para o login</a>
           </div>
         )}
@@ -171,7 +171,7 @@ export default function DefinirSenhaPage() {
                 <input id="codigo-mfa" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} placeholder="6 números" className={INPUT} />
               </div>
             )}
-            {erro && <p key={erro} role="alert" className="obs-shake rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+            {erro && <p key={erro} role="alert" className="obs-shake rounded-lg bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
             <button type="submit" disabled={salvando} className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-50">
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               {salvando ? 'Salvando…' : 'Salvar senha e entrar'}

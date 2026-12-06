@@ -172,11 +172,11 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
         </form>
       )}
 
-      {aviso && <p role="status" className="mt-4 rounded-xl bg-sucesso/10 p-3 text-sm text-sucesso">{aviso}</p>}
-      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-alerta/10 p-3 text-sm text-alerta"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
+      {aviso && <p role="status" className="mt-4 rounded-xl bg-superficie-suave p-3 text-sm text-sucesso">{aviso}</p>}
+      {erro && <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
       {linkGerado && (
-        <div className="mt-5 rounded-2xl border border-sucesso/25 bg-sucesso/[0.07] p-4">
+        <div className="mt-5 rounded-2xl border border-linha bg-superficie p-4">
           <p className="text-sm font-bold text-sucesso">Link de acesso de {linkGerado.email}</p>
           <p className="mt-1 text-xs text-texto-suave">Mande para o cliente. O link funciona uma vez só e vale por 24 horas.</p>
           <code className="mt-3 block break-all rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">{linkGerado.link}</code>
@@ -198,14 +198,14 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
               <p className="truncate text-sm font-semibold text-texto">{conta.nomeEstudio || conta.email}</p>
               <p className="truncate text-xs text-texto-suave">{conta.email}{conta.nomeResponsavel ? ` · ${conta.nomeResponsavel}` : ''}</p>
               <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-bold">
-                {conta.voce && <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-sucesso">Você</span>}
-                {conta.statusConta === 'suspensa' && <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-alerta">Suspensa</span>}
+                {conta.voce && <span className="rounded-full bg-superficie px-2 py-0.5 text-sucesso border-sucesso/50 border">Você</span>}
+                {conta.statusConta === 'suspensa' && <span className="rounded-full bg-superficie px-2 py-0.5 text-alerta border-alerta/40 border">Suspensa</span>}
                 {conta.statusConta === 'encerrada' && (
-                  <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-alerta">
+                  <span className="rounded-full bg-superficie px-2 py-0.5 text-alerta border-alerta/40 border">
                     Encerrada{conta.apagarApos ? (conta.podeApagar ? ' · pronta para apagar' : ` · pode apagar a partir de ${dataCurta(conta.apagarApos ?? null)}`) : ''}
                   </span>
                 )}
-                {conta.statusConta === 'somente_leitura' && <span className="rounded-full bg-aviso/15 px-2 py-0.5 text-aviso">Somente leitura</span>}
+                {conta.statusConta === 'somente_leitura' && <span className="rounded-full bg-superficie px-2 py-0.5 text-aviso border border-aviso/40">Somente leitura</span>}
                 {!conta.voce && <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-texto-destaque">{NOMES_PLANOS[conta.plano || 'sem_plano']}{conta.planoValor ? ` · R$ ${conta.planoValor.toFixed(2).replace('.', ',')}` : ''}</span>}
                 {!conta.voce && (() => {
                   const situacao = situacaoPagamento(conta);
@@ -216,13 +216,13 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
                 {!conta.voce && !conta.administrador && (conta.suportePermitido
                   ? <span className="rounded-full bg-destaque/30 px-2 py-0.5 text-texto-suave">Suporte liberado</span>
                   : <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Suporte não liberado</span>)}
-                {conta.cobrancaAutomatica && <span className="rounded-full bg-sucesso/10 px-2 py-0.5 text-sucesso">Cobrança automática</span>}
-                {conta.whatsappErro && <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-alerta">WhatsApp com erro</span>}
+                {conta.cobrancaAutomatica && <span className="rounded-full bg-superficie px-2 py-0.5 text-sucesso border-sucesso/50 border">Cobrança automática</span>}
+                {conta.whatsappErro && <span className="rounded-full bg-superficie px-2 py-0.5 text-alerta border-alerta/40 border">WhatsApp com erro</span>}
                 {!conta.voce && (conta.ultimoAcesso
                   ? <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto">Último acesso {dataCurta(conta.ultimoAcesso)}</span>
                   : <span className="rounded-full bg-[var(--obs-gold-bg)] px-2 py-0.5 text-texto-destaque">Ainda não entrou</span>)}
                 {conta.whatsapp
-                  ? <span className="rounded-full bg-sucesso/10 px-2 py-0.5 text-sucesso">WhatsApp {conta.whatsapp}</span>
+                  ? <span className="rounded-full bg-superficie px-2 py-0.5 text-sucesso border-sucesso/50 border">WhatsApp {conta.whatsapp}</span>
                   : !conta.voce && <span className="rounded-full bg-superficie-suave px-2 py-0.5 text-texto-suave">Sem WhatsApp</span>}
               </div>
               {conta.numeros && (

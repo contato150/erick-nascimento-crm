@@ -42,7 +42,7 @@ const PRESETS: Array<{ tipo: string; captacao: number; edicao: number; extras: n
 ];
 
 const CHAVE_ARMAZENAMENTO = 'crm_precificacao_v1';
-const campo = 'min-h-11 w-full rounded-xl border border-linha bg-superficie-suave px-3 text-base text-texto outline-none transition focus:border-primaria/70 sm:text-sm';
+const campo = 'min-h-11 w-full rounded-xl border border-linha bg-superficie px-3 text-base text-texto outline-none transition focus:border-primaria/70 sm:text-sm';
 
 function numero(valor: string) {
   const convertido = Number(String(valor).replace(',', '.'));
@@ -165,7 +165,7 @@ export default function CalculadoraPrecificacao({
       { nome: 'Custos fixos rateados', valor: custoFixos, cor: 'bg-aviso', texto: 'text-aviso' },
       { nome: 'Custos diretos do trabalho', valor: diretos, cor: 'bg-superficie-suave', texto: 'text-texto' },
       { nome: 'Imposto', valor: (preco * impostoPct) / 100, cor: 'bg-alerta', texto: 'text-alerta' },
-      { nome: 'Maquininha / cartão', valor: (preco * cartaoPct) / 100, cor: 'bg-alerta/70', texto: 'text-alerta' },
+      { nome: 'Maquininha / cartão', valor: (preco * cartaoPct) / 100, cor: 'bg-superficie border-alerta/40 border', texto: 'text-alerta' },
       { nome: 'Reserva de equipamentos', valor: (preco * equipamentosPct) / 100, cor: 'bg-destaque', texto: 'text-texto-destaque' },
       { nome: 'Lucro da produtora', valor: (preco * margemDaFaixa) / 100, cor: 'bg-primaria', texto: 'text-sucesso' },
     ];
@@ -223,7 +223,7 @@ export default function CalculadoraPrecificacao({
       <div className="space-y-5">
         <section className="obs-card rounded-2xl border p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sucesso/25 bg-sucesso/10 text-sucesso"><Clock3 className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-linha bg-superficie-suave text-texto-suave"><Clock3 className="h-5 w-5" /></span>
             <div>
               <h2 className="font-semibold text-texto">1. Quanto tempo o trabalho leva</h2>
               <p className="mt-1 text-xs text-texto-suave">Escolha um tipo para preencher horas típicas e ajuste do seu jeito. Edição costuma ser a parte mais esquecida no preço.</p>
@@ -235,7 +235,7 @@ export default function CalculadoraPrecificacao({
                 key={preset.tipo}
                 type="button"
                 onClick={() => aplicarPreset(preset)}
-                className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${entradas.tipo === preset.tipo ? 'border-sucesso/40 bg-sucesso/15 text-sucesso' : 'border-linha text-texto hover:bg-superficie-suave'}`}
+                className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${entradas.tipo === preset.tipo ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto hover:bg-superficie-suave'}`}
               >
                 {preset.tipo}
               </button>
@@ -260,9 +260,9 @@ export default function CalculadoraPrecificacao({
             <CampoNumero rotulo="Quanto você quer tirar por mês" valor={entradas.proLabore} onChange={alterar('proLabore')} prefixo="R$" passo="50" ajuda="Seu pró-labore, o salário que vai para a conta pessoal." />
             <CampoNumero rotulo="Horas de trabalho por mês" valor={entradas.horasMes} onChange={alterar('horasMes')} sufixo="h" ajuda="Conte só horas produtivas. 120h é cerca de 6h por dia útil." />
           </div>
-          <div className="mt-4 grid gap-2 rounded-xl border border-linha bg-superficie-suave p-3 text-xs sm:grid-cols-3">
+          <div className="mt-4 grid gap-2 rounded-xl border border-linha bg-superficie p-3 text-xs sm:grid-cols-3">
             <p className="text-texto-suave">Custos fixos cadastrados<strong className="mt-0.5 block text-sm text-texto">{formatarMoeda(totalFixos)}/mês</strong></p>
-            <p className="text-texto-suave">Custo da sua hora<strong className="mt-0.5 block text-sm text-sucesso">{formatarMoeda(calculo.valorHora)}</strong></p>
+            <p className="text-texto-suave">Custo da sua hora<strong className="mt-0.5 block text-sm text-texto">{formatarMoeda(calculo.valorHora)}</strong></p>
             <p className="text-texto-suave">Horas neste trabalho<strong className="mt-0.5 block text-sm text-texto">{calculo.horas.toLocaleString('pt-BR')}h</strong></p>
           </div>
         </section>
@@ -302,10 +302,10 @@ export default function CalculadoraPrecificacao({
           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-sucesso"><Sparkles className="h-3.5 w-3.5" /> Preço para {entradas.tipo}</p>
           <div role="tablist" className="relative mt-4 grid grid-cols-3 gap-1 rounded-xl border border-linha bg-superficie-suave p-1">
             {faixas.map((item) => (
-              <button key={item.id} type="button" role="tab" aria-selected={faixa === item.id} onClick={() => setFaixa(item.id)} className={`relative min-h-12 rounded-lg px-2 text-center transition-colors ${faixa === item.id ? 'text-texto' : 'text-texto-suave hover:text-texto'}`}>
+              <button key={item.id} type="button" role="tab" aria-selected={faixa === item.id} onClick={() => setFaixa(item.id)} className={`relative min-h-12 rounded-lg px-2 text-center transition-colors ${faixa === item.id ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
                 {faixa === item.id && <SlidingTabIndicator layoutId="precificacao-faixa" className="rounded-lg bg-primaria" />}
                 <span className="relative block text-xs font-bold">{item.rotulo}</span>
-                <span className={`relative block text-xs ${faixa === item.id ? 'text-texto/80' : 'text-texto-suave'}`}>{item.detalhe}</span>
+                <span className={`relative block text-xs ${faixa === item.id ? 'text-texto-sobre-primaria/80' : 'text-texto-suave'}`}>{item.detalhe}</span>
               </button>
             ))}
           </div>
@@ -349,10 +349,10 @@ export default function CalculadoraPrecificacao({
           <p className="mt-1 text-xs leading-relaxed text-texto-suave">Oferecer 3 opções ajuda o cliente a escolher o do meio. Montados a partir do preço sugerido; ajuste o que cada pacote inclui.</p>
           <ul className="mt-3 space-y-2">
             {pacotes.map((pacote) => (
-              <li key={pacote.nome} className={`rounded-xl border p-3 ${pacote.destaque ? 'border-sucesso/40 bg-sucesso/[0.07]' : 'border-linha bg-superficie-suave'}`}>
+              <li key={pacote.nome} className={`rounded-xl border p-3 ${pacote.destaque ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha bg-superficie-suave'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-texto">{pacote.nome}{pacote.destaque && <span className="rounded-full bg-primaria px-2 py-0.5 text-xs font-bold text-texto-sobre-primaria">Mais vendido</span>}{pacote.proximoTicket && <span className="rounded-full bg-aviso/15 px-2 py-0.5 text-xs font-semibold text-aviso">Perto do seu ticket médio</span>}</p>
+                    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-texto">{pacote.nome}{pacote.destaque && <span className="rounded-full bg-primaria px-2 py-0.5 text-xs font-bold text-texto-sobre-primaria">Mais vendido</span>}{pacote.proximoTicket && <span className="rounded-full bg-superficie px-2 py-0.5 text-xs font-semibold text-aviso border border-aviso/40">Perto do seu ticket médio</span>}</p>
                     <p className="mt-0.5 text-xs text-texto-suave">{pacote.descricao}</p>
                   </div>
                   <strong className="shrink-0 text-base tabular-nums text-texto">{formatarMoeda(pacote.valor)}</strong>
@@ -373,7 +373,7 @@ export default function CalculadoraPrecificacao({
             <CampoNumero rotulo="Quanto você cobra hoje por este trabalho" valor={entradas.precoAtual} onChange={alterar('precoAtual')} prefixo="R$" passo="50" />
           </div>
           {calculo.precoAtual > 0 ? (
-            <div className={`mt-3 rounded-xl border p-3 text-xs leading-relaxed ${abaixoDoMinimo ? 'border-alerta/30 bg-alerta/[0.07] text-alerta' : 'border-sucesso/25 bg-sucesso/[0.07] text-sucesso'}`}>
+            <div className={`mt-3 rounded-xl border p-3 text-xs leading-relaxed ${abaixoDoMinimo ? 'border-alerta/40 bg-superficie text-alerta' : 'border-linha bg-superficie-suave text-sucesso'}`}>
               {abaixoDoMinimo
                 ? <>Esse valor está <strong>{formatarMoeda(calculo.precos.minimo - calculo.precoAtual)}</strong> abaixo do mínimo. A produtora paga para trabalhar: sobra {formatarMoeda(calculo.lucroAtual)} depois de pagar seu tempo e os custos.</>
                 : <>Depois de pagar seu tempo, custos e reservas, sobram <strong>{formatarMoeda(calculo.lucroAtual)}</strong> de lucro para a produtora ({calculo.margemAtual.toFixed(0)}% do valor).</>}

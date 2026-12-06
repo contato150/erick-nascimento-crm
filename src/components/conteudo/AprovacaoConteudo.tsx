@@ -101,7 +101,7 @@ export default function AprovacaoConteudo() {
             <ul className="space-y-2">
               {aguardando.map((i) => (
                 <li key={i.id}>
-                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2 transition-colors ${selecionados.includes(i.id) ? 'border-sucesso/60 bg-sucesso/10' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}>
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2 transition-colors ${selecionados.includes(i.id) ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}>
                     <input type="checkbox" checked={selecionados.includes(i.id)} onChange={() => alternar(i.id)} className="h-5 w-5 shrink-0 accent-primaria" />
                     <Miniatura item={i} className="h-12 w-12 rounded-lg" />
                     <span className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export default function AprovacaoConteudo() {
         )}
 
         {linkNovo && (
-          <div className="mt-4 space-y-3 rounded-2xl border border-sucesso/40 bg-sucesso/[0.07] p-4">
+          <div className="mt-4 space-y-3 rounded-2xl border border-linha bg-superficie p-4">
             <p className="flex items-center gap-2 text-sm font-bold text-sucesso"><Sparkles className="h-4 w-4" /> Link pronto! Vale por 30 dias.</p>
             <div className="flex gap-2">
               <input readOnly value={urlAprovacaoConteudo(linkNovo.link.token)} onFocus={(e) => e.target.select()} aria-label="Link de aprovação" className="min-h-11 w-full min-w-0 rounded-[var(--obs-radius-sm)] border border-linha bg-superficie px-3 text-sm text-texto" />

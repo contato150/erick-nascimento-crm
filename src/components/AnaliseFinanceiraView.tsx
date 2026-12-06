@@ -358,7 +358,7 @@ function ChipVariacao({ valor, aumentoEhBom = true, comparacao }: { valor: numbe
   const sinal = valor > 0 ? '+' : '';
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${bom ? 'bg-sucesso/15 text-sucesso' : 'bg-alerta/15 text-alerta'}`}>
+      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${bom ? 'border border-sucesso/50 bg-superficie text-sucesso' : 'bg-superficie text-alerta border-alerta/40 border'}`}>
         {sinal}{formatarPercentual(valor)}
       </span>
       <span className="text-xs text-texto-suave">em relação a {comparacao}</span>
@@ -421,8 +421,8 @@ type Aviso = {
 };
 
 const TONS_AVISO: Record<Aviso['tom'], string> = {
-  perigo: 'border-alerta/30 bg-alerta/10 text-alerta',
-  atencao: 'border-aviso/30 bg-aviso/10 text-aviso',
+  perigo: 'border-alerta/40 bg-superficie text-alerta',
+  atencao: 'border-aviso/30 bg-superficie text-aviso',
   info: 'border-destaque bg-destaque/30 text-aviso',
 };
 
@@ -609,7 +609,7 @@ export default function AnaliseFinanceiraView({
                     type="button"
                     aria-pressed={ativo}
                     onClick={() => { setPeriodo(opcao.id); setCategoriaAberta(null); setTodasCategorias(false); }}
-                    className={`relative min-h-11 rounded-xl px-3 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-texto' : 'text-texto hover:bg-superficie-suave hover:text-texto'}`}
+                    className={`relative min-h-11 rounded-xl px-3 text-xs font-semibold transition-colors sm:text-sm ${ativo ? 'text-texto-sobre-primaria' : 'text-texto hover:bg-superficie-suave hover:text-texto'}`}
                   >
                     {ativo && <SlidingTabIndicator layoutId="analise-periodo" className="rounded-xl bg-primaria" />}
                     <span className="relative z-10 whitespace-nowrap">{opcao.rotulo}</span>
@@ -620,7 +620,7 @@ export default function AnaliseFinanceiraView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie-suave px-4 text-sm font-semibold text-texto transition hover:bg-sucesso/10"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-4 text-sm font-semibold text-texto transition hover:bg-sucesso/10"
             >
               <Printer className="h-4 w-4" aria-hidden="true" /> Imprimir ou salvar PDF
             </button>
@@ -852,16 +852,16 @@ export default function AnaliseFinanceiraView({
                 type="button"
                 aria-pressed={painelGastos === 'pagas'}
                 onClick={() => setPainelGastos('pagas')}
-                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'pagas' ? 'border-sucesso/40 bg-sucesso/15' : 'border-transparent bg-sucesso/[0.06] hover:bg-sucesso/10'}`}
+                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'pagas' ? 'border-primaria bg-superficie-suave text-texto' : 'border-transparent bg-superficie-suave hover:bg-sucesso/10'}`}
               >
-                <span className="block text-xs font-bold uppercase tracking-wider text-sucesso">Já pago</span>
-                <span className="mt-1 block text-lg font-bold text-sucesso tabular-nums sm:text-xl">{formatarMoeda(atual.gasto)}</span>
+                <span className="block text-xs font-bold uppercase tracking-wider text-texto-suave">Já pago</span>
+                <span className="mt-1 block text-lg font-bold text-alerta tabular-nums sm:text-xl">{formatarMoeda(atual.gasto)}</span>
               </button>
               <button
                 type="button"
                 aria-pressed={painelGastos === 'abertas'}
                 onClick={() => setPainelGastos('abertas')}
-                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'abertas' ? 'border-aviso/40 bg-aviso/15' : 'border-transparent bg-aviso/[0.06] hover:bg-aviso/10'}`}
+                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'abertas' ? 'border-aviso/40 bg-superficie' : 'border-transparent bg-superficie hover:bg-aviso/10'}`}
               >
                 <span className="block text-xs font-bold uppercase tracking-wider text-aviso">Ainda a pagar</span>
                 <span className="mt-1 block text-lg font-bold text-aviso tabular-nums sm:text-xl">{formatarMoeda(totalAberto)}</span>
@@ -887,7 +887,7 @@ export default function AnaliseFinanceiraView({
                           </span>
                           <span className="flex shrink-0 flex-col items-end gap-1">
                             <span className="text-sm font-bold text-texto tabular-nums">{formatarMoeda(item.valor)}</span>
-                            {vencida && <span className="rounded-full bg-alerta/15 px-2 py-0.5 text-xs font-bold text-alerta">Vencida</span>}
+                            {vencida && <span className="rounded-full bg-superficie px-2 py-0.5 text-xs font-bold text-alerta border-alerta/40 border">Vencida</span>}
                           </span>
                         </li>
                       );
@@ -1093,7 +1093,7 @@ export default function AnaliseFinanceiraView({
                   <p className="mt-3 text-xs leading-relaxed text-aviso/70">Estimativa feita com os dados cadastrados. Confirme os valores com sua contabilidade.</p>
                 </article>
 
-                <article className="rounded-xl border border-linha bg-superficie-suave p-4">
+                <article className="rounded-xl border border-linha bg-superficie p-4">
                   <p className="flex items-center gap-2 text-base font-bold text-texto">
                     <Scale className="h-5 w-5 text-sucesso" aria-hidden="true" /> Resultado do período
                     <span className="rounded-md bg-superficie-suave px-1.5 py-0.5 text-xs font-semibold text-texto-suave">DRE</span>

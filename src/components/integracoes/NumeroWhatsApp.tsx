@@ -108,14 +108,14 @@ export default function NumeroWhatsApp() {
       : conexao?.status === 'erro' ? 'Precisa reconectar' : 'Nenhum número conectado';
 
   return (
-    <section className={`rounded-3xl border p-4 sm:p-6 ${ativo ? 'border-sucesso/25 bg-sucesso/[0.06]' : 'border-linha obs-card'}`}>
+    <section className={`rounded-3xl border p-4 sm:p-6 ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha obs-card'}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className={`rounded-xl p-2.5 ${ativo ? 'bg-sucesso/15 text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}><Phone className="h-5 w-5" /></span>
+          <span className={`rounded-xl p-2.5 ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave text-texto-suave'}`}><Phone className="h-5 w-5" /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold text-texto">Número do WhatsApp</h2>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ativo ? 'bg-sucesso/15 text-sucesso' : conexao?.status === 'erro' ? 'bg-alerta/15 text-alerta' : 'bg-superficie-suave text-texto-suave'}`}>{rotulo}</span>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ativo ? 'border border-sucesso/50 bg-superficie text-sucesso' : conexao?.status === 'erro' ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie-suave text-texto-suave'}`}>{rotulo}</span>
             </div>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">
               {ativo && conexao?.numero
@@ -153,7 +153,7 @@ export default function NumeroWhatsApp() {
       </div>
 
       {mensagem && (
-        <p role="status" className={`mt-4 flex items-start gap-2 rounded-xl p-3 text-sm ${mensagem.erro ? 'bg-alerta/10 text-alerta' : 'bg-sucesso/10 text-sucesso'}`}>
+        <p role="status" className={`mt-4 flex items-start gap-2 rounded-xl p-3 text-sm ${mensagem.erro ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie-suave text-sucesso'}`}>
           {mensagem.erro ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> : <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" />} {mensagem.texto}
         </p>
       )}
@@ -177,7 +177,7 @@ export default function NumeroWhatsApp() {
             <p className="mt-1">No painel da Meta, abra o app e vá em <b>WhatsApp → Configuração da API</b>. Lá aparecem o <b>ID do número de telefone</b> e o <b>ID da conta do WhatsApp Business</b>. O token permanente vem de um usuário do sistema do portfólio empresarial.</p>
           </div>
           {!criptografia && (
-            <p className="flex items-start gap-2 rounded-xl bg-aviso/10 p-3 text-xs text-aviso"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> O servidor ainda não tem a chave de segurança (WHATSAPP_TOKEN_KEY) para guardar o token. Peça para configurarem antes de conectar.</p>
+            <p className="flex items-start gap-2 rounded-xl bg-superficie p-3 text-xs text-aviso border border-aviso/40"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> O servidor ainda não tem a chave de segurança (WHATSAPP_TOKEN_KEY) para guardar o token. Peça para configurarem antes de conectar.</p>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">

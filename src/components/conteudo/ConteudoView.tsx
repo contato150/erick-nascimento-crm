@@ -281,8 +281,8 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
           <>
             <Abas abas={abas} ativa={sub} onTrocar={irPara} rotuloGrupo="Seções do Conteúdo" />
             {respostasNovas > 0 && sub !== 'aprovacao' && (
-              <button type="button" onClick={() => irPara('aprovacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-2xl border border-aviso/40 bg-aviso/10 p-3 text-left text-sm text-aviso hover:bg-aviso/15">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-aviso/20 text-aviso"><Bell className="h-4 w-4" /></span>
+              <button type="button" onClick={() => irPara('aprovacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-2xl border border-aviso/40 bg-superficie p-3 text-left text-sm text-aviso hover:bg-aviso/15">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-superficie text-aviso border border-aviso/40"><Bell className="h-4 w-4" /></span>
                 <span className="flex-1"><strong>{respostasNovas === 1 ? '1 resposta nova' : `${respostasNovas} respostas novas`}</strong> de cliente na aprovação.</span>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-aviso">Ver <ChevronRight className="h-4 w-4" /></span>
               </button>
@@ -349,7 +349,7 @@ function ModuloInativo({ onTentar }: { onTentar: () => void }) {
   return (
     <section className="obs-card rounded-2xl border border-aviso/30 p-5 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-aviso/15 text-aviso"><Database className="h-5 w-5" /></span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-superficie text-aviso border border-aviso/40"><Database className="h-5 w-5" /></span>
         <div className="min-w-0 space-y-2">
           <h2 className="text-lg font-bold text-texto">Falta um passo para ligar o Conteúdo</h2>
           <p className="text-sm text-texto-suave">O módulo é novo e precisa criar as tabelas dele no banco de dados. Leva menos de um minuto:</p>

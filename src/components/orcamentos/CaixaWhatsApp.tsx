@@ -210,7 +210,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
               ['aguardando', 'Sem resposta'],
             ] as const).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={filtro === id} onClick={() => setFiltro(id)}
-                className={`min-h-8 flex-1 rounded-lg px-2 text-xs font-semibold transition ${filtro === id ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}>
+                className={`min-h-8 flex-1 rounded-lg px-2 text-xs font-semibold transition ${filtro === id ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}>
                 {label}
               </button>
             ))}
@@ -234,8 +234,8 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
             const ativa = c.chave === selecionada;
             return (
               <button key={c.chave} type="button" onClick={() => setSelecionada(c.chave)}
-                className={`flex w-full items-start gap-3 border-b border-linha px-3 py-3 text-left transition ${ativa ? 'bg-sucesso/[0.08]' : 'hover:bg-superficie-suave'}`}>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sucesso/10 text-sm font-bold text-sucesso">
+                className={`flex w-full items-start gap-3 border-b border-linha px-3 py-3 text-left transition ${ativa ? 'border-primaria bg-superficie-suave text-texto' : 'hover:bg-superficie-suave'}`}>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-sm font-bold text-sucesso">
                   {(o?.cliente_nome || c.nome || '#').trim().charAt(0).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -253,7 +253,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                   <span className="mt-1 flex flex-wrap gap-1 text-xs">
                     {etapa && <span className="rounded bg-superficie-suave px-1.5 py-0.5 text-texto">{rotuloEtapa(etapa)}</span>}
                     {c.aguardandoDesde && (
-                      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 ${esperandoMin >= LIMITE_ALERTA_MIN ? 'bg-alerta/15 font-semibold text-alerta' : 'bg-aviso/10 text-aviso'}`}>
+                      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 ${esperandoMin >= LIMITE_ALERTA_MIN ? 'bg-superficie font-semibold text-alerta border-alerta/40 border' : 'bg-superficie text-aviso border border-aviso/40'}`}>
                         <Clock className="h-2.5 w-2.5" /> esperando {tempoRelativo(c.aguardandoDesde, agora)}
                       </span>
                     )}
@@ -312,7 +312,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                       style={{ transformOrigin: saida ? 'bottom right' : 'bottom left' }}
                       className={`flex ${saida ? 'justify-end' : 'justify-start'}`}
                     >
-                      <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${saida ? 'rounded-br-md bg-sucesso/80 text-texto' : 'rounded-bl-md bg-superficie text-texto'}`}>
+                      <div className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm ${saida ? 'rounded-br-md border-primaria bg-superficie-suave text-texto' : 'rounded-bl-md bg-superficie text-texto'}`}>
                         {m.mensagem}
                         <span className={`mt-1 flex items-center justify-end gap-1 text-xs ${saida ? 'text-sucesso/80' : 'text-texto-suave'}`}>
                           {formatarHoraLocal(m.created_at)}
@@ -382,7 +382,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
         </select>
         {Number(orcamento.valor_estimado) > 0 && <span className="text-xs font-bold text-texto-destaque">{formatarMoeda(orcamento.valor_estimado)}</span>}
         {etapa === 'proposta_enviada' && (
-          <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-aviso/30 bg-aviso/10 px-2.5 text-xs font-semibold text-aviso">
+          <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-aviso/30 bg-superficie px-2.5 text-xs font-semibold text-aviso">
             <UserX className="h-3.5 w-3.5" /> Não respondeu
           </button>
         )}
@@ -406,7 +406,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
         <div className="grid gap-1.5">
           {ETAPAS_FUNIL.map((e) => (
             <button key={e.id} type="button" disabled={e.id === etapa} onClick={() => onMover(orcamento, e.id)}
-              className={`min-h-9 rounded-lg border px-3 text-left text-xs transition ${e.id === etapa ? 'border-sucesso/40 bg-sucesso/10 font-semibold text-texto' : 'border-linha text-texto-suave hover:border-linha-forte hover:text-texto'}`}>
+              className={`min-h-9 rounded-lg border px-3 text-left text-xs transition ${e.id === etapa ? 'font-semibold border-primaria bg-superficie-suave text-texto' : 'border-linha text-texto-suave hover:border-linha-forte hover:text-texto'}`}>
               {e.label}
             </button>
           ))}
@@ -415,7 +415,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
       {aberto && (
         <div className="grid gap-2">
           {etapa === 'proposta_enviada' && (
-            <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-aviso/30 bg-aviso/10 text-xs font-semibold text-aviso">
+            <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-aviso/30 bg-superficie text-xs font-semibold text-aviso">
               <UserX className="h-4 w-4" /> Cliente não respondeu
             </button>
           )}

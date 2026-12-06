@@ -29,7 +29,7 @@ export default function DadosFiscaisModal({ inicial, onFechar, onSalvo, onErro }
             const ativo = d.regime === r.id;
             return (
               <button key={r.id} type="button" role="radio" aria-checked={ativo} onClick={() => set('regime', r.id)}
-                className={`rounded-xl border px-4 py-3 text-left transition ${ativo ? 'border-sucesso bg-sucesso/10' : 'border-linha hover:border-linha-forte'}`}>
+                className={`rounded-xl border px-4 py-3 text-left transition ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha hover:border-linha-forte'}`}>
                 <span className={`block text-sm font-bold ${ativo ? 'text-sucesso' : 'text-texto'}`}>{r.titulo}</span>
                 <span className="block text-xs text-texto-suave">{r.descricao}</span>
               </button>

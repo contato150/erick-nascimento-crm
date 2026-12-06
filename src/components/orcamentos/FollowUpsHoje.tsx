@@ -130,7 +130,7 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
   };
 
   return (
-    <li className={`rounded-2xl border p-3 sm:p-4 ${encerrar ? 'border-alerta/30 bg-alerta/[0.05]' : 'border-aviso/25 bg-aviso/[0.04]'}`}>
+    <li className={`rounded-2xl border p-3 sm:p-4 ${encerrar ? 'border-alerta/40 bg-superficie' : 'border-aviso/25 bg-superficie'}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-texto">{item.cliente_nome}</p>
@@ -140,7 +140,7 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
             {' · '}sem resposta há {diasSemResposta} {diasSemResposta === 1 ? 'dia' : 'dias'}
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${encerrar ? 'bg-alerta/15 text-alerta' : 'bg-aviso/15 text-aviso'}`}>
+        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${encerrar ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie text-aviso border border-aviso/40'}`}>
           {encerrar ? `${MAX_FOLLOWUPS} lembretes sem resposta` : `Follow-up ${numero} de ${MAX_FOLLOWUPS}`}
         </span>
       </div>
@@ -158,7 +158,7 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
       )}
 
       {erroEnvio && (
-        <p role="alert" className="mt-2 rounded-xl border border-alerta/30 bg-alerta/10 px-3 py-2 text-xs text-alerta">
+        <p role="alert" className="mt-2 rounded-xl border border-alerta/40 bg-superficie px-3 py-2 text-xs text-alerta">
           {erroEnvio} Use &quot;Abrir no WhatsApp&quot; para mandar pelo celular.
         </p>
       )}
@@ -167,7 +167,7 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
         {encerrar ? (
           <>
             <button type="button" disabled={ocupado} onClick={() => onEncerrar(item)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-alerta/90 px-3 text-xs font-bold text-texto hover:bg-alerta disabled:opacity-50">
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-superficie px-3 text-xs font-bold text-texto hover:bg-alerta disabled:opacity-50 border-alerta/40 border">
               <UserX className="h-4 w-4" /> Marcar como não fechado
             </button>
             <button type="button" disabled={ocupado} onClick={() => void adiar()}

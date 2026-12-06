@@ -79,7 +79,7 @@ export default function VisaoGeralConteudo() {
                 return (
                   <li key={i.id} className="relative">
                     <LinhaPost item={i} hoje={hoje} />
-                    <span className={`pointer-events-none absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-bold ${dias >= 3 ? 'bg-alerta/20 text-alerta' : 'bg-aviso/15 text-aviso'}`}>{dias === 0 ? 'hoje' : `há ${dias} dia${dias > 1 ? 's' : ''}`}</span>
+                    <span className={`pointer-events-none absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-bold ${dias >= 3 ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie text-aviso border border-aviso/40'}`}>{dias === 0 ? 'hoje' : `há ${dias} dia${dias > 1 ? 's' : ''}`}</span>
                   </li>
                 );
               })}
@@ -95,7 +95,7 @@ export default function VisaoGeralConteudo() {
                 return (
                   <li key={c.id}>
                     <button type="button" onClick={() => irPara('captacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-xl border border-linha bg-superficie-suave p-2.5 text-left hover:bg-linha/50">
-                      <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg ${c.data === hoje ? 'bg-sucesso/20 text-sucesso' : 'bg-superficie-suave text-texto'}`}>
+                      <span className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg ${c.data === hoje ? 'border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave text-texto'}`}>
                         <span className="text-xs font-bold uppercase">{diaDaSemana(c.data)}</span>
                         <span className="text-xs font-extrabold">{dataCurta(c.data)}</span>
                       </span>
@@ -115,7 +115,7 @@ export default function VisaoGeralConteudo() {
           {aniversariosSemana.length === 0 ? <Vazio texto="Nenhum aniversário nos próximos 7 dias." /> : (
             <ul className="space-y-1.5">
               {aniversariosSemana.map((a) => (
-                <li key={`${a.id}-${a.data}`} className="flex items-center gap-3 rounded-xl border border-linha bg-superficie-suave px-3 py-2">
+                <li key={`${a.id}-${a.data}`} className="flex items-center gap-3 rounded-xl border border-linha bg-superficie px-3 py-2">
                   <span className="w-12 shrink-0 text-xs font-bold text-texto-suave">{a.data === hoje ? 'Hoje' : `${diaDaSemana(a.data)} ${a.data.slice(8, 10)}`}</span>
                   <span className="min-w-0 flex-1 truncate text-sm text-texto">{a.titulo}</span>
                 </li>
@@ -134,7 +134,7 @@ export default function VisaoGeralConteudo() {
 }
 
 function CartaoNumero({ rotulo, valor, icone, tom, onClick, rodape }: { rotulo: string; valor: number | string; icone: ReactNode; tom?: 'coral' | 'ambar' | 'esmeralda'; onClick: () => void; rodape?: ReactNode }) {
-  const estilo = tom === 'coral' ? 'border-alerta/40 bg-alerta/10 text-alerta' : tom === 'ambar' ? 'border-aviso/40 bg-aviso/10 text-aviso' : tom === 'esmeralda' ? 'border-sucesso/40 bg-sucesso/10 text-sucesso' : 'border-linha obs-card text-texto';
+  const estilo = tom === 'coral' ? 'border-alerta/40 bg-superficie text-alerta' : tom === 'ambar' ? 'border-aviso/40 bg-superficie text-aviso' : tom === 'esmeralda' ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha obs-card text-texto';
   return (
     <button type="button" onClick={onClick} className={`obs-press obs-focus flex flex-col gap-1.5 rounded-2xl border p-3 text-left transition-colors hover:border-linha-forte ${estilo}`}>
       <span className="flex items-center justify-between text-xs font-semibold">{rotulo}<span className="opacity-80">{icone}</span></span>

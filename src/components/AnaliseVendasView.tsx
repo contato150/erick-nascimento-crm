@@ -783,7 +783,7 @@ export default function AnaliseVendasView({
                 </button>
               ))}
             </div>
-            <button type="button" onClick={abrirMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie-suave px-3 text-sm font-semibold text-texto hover:bg-linha/50">
+            <button type="button" onClick={abrirMetas} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-3 text-sm font-semibold text-texto hover:bg-superficie-suave">
               <Target className="h-4 w-4" /> Metas
             </button>
             <button type="button" onClick={abrirNovaLead} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition hover:bg-primaria/90">
@@ -996,7 +996,7 @@ export default function AnaliseVendasView({
                   </thead>
                   <tbody className="divide-y divide-linha">
                     {origemPerformance.map((item) => (
-                      <tr key={item.origem} className={origemAtiva === item.origem ? 'bg-sucesso/10' : ''}>
+                      <tr key={item.origem} className={origemAtiva === item.origem ? 'border-primaria bg-superficie-suave text-texto' : ''}>
                         <td className="px-2.5 py-2.5 sm:px-3">
                           <span className="flex min-w-0 items-center gap-2 font-semibold text-texto">
                             <i className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.cor }} /> <span className="truncate">{item.origem}</span>
@@ -1022,7 +1022,7 @@ export default function AnaliseVendasView({
               <h2 className="text-lg font-bold text-texto">Por que perdemos</h2>
               <p className="mt-1 text-xs text-texto-suave">{totalPerdas} orçamento(s) perdido(s) no período.</p>
             </div>
-            <span className="rounded-xl bg-alerta/10 p-2.5 text-alerta"><TrendingDown className="h-5 w-5" /></span>
+            <span className="rounded-xl bg-superficie p-2.5 text-alerta border-alerta/40 border"><TrendingDown className="h-5 w-5" /></span>
           </div>
           <div className="space-y-3">
             {motivosPerda.map((item) => (
@@ -1052,7 +1052,7 @@ export default function AnaliseVendasView({
             <h2 className="text-lg font-bold text-texto">Em negociação / Follow-up</h2>
             <p className="mt-1 text-xs text-texto-suave">Atualize o resultado de cada oportunidade para manter o funil em dia.</p>
           </div>
-          <span className="w-fit rounded-full bg-aviso/10 px-3 py-1.5 text-xs font-bold text-aviso">{leadsAbertos.length} em aberto</span>
+          <span className="w-fit rounded-full bg-superficie px-3 py-1.5 text-xs font-bold text-aviso border border-aviso/40">{leadsAbertos.length} em aberto</span>
         </div>
         {leadsAbertos.length ? (
           <div className="grid gap-3 xl:grid-cols-2">
@@ -1071,7 +1071,7 @@ export default function AnaliseVendasView({
                     type="button"
                     disabled={leadEmAcao === lead.id}
                     onClick={() => void marcarFechado(lead)}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-sucesso/15 px-2.5 text-xs font-bold text-sucesso hover:bg-sucesso/20 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-superficie-suave px-2.5 text-xs font-bold text-sucesso hover:bg-sucesso/20 disabled:opacity-50"
                   >
                     {leadEmAcao === lead.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Fechado
                   </button>
@@ -1079,7 +1079,7 @@ export default function AnaliseVendasView({
                     type="button"
                     disabled={leadEmAcao === lead.id}
                     onClick={() => abrirRegistroPerda(lead)}
-                    className="min-h-9 rounded-lg bg-alerta/10 px-2.5 text-xs font-bold text-alerta hover:bg-alerta/15 disabled:opacity-50"
+                    className="min-h-9 rounded-lg bg-superficie px-2.5 text-xs font-bold text-alerta hover:bg-alerta/15 disabled:opacity-50 border-alerta/40 border"
                   >
                     Perdido
                   </button>
@@ -1193,7 +1193,7 @@ export default function AnaliseVendasView({
                   <input type="number" min="1" step="0.01" value={metasDraft.ticket} onChange={(event) => setMetasDraft((atual) => ({ ...atual, ticket: Number(event.target.value) }))} className={CLASS_INPUT_MODAL} />
                 </CampoModal>
               </div>
-              {erroMetas && <p role="alert" className="rounded-lg bg-alerta/10 px-3 py-2 text-xs text-alerta">{erroMetas}</p>}
+              {erroMetas && <p role="alert" className="rounded-lg bg-superficie px-3 py-2 text-xs text-alerta border-alerta/40 border">{erroMetas}</p>}
             </div>
             <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
               <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
@@ -1849,7 +1849,7 @@ function RaioXAtendimento({
     <section className="overflow-hidden rounded-3xl border border-linha obs-card ">
       <header className="flex flex-col gap-3 border-b border-linha p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sucesso/10 text-sucesso">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-suave text-texto-suave">
             <Lightbulb className="h-5 w-5" />
           </span>
           <div className="min-w-0">
@@ -1883,7 +1883,7 @@ function RaioXAtendimento({
 
       {ativo ? (
         <div className="space-y-4 p-4 sm:p-5">
-          <div className="rounded-2xl border border-sucesso/20 bg-sucesso/[0.06] p-3 sm:p-4">
+          <div className="rounded-2xl border border-linha bg-superficie p-3 sm:p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-sucesso">
@@ -1910,9 +1910,9 @@ function RaioXAtendimento({
               </div>
             </div>
           </div>
-          {erroSincronizacao && <p role="alert" className="rounded-xl border border-alerta/25 bg-alerta/10 px-3 py-2 text-xs text-alerta">{erroSincronizacao}</p>}
-          {mensagemTeste && <p role="status" className="rounded-xl border border-sucesso/25 bg-sucesso/10 px-3 py-2 text-xs text-sucesso">{mensagemTeste}</p>}
-          {erroLocal && <p role="status" className="rounded-xl border border-aviso/25 bg-aviso/10 px-3 py-2 text-xs text-aviso">{erroLocal}</p>}
+          {erroSincronizacao && <p role="alert" className="rounded-xl border border-alerta/40 bg-superficie px-3 py-2 text-xs text-alerta">{erroSincronizacao}</p>}
+          {mensagemTeste && <p role="status" className="rounded-xl border border-linha bg-superficie px-3 py-2 text-xs text-sucesso">{mensagemTeste}</p>}
+          {erroLocal && <p role="status" className="rounded-xl border border-aviso/25 bg-superficie px-3 py-2 text-xs text-aviso">{erroLocal}</p>}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
             <KpiRaioX
@@ -1955,7 +1955,7 @@ function RaioXAtendimento({
           <div className="grid gap-4 xl:grid-cols-2">
             <article className="rounded-2xl border border-linha p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-aviso/10 p-2 text-aviso"><Trophy className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-superficie p-2 text-aviso border border-aviso/40"><Trophy className="h-5 w-5" /></span>
                 <div>
                   <h3 className="font-bold text-texto">O que faz você fechar contrato</h3>
                   <p className="mt-1 text-xs text-texto-suave">Padrões observáveis nos registros disponíveis.</p>
@@ -2001,7 +2001,7 @@ function RaioXAtendimento({
                   <h3 className="font-bold text-texto">Onde a venda se perde</h3>
                   <p className="mt-1 text-xs text-texto-suave">Motivos e etapa informados nos orçamentos e conversas perdidas.</p>
                 </div>
-                <span className="rounded-xl bg-alerta/10 p-2 text-alerta"><TrendingDown className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-superficie p-2 text-alerta border-alerta/40 border"><TrendingDown className="h-5 w-5" /></span>
               </div>
               {motivos.length ? (
                 <div className="mt-4 space-y-3">
@@ -2035,7 +2035,7 @@ function RaioXAtendimento({
 
             <article className="rounded-2xl border border-linha p-4 sm:p-5">
               <div className="flex items-start gap-3">
-                <span className="rounded-xl bg-aviso/10 p-2 text-aviso"><MessageCircle className="h-5 w-5" /></span>
+                <span className="rounded-xl bg-superficie p-2 text-aviso border border-aviso/40"><MessageCircle className="h-5 w-5" /></span>
                 <div>
                   <h3 className="font-bold text-texto">Objeções frequentes</h3>
                   <p className="mt-1 text-xs text-texto-suave">Categorias detectadas automaticamente nas mensagens dos clientes.</p>
@@ -2226,7 +2226,7 @@ function RaioXAtendimento({
         <ModalShell title="Registrar / Colar conversa" onClose={fecharModal}>
           <form onSubmit={salvarConversa} className="flex h-full min-h-0 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-              <p className="rounded-xl border border-aviso/25 bg-aviso/10 p-3 text-xs leading-relaxed text-aviso">
+              <p className="rounded-xl border border-aviso/25 bg-superficie p-3 text-xs leading-relaxed text-aviso">
                 O texto será salvo somente neste navegador. Remova nomes, telefones e qualquer dado sensível antes de colar.
               </p>
               <CampoModal label="Trecho da conversa">
@@ -2274,7 +2274,7 @@ function RaioXAtendimento({
                   <input type="number" min="0" step="1" inputMode="numeric" value={formulario.mensagens} onChange={(event) => setFormulario((atual) => ({ ...atual, mensagens: event.target.value }))} placeholder="Opcional" className={CLASS_INPUT_MODAL} />
                 </CampoModal>
               </div>
-              {erroFormulario && <p role="alert" className="rounded-lg bg-alerta/10 px-3 py-2 text-xs text-alerta">{erroFormulario}</p>}
+              {erroFormulario && <p role="alert" className="rounded-lg bg-superficie px-3 py-2 text-xs text-alerta border-alerta/40 border">{erroFormulario}</p>}
             </div>
             <div className="mt-4 flex shrink-0 flex-col-reverse gap-2 border-t border-linha pt-4 sm:flex-row sm:justify-end">
               <button type="button" onClick={fecharModal} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
@@ -2303,10 +2303,10 @@ function KpiRaioX({
   tone: 'emerald' | 'blue' | 'amber' | 'violet';
 }) {
   const tones = {
-    emerald: 'bg-sucesso/10 text-sucesso',
+    emerald: 'bg-superficie-suave text-sucesso',
     blue: 'bg-destaque/30 text-texto-destaque',
-    amber: 'bg-aviso/10 text-aviso',
-    violet: 'bg-sucesso/10 text-sucesso',
+    amber: 'bg-superficie text-aviso border border-aviso/40',
+    violet: 'bg-superficie-suave text-sucesso',
   };
   return (
     <article className="min-w-0 rounded-2xl border border-linha obs-card p-4">
@@ -2382,7 +2382,7 @@ function ProgressoCard({
   const proporcao = meta > 0 ? Math.min(100, valor / meta * 100) : 0;
 
   return (
-    <article className="min-w-0 rounded-2xl border border-linha bg-superficie-suave p-4 text-texto">
+    <article className="min-w-0 rounded-2xl border border-linha bg-superficie p-4 text-texto">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.13em] text-texto/85">{titulo}</p>
@@ -2431,7 +2431,7 @@ function ResumoComercial({
           <p className={`mt-1 text-xs ${positivo === undefined ? 'text-texto-suave' : positivo ? 'text-sucesso' : 'text-alerta'}`}>{detalhe}</p>
           {children}
         </div>
-        <span className="rounded-xl bg-sucesso/10 p-2.5 text-sucesso"><Icone className="h-5 w-5" /></span>
+        <span className="rounded-xl bg-superficie-suave p-2.5 text-sucesso"><Icone className="h-5 w-5" /></span>
       </div>
     </article>
   );

@@ -79,21 +79,21 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
         <p className="mt-1 text-sm text-texto-suave">Veja quais contratos ainda estão sem nota e guarde número e PDF de cada uma.</p>
         <div className={`mt-4 grid gap-2 text-center ${naoEnviadas.length ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
           {naoEnviadas.length > 0 && (
-            <button type="button" onClick={() => setFiltro('naoenviadas')} className={`rounded-xl border p-3 text-center transition ${avisarEnvio ? 'border-alerta/50 bg-alerta/15 hover:bg-alerta/20' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}><p className={`text-xl font-bold ${avisarEnvio ? 'text-alerta' : 'text-texto'}`}>{naoEnviadas.length}</p><p className={`text-xs ${avisarEnvio ? 'text-alerta' : 'text-texto-suave'}`}>Não enviadas ao cliente</p></button>
+            <button type="button" onClick={() => setFiltro('naoenviadas')} className={`rounded-xl border p-3 text-center transition ${avisarEnvio ? 'border-alerta/40 bg-superficie hover:bg-alerta/20' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}><p className={`text-xl font-bold ${avisarEnvio ? 'text-alerta' : 'text-texto'}`}>{naoEnviadas.length}</p><p className={`text-xs ${avisarEnvio ? 'text-alerta' : 'text-texto-suave'}`}>Não enviadas ao cliente</p></button>
           )}
-          <div className={`rounded-xl border p-3 ${semNota.length ? 'border-aviso/40 bg-aviso/10' : 'border-linha bg-superficie-suave'}`}><p className={`text-xl font-bold ${semNota.length ? 'text-aviso' : 'text-texto'}`}>{semNota.length}</p><p className="text-xs text-texto-suave">Sem nota</p></div>
-          <div className="rounded-xl border border-linha bg-superficie-suave p-3"><p className="text-xl font-bold text-texto">{emitidas.length}</p><p className="text-xs text-texto-suave">Com nota</p></div>
-          <div className="rounded-xl border border-linha bg-superficie-suave p-3"><p className="text-base font-bold text-texto sm:text-xl">{formatarMoeda(valorSemNota)}</p><p className="text-xs text-texto-suave">Falta emitir</p></div>
+          <div className={`rounded-xl border p-3 ${semNota.length ? 'border-aviso/40 bg-superficie' : 'border-linha bg-superficie-suave'}`}><p className={`text-xl font-bold ${semNota.length ? 'text-aviso' : 'text-texto'}`}>{semNota.length}</p><p className="text-xs text-texto-suave">Sem nota</p></div>
+          <div className="rounded-xl border border-linha bg-superficie p-3"><p className="text-xl font-bold text-texto">{emitidas.length}</p><p className="text-xs text-texto-suave">Com nota</p></div>
+          <div className="rounded-xl border border-linha bg-superficie p-3"><p className="text-base font-bold text-texto sm:text-xl">{formatarMoeda(valorSemNota)}</p><p className="text-xs text-texto-suave">Falta emitir</p></div>
         </div>
       </header>
 
       {fiscalCarregado && !fiscal ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-aviso/40 bg-aviso/10 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-aviso/40 bg-superficie p-4">
           <p className="text-sm text-aviso"><span className="font-bold">Antes de começar:</span> diga como você emite suas notas (MEI, Simples Nacional ou contador). Leva 20 segundos.</p>
           <button type="button" onClick={() => setEditandoFiscal(true)} className="min-h-11 rounded-xl bg-aviso px-4 text-sm font-bold text-sobre-status">Configurar agora</button>
         </div>
       ) : fiscal ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-linha bg-superficie-suave px-4 py-2.5 text-sm text-texto">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-linha bg-superficie px-4 py-2.5 text-sm text-texto">
           <span>Você emite como <b className="text-texto">{fiscal.regime === 'mei' ? 'MEI' : fiscal.regime === 'simples' ? 'Simples Nacional (ME/EPP)' : 'cliente do seu contador'}</b>{fiscal.cidade ? ` · ${fiscal.cidade}` : ''}</span>
           <button type="button" onClick={() => setEditandoFiscal(true)} className="text-xs font-semibold text-sucesso hover:text-sucesso">Alterar</button>
         </div>
@@ -103,7 +103,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
         const total = notas.filter((n) => n.status === 'emitida' && (n.data_emissao || n.created_at || '').slice(0, 4) === ano).reduce((s, n) => s + (Number(n.valor) || 0), 0);
         const pct = Math.min(100, Math.round((total / LIMITE_MEI_ANUAL) * 100));
         return (
-          <div className={`rounded-xl border p-3 text-sm ${pct >= 80 ? 'border-alerta/50 bg-alerta/10' : 'border-linha bg-superficie-suave'}`}>
+          <div className={`rounded-xl border p-3 text-sm ${pct >= 80 ? 'border-alerta/40 bg-superficie' : 'border-linha bg-superficie-suave'}`}>
             <p className="text-texto">Notas emitidas em {ano}: <b>{formatarMoeda(total)}</b> de {formatarMoeda(LIMITE_MEI_ANUAL)} (limite anual do MEI)</p>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-suave"><div className={`h-full rounded-full ${pct >= 80 ? 'bg-alerta' : 'bg-primaria'}`} style={{ width: `${pct}%` }} /></div>
             {pct >= 80 && <p className="mt-1.5 text-xs text-alerta">Você está perto do limite. Fale com seu contador.</p>}
@@ -117,19 +117,19 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
           ['2', 'Registrar', 'Depois de emitir, volte aqui e guarde o número e o link do PDF. Assim você vê quais contratos já têm nota.'],
           ['3', 'Enviar ao cliente (opcional)', 'Se quiser, envie pelo WhatsApp. O CRM só registra se foi enviada ou não. Você decide se quer ser avisado.'],
         ].map(([n, titulo, texto]) => (
-          <li key={n} className="flex items-start gap-3 rounded-xl border border-linha bg-superficie-suave p-3">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sucesso/15 text-sm font-bold text-sucesso">{n}</span>
+          <li key={n} className="flex items-start gap-3 rounded-xl border border-linha bg-superficie p-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-sm font-bold text-sucesso">{n}</span>
             <span className="text-xs text-texto-suave"><span className="block text-sm font-semibold text-texto">{titulo}</span>{texto}</span>
           </li>
         ))}
       </ol>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie-suave p-3 text-sm text-texto">
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie p-3 text-sm text-texto">
         <input type="checkbox" checked={avisarEnvio} onChange={(e) => { setAvisarEnvio(e.target.checked); definirAvisoEnvioNota(e.target.checked); }} className="mt-0.5 h-4 w-4 accent-primaria" />
         <span>Me avisar quando uma nota ainda não foi enviada ao cliente. <span className="text-texto-suave">Desligue se você não costuma enviar. O registro de enviada ou não continua nos contratos.</span></span>
       </label>
 
-      <details className="group rounded-xl border border-linha bg-superficie-suave p-3 text-sm text-texto">
+      <details className="group rounded-xl border border-linha bg-superficie p-3 text-sm text-texto">
         <summary className="cursor-pointer list-none font-semibold text-texto">Quais códigos usar na nota? <span className="font-normal text-texto-suave">(CNAE e código do serviço)</span></summary>
         <div className="mt-3 space-y-3 text-xs leading-relaxed text-texto-suave">
           <p><b className="text-texto">CNAE</b> é a atividade registrada no seu CNPJ. O <b className="text-texto">código do serviço</b> é o que você escolhe na hora de emitir a nota. São duas coisas diferentes.</p>
@@ -147,13 +147,13 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
             <p className="font-semibold text-texto">Código do serviço</p>
             <p className="mt-1">Fotografia, filmagem e edição costumam usar o item <b>13.02</b> da lista nacional de serviços (Fotografia e cinematografia). No portal nacional ele aparece com mais dígitos, como <b>13.02.01</b>. Anote o que a sua prefeitura pedir em Dados fiscais e use sempre o mesmo.</p>
           </div>
-          <p className="rounded-lg bg-aviso/10 p-2 text-aviso">Atenção: essa lista é um guia geral. Cada prefeitura pode ter nomes e alíquotas próprios, e o MEI só pode emitir para as atividades que constam no seu cadastro. Confirme com seu contador antes de emitir.</p>
+          <p className="rounded-lg bg-superficie p-2 text-aviso border border-aviso/40">Atenção: essa lista é um guia geral. Cada prefeitura pode ter nomes e alíquotas próprios, e o MEI só pode emitir para as atividades que constam no seu cadastro. Confirme com seu contador antes de emitir.</p>
         </div>
       </details>
 
       <div className="flex flex-wrap items-center gap-2">
         {([['sem', `Sem nota (${semNota.length})`], ...(naoEnviadas.length ? [['naoenviadas', `Não enviadas (${naoEnviadas.length})`] as const] : []), ['emitidas', `Com nota (${emitidas.length})`], ['todas', `Todos (${ativos.length})`]] as const).map(([id, rotulo]) => (
-          <button key={id} type="button" onClick={() => setFiltro(id)} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${filtro === id ? 'border-sucesso bg-sucesso/15 text-sucesso' : 'border-linha text-texto'}`}>{rotulo}</button>
+          <button key={id} type="button" onClick={() => setFiltro(id)} className={`min-h-10 rounded-full border px-4 text-sm font-semibold ${filtro === id ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto'}`}>{rotulo}</button>
         ))}
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar cliente ou contrato..." className={`${campo} min-w-[200px] flex-1`} />
       </div>
@@ -171,12 +171,12 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
               </div>
               {nota ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-sucesso/15 px-2.5 py-1 text-xs font-semibold text-sucesso">Nota {nota.numero || ''} · {formatarDataLocal(nota.data_emissao)}</span>
+                  <span className="rounded-full bg-superficie px-2.5 py-1 text-xs font-semibold text-sucesso border-sucesso/50 border">Nota {nota.numero || ''} · {formatarDataLocal(nota.data_emissao)}</span>
                   {nota.enviada_ao_cliente_em ? (
-                    <button type="button" title="Desfazer: marcar como não enviada" onClick={() => void alterarEnvio(nota, false)} className="inline-flex items-center gap-1 rounded-full bg-sucesso/10 px-2.5 py-1 text-xs font-semibold text-sucesso"><Check className="h-3.5 w-3.5" /> Enviada em {formatarDataLocal(nota.enviada_ao_cliente_em)}</button>
+                    <button type="button" title="Desfazer: marcar como não enviada" onClick={() => void alterarEnvio(nota, false)} className="inline-flex items-center gap-1 rounded-full bg-superficie px-2.5 py-1 text-xs font-semibold text-sucesso border-sucesso/50 border"><Check className="h-3.5 w-3.5" /> Enviada em {formatarDataLocal(nota.enviada_ao_cliente_em)}</button>
                   ) : (
                     <>
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${avisarEnvio ? 'bg-alerta/15 text-alerta' : 'bg-superficie-suave text-texto'}`}>{avisarEnvio && <AlertTriangle className="h-3.5 w-3.5" />} Não enviada ao cliente</span>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${avisarEnvio ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie-suave text-texto'}`}>{avisarEnvio && <AlertTriangle className="h-3.5 w-3.5" />} Não enviada ao cliente</span>
                       {c.clientes?.whatsapp && (
                         <a href={linkWhatsApp(c.clientes.whatsapp, mensagemNota(c.clientes.nome, nota)) || '#'} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-sucesso/40 px-3 text-xs font-semibold text-sucesso"><MessageCircle className="h-3.5 w-3.5" /> Enviar pelo WhatsApp</a>
                       )}

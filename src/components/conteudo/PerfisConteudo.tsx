@@ -167,7 +167,7 @@ export function FormPerfil({ perfil, onFechar, onSalvo, onExcluido }: { perfil: 
         {perfil && (
           <div className="border-t border-linha pt-4">
             {confirmar ? (
-              <div className="space-y-2 rounded-xl border border-alerta/30 bg-alerta/10 p-3 text-sm text-alerta">
+              <div className="space-y-2 rounded-xl border border-alerta/40 bg-superficie p-3 text-sm text-alerta">
                 <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Excluir o perfil apaga {quantos === 1 ? '1 conteúdo' : `${quantos} conteúdos`} e todos os arquivos dele. Não dá para desfazer. Se quiser só parar, desmarque &quot;Perfil ativo&quot;.</p>
                 <div className="flex gap-2">
                   <Botao variante="perigo" tamanho="pequeno" onClick={() => void excluir()}>Sim, excluir tudo</Botao>

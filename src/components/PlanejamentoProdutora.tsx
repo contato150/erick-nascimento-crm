@@ -727,7 +727,7 @@ export default function PlanejamentoProdutora({
       <section className={`obs-hero overflow-hidden rounded-2xl ${completo ? 'p-5 sm:p-6' : 'p-4 sm:p-5'}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sucesso/10 text-sucesso">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-suave text-texto-suave">
               <Target className="h-5 w-5" />
             </span>
             <div>
@@ -896,7 +896,7 @@ export default function PlanejamentoProdutora({
                   </p>
                 </div>
                 {fixosQuitados && (
-                  <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-sucesso/10 px-3 text-xs font-semibold text-sucesso">
+                  <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-superficie px-3 text-xs font-semibold text-sucesso border-sucesso/50 border">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Custos Fixos 100% Quitados neste mês!
                   </span>
                 )}
@@ -912,7 +912,7 @@ export default function PlanejamentoProdutora({
               </p>
             </div>
 
-            <details className="mt-4 rounded-xl border border-sucesso/20 bg-sucesso/5 p-4">
+            <details className="mt-4 rounded-xl border border-linha bg-superficie p-4">
               <summary className="cursor-pointer text-sm font-semibold text-sucesso">Como cheguei nesses números <span className="font-normal text-sucesso/70">(toque para abrir)</span></summary>
               <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2">
                 <p className="rounded-lg bg-fundo p-3 text-texto">
@@ -992,12 +992,12 @@ export default function PlanejamentoProdutora({
                   </div>
                 )}
                 {configuracoes.pct_fixos_manual !== null && configuracoes.pct_fixos_manual > pctFixosAutomatico && (
-                  <p className="mt-3 rounded-lg border border-sucesso/20 bg-sucesso/10 p-3 text-xs leading-relaxed text-sucesso">
+                  <p className="mt-3 rounded-lg border border-linha bg-superficie-suave p-3 text-xs leading-relaxed text-sucesso">
                     Modo acelerado: quita MEI + Softwares mais rápido e antecipa o excedente, que é repartido entre Pró-labore, Reserva e Equipamentos.
                   </p>
                 )}
                 {configuracoes.pct_fixos_manual !== null && configuracoes.pct_fixos_manual < pctFixosAutomatico && (
-                  <p className="mt-3 rounded-lg border border-aviso/20 bg-aviso/5 p-3 text-xs leading-relaxed text-aviso">
+                  <p className="mt-3 rounded-lg border border-aviso/20 bg-superficie p-3 text-xs leading-relaxed text-aviso">
                     Atenção: abaixo do mínimo calculado ({pctFixosAutomatico.toFixed(1)}%). Pode faltar caixa para quitar os custos fixos no mês.
                   </p>
                 )}
@@ -1005,7 +1005,7 @@ export default function PlanejamentoProdutora({
             </details>
 
             {percentualTotalAtual > 100 && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-aviso/25 bg-aviso/5 p-3">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-aviso/25 bg-superficie p-3">
                 <p className="flex min-w-0 items-start gap-2 text-xs leading-relaxed text-aviso">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   As reservas somam {percentualTotalAtual.toFixed(1)}%, acima de 100%. Reequilibre os percentuais para não alocar mais que o valor líquido.
@@ -1027,7 +1027,7 @@ export default function PlanejamentoProdutora({
           <section className="rounded-2xl border border-linha bg-superficie p-5 sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sucesso/10 text-sucesso">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-suave text-texto-suave">
                   <PieChart className="h-5 w-5" />
                 </span>
                 <div>
@@ -1161,7 +1161,7 @@ export default function PlanejamentoProdutora({
                         Dentro do raio local (até {valorNumerico(configuracoes.raio_isento_km)} km): sem taxa extra no orçamento. Separe <strong className="text-texto">{formatarMoeda(custoRealVeiculo)}</strong> internamente para o veículo.
                       </div>
                     ) : (
-                      <div className="rounded-xl border border-sucesso/25 bg-sucesso/15 p-4">
+                      <div className="rounded-xl border border-linha bg-superficie p-4">
                         <p className="text-xs font-semibold uppercase tracking-wide text-sucesso">Sugestão para o Orçamento (Logística / Taxa de Deslocamento)</p>
                         <p className="mt-1 text-2xl font-bold text-texto">{formatarMoeda(taxaDeslocamentoCalculada)}</p>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -1286,7 +1286,7 @@ export default function PlanejamentoProdutora({
                   Guarde primeiro <strong className="text-texto">{formatarMoeda(reembolsoTotal)}</strong> para veículo, Uber, alimentação e freela/taxas; distribua os <strong className="text-sucesso">{formatarMoeda(valorLiquidoJob)}</strong> restantes nos potes abaixo.
                 </p>
                 {custosDiretosSuperamServico && (
-                  <p role="alert" className="mt-3 rounded-lg border border-alerta/25 bg-alerta/5 p-3 text-xs text-alerta">
+                  <p role="alert" className="mt-3 rounded-lg border border-alerta/40 bg-superficie p-3 text-xs text-alerta">
                     Atenção: os custos diretos ({formatarMoeda(reembolsoTotal)}) superam o valor do serviço ({formatarMoeda(valorBrutoSimulacao)}). Revise o preço e as despesas para preservar a margem. Valor líquido para os potes: {formatarMoeda(valorLiquidoJob)}.
                   </p>
                 )}
@@ -1317,7 +1317,7 @@ export default function PlanejamentoProdutora({
                         className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
                       >
                         <motion.span
-                          className={`w-full rounded-md ${ativo ? 'bg-primaria' : mes.total > 0 ? 'bg-sucesso/30 group-hover:bg-sucesso/50' : 'bg-superficie-suave'}`}
+                          className={`w-full rounded-md ${ativo ? 'bg-primaria' : mes.total > 0 ? 'group-hover:bg-sucesso/50 border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave'}`}
                           initial={{ height: 0 }}
                           animate={{ height: `${Math.max(6, (mes.total / maiorMes) * 100)}%` }}
                           transition={{ duration: 0.5, delay: indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
@@ -1336,7 +1336,7 @@ export default function PlanejamentoProdutora({
             )}
 
             {!simulacaoAtiva && entradasDoMes.length > 0 && (
-              <div className="mt-4 rounded-2xl border border-sucesso/30 bg-sucesso/[0.06] p-4">
+              <div className="mt-4 rounded-2xl border border-linha bg-superficie p-4">
                 <h3 className="text-sm font-semibold text-sucesso">Entradas de {formatarMesLocal(periodoDivisao)}</h3>
                 <p className="mt-0.5 text-xs text-texto-suave">Quanto de cada entrada vai para cada pote.</p>
                 <ul className="mt-3 divide-y divide-linha">
@@ -1396,7 +1396,7 @@ export default function PlanejamentoProdutora({
                         type="button"
                         onClick={() => alternarSeparado(pote.nome)}
                         aria-pressed={Boolean(separados[pote.nome])}
-                        className={`mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition ${separados[pote.nome] ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
+                        className={`mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold transition ${separados[pote.nome] ? 'border-primaria bg-superficie-suave text-texto' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}
                       >
                         {separados[pote.nome] ? <CircleCheck className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5" />}
                         {separados[pote.nome] ? 'Já separei na conta' : 'Marcar como separado'}
@@ -1436,7 +1436,7 @@ export default function PlanejamentoProdutora({
                   <span>{formatarMoeda(Math.max(0, TETO_MEI_ANUAL - recebidoAno))} até o limite</span>
                 </div>
                 {alertaMei && (
-                  <p className="mt-4 flex items-start gap-2 rounded-xl border border-aviso/20 bg-aviso/5 p-3 text-xs leading-relaxed text-aviso">
+                  <p className="mt-4 flex items-start gap-2 rounded-xl border border-aviso/20 bg-superficie p-3 text-xs leading-relaxed text-aviso">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     Atenção: neste ritmo você ultrapassa o limite do MEI (R$ 81 mil/ano). Vale planejar a migração para Simples Nacional (Anexo III — a partir de 6%) com seu contador.
                   </p>
@@ -1447,7 +1447,7 @@ export default function PlanejamentoProdutora({
           {mostrarMeta && (
           <details className="group rounded-2xl border border-linha bg-superficie p-5 sm:p-6">
             <summary className="flex cursor-pointer list-none items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-aviso/10 text-aviso">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie text-aviso border border-aviso/40">
                 <Calculator className="h-5 w-5" />
               </span>
               <div>
@@ -1472,7 +1472,7 @@ export default function PlanejamentoProdutora({
               </label>
 
               {configuracoes.regime_tributario === 'mei' ? (
-                <div className="rounded-xl border border-aviso/20 bg-aviso/5 p-4">
+                <div className="rounded-xl border border-aviso/20 bg-superficie p-4">
                   <p className="text-xs font-semibold text-aviso">DAS-MEI Serviços · valor fixo mensal</p>
                   <p className="mt-1 text-2xl font-bold text-texto">{formatarMoeda(DAS_MEI_SERVICOS_2026)}</p>
                   <p className="mt-1 text-xs text-texto-suave">R$ 81,05 de INSS + R$ 5,00 de ISS.</p>
@@ -1607,11 +1607,11 @@ export default function PlanejamentoProdutora({
                   </span>
                 </label>
               ))}
-              <div className="rounded-xl border border-aviso/20 bg-aviso/5 p-3 text-xs text-aviso">
+              <div className="rounded-xl border border-aviso/20 bg-superficie p-3 text-xs text-aviso">
                 Custos Fixos (MEI + Softwares): <strong>{pctFixosAtivo.toFixed(1)}% {configuracoes.pct_fixos_manual === null ? 'automático' : 'manual'}</strong>
                 <span className="mt-1 block text-aviso/70">A contribuição fixa é aplicada antes dos potes; o excedente após quitação vai para o destino de transbordo configurado.</span>
               </div>
-              <div className={`rounded-xl border p-3 text-xs ${somaConfigurada > 100 || percentualInvalido ? 'border-alerta/30 bg-alerta/5 text-alerta' : 'border-linha bg-fundo text-texto'}`}>
+              <div className={`rounded-xl border p-3 text-xs ${somaConfigurada > 100 || percentualInvalido ? 'border-alerta/40 bg-superficie text-alerta' : 'border-linha bg-fundo text-texto'}`}>
                 Total configurado: <strong>{somaConfigurada.toFixed(1)}%</strong>
                 {configuracoes.regime_tributario === 'mei' && <span className="ml-1 text-texto-suave">· DAS-MEI contabilizado nos custos fixos</span>}
                 {somaConfigurada > 100 && <p className="mt-1">Reduza os valores para que a soma não ultrapasse 100%.</p>}

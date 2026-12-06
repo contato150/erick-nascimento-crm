@@ -89,11 +89,11 @@ export function situacaoPagamento(conta: Conta, hoje = dataLocalHoje()): Situaca
 }
 
 export const COR_SITUACAO: Record<Situacao['tipo'], string> = {
-  em_dia: 'bg-sucesso/10 text-sucesso',
+  em_dia: 'bg-superficie-suave text-sucesso',
   vence_logo: 'bg-aviso/15 text-aviso',
-  atrasado: 'bg-alerta/15 text-alerta',
+  atrasado: 'bg-superficie text-alerta border-alerta/40 border',
   teste: 'bg-destaque/30 text-texto-suave',
-  teste_vencido: 'bg-alerta/15 text-alerta',
+  teste_vencido: 'bg-superficie text-alerta border-alerta/40 border',
   neutro: 'bg-superficie-suave text-texto-suave',
 };
 

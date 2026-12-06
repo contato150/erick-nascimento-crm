@@ -35,13 +35,13 @@ function diasAte(prazo: string, hoje: string) {
 }
 
 export function situacaoPrazo(prazo: string | null | undefined, hoje: string, entregue = false): SituacaoPrazo {
-  if (entregue) return { nivel: 'no_prazo', rotulo: 'Entregue', classe: 'bg-sucesso/15 text-sucesso' };
+  if (entregue) return { nivel: 'no_prazo', rotulo: 'Entregue', classe: 'bg-superficie-suave text-sucesso' };
   if (!prazo) return { nivel: 'sem', rotulo: 'Sem prazo', classe: 'bg-superficie-suave text-texto-suave' };
   const dias = diasAte(prazo, hoje);
-  if (dias < 0) return { nivel: 'atrasado', rotulo: dias === -1 ? 'Atrasado 1 dia' : `Atrasado ${-dias} dias`, classe: 'bg-alerta/15 text-alerta' };
+  if (dias < 0) return { nivel: 'atrasado', rotulo: dias === -1 ? 'Atrasado 1 dia' : `Atrasado ${-dias} dias`, classe: 'bg-superficie text-alerta border-alerta/40 border' };
   if (dias <= 1) return { nivel: 'urgente', rotulo: dias === 0 ? 'Entrega hoje' : 'Entrega amanhã', classe: 'bg-aviso/15 text-aviso' };
   if (dias <= 3) return { nivel: 'proximo', rotulo: `Em ${dias} dias`, classe: 'bg-aviso/15 text-aviso' };
-  return { nivel: 'no_prazo', rotulo: `Em ${dias} dias`, classe: 'bg-sucesso/15 text-sucesso' };
+  return { nivel: 'no_prazo', rotulo: `Em ${dias} dias`, classe: 'bg-superficie-suave text-sucesso' };
 }
 
 export function somarDias(data: string | null | undefined, dias: number) {

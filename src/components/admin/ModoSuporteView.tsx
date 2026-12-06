@@ -164,7 +164,7 @@ export default function ModoSuporteView({ sessaoId, nome, onSair, onPrecisaCodig
       </div>
 
       {erro && (
-        <div className="rounded-xl bg-alerta/10 p-4 text-sm text-alerta">
+        <div className="rounded-xl bg-superficie p-4 text-sm text-alerta border-alerta/40 border">
           <p role="alert">{erro}</p>
           <button type="button" onClick={onSair} className="mt-3 min-h-11 rounded-xl border border-linha px-3 text-xs font-semibold text-texto">Voltar</button>
         </div>

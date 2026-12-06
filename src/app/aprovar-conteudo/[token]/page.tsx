@@ -46,9 +46,9 @@ const FORMATOS: Record<Formato, { rotulo: string; Icone: typeof ImageIcon; propo
   shorts: { rotulo: 'Shorts', Icone: Zap, proporcao: 'aspect-[9/16] max-h-[70dvh]' },
 };
 const STATUS: Record<Resposta, { rotulo: string; classe: string }> = {
-  aprovado: { rotulo: 'Você aprovou', classe: 'border-sucesso/50 bg-sucesso/15 text-sucesso' },
-  ajustes: { rotulo: 'Você pediu ajustes', classe: 'border-aviso/50 bg-aviso/15 text-aviso' },
-  reprovado: { rotulo: 'Você reprovou', classe: 'border-alerta/50 bg-alerta/15 text-alerta' },
+  aprovado: { rotulo: 'Você aprovou', classe: 'border-linha bg-superficie-suave text-sucesso' },
+  ajustes: { rotulo: 'Você pediu ajustes', classe: 'border-aviso/50 bg-superficie text-aviso' },
+  reprovado: { rotulo: 'Você reprovou', classe: 'border-alerta/40 bg-superficie text-alerta' },
 };
 
 function dataBonita(valor: string | null, hora?: string | null) {
@@ -109,7 +109,7 @@ function AprovarConteudo() {
   if (erro) {
     return (
       <Centro>
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-alerta/10 text-alerta"><Lock className="h-6 w-6" /></span>
+        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-superficie text-alerta border-alerta/40 border"><Lock className="h-6 w-6" /></span>
         <h1 className="text-lg font-bold text-texto">Não deu para abrir</h1>
         <p className="max-w-sm">{erro}</p>
         <Botao variante="secundario" onClick={() => void carregar()}>Tentar de novo</Botao>
@@ -179,7 +179,7 @@ function AprovarConteudo() {
         ))}
 
         {nomeConfirmado && total > 0 && respondidos === total && (
-          <section className="obs-entrar flex flex-col items-center gap-2 rounded-3xl border border-sucesso/40 bg-sucesso/10 p-6 text-center">
+          <section className="obs-entrar flex flex-col items-center gap-2 rounded-3xl border border-linha bg-superficie p-6 text-center">
             <CheckCircle2 className="h-10 w-10 text-sucesso" />
             <h2 className="text-lg font-bold text-texto">Tudo respondido. Obrigado!</h2>
             <p className="text-sm text-texto">A equipe já recebeu suas respostas. Se mudar de ideia, ainda dá para trocar enquanto o post não for agendado.</p>
@@ -319,7 +319,7 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
         {item.bloqueado ? (
           <p className="flex items-center gap-2 text-xs text-texto-suave"><Lock className="h-3.5 w-3.5" /> Este post já foi agendado ou publicado.</p>
         ) : pedido ? (
-          <div className="space-y-2 rounded-2xl border border-linha bg-superficie-suave p-3">
+          <div className="space-y-2 rounded-2xl border border-linha bg-superficie p-3">
             <label htmlFor={`motivo-${item.id}`} className="block text-sm font-semibold text-texto">
               {pedido === 'ajustes' ? 'O que precisa mudar?' : 'Por que não aprovou?'} <span className="text-alerta">*</span>
             </label>
@@ -338,11 +338,11 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
               {enviando === 'aprovado' ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <ThumbsUp className="h-5 w-5" />} Aprovar
             </button>
             <button type="button" onClick={() => setPedido('ajustes')} disabled={Boolean(enviando)} aria-pressed={item.aprovacao_status === 'ajustes'}
-              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'ajustes' ? 'border-aviso bg-aviso/25 text-aviso' : 'border-aviso/50 bg-aviso/10 text-aviso hover:bg-aviso/20'}`}>
+              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'ajustes' ? 'border-aviso bg-aviso/25 text-aviso' : 'border-aviso/50 bg-superficie text-aviso hover:bg-aviso/20'}`}>
               <PencilLine className="h-5 w-5" /> Pedir ajustes
             </button>
             <button type="button" onClick={() => setPedido('reprovado')} disabled={Boolean(enviando)} aria-pressed={item.aprovacao_status === 'reprovado'}
-              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'reprovado' ? 'border-alerta bg-alerta/25 text-alerta' : 'border-alerta/50 bg-alerta/10 text-alerta hover:bg-alerta/20'}`}>
+              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'reprovado' ? 'border-alerta bg-superficie text-alerta' : 'border-alerta/40 bg-superficie text-alerta hover:bg-alerta/20'}`}>
               <CircleX className="h-5 w-5" /> Reprovar
             </button>
           </div>
@@ -357,7 +357,7 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
                 const indiceSlide = c.arquivo_id ? item.arquivos.findIndex((a) => a.id === c.arquivo_id) : -1;
                 const cliente = c.autor === 'cliente';
                 return (
-                  <li key={c.id} className={`rounded-2xl px-3 py-2 text-sm ${cliente ? 'ml-6 bg-sucesso/10 text-texto' : 'mr-6 bg-superficie-suave text-texto'}`}>
+                  <li key={c.id} className={`rounded-2xl px-3 py-2 text-sm ${cliente ? 'ml-6 border-primaria bg-superficie-suave text-texto' : 'mr-6 bg-superficie-suave text-texto'}`}>
                     <p className="flex flex-wrap items-center gap-x-2 text-xs text-texto-suave">
                       <span className="font-bold text-texto">{c.nome_autor || (cliente ? 'Cliente' : 'Equipe')}</span>
                       {!cliente && <span className="rounded-full bg-superficie-suave px-1.5 text-xs">Equipe</span>}

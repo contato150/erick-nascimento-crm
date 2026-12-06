@@ -627,7 +627,7 @@ export default function DashboardInicio({
                 <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Produção</p>
                 <h2 className="mt-0.5 text-base font-semibold text-texto">Trabalhos em andamento</h2>
               </div>
-              <button type="button" onClick={() => onNavegarAba('producao')} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sucesso/30 bg-sucesso/10 px-3.5 text-sm font-semibold text-sucesso hover:bg-sucesso/20">Abrir Produção</button>
+              <button type="button" onClick={() => onNavegarAba('producao')} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-linha bg-superficie px-3.5 text-sm font-semibold text-sucesso hover:bg-sucesso/20">Abrir Produção</button>
             </div>
             {(() => {
               const hojeProducao = dataLocalHoje();
@@ -637,9 +637,9 @@ export default function DashboardInicio({
               return (
                 <>
                   <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl border border-linha bg-superficie-suave p-3"><p className="text-xl font-bold text-texto">{abertos.length}</p><p className="text-xs text-texto-suave">Em andamento</p></div>
-                    <div className={`rounded-xl border p-3 ${atrasados.length ? 'border-alerta/40 bg-alerta/10' : 'border-linha bg-superficie-suave'}`}><p className={`text-xl font-bold ${atrasados.length ? 'text-alerta' : 'text-texto'}`}>{atrasados.length}</p><p className="text-xs text-texto-suave">Atrasados</p></div>
-                    <div className="rounded-xl border border-linha bg-superficie-suave p-3"><p className="text-xl font-bold text-texto">{trabalhosEdicao.filter((t) => t.etapa === 'entregue').length}</p><p className="text-xs text-texto-suave">Entregues</p></div>
+                    <div className="rounded-xl border border-linha bg-superficie p-3"><p className="text-xl font-bold text-texto">{abertos.length}</p><p className="text-xs text-texto-suave">Em andamento</p></div>
+                    <div className={`rounded-xl border p-3 ${atrasados.length ? 'border-alerta/40 bg-superficie' : 'border-linha bg-superficie-suave'}`}><p className={`text-xl font-bold ${atrasados.length ? 'text-alerta' : 'text-texto'}`}>{atrasados.length}</p><p className="text-xs text-texto-suave">Atrasados</p></div>
+                    <div className="rounded-xl border border-linha bg-superficie p-3"><p className="text-xl font-bold text-texto">{trabalhosEdicao.filter((t) => t.etapa === 'entregue').length}</p><p className="text-xs text-texto-suave">Entregues</p></div>
                   </div>
                   <div className="mt-3 space-y-1.5">
                     {[...atrasados, ...proximos].slice(0, 4).map((t) => (
@@ -815,7 +815,7 @@ function MiniStat({
   icon: LucideIcon;
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-linha bg-superficie-suave px-3 py-2.5" title={nota}>
+    <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-linha bg-superficie px-3 py-2.5" title={nota}>
       <Icon className="h-4 w-4 shrink-0 text-texto-suave" />
       <div className="min-w-0">
         <p className="truncate text-xs uppercase tracking-wider text-texto-suave">{label}</p>

@@ -1254,7 +1254,7 @@ export default function CRMPage() {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-fundo p-4 text-texto">
         <section className="w-full max-w-md rounded-3xl border border-alerta/25 obs-card p-6 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-alerta/10 text-alerta"><AlertCircle className="h-6 w-6" /></span>
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-superficie text-alerta border-alerta/40 border"><AlertCircle className="h-6 w-6" /></span>
           <h1 className="mt-4 text-xl font-bold text-texto">{config.status_conta === 'encerrada' ? 'Conta encerrada' : 'Conta suspensa'}</h1>
           <p className="mt-2 text-sm text-texto-suave">O acesso de {conta.nomeEstudio} ao CRM está pausado. Seus dados continuam guardados. Fale com o suporte para reativar.</p>
           <button type="button" onClick={handleSair} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">
@@ -1302,7 +1302,7 @@ export default function CRMPage() {
         <BarraTopoCRM<Aba> className="hidden lg:flex" nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
         <AvisoGeralFaixa />
         {config.status_conta === 'somente_leitura' && (
-          <div role="status" className="flex items-start gap-3 rounded-2xl border border-aviso/30 bg-aviso/10 p-4 text-sm text-aviso">
+          <div role="status" className="flex items-start gap-3 rounded-2xl border border-aviso/30 bg-superficie p-4 text-sm text-aviso">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-aviso" />
             <span><strong>Sua conta está em modo somente leitura.</strong> Você pode ver tudo, mas não consegue criar nem alterar nada. Fale com o suporte para regularizar.</span>
           </div>

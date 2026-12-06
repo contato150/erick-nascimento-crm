@@ -55,14 +55,14 @@ export function situacaoContrato(
 ): SituacaoContrato {
   const status = String(contrato.status || '').toLowerCase();
   if (status.includes('cancel')) {
-    return { chave: 'cancelado', rotulo: 'Contrato cancelado', classe: 'bg-alerta/10 text-alerta' };
+    return { chave: 'cancelado', rotulo: 'Contrato cancelado', classe: 'bg-superficie text-alerta border-alerta/40 border' };
   }
   const sinalPago = financeiro.some((item) => item.contrato_id === contrato.id && item.eh_sinal && item.status === 'pago');
   if (sinalPago) {
-    return { chave: 'sinal_pago', rotulo: 'Sinal pago', classe: 'bg-sucesso/15 text-sucesso' };
+    return { chave: 'sinal_pago', rotulo: 'Sinal pago', classe: 'bg-superficie-suave text-sucesso' };
   }
   if (status === 'assinado') {
-    return { chave: 'assinado', rotulo: 'Contrato assinado', classe: 'bg-sucesso/10 text-sucesso' };
+    return { chave: 'assinado', rotulo: 'Contrato assinado', classe: 'bg-superficie-suave text-sucesso' };
   }
   return { chave: 'aguardando', rotulo: 'Aguardando assinatura', classe: 'bg-destaque/40 text-texto' };
 }

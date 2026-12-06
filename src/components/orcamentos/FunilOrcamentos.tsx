@@ -94,12 +94,12 @@ function mensagemCadastro(item: OrcamentoFunil, link: string) {
 }
 
 const TONS: Record<string, { ponto: string; cabecalho: string; coluna: string; faixa: string }> = {
-  zinc: { ponto: 'bg-linha-forte', cabecalho: 'text-texto', coluna: 'border-linha', faixa: 'bg-linha-forte' },
-  sky: { ponto: 'bg-destaque', cabecalho: 'text-texto-suave', coluna: 'border-destaque', faixa: 'bg-destaque/40' },
-  gold: { ponto: 'bg-[var(--obs-gold)]', cabecalho: 'text-texto-destaque', coluna: 'border-[var(--obs-gold-border)]', faixa: 'bg-destaque/40' },
-  amber: { ponto: 'bg-aviso', cabecalho: 'text-aviso', coluna: 'border-aviso/15', faixa: 'bg-aviso/20' },
-  emerald: { ponto: 'bg-primaria', cabecalho: 'text-sucesso', coluna: 'border-sucesso/20', faixa: 'bg-sucesso/20' },
-  coral: { ponto: 'bg-alerta', cabecalho: 'text-alerta', coluna: 'border-alerta/15', faixa: 'bg-alerta/20' },
+  zinc: { ponto: 'bg-linha-forte', cabecalho: 'text-texto', coluna: 'border-linha', faixa: 'bg-superficie' },
+  sky: { ponto: 'bg-primaria', cabecalho: 'text-texto', coluna: 'border-linha', faixa: 'bg-superficie' },
+  gold: { ponto: 'bg-[#8C7A55]', cabecalho: 'text-texto', coluna: 'border-linha', faixa: 'bg-superficie' },
+  amber: { ponto: 'bg-aviso', cabecalho: 'text-texto', coluna: 'border-linha', faixa: 'bg-superficie' },
+  emerald: { ponto: 'bg-sucesso', cabecalho: 'text-texto', coluna: 'border-linha', faixa: 'bg-superficie' },
+  coral: { ponto: 'bg-alerta', cabecalho: 'text-texto', coluna: 'border-linha', faixa: 'bg-superficie' },
 };
 
 const CLASS_INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
@@ -498,7 +498,7 @@ export default function FunilOrcamentos({
           </button>
         </div>
         {painelFiltro && (
-          <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-linha bg-superficie-suave p-3">
+          <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-linha bg-superficie p-3">
             {painelFiltro === 'data' ? (
               <>
                 <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">De
@@ -535,35 +535,35 @@ export default function FunilOrcamentos({
 
       <div role="tablist" aria-label="Modo de visualização" className="inline-flex rounded-2xl border border-linha bg-superficie p-1">
         <button type="button" role="tab" aria-selected={visao === 'funil'} onClick={() => setVisao('funil')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'funil' ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
+          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'funil' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
           <KanbanSquare className="h-4 w-4" /> Kanban
         </button>
         <button type="button" role="tab" aria-selected={visao === 'lista'} onClick={() => setVisao('lista')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'lista' ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
+          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'lista' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
           <List className="h-4 w-4" /> Ver todos
         </button>
         <button type="button" role="tab" aria-selected={visao === 'whatsapp'} onClick={() => setVisao('whatsapp')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'whatsapp' ? 'bg-sucesso/15 text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
+          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'whatsapp' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
           <MessageCircle className="h-4 w-4" /> WhatsApp
           {naoLidas > 0 && <span className="rounded-full bg-primaria px-1.5 text-xs font-bold text-texto-sobre-primaria">{naoLidas}</span>}
         </button>
       </div>
 
       {followUpsVencidos.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-aviso/30 bg-aviso/[0.08] px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-linha bg-superficie px-4 py-3">
           <Send className="h-4 w-4 shrink-0 text-aviso" />
-          <p className="min-w-0 flex-1 text-sm text-aviso">
-            <strong>{followUpsVencidos.length} {followUpsVencidos.length === 1 ? 'cliente precisa' : 'clientes precisam'} de follow-up hoje.</strong>{' '}
+          <p className="min-w-0 flex-1 text-sm text-texto-suave">
+            <strong className="text-texto">{followUpsVencidos.length} {followUpsVencidos.length === 1 ? 'cliente precisa' : 'clientes precisam'} de follow-up hoje.</strong>{' '}
             A mensagem já está pronta.
           </p>
-          <button type="button" onClick={() => setFollowUpsAberto(true)} className="inline-flex min-h-9 items-center rounded-xl bg-aviso px-3 text-xs font-bold text-sobre-status hover:bg-aviso/90">
+          <button type="button" onClick={() => setFollowUpsAberto(true)} className="inline-flex min-h-9 items-center rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
             Fazer agora
           </button>
         </div>
       )}
 
       {erroCarga && (
-        <div role="alert" className="rounded-2xl border border-alerta/30 bg-alerta/10 p-4 text-sm text-alerta">
+        <div role="alert" className="rounded-2xl border border-alerta/40 bg-superficie p-4 text-sm text-alerta">
           {erroCarga}
         </div>
       )}
@@ -657,7 +657,7 @@ export default function FunilOrcamentos({
       >
         <div className="grid gap-2">
           {MOTIVOS_PERDA_FUNIL.map((opcao) => (
-            <label key={opcao} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 text-sm transition ${motivo === opcao ? 'border-alerta/50 bg-alerta/10 text-texto' : 'border-linha text-texto hover:border-linha-forte'}`}>
+            <label key={opcao} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 text-sm transition ${motivo === opcao ? 'border-alerta/40 bg-superficie text-texto' : 'border-linha text-texto hover:border-linha-forte'}`}>
               <input type="radio" name="motivo-perda-massa" value={opcao} checked={motivo === opcao} onChange={() => setMotivo(opcao)} className="accent-primaria" />
               {opcao}
             </label>
@@ -677,7 +677,7 @@ export default function FunilOrcamentos({
         )}
       >
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-alerta/15 text-alerta"><Trash2 className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-superficie text-alerta border-alerta/40 border"><Trash2 className="h-5 w-5" /></span>
           <p className="pt-1 text-sm text-texto">Tem certeza que deseja excluir {selecionadosItens.length} orçamento(s)? Isso não pode ser desfeito. As conversas de WhatsApp continuam guardadas.</p>
         </div>
       </ObsidianModal>
@@ -694,7 +694,7 @@ export default function FunilOrcamentos({
         )}
       >
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-alerta/15 text-alerta"><Ban className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-superficie text-alerta border-alerta/40 border"><Ban className="h-5 w-5" /></span>
           <p className="pt-1 text-sm text-texto">Tem certeza que deseja bloquear {selecionadosItens.length} contato(s)? Os cartões vão para Não fechados, com o motivo Contato bloqueado. Você pode mover de volta quando quiser.</p>
         </div>
       </ObsidianModal>
@@ -716,7 +716,7 @@ export default function FunilOrcamentos({
       >
         <div className="grid gap-2">
           {MOTIVOS_PERDA_FUNIL.map((opcao) => (
-            <label key={opcao} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 text-sm transition ${motivo === opcao ? 'border-alerta/50 bg-alerta/10 text-texto' : 'border-linha text-texto hover:border-linha-forte'}`}>
+            <label key={opcao} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 text-sm transition ${motivo === opcao ? 'border-alerta/40 bg-superficie text-texto' : 'border-linha text-texto hover:border-linha-forte'}`}>
               <input type="radio" name="motivo-perda" value={opcao} checked={motivo === opcao} onChange={() => setMotivo(opcao)} className="accent-primaria" />
               {opcao}
             </label>
@@ -822,16 +822,16 @@ function ListaOrcamentos({
           const etapa = etapaDoStatus(item.status);
           const tom = TONS[ETAPAS_FUNIL.find((e) => e.id === etapa)?.tom || 'zinc'] || TONS.zinc;
           return (
-            <li key={item.id} className={`grid cursor-pointer grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-linha px-4 py-3 text-sm transition last:border-0 hover:bg-superficie-suave md:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_6rem] ${selecionados.has(item.id) ? 'bg-sucesso/[0.07]' : ''}`} onClick={() => onAbrir(item)}>
+            <li key={item.id} className={`grid cursor-pointer grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 border-b border-linha px-4 py-3 text-sm transition last:border-0 hover:bg-superficie-suave md:grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_6rem] ${selecionados.has(item.id) ? 'border-primaria bg-superficie-suave text-texto' : ''}`} onClick={() => onAbrir(item)}>
               <CaixaSelecao marcada={selecionados.has(item.id)} rotulo={`Selecionar ${item.cliente_nome}`} onAlternar={() => onSelecionar(item.id)} />
               <span className="min-w-0">
                 <span className="block truncate font-bold text-texto">{item.cliente_nome || item.cliente_telefone}</span>
                 <span className="block truncate text-xs text-texto-suave md:hidden">{item.tipo_trabalho || 'Sem tipo'} · {item.origem || 'Outro'}</span>
               </span>
               <span className="hidden min-w-0 truncate text-xs text-texto-suave md:block">{item.tipo_trabalho || 'Sem tipo'} · <span className="font-semibold text-texto-suave">{item.origem || 'Outro'}</span></span>
-              <span className="hidden md:block"><span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold ${tom.faixa} ${tom.cabecalho}`}><span className={`h-1.5 w-1.5 rounded-full ${tom.ponto}`} />{rotuloEtapa(etapa)}</span></span>
+              <span className="hidden md:block"><span className={`inline-flex items-center gap-1.5 rounded-full border border-linha px-2 py-0.5 text-xs font-semibold ${tom.faixa} ${tom.cabecalho}`}><span className={`h-1.5 w-1.5 rounded-full ${tom.ponto}`} />{rotuloEtapa(etapa)}</span></span>
               <span className="hidden truncate text-xs text-texto md:block">{item.responsavel || '—'}</span>
-              <span className="text-right text-xs font-bold tabular-nums text-texto-destaque">{Number(item.valor_estimado) > 0 ? formatarMoeda(item.valor_estimado) : '—'}</span>
+              <span className="text-right text-xs font-bold tabular-nums text-texto">{Number(item.valor_estimado) > 0 ? formatarMoeda(item.valor_estimado) : '—'}</span>
             </li>
           );
         })}
@@ -876,20 +876,20 @@ function Coluna({
     <section
       ref={setNodeRef}
       aria-label={`${titulo}: ${itens.length} orçamentos`}
-      className={`flex w-[82vw] max-w-[340px] shrink-0 flex-col gap-1.5 transition-[background-color,box-shadow,transform] duration-200 sm:w-[310px] lg:w-auto lg:min-w-0 lg:max-w-none lg:h-[calc(100dvh-330px)] lg:min-h-[420px] ${estilo.coluna} ${isOver ? 'scale-[1.01] bg-sucesso/[0.07] ring-2 ring-primaria/50' : ''}`}
+      className={`flex w-[82vw] max-w-[340px] shrink-0 flex-col gap-1.5 transition-[background-color,box-shadow,transform] duration-200 sm:w-[310px] lg:w-auto lg:min-w-0 lg:max-w-none lg:h-[calc(100dvh-330px)] lg:min-h-[420px] ${estilo.coluna} ${isOver ? 'scale-[1.01] ring-2 ring-primaria/50 border-primaria bg-superficie-suave text-texto' : ''}`}
     >
       <header
         className={`rounded-t-xl border border-linha px-3 pb-2.5 pt-3 pr-7 ${estilo.faixa}`}
         style={{ clipPath: 'polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)' }}
       >
-        <h2 className={`flex items-center gap-2 text-sm font-bold ${estilo.cabecalho}`}>
+        <h2 className={`flex items-center gap-2 text-sm font-bold uppercase tracking-[-0.02em] ${estilo.cabecalho}`}>
           <CaixaSelecao marcada={colunaMarcada} parcial={qtdSelecionada > 0 && !colunaMarcada} desabilitada={idsColuna.length === 0} rotulo={`Selecionar todos de ${titulo}`} onAlternar={() => onSelecionarColuna(idsColuna)} />
           <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} />
           <span className="min-w-0 break-words leading-tight">{titulo}</span>
         </h2>
-        <p className="mt-1 flex items-center gap-1.5 pl-7 text-xs text-texto">
-          <span><AnimatedNumber value={itens.length} className="font-bold text-texto" /> {itens.length === 1 ? 'orçamento' : 'orçamentos'}</span>
-          {soma > 0 && <><span aria-hidden="true">·</span><AnimatedNumber value={soma} format={formatarMoeda} className="font-semibold text-texto" /></>}
+        <p className="mt-1 flex items-center gap-1.5 pl-7 text-xs text-texto-suave">
+          <span><AnimatedNumber value={itens.length} className="font-bold text-texto-suave" /> {itens.length === 1 ? 'orçamento' : 'orçamentos'}</span>
+          {soma > 0 && <><span aria-hidden="true">·</span><AnimatedNumber value={soma} format={formatarMoeda} className="font-semibold text-texto-suave" /></>}
         </p>
       </header>
       <motion.div layoutScroll className="flex min-h-[180px] flex-1 flex-col gap-2 rounded-xl border border-linha bg-superficie p-2 lg:min-h-0 lg:overflow-y-auto">
@@ -976,7 +976,7 @@ function Cartao({
     <article
       onClick={() => onAbrir?.(item)}
       className={`group relative cursor-grab overflow-hidden rounded-xl border bg-superficie p-3 text-left transition duration-150 hover:-translate-y-0.5 hover:border-linha-forte active:cursor-grabbing ${
-        sobreposto ? 'rotate-[1.5deg] scale-[1.03] border-sucesso/50 shadow-cartao' : selecionado ? 'border-sucesso/60 bg-sucesso/[0.08]' : 'border-linha'
+        sobreposto ? 'rotate-[1.5deg] scale-[1.03] border-sucesso/50 shadow-cartao' : selecionado ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha'
       }`}
     >
       {aberto && (followUpVencido || parado >= 3) && (
@@ -985,43 +985,43 @@ function Cartao({
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 truncate text-sm font-bold text-texto">{item.cliente_nome || item.cliente_telefone}</h3>
         {item.responsavel && (
-          <span title={`Responsável: ${item.responsavel}`} className="shrink-0 rounded-md bg-sucesso/15 px-1.5 py-0.5 text-xs font-bold text-sucesso">{iniciais(item.responsavel)}</span>
+          <span title={`Responsável: ${item.responsavel}`} className="shrink-0 rounded-md bg-superficie-suave px-1.5 py-0.5 text-xs font-bold text-sucesso">{iniciais(item.responsavel)}</span>
         )}
       </div>
       <div className="mt-0.5 flex items-center justify-between gap-2 text-xs">
         <p className="min-w-0 truncate text-texto-suave">{item.tipo_trabalho || 'Sem tipo'} · <span className="font-semibold text-texto-suave">{item.origem || 'Outro'}</span></p>
-        {Number(item.valor_estimado) > 0 && <span className="shrink-0 font-bold tabular-nums text-texto-destaque">{formatarMoeda(item.valor_estimado)}</span>}
+        {Number(item.valor_estimado) > 0 && <span className="shrink-0 font-bold tabular-nums text-texto">{formatarMoeda(item.valor_estimado)}</span>}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
         {aberto && parado > 0 && (
-          <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${parado >= 3 ? 'bg-aviso/10 text-aviso' : 'bg-superficie-suave text-texto-suave'}`}>
+          <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${parado >= 3 ? 'bg-superficie text-aviso border border-aviso/40' : 'bg-superficie-suave text-texto-suave'}`}>
             <Clock className="h-3 w-3" /> {parado} {parado === 1 ? 'dia' : 'dias'} parado
           </span>
         )}
         {aberto && !Number.isNaN(followUp) && (
-          <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${followUpVencido ? 'bg-aviso/15 font-semibold text-aviso' : 'bg-superficie-suave text-texto-suave'}`}>
+          <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${followUpVencido ? 'bg-superficie font-semibold text-aviso border border-aviso/40' : 'bg-superficie-suave text-texto-suave'}`}>
             {followUpVencido ? <span className="obs-pulse-dot h-1.5 w-1.5 rounded-full bg-aviso" /> : <Send className="h-3 w-3" />} {followUpVencido ? 'Follow-up hoje' : `Follow-up ${formatarDataLocal(item.proximo_followup_em)}`}
           </span>
         )}
         {item.bloqueado && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-alerta/15 px-1.5 py-0.5 font-semibold text-alerta"><Ban className="h-3 w-3" /> Bloqueado</span>
+          <span className="inline-flex items-center gap-1 rounded-md bg-superficie px-1.5 py-0.5 font-semibold text-alerta border-alerta/40 border"><Ban className="h-3 w-3" /> Bloqueado</span>
         )}
         {etapaAtual === 'perdido' && item.motivo_perda && (
-          <span className="rounded-md bg-alerta/10 px-1.5 py-0.5 font-semibold text-alerta">{item.motivo_perda}</span>
+          <span className="rounded-md bg-superficie px-1.5 py-0.5 font-semibold text-alerta border-alerta/40 border">{item.motivo_perda}</span>
         )}
         {situacao ? (
           <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${situacao.classe}`}>
             <FileSignature className="h-3 w-3" /> {situacao.rotulo}
           </span>
         ) : etapaAtual === 'fechado' && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-aviso/10 px-1.5 py-0.5 font-semibold text-aviso">
+          <span className="inline-flex items-center gap-1 rounded-md bg-superficie px-1.5 py-0.5 font-semibold text-aviso border border-aviso/40">
             <FileSignature className="h-3 w-3" /> Fechado · falta o contrato
           </span>
         )}
         {etapaAtual !== 'perdido' && !situacao && (
           cadastroCard?.preenchido_em ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-sucesso/15 px-1.5 py-0.5 font-semibold text-sucesso"><Check className="h-3 w-3" /> Dados recebidos</span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-superficie-suave px-1.5 py-0.5 font-semibold text-sucesso"><Check className="h-3 w-3" /> Dados recebidos</span>
           ) : cadastroCard ? (
             <span className="inline-flex items-center gap-1 rounded-md bg-destaque/30 px-1.5 py-0.5 font-semibold text-texto-suave"><Clock className="h-3 w-3" /> Aguardando dados</span>
           ) : null
@@ -1031,7 +1031,7 @@ function Cartao({
             type="button"
             onPointerDown={parar}
             onClick={(e) => { parar(e); onMover(item, 'follow_up'); }}
-            className="inline-flex items-center gap-1 rounded-md border border-aviso/30 bg-aviso/10 px-1.5 py-0.5 font-semibold text-aviso transition hover:bg-aviso/20"
+            className="inline-flex items-center gap-1 rounded-md border border-aviso/30 bg-superficie px-1.5 py-0.5 font-semibold text-aviso transition hover:bg-aviso/20"
           >
             <UserX className="h-3 w-3" /> Não respondeu
           </button>
@@ -1063,7 +1063,7 @@ function Cartao({
                 onClick={(e) => { parar(e); onMover(item, 'perdido'); }}
                 aria-label={`Marcar ${item.cliente_nome} como não fechado`}
                 title="Marcar como não fechado"
-                className="obs-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-alerta/30 bg-alerta/10 text-alerta transition hover:bg-alerta/20"
+                className="obs-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-alerta/40 bg-superficie text-alerta transition hover:bg-alerta/20"
               >
                 <Ban className="h-3.5 w-3.5" />
               </button>
@@ -1100,9 +1100,9 @@ function CaixaSelecao({
       disabled={desabilitada}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => { e.stopPropagation(); onAlternar(); }}
-      className={`obs-press flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-30 ${marcada || parcial ? 'border-sucesso bg-primaria text-texto-sobre-primaria' : 'border-linha-forte bg-superficie-suave text-transparent hover:border-linha-forte'}`}
+      className={`obs-press flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-30 ${marcada || parcial ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha-forte bg-superficie text-transparent hover:border-texto-suave'}`}
     >
-      {parcial ? <span className="h-0.5 w-2.5 rounded bg-fundo" /> : <Check className="h-3.5 w-3.5" />}
+      {parcial ? <span className="h-0.5 w-2.5 rounded bg-texto-sobre-primaria" /> : <Check className="h-3.5 w-3.5" />}
     </button>
   );
 }
@@ -1232,7 +1232,7 @@ function DetalheOrcamento({
           ))}
         </div>
         {aberto && (
-          <button type="button" onClick={() => onMover('perdido')} className="obs-press mb-1.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-alerta/40 bg-alerta/10 px-3 text-xs font-bold text-alerta transition hover:bg-alerta/20">
+          <button type="button" onClick={() => onMover('perdido')} className="obs-press mb-1.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-alerta/40 bg-superficie px-3 text-xs font-bold text-alerta transition hover:bg-alerta/20">
             <Ban className="h-3.5 w-3.5" /> Marcar como perdido
           </button>
         )}
@@ -1345,7 +1345,7 @@ function DetalheOrcamento({
                 type="button"
                 disabled={atual}
                 onClick={() => onMover(etapa.id)}
-                className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-left text-sm transition ${atual ? 'border-sucesso/40 bg-sucesso/10 text-texto' : 'border-linha text-texto hover:border-linha-forte hover:text-texto'}`}
+                className={`flex min-h-11 items-center gap-2 rounded-xl border px-3 text-left text-sm transition ${atual ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha text-texto hover:border-linha-forte hover:text-texto'}`}
               >
                 <span className={`h-2 w-2 shrink-0 rounded-full ${estilo.ponto}`} />
                 <span className="truncate">{etapa.label}</span>
@@ -1481,7 +1481,7 @@ function NovoOrcamentoModal({
               role="tab"
               aria-selected={modo === valorModo}
               onClick={() => trocarModo(valorModo)}
-              className={`relative min-h-11 rounded-lg text-sm font-semibold transition-colors ${modo === valorModo ? 'text-texto' : 'text-texto hover:text-texto'}`}
+              className={`relative min-h-11 rounded-lg text-sm font-semibold transition-colors ${modo === valorModo ? 'text-texto-sobre-primaria' : 'text-texto hover:text-texto'}`}
             >
               {modo === valorModo && <motion.span layoutId="novo-orcamento-modo" transition={MOLA} className="absolute inset-0 rounded-lg bg-primaria" />}
               <span className="relative">{rotulo}</span>
@@ -1544,7 +1544,7 @@ function NovoOrcamentoModal({
           <input value={produto} onChange={(e) => setProduto(e.target.value)} placeholder="Ex.: Pacote 15 anos, Ensaio gestante…" className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />
         </label>
 
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie-suave p-3">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie p-3">
           <input type="checkbox" checked={retroativo} onChange={(e) => setRetroativo(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primaria" />
           <span className="grid gap-0.5 text-sm text-texto">
             <span className="font-semibold">Orçamento retroativo</span>

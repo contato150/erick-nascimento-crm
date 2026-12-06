@@ -548,3 +548,41 @@ html {
   }
 }
 
+/* === Design System Erick Nascimento: Tokens complementares e tipografia === */
+:root,
+[data-theme="claro"] {
+  --marca-preto: var(--preto);
+  --marca-verde-acinzentado: var(--verde-acinzentado);
+  --marca-verde-profundo: var(--verde-profundo);
+  --marca-bege: var(--bege);
+  --marca-off-white: var(--off-white);
+  --sombra-modal: 0 24px 64px rgba(13, 53, 29, 0.18);
+}
+
+[data-theme="noturno"] {
+  --sombra-modal: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+:root {
+  --espaco-1: 4px;
+  --espaco-2: 8px;
+  --espaco-3: 12px;
+  --espaco-4: 16px;
+  --espaco-6: 24px;
+  --espaco-8: 32px;
+  --espaco-12: 48px;
+  --raio-sm: 6px;
+  --raio-md: 10px;
+  --raio-lg: 16px;
+  --raio-total: 999px;
+}
+
+.titulo-xl { font-family: var(--font-sans); font-size: 40px; line-height: 42px; font-weight: 700; letter-spacing: -0.04em; text-transform: uppercase; }
+.titulo-l  { font-family: var(--font-sans); font-size: 28px; line-height: 32px; font-weight: 700; letter-spacing: -0.04em; text-transform: uppercase; }
+.titulo-m  { font-family: var(--font-sans); font-size: 18px; line-height: 22px; font-weight: 500; letter-spacing: -0.04em; text-transform: uppercase; }
+.numero    { font-family: var(--font-sans); font-size: 32px; line-height: 36px; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.corpo     { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 400; letter-spacing: -0.04em; }
+.corpo-forte { font-family: var(--font-sans); font-size: 15px; line-height: 22px; font-weight: 500; letter-spacing: -0.04em; }
+.botao     { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; }
+.legenda   { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: -0.02em; }
+.rotulo    { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; }

@@ -45,7 +45,7 @@ export default function LoginPage() {
       if (cancelado || !caixaCaptcha.current || !window.turnstile || widgetCaptcha.current) return;
       widgetCaptcha.current = window.turnstile.render(caixaCaptcha.current, {
         sitekey: CHAVE_TURNSTILE,
-        theme: 'dark',
+        theme: 'light',
         callback: (token: string) => setCaptcha(token),
         'expired-callback': () => setCaptcha(''),
         'error-callback': () => setCaptcha(''),
@@ -151,7 +151,7 @@ export default function LoginPage() {
               placeholder="seuemail@exemplo.com"
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? 'login-error' : undefined}
-              className="min-h-12 w-full rounded-xl border border-linha bg-fundo px-3.5 py-2.5 text-base text-texto obs-focus focus:border-primaria sm:text-sm"
+              className="min-h-12 w-full rounded-xl border border-linha-forte bg-fundo px-3.5 py-2.5 text-base text-texto obs-focus focus:border-primaria sm:text-sm"
             />
           </div>
           <div>
@@ -166,12 +166,12 @@ export default function LoginPage() {
               placeholder="••••••••"
               aria-invalid={Boolean(erro)}
               aria-describedby={erro ? 'login-error' : undefined}
-              className="min-h-12 w-full rounded-xl border border-linha bg-fundo px-3.5 py-2.5 text-base text-texto obs-focus focus:border-primaria sm:text-sm"
+              className="min-h-12 w-full rounded-xl border border-linha-forte bg-fundo px-3.5 py-2.5 text-base text-texto obs-focus focus:border-primaria sm:text-sm"
             />
           </div>
           {CHAVE_TURNSTILE && <div ref={caixaCaptcha} className="flex min-h-[65px] justify-center" aria-label="Verificação de segurança" />}
-          {aviso && <p role="status" className="rounded-lg bg-sucesso/10 p-3 text-sm text-sucesso">{aviso}</p>}
-          {erro && <p key={erro} id="login-error" role="alert" className="obs-shake rounded-lg bg-alerta/10 p-3 text-sm text-alerta">{erro}</p>}
+          {aviso && <p role="status" className="rounded-lg bg-superficie-suave p-3 text-sm text-sucesso">{aviso}</p>}
+          {erro && <p key={erro} id="login-error" role="alert" className="obs-shake rounded-lg bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
           <button
             type="submit"
             disabled={loading || Boolean(CHAVE_TURNSTILE && !captcha)}
