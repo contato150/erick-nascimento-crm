@@ -56,10 +56,10 @@ export default function AvisoGeralFaixa() {
         const alerta = aviso.tipo === 'alerta';
         const Icone = alerta ? Megaphone : Info;
         return (
-          <div key={aviso.id} role="status" className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${alerta ? 'border-amber-400/30 bg-amber-400/10 text-amber-100' : 'border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-50'}`}>
-            <Icone className={`mt-0.5 h-4 w-4 shrink-0 ${alerta ? 'text-amber-300' : 'text-emerald-300'}`} />
+          <div key={aviso.id} role="status" className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${alerta ? 'border-aviso/30 bg-aviso/10 text-aviso' : 'border-sucesso/25 bg-sucesso/[0.08] text-sucesso'}`}>
+            <Icone className={`mt-0.5 h-4 w-4 shrink-0 ${alerta ? 'text-aviso' : 'text-sucesso'}`} />
             <span className="min-w-0 flex-1 whitespace-pre-line">{aviso.mensagem}</span>
-            <button type="button" onClick={() => fechar(aviso.id)} aria-label="Fechar aviso" className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-300 hover:bg-white/[0.06]">
+            <button type="button" onClick={() => fechar(aviso.id)} aria-label="Fechar aviso" className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-texto hover:bg-superficie-suave">
               <X className="h-4 w-4" />
             </button>
           </div>

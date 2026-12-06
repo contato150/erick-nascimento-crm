@@ -6,12 +6,12 @@ import { CircleAlert } from 'lucide-react';
 // Campos de formulário padronizados: rótulo, asterisco vermelho de obrigatório,
 // dica e mensagem de erro ligados ao campo (acessível para leitor de tela).
 
-export const ESTILO_CAMPO = 'min-h-11 w-full rounded-[var(--obs-radius-sm)] border border-white/[0.12] bg-field px-3 text-base text-white outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-zinc-500 focus:border-emerald-400 focus:shadow-[var(--obs-ring)] sm:text-sm';
-const ESTILO_ERRO = 'border-rose-400/70 focus:border-rose-400 focus:shadow-[var(--obs-ring-danger)]';
+export const ESTILO_CAMPO = 'min-h-11 w-full rounded-[var(--obs-radius-sm)] border border-linha bg-superficie px-3 text-base text-texto outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-texto-suave focus:border-primaria sm:text-sm';
+const ESTILO_ERRO = 'border-alerta/70 focus:border-alerta';
 
 /** Legenda "* obrigatório" para colocar no topo do formulário. */
 export function LegendaObrigatorio({ className = '' }: { className?: string }) {
-  return <p className={`text-[11px] text-zinc-500 ${className}`}><span className="text-rose-400">*</span> obrigatório</p>;
+  return <p className={`text-xs text-texto-suave ${className}`}><span className="text-alerta">*</span> obrigatório</p>;
 }
 
 interface Base {
@@ -25,13 +25,13 @@ interface Base {
 function Moldura({ id, rotulo, obrigatorio, dica, erro, className = '', children }: Base & { id: string; children: ReactNode }) {
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-zinc-300">
-        {rotulo} {obrigatorio && <span className="text-rose-400" aria-hidden="true">*</span>}
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-texto">
+        {rotulo} {obrigatorio && <span className="text-alerta" aria-hidden="true">*</span>}
       </label>
       {children}
       {erro
-        ? <p id={`${id}-erro`} role="alert" className="obs-shake mt-1.5 flex items-center gap-1.5 text-xs text-rose-300"><CircleAlert className="h-3.5 w-3.5 shrink-0" /> {erro}</p>
-        : dica && <p id={`${id}-dica`} className="mt-1.5 text-[11px] text-zinc-500">{dica}</p>}
+        ? <p id={`${id}-erro`} role="alert" className="obs-shake mt-1.5 flex items-center gap-1.5 text-xs text-alerta"><CircleAlert className="h-3.5 w-3.5 shrink-0" /> {erro}</p>
+        : dica && <p id={`${id}-dica`} className="mt-1.5 text-xs text-texto-suave">{dica}</p>}
     </div>
   );
 }

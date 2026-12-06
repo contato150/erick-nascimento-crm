@@ -7,7 +7,7 @@ export function Esqueleto({ className = '' }: { className?: string }) {
 /** Cartão inteiro carregando, com título e linhas. */
 export function EsqueletoCartao({ linhas = 3, className = '' }: { linhas?: number; className?: string }) {
   return (
-    <div role="status" aria-label="Carregando" className={`rounded-[var(--obs-radius-lg)] border border-white/[0.08] obs-card p-4 sm:p-6 ${className}`}>
+    <div role="status" aria-label="Carregando" className={`rounded-[var(--obs-radius-lg)] border border-linha obs-card p-4 sm:p-6 ${className}`}>
       <div className="flex items-center gap-3">
         <Esqueleto className="h-10 w-10 rounded-xl" />
         <div className="flex-1 space-y-2">

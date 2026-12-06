@@ -1217,10 +1217,10 @@ export default function CRMPage() {
 
   if (loading || !abaInicializada) {
     return (
-      <main role="status" aria-label="Carregando CRM" className="min-h-dvh bg-obsidian p-4 text-zinc-100 sm:p-6">
+      <main role="status" aria-label="Carregando CRM" className="min-h-dvh bg-fundo p-4 text-texto sm:p-6">
         <span className="sr-only">Carregando painel e dados da produtora...</span>
         <div className="mx-auto grid min-h-[calc(100dvh-3rem)] max-w-7xl gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <aside aria-hidden="true" className="hidden rounded-2xl border border-white/[0.08] bg-card p-5 lg:block">
+          <aside aria-hidden="true" className="hidden rounded-2xl border border-linha bg-superficie p-5 lg:block">
             <div className="mb-9 flex items-center gap-3">
               <div className="obs-shimmer h-10 w-10 rounded-xl" />
               <div className="space-y-2"><div className="obs-shimmer h-3 w-28 rounded" /><div className="obs-shimmer h-2.5 w-36 rounded" /></div>
@@ -1228,19 +1228,19 @@ export default function CRMPage() {
             <div className="space-y-3">{[0, 1, 2, 3, 4].map((item) => <div key={item} className="obs-shimmer h-11 rounded-xl" />)}</div>
           </aside>
           <section aria-hidden="true" className="space-y-5">
-            <div className="flex h-12 items-center justify-between border-b border-white/[0.08] pb-3 lg:hidden">
+            <div className="flex h-12 items-center justify-between border-b border-linha pb-3 lg:hidden">
               <div className="obs-shimmer h-8 w-40 rounded-lg" /><div className="obs-shimmer h-10 w-10 rounded-xl" />
             </div>
-            <div className="rounded-3xl border border-white/[0.08] bg-card p-5 sm:p-7">
+            <div className="rounded-3xl border border-linha bg-superficie p-5 sm:p-7">
               <div className="obs-shimmer h-3 w-32 rounded" />
               <div className="obs-shimmer mt-4 h-8 max-w-sm rounded-lg" />
               <div className="obs-shimmer mt-3 h-3 max-w-md rounded" />
               <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-                {[0, 1, 2, 3, 4].map((item) => <div key={item} className="obs-shimmer h-28 rounded-2xl border border-white/[0.08]" />)}
+                {[0, 1, 2, 3, 4].map((item) => <div key={item} className="obs-shimmer h-28 rounded-2xl border border-linha" />)}
               </div>
             </div>
             <div className="grid gap-4 lg:grid-cols-2">
-              {[0, 1].map((item) => <div key={item} className="obs-shimmer h-64 rounded-2xl border border-white/[0.08]" />)}
+              {[0, 1].map((item) => <div key={item} className="obs-shimmer h-64 rounded-2xl border border-linha" />)}
             </div>
           </section>
         </div>
@@ -1252,12 +1252,12 @@ export default function CRMPage() {
 
   if (config.status_conta === 'suspensa' || config.status_conta === 'encerrada') {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-obsidian p-4 text-zinc-100">
-        <section className="w-full max-w-md rounded-3xl border border-rose-500/25 obs-card p-6 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-300"><AlertCircle className="h-6 w-6" /></span>
-          <h1 className="mt-4 text-xl font-bold text-white">{config.status_conta === 'encerrada' ? 'Conta encerrada' : 'Conta suspensa'}</h1>
-          <p className="mt-2 text-sm text-zinc-400">O acesso de {conta.nomeEstudio} ao CRM está pausado. Seus dados continuam guardados. Fale com o suporte para reativar.</p>
-          <button type="button" onClick={handleSair} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/[0.12] px-4 text-sm font-semibold text-zinc-200 hover:bg-white/[0.05]">
+      <main className="flex min-h-dvh items-center justify-center bg-fundo p-4 text-texto">
+        <section className="w-full max-w-md rounded-3xl border border-alerta/25 obs-card p-6 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-alerta/10 text-alerta"><AlertCircle className="h-6 w-6" /></span>
+          <h1 className="mt-4 text-xl font-bold text-texto">{config.status_conta === 'encerrada' ? 'Conta encerrada' : 'Conta suspensa'}</h1>
+          <p className="mt-2 text-sm text-texto-suave">O acesso de {conta.nomeEstudio} ao CRM está pausado. Seus dados continuam guardados. Fale com o suporte para reativar.</p>
+          <button type="button" onClick={handleSair} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">
             <LogOut className="h-4 w-4" /> Sair
           </button>
         </section>
@@ -1267,12 +1267,13 @@ export default function CRMPage() {
 
   return (
     <ContaContext.Provider value={conta}>
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-obsidian text-zinc-100 lg:flex-row">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-fundo text-texto lg:flex-row">
       <MenuLateral<Aba>
         itens={itensVisiveis}
         aba={aba}
         onSelecionar={selecionarAba}
         nomeEstudio={conta.nomeEstudio}
+        marcaErick={ehAdmin}
         avatarUrl={config.avatar_url}
         contadores={contadoresNavegacao}
         onNovoContrato={abrirNovoContrato}
@@ -1283,16 +1284,17 @@ export default function CRMPage() {
       <main className="mx-auto min-h-0 min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
         <CabecalhoCelular
           nomeEstudio={conta.nomeEstudio}
+          marcaErick={ehAdmin}
           titulo={aba === 'inicio' ? 'Painel' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label || ''}
           acoes={<>
             <BarraTopoCRM<Aba> nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
             {ehAdmin && (
-              <button type="button" onClick={() => selecionarAba('admin')} className="flex h-11 w-11 items-center justify-center rounded-xl text-gold-text transition-colors hover:bg-elevated" aria-label="Abrir Administração">
+              <button type="button" onClick={() => selecionarAba('admin')} className="flex h-11 w-11 items-center justify-center rounded-xl text-texto-destaque transition-colors hover:bg-superficie-suave" aria-label="Abrir Administração">
                 <ShieldCheck className="h-4 w-4" />
               </button>
             )}
-            <button type="button" onClick={() => selecionarAba('integracoes')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[11px] font-semibold text-zinc-200 transition-colors hover:bg-elevated" aria-label="Abrir Integrações">
-              <Plug className="h-4 w-4 shrink-0 text-emerald-300" />
+            <button type="button" onClick={() => selecionarAba('integracoes')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-texto transition-colors hover:bg-superficie-suave" aria-label="Abrir Integrações">
+              <Plug className="h-4 w-4 shrink-0 text-sucesso" />
               <span>Integrações</span>
             </button>
           </>}
@@ -1300,8 +1302,8 @@ export default function CRMPage() {
         <BarraTopoCRM<Aba> className="hidden lg:flex" nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
         <AvisoGeralFaixa />
         {config.status_conta === 'somente_leitura' && (
-          <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <div role="status" className="flex items-start gap-3 rounded-2xl border border-aviso/30 bg-aviso/10 p-4 text-sm text-aviso">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-aviso" />
             <span><strong>Sua conta está em modo somente leitura.</strong> Você pode ver tudo, mas não consegue criar nem alterar nada. Fale com o suporte para regularizar.</span>
           </div>
         )}

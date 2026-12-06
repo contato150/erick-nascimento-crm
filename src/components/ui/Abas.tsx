@@ -22,7 +22,7 @@ export function Abas<T extends string>({ abas, ativa, onTrocar, rotuloGrupo, cla
 }) {
   const grupo = useId();
   return (
-    <div role="tablist" aria-label={rotuloGrupo} className={`scrollbar-subtle flex gap-1 overflow-x-auto rounded-[var(--obs-radius-md)] border border-white/[0.08] bg-white/[0.02] p-1 ${className}`}>
+    <div role="tablist" aria-label={rotuloGrupo} className={`scrollbar-subtle flex gap-1 overflow-x-auto rounded-[var(--obs-radius-md)] border border-linha bg-superficie-suave p-1 ${className}`}>
       {abas.map((aba) => {
         const selecionada = aba.id === ativa;
         return (
@@ -32,16 +32,16 @@ export function Abas<T extends string>({ abas, ativa, onTrocar, rotuloGrupo, cla
             role="tab"
             aria-selected={selecionada}
             onClick={() => onTrocar(aba.id)}
-            className={`obs-focus relative inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--obs-radius-sm)] px-4 text-sm font-semibold transition-colors ${selecionada ? 'text-emerald-50' : 'text-zinc-400 hover:text-zinc-100'}`}
+            className={`obs-focus relative inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--obs-radius-sm)] px-4 text-sm font-semibold transition-colors ${selecionada ? 'text-sucesso' : 'text-texto-suave hover:text-texto'}`}
           >
             {selecionada && (
-              <motion.span layoutId={`aba-${grupo}`} transition={MOLA} className="absolute inset-0 rounded-[var(--obs-radius-sm)] border border-emerald-500/30 bg-emerald-500/10" aria-hidden="true" />
+              <motion.span layoutId={`aba-${grupo}`} transition={MOLA} className="absolute inset-0 rounded-[var(--obs-radius-sm)] border border-sucesso/30 bg-sucesso/10" aria-hidden="true" />
             )}
             <span className="relative inline-flex items-center gap-2">
               {aba.icone}
               {aba.rotulo}
               {aba.contador !== undefined && aba.contador > 0 && (
-                <span className="rounded-full bg-white/[0.08] px-1.5 text-[10px] font-bold tabular-nums text-zinc-200">{aba.contador}</span>
+                <span className="rounded-full bg-superficie-suave px-1.5 text-xs font-bold tabular-nums text-texto">{aba.contador}</span>
               )}
             </span>
           </button>

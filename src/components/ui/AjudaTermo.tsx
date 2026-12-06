@@ -17,12 +17,12 @@ export default function AjudaTermo({ termo, texto }: { termo: string; texto: str
   }, [aberto]);
   return (
     <span ref={ref} className="relative inline-flex align-middle">
-      <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} aria-label={`O que é ${termo}?`} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-zinc-400 transition hover:bg-white/[0.08] hover:text-zinc-100">
+      <button type="button" onClick={() => setAberto((v) => !v)} aria-expanded={aberto} aria-label={`O que é ${termo}?`} className="inline-flex h-6 w-6 items-center justify-center rounded-full text-texto-suave transition hover:bg-superficie-suave hover:text-texto">
         <CircleHelp className="h-4 w-4" />
       </button>
       {aberto && (
-        <span role="tooltip" className="absolute left-0 top-full z-30 mt-1 w-64 rounded-xl border border-white/[0.12] bg-elevated p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-zinc-200 shadow-2xl shadow-black/60">
-          <b className="block text-zinc-50">{termo}</b>{texto}
+        <span role="tooltip" className="absolute left-0 top-full z-30 mt-1 w-64 rounded-xl border border-linha bg-superficie p-3 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-texto shadow-cartao">
+          <b className="block text-texto">{termo}</b>{texto}
         </span>
       )}
     </span>

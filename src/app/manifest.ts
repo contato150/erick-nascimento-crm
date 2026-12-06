@@ -7,13 +7,18 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Gestão de clientes, contratos, financeiro e agenda audiovisual.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#09090B',
-    theme_color: '#09090B',
+    background_color: '#F2F2F2',
+    theme_color: '#0D351D',
     icons: [
       {
         src: '/favicon.ico',
         sizes: 'any',
         type: 'image/x-icon',
+      },
+      {
+        src: '/marca/simbolo-claro.png',
+        sizes: '517x416',
+        type: 'image/png',
       },
     ],
   };

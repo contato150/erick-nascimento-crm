@@ -23,12 +23,12 @@ function Conteudo() {
   const [valor, setValor] = useState(4850);
 
   return (
-    <main className="min-h-dvh bg-obsidian px-4 py-8 text-zinc-100 sm:px-8">
+    <main className="min-h-dvh bg-fundo px-4 py-8 text-texto sm:px-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <section className="obs-hero rounded-[var(--obs-radius-xl)] p-5 sm:p-7">
-          <p className="mb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gold-text"><Sparkles className="h-4 w-4" /> Sistema de design</p>
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Peças base do CRM</h1>
-          <p className="mt-2 max-w-2xl text-sm text-zinc-300">Todas as telas vão usar estas peças. Assim as cores, os tamanhos e as animações ficam iguais em todo lugar.</p>
+          <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-texto-destaque"><Sparkles className="h-4 w-4" /> Sistema de design</p>
+          <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Peças base do CRM</h1>
+          <p className="mt-2 max-w-2xl text-sm text-texto">Todas as telas vão usar estas peças. Assim as cores, os tamanhos e as animações ficam iguais em todo lugar.</p>
         </section>
 
         <Abas<AbaDemo>
@@ -72,8 +72,8 @@ function Conteudo() {
                   </div>
                   <div className="mt-5 flex items-end justify-between gap-3">
                     <div>
-                      <p className="text-xs text-zinc-400">Recebido no mês</p>
-                      <AnimatedCurrency value={valor} className="text-3xl font-bold tabular-nums text-emerald-300" />
+                      <p className="text-xs text-texto-suave">Recebido no mês</p>
+                      <AnimatedCurrency value={valor} className="text-3xl font-bold tabular-nums text-sucesso" />
                     </div>
                     <Botao variante="secundario" tamanho="pequeno" onClick={() => setValor((atual) => atual + 1250)}>+ R$ 1.250</Botao>
                   </div>

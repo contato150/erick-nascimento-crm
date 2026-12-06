@@ -70,19 +70,19 @@ export default function MiniAgenda({
     <section className="obs-card flex flex-col rounded-2xl border p-4 sm:p-5">
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-sucesso/20 bg-sucesso/10 text-sucesso">
             <CalendarDays className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-zinc-50">Mini Agenda</h2>
-            <p className="text-[11px] capitalize text-zinc-400">{nomeMes}</p>
+            <h2 className="text-sm font-semibold text-texto">Mini Agenda</h2>
+            <p className="text-xs capitalize text-texto-suave">{nomeMes}</p>
           </div>
         </div>
         <div className="flex items-center gap-0.5">
-          <button type="button" onClick={() => onMoveMonth(-1)} aria-label="Mês anterior" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100">
+          <button type="button" onClick={() => onMoveMonth(-1)} aria-label="Mês anterior" className="flex h-8 w-8 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-superficie-suave hover:text-texto">
             <ChevronLeft className="h-4 w-4" />
           </button>
-          <button type="button" onClick={() => onMoveMonth(1)} aria-label="Próximo mês" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100">
+          <button type="button" onClick={() => onMoveMonth(1)} aria-label="Próximo mês" className="flex h-8 w-8 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-superficie-suave hover:text-texto">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -90,7 +90,7 @@ export default function MiniAgenda({
 
       <div className="mt-4 grid grid-cols-7 gap-y-1 text-center">
         {DIAS_SEMANA.map((dia) => (
-          <span key={dia} className="pb-1 text-[10px] font-medium uppercase tracking-wide text-zinc-500">{dia}</span>
+          <span key={dia} className="pb-1 text-xs font-medium uppercase tracking-wide text-texto-suave">{dia}</span>
         ))}
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
@@ -117,10 +117,10 @@ export default function MiniAgenda({
                   aria-pressed={selecionado}
                   className={`relative mx-auto flex h-9 w-9 flex-col items-center justify-center rounded-xl text-xs tabular-nums transition-colors ${
                     selecionado
-                      ? 'bg-emerald-500/20 font-bold text-white ring-1 ring-emerald-400/60'
+                      ? 'bg-sucesso/20 font-bold text-texto ring-1 ring-primaria/60'
                       : ehHoje
-                        ? 'font-bold text-emerald-300 ring-1 ring-white/10'
-                        : 'text-zinc-300 hover:bg-white/[0.06]'
+                        ? 'font-bold text-sucesso ring-1 ring-linha'
+                        : 'text-texto hover:bg-superficie-suave'
                   }`}
                 >
                   <span>{dia}</span>
@@ -131,7 +131,7 @@ export default function MiniAgenda({
                       ) : (
                         <i
                           key={evento.id}
-                          className={`h-1 w-1 rounded-full ${preReserva(evento.status) ? 'bg-[#D4AF37] shadow-[0_0_5px_rgba(212,175,55,0.9)]' : 'bg-emerald-400 shadow-[0_0_5px_rgba(16,185,129,0.9)]'}`}
+                          className={`h-1 w-1 rounded-full ${preReserva(evento.status) ? 'bg-destaque' : 'bg-primaria'}`}
                         />
                       )
                     ))}
@@ -143,19 +143,19 @@ export default function MiniAgenda({
         </AnimatePresence>
       </div>
 
-      <div className="mt-3 flex items-center gap-4 text-[11px] text-zinc-400">
-        <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]" />Confirmado</span>
-        <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#D4AF37] shadow-[0_0_6px_rgba(212,175,55,0.9)]" />Pré-reserva</span>
+      <div className="mt-3 flex items-center gap-4 text-xs text-texto-suave">
+        <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-primaria" />Confirmado</span>
+        <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-destaque" />Pré-reserva</span>
         {items.some((item) => item.origem === 'captacao') && (
           <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: COR_CAPTACAO, boxShadow: `0 0 6px ${COR_CAPTACAO}` }} />Captação</span>
         )}
       </div>
 
-      <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-4">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+      <div className="mt-4 flex items-center justify-between border-t border-linha pt-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-texto-suave">
           {diaEscolhido ? `Dia ${Number(diaEscolhido.slice(8, 10))} de ${MESES_CURTOS[Number(diaEscolhido.slice(5, 7)) - 1]}` : 'Próximos'}
         </p>
-        <button type="button" onClick={() => onCreate(selectedDate || today)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/10">
+        <button type="button" onClick={() => onCreate(selectedDate || today)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-sucesso transition-colors hover:bg-sucesso/10">
           <Plus className="h-3.5 w-3.5" /> Novo
         </button>
       </div>
@@ -178,21 +178,21 @@ export default function MiniAgenda({
                 <button
                   type="button"
                   onClick={() => onEventClick(evento)}
-                  className={`group flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] py-2.5 pl-3 pr-3 text-left transition-colors hover:border-white/15 hover:bg-white/[0.04] ${captacao && evento.status === 'gravada' ? 'opacity-60' : ''}`}
+                  className={`group flex w-full items-center gap-3 rounded-xl border border-linha bg-superficie-suave py-2.5 pl-3 pr-3 text-left transition-colors hover:border-linha-forte hover:bg-linha/50 ${captacao && evento.status === 'gravada' ? 'opacity-60' : ''}`}
                 >
                   {captacao ? (
                     <span className="h-9 w-1 shrink-0 rounded-full" style={{ backgroundColor: COR_CAPTACAO, boxShadow: `0 0 10px ${COR_CAPTACAO}99` }} />
                   ) : (
-                    <span className={`h-9 w-1 shrink-0 rounded-full ${pre ? 'bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.6)]' : 'bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.6)]'}`} />
+                    <span className={`h-9 w-1 shrink-0 rounded-full ${pre ? 'bg-destaque' : 'bg-primaria'}`} />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-zinc-100">{evento.titulo}</span>
-                    <span className={`block text-[11px] ${captacao ? 'text-lime-300' : pre ? 'text-gold-text' : 'text-emerald-300'}`}>
+                    <span className="block truncate text-sm font-medium text-texto">{evento.titulo}</span>
+                    <span className={`block text-xs ${captacao ? 'text-sucesso' : pre ? 'text-texto-destaque' : 'text-sucesso'}`}>
                       {captacao ? (evento.status === 'gravada' ? 'Captação gravada' : 'Captação') : pre ? 'Pré-reserva' : evento.origem === 'google' ? 'Google Agenda' : 'Confirmado'}
                       {evento.horarioInicio ? ` · ${evento.horarioInicio}` : ''}
                     </span>
                   </span>
-                  <span className="shrink-0 text-right text-[11px] tabular-nums text-zinc-400">
+                  <span className="shrink-0 text-right text-xs tabular-nums text-texto-suave">
                     {Number(d)} {MESES_CURTOS[Number(m) - 1]}
                   </span>
                 </button>
@@ -200,7 +200,7 @@ export default function MiniAgenda({
             );
           })
         ) : (
-          <li className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-xs text-zinc-400">
+          <li className="rounded-xl border border-dashed border-linha px-3 py-6 text-center text-xs text-texto-suave">
             {diaEscolhido ? 'Nenhum compromisso neste dia.' : 'Nenhum compromisso agendado.'}
           </li>
         )}
@@ -209,7 +209,7 @@ export default function MiniAgenda({
       <button
         type="button"
         onClick={onOpenAgenda}
-        className="mt-4 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] text-xs font-semibold text-zinc-200 transition-colors hover:border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-200"
+        className="mt-4 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-linha text-xs font-semibold text-texto transition-colors hover:border-sucesso/30 hover:bg-sucesso/10 hover:text-sucesso"
       >
         Abrir Agenda completa <ArrowUpRight className="h-3.5 w-3.5" />
       </button>

@@ -9,7 +9,7 @@ export function Cartao({ elevado, interativo, className = '', children, ...resto
 }) {
   return (
     <section
-      className={`rounded-[var(--obs-radius-lg)] border border-white/[0.08] ${elevado ? 'obs-elevated' : 'obs-card'} shadow-[var(--obs-shadow-card)] ${interativo ? 'obs-press cursor-pointer hover:border-white/[0.16] hover:-translate-y-0.5' : ''} p-4 sm:p-6 ${className}`}
+      className={`rounded-[var(--obs-radius-lg)] border border-linha ${elevado ? 'obs-elevated' : 'obs-card'} shadow-cartao ${interativo ? 'obs-press cursor-pointer hover:border-linha-forte hover:-translate-y-0.5' : ''} p-4 sm:p-6 ${className}`}
       {...resto}
     >
       {children}
@@ -26,15 +26,15 @@ export function CabecalhoCartao({ icone, titulo, descricao, acao, tom = 'dourado
   tom?: 'dourado' | 'esmeralda' | 'neutro';
 }) {
   const cor = tom === 'esmeralda'
-    ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
-    : tom === 'neutro' ? 'border-white/[0.1] bg-white/[0.04] text-zinc-300' : 'border-[#D4AF37]/25 bg-[#D4AF37]/10 text-gold-text';
+    ? 'border-sucesso/25 bg-sucesso/10 text-sucesso'
+    : tom === 'neutro' ? 'border-linha bg-superficie-suave text-texto' : 'border-destaque bg-destaque/30 text-texto-destaque';
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         {icone && <span className={`shrink-0 rounded-xl border p-2.5 ${cor}`}>{icone}</span>}
         <div className="min-w-0">
-          <h2 className="text-lg font-bold tracking-tight text-zinc-50">{titulo}</h2>
-          {descricao && <p className="mt-1 max-w-3xl text-xs leading-relaxed text-zinc-400">{descricao}</p>}
+          <h2 className="text-lg font-bold tracking-tight text-texto">{titulo}</h2>
+          {descricao && <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">{descricao}</p>}
         </div>
       </div>
       {acao && <div className="shrink-0">{acao}</div>}

@@ -12,11 +12,11 @@ export type VarianteBotao = 'primario' | 'secundario' | 'fantasma' | 'dourado' |
 export type TamanhoBotao = 'pequeno' | 'medio' | 'grande';
 
 const VARIANTES: Record<VarianteBotao, string> = {
-  primario: 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400 shadow-[var(--obs-emerald-glow)]',
-  secundario: 'border border-white/[0.12] bg-white/[0.02] text-zinc-100 hover:border-white/[0.2] hover:bg-white/[0.06]',
-  fantasma: 'text-zinc-300 hover:bg-white/[0.06] hover:text-white',
-  dourado: 'border border-[var(--obs-gold-border)] bg-[var(--obs-gold-bg)] text-gold-text hover:bg-[#D4AF37]/20',
-  perigo: 'bg-rose-500 text-white hover:bg-rose-400',
+  primario: 'bg-primaria text-texto-sobre-primaria hover:bg-primaria/90',
+  secundario: 'border border-linha bg-superficie text-texto hover:border-linha-forte hover:bg-superficie-suave',
+  fantasma: 'text-texto hover:bg-superficie-suave hover:text-texto',
+  dourado: 'border border-[var(--obs-gold-border)] bg-[var(--obs-gold-bg)] text-texto-destaque hover:bg-destaque/40',
+  perigo: 'bg-alerta text-sobre-status hover:bg-alerta/90',
 };
 
 const TAMANHOS: Record<TamanhoBotao, string> = {
@@ -57,7 +57,7 @@ export const Botao = forwardRef<HTMLButtonElement, BotaoProps>(function Botao(
   return (
     <span className={`inline-flex flex-col gap-1.5 ${larguraTotal ? 'w-full' : ''}`}>
       {botao}
-      <span className="text-xs text-amber-200">{desabilitadoPorque}</span>
+      <span className="text-xs text-aviso">{desabilitadoPorque}</span>
     </span>
   );
 });

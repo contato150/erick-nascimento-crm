@@ -158,7 +158,7 @@ export function StaggerCard({ children, className, ...props }: MotionDivProps) {
       variants={variantesCard}
       whileHover={{ y: -2 }}
       transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-      className={`transition-colors duration-150 hover:border-white/15 ${className ?? ''}`}
+      className={`transition-colors duration-150 hover:border-linha-forte ${className ?? ''}`}
       {...props}
     >
       {children}
@@ -239,7 +239,7 @@ export function ObsidianModal({
       {open && (
         <motion.div
           key="obsidian-modal"
-          className="obsidian fixed inset-0 z-[60] flex items-end justify-center bg-black/75 backdrop-blur-md sm:items-center sm:p-4"
+          className="obsidian fixed inset-0 z-[60] flex items-end justify-center bg-preto/60 sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -252,7 +252,7 @@ export function ObsidianModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby={title ? tituloId : undefined}
-            className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/[0.12] bg-elevated text-zinc-100 shadow-2xl shadow-black/60 sm:rounded-3xl ${widthClassName} ${className ?? ''}`}
+            className={`relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-linha bg-superficie text-texto shadow-cartao sm:rounded-3xl ${widthClassName} ${className ?? ''}`}
             initial={mobile ? { y: '100%' } : { opacity: 0, scale: 0.96 }}
             animate={mobile ? { y: 0 } : { opacity: 1, scale: 1 }}
             exit={mobile ? { y: '100%' } : { opacity: 0, scale: 0.96 }}
@@ -266,20 +266,20 @@ export function ObsidianModal({
           >
             {mobile && (
               <div className="flex shrink-0 touch-none justify-center pt-3 pb-1" aria-hidden="true" onPointerDown={(evento) => arraste.start(evento)}>
-                <span className="h-1.5 w-10 rounded-full bg-white/20" />
+                <span className="h-1.5 w-10 rounded-full bg-linha" />
               </div>
             )}
             {(title || description) && (
-              <header className="flex shrink-0 items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4">
+              <header className="flex shrink-0 items-start justify-between gap-4 border-b border-linha px-5 py-4">
                 <div className="min-w-0">
-                  {title && <h2 id={tituloId} className="text-base font-semibold text-zinc-50">{title}</h2>}
-                  {description && <p className="mt-1 text-sm text-zinc-400">{description}</p>}
+                  {title && <h2 id={tituloId} className="text-base font-semibold text-texto">{title}</h2>}
+                  {description && <p className="mt-1 text-sm text-texto-suave">{description}</p>}
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Fechar"
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-texto-suave transition-colors hover:bg-superficie-suave hover:text-texto"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -290,14 +290,14 @@ export function ObsidianModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar"
-                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100"
+                className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-texto-suave transition-colors hover:bg-superficie-suave hover:text-texto"
               >
                 <X className="h-4 w-4" />
               </button>
             )}
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
             {footer && (
-              <footer className="flex shrink-0 gap-3 border-t border-white/[0.08] px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <footer className="flex shrink-0 gap-3 border-t border-linha px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {footer}
               </footer>
             )}
@@ -373,7 +373,7 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
     role: as === 'form' ? undefined : 'dialog',
     'aria-modal': as === 'form' ? undefined : true,
     'aria-labelledby': labelledBy,
-    className: `relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] obs-card text-zinc-50 shadow-2xl shadow-black/60 ${className ?? ''}`,
+    className: `relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-2xl border border-linha obs-card text-texto shadow-cartao ${className ?? ''}`,
     initial: mobile ? { y: '100%' } : { opacity: 0, scale: 0.55, x: deslocamento.x, y: deslocamento.y },
     animate: mobile ? { y: 0 } : { opacity: 1, scale: 1, x: 0, y: 0 },
     exit: mobile ? { y: '100%' } : { opacity: 0, scale: 0.8, x: deslocamento.x * 0.5, y: deslocamento.y * 0.5, transition: { duration: 0.18, ease: EASE_OUT_EXPO } },
@@ -390,7 +390,7 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
   };
   const alca = mobile ? (
     <div className="flex shrink-0 touch-none cursor-grab justify-center pb-1 pt-3" aria-hidden="true" onPointerDown={(evento) => arraste.start(evento)}>
-      <span className="h-1.5 w-10 rounded-full bg-white/20" />
+      <span className="h-1.5 w-10 rounded-full bg-linha" />
     </div>
   ) : null;
 
@@ -400,7 +400,7 @@ export function ObsidianSheet({ open, onClose, children, className, zClassName =
         <motion.div
           key="obsidian-sheet"
           data-obsidian-sheet=""
-          className={`obsidian fixed inset-0 ${zClassName} flex items-center justify-center bg-black/75 p-3 backdrop-blur-md sm:p-4`}
+          className={`obsidian fixed inset-0 ${zClassName} flex items-center justify-center bg-preto/60 p-3 sm:p-4`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

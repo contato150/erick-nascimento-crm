@@ -1,123 +1,184 @@
 @import "tailwindcss";
 
-:root {
+/* Identidade Erick Nascimento: claro é o padrão, noturno é opcional.
+   Use sempre os tokens (bg-fundo, bg-superficie, text-texto, border-linha...), nunca cores soltas. */
+:root,
+[data-theme="claro"] {
+  color-scheme: light;
+  --preto: #1A1A1A;
+  --verde-acinzentado: #213328;
+  --verde-profundo: #0D351D;
+  --bege: #DACCB2;
+  --off-white: #F2F2F2;
+
+  --fundo: #F2F2F2;
+  --superficie: #FFFFFF;
+  --superficie-suave: #EBE5D9;
+  --menu: #0D351D;
+  --texto-menu: #F2F2F2;
+  --texto: #1A1A1A;
+  --texto-suave: #575A55;
+  --primaria: #0D351D;
+  --texto-sobre-primaria: #F2F2F2;
+  --destaque: #DACCB2;
+  --texto-sobre-destaque: #1A1A1A;
+  /* Bege escurecido para textos de destaque legíveis sobre fundo claro */
+  --texto-destaque: #6B5A3A;
+  --linha: #D6CFC1;
+  --linha-forte: #7F7A6F;
+  --alerta: #9E3B32;
+  --aviso: #7D5F17;
+  --sucesso: #2C6A43;
+  --texto-sobre-status: #F2F2F2;
+  --sombra-cartao: 0 1px 2px rgba(26, 26, 26, 0.05), 0 6px 20px rgba(26, 26, 26, 0.05);
+  --sombra-janela: 0 2px 6px rgba(26, 26, 26, 0.08), 0 18px 48px rgba(26, 26, 26, 0.14);
+}
+
+[data-theme="noturno"] {
   color-scheme: dark;
-  /* Obsidian Studio */
-  --background: #030304;
-  --foreground: #fafafa;
-  --obs-app: #030304;
-  --obs-sidebar: #070709;
-  --obs-card: #131317;
-  --obs-elevated: #1b1b21;
-  --obs-field: #0b0b0e;
-  --obs-border: rgb(255 255 255 / 0.1);
-  --obs-border-strong: rgb(255 255 255 / 0.15);
-  --obs-border-field: rgb(255 255 255 / 0.1);
-  --obs-emerald: #10b981;
-  --obs-emerald-hover: #059669;
-  --obs-emerald-glow: 0 0 24px -6px rgb(16 185 129 / 0.45);
-  --obs-gold: #d4af37;
-  --obs-gold-text: #e5c158;
-  --obs-gold-bg: rgb(212 175 55 / 0.12);
-  --obs-gold-border: rgb(212 175 55 / 0.28);
-  --obs-amber: #f59e0b;
-  --obs-coral: #f43f5e;
-  --obs-text: #fafafa;
-  --obs-text-2: #c4c4cc;
-  --obs-text-3: #9a9aa5;
-  --obs-highlight: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --fundo: #1A1A1A;
+  --superficie: #213328;
+  --superficie-suave: #2A3F32;
+  --menu: #111111;
+  --texto-menu: #F2F2F2;
+  --texto: #F2F2F2;
+  --texto-suave: #BDB7AA;
+  --primaria: #DACCB2;
+  --texto-sobre-primaria: #1A1A1A;
+  --destaque: #DACCB2;
+  --texto-sobre-destaque: #1A1A1A;
+  --texto-destaque: #DACCB2;
+  --linha: #3A5043;
+  --linha-forte: #7E8F84;
+  --alerta: #E8968B;
+  --aviso: #DCBF7A;
+  --sucesso: #9FCAA9;
+  --texto-sobre-status: #1A1A1A;
+  --sombra-cartao: none;
+  --sombra-janela: none;
+}
+
+:root {
+  --background: var(--fundo);
+  --foreground: var(--texto);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
   --duration-micro: 160ms;
   --duration-view: 220ms;
   --duration-modal: 200ms;
-
-  /* Sistema de design (fase 1): use estas variáveis, nunca cores soltas. */
-  --obs-radius-sm: 10px;
-  --obs-radius-md: 14px;
-  --obs-radius-lg: 20px;
-  --obs-radius-xl: 28px;
-  --obs-shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -18px rgb(0 0 0 / 0.8);
-  --obs-shadow-pop: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -24px rgb(0 0 0 / 0.9);
-  --obs-ring: 0 0 0 3px rgb(16 185 129 / 0.35);
-  --obs-ring-danger: 0 0 0 3px rgb(244 63 94 / 0.35);
-  --obs-emerald-text: #6ee7b7;
-  --obs-emerald-bg: rgb(16 185 129 / 0.12);
-  --obs-emerald-border: rgb(16 185 129 / 0.3);
-  --obs-coral-text: #fda4af;
-  --obs-coral-bg: rgb(244 63 94 / 0.12);
-  --obs-coral-border: rgb(244 63 94 / 0.3);
-  --obs-amber-text: #fcd34d;
-  --obs-amber-bg: rgb(245 158 11 / 0.12);
-  --obs-amber-border: rgb(245 158 11 / 0.3);
-  --obs-sky-text: #7dd3fc;
-  --obs-sky-bg: rgb(56 189 248 / 0.1);
-  --obs-sky-border: rgb(56 189 248 / 0.28);
   --duration-enter: 240ms;
   --duration-exit: 160ms;
+
+  /* Raios: 6 / 10 (botões, campos) / 16 (cartões, janelas) / 999 */
+  --raio-pequeno: 6px;
+  --raio-medio: 10px;
+  --raio-grande: 16px;
+
+  /* Nomes antigos (Obsidian) mantidos como apelidos dos tokens novos */
+  --obs-radius-sm: var(--raio-medio);
+  --obs-radius-md: var(--raio-medio);
+  --obs-radius-lg: var(--raio-grande);
+  --obs-radius-xl: var(--raio-grande);
+  --obs-card: var(--superficie);
+  --obs-gold: var(--destaque);
+  --obs-gold-text: var(--texto-destaque);
+  --obs-gold-bg: color-mix(in oklab, var(--destaque) 30%, transparent);
+  --obs-gold-border: var(--destaque);
+  --obs-emerald-glow: none;
+  --obs-shadow-card: var(--sombra-cartao);
+  --obs-shadow-pop: var(--sombra-janela);
+  --obs-ring: 0 0 0 3px color-mix(in oklab, var(--primaria) 30%, transparent);
+  --obs-ring-danger: 0 0 0 3px color-mix(in oklab, var(--alerta) 30%, transparent);
+  --obs-emerald-text: var(--sucesso);
+  --obs-emerald-bg: color-mix(in oklab, var(--sucesso) 12%, transparent);
+  --obs-emerald-border: color-mix(in oklab, var(--sucesso) 35%, transparent);
+  --obs-coral-text: var(--alerta);
+  --obs-coral-bg: color-mix(in oklab, var(--alerta) 12%, transparent);
+  --obs-coral-border: color-mix(in oklab, var(--alerta) 35%, transparent);
+  --obs-amber-text: var(--aviso);
+  --obs-amber-bg: color-mix(in oklab, var(--aviso) 12%, transparent);
+  --obs-amber-border: color-mix(in oklab, var(--aviso) 35%, transparent);
+  --obs-sky-text: var(--texto-suave);
+  --obs-sky-bg: color-mix(in oklab, var(--destaque) 30%, transparent);
+  --obs-sky-border: var(--destaque);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-obsidian: var(--obs-app);
-  --color-sidebar: var(--obs-sidebar);
-  --color-card: var(--obs-card);
-  --color-elevated: var(--obs-elevated);
-  --color-field: var(--obs-field);
-  --color-gold: var(--obs-gold);
-  --color-gold-text: var(--obs-gold-text);
-  --color-coral: var(--obs-coral);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-preto: #1A1A1A;
+  --color-verde-acinzentado: #213328;
+  --color-verde-profundo: #0D351D;
+  --color-bege: #DACCB2;
+  --color-off-white: #F2F2F2;
+
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-superficie-suave: var(--superficie-suave);
+  --color-menu: var(--menu);
+  --color-texto-menu: var(--texto-menu);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-primaria: var(--primaria);
+  --color-texto-sobre-primaria: var(--texto-sobre-primaria);
+  --color-destaque: var(--destaque);
+  --color-sobre-destaque: var(--texto-sobre-destaque);
+  --color-texto-destaque: var(--texto-destaque);
+  --color-linha: var(--linha);
+  --color-linha-forte: var(--linha-forte);
+  --color-alerta: var(--alerta);
+  --color-aviso: var(--aviso);
+  --color-sucesso: var(--sucesso);
+  --color-sobre-status: var(--texto-sobre-status);
+
+  --shadow-cartao: var(--sombra-cartao);
+  --shadow-janela: var(--sombra-janela);
+
+  --radius-xs: 6px;
+  --radius-sm: 6px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-4xl: 16px;
+
+  --font-sans: var(--font-google-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Espaçamento entre letras: -0.02em abaixo de 15px, -0.04em de 15px para cima */
+  --text-xs--letter-spacing: -0.02em;
+  --text-sm--letter-spacing: -0.02em;
+  --text-base--letter-spacing: -0.04em;
+  --text-lg--letter-spacing: -0.04em;
+  --text-xl--letter-spacing: -0.04em;
+  --text-2xl--letter-spacing: -0.04em;
+  --text-3xl--letter-spacing: -0.04em;
+  --text-4xl--letter-spacing: -0.04em;
+  --text-5xl--letter-spacing: -0.04em;
+  --text-6xl--letter-spacing: -0.04em;
 }
 
-/* Textos secundários mais legíveis no painel escuro (a página pública clara mantém os tons padrão) */
-.obsidian {
-  --color-zinc-300: #dcdce2;
-  --color-zinc-400: #b8b8c2;
-  --color-zinc-500: #9494a0;
-  --color-zinc-600: #6e6e7a;
-}
-
-.obsidian .public-paper {
-  --color-zinc-300: oklch(87.1% 0.006 286.286);
-  --color-zinc-400: oklch(70.5% 0.015 286.067);
-  --color-zinc-500: oklch(55.2% 0.016 285.938);
-  --color-zinc-600: oklch(44.2% 0.017 285.786);
-}
-
-/* Superfícies Obsidian Studio */
+/* Superfícies: sólidas, com a sombra de cartão. Sem vidro, sem brilho. */
 @utility obs-card {
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.012) 40%, transparent),
-    rgb(19 19 23 / 0.88);
-  border-color: var(--obs-border);
-  box-shadow: var(--obs-highlight), 0 18px 40px -28px rgb(0 0 0 / 0.7);
+  background-color: var(--superficie);
+  border-color: var(--linha);
+  box-shadow: var(--sombra-cartao);
 }
 
 @utility obs-hero {
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(16 185 129 / 0.13), transparent 45%),
-    radial-gradient(90% 120% at 100% 100%, rgb(212 175 55 / 0.08), transparent 55%),
-    linear-gradient(180deg, #141418, #0d0d10);
-  border: 1px solid var(--obs-border);
-  box-shadow: var(--obs-highlight), 0 30px 60px -40px rgb(0 0 0 / 0.8);
+  background-color: var(--superficie);
+  border: 1px solid var(--linha);
+  box-shadow: var(--sombra-cartao);
 }
 
 @utility obs-elevated {
-  background-color: var(--obs-elevated);
-  border-color: var(--obs-border-strong);
-}
-
-@utility obs-glow {
-  box-shadow: var(--obs-emerald-glow);
+  background-color: var(--superficie);
+  border-color: var(--linha);
 }
 
 @utility obs-gold-badge {
-  background-color: var(--obs-gold-bg);
-  border-color: var(--obs-gold-border);
-  color: var(--obs-gold-text);
+  background-color: color-mix(in oklab, var(--destaque) 40%, transparent);
+  border-color: var(--destaque);
+  color: var(--texto);
 }
 
 @utility num {
@@ -125,35 +186,35 @@
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), sans-serif;
+  background-color: var(--fundo);
+  color: var(--texto);
+  font-family: var(--font-google-sans), ui-sans-serif, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   overflow-x: clip;
 }
 
-/* Brilho do fundo numa camada fixa própria: a rolagem não precisa repintar o fundo */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(900px 600px at 12% -10%, rgb(16 185 129 / 0.07), transparent 60%),
-    radial-gradient(800px 600px at 100% 0%, rgb(212 175 55 / 0.04), transparent 55%);
-  will-change: transform;
+/* Bordas sem cor definida usam a linha do tema */
+@layer base {
+  *, ::before, ::after, ::backdrop {
+    border-color: var(--linha);
+  }
+}
+
+/* Títulos de página, seção e cartão: caixa alta, -0.04em */
+:where(h1, h2, h3):not(.contract-print-target *, .texto-livre *) {
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
 }
 
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--obs-emerald);
+  outline: 2px solid var(--primaria);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgb(16 185 129 / 22%);
 }
 
-/* Barras de rolagem finas em grafite */
+/* Barras de rolagem finas */
 html {
-  scrollbar-color: #27272a var(--obs-app);
+  scrollbar-color: var(--linha) var(--fundo);
   scrollbar-width: thin;
 }
 
@@ -163,21 +224,21 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--obs-app);
+  background: var(--fundo);
 }
 
 ::-webkit-scrollbar-thumb {
-  border: 2px solid var(--obs-app);
+  border: 2px solid var(--fundo);
   border-radius: 999px;
-  background: #27272a;
+  background: var(--linha);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+  background: var(--linha-forte);
 }
 
 .scrollbar-subtle {
-  scrollbar-color: #27272a transparent;
+  scrollbar-color: var(--linha) transparent;
   scrollbar-width: thin;
 }
 
@@ -189,42 +250,38 @@ html {
 .scrollbar-subtle::-webkit-scrollbar-thumb {
   border: 0;
   border-radius: 999px;
-  background: #27272a;
+  background: var(--linha);
 }
 
 .scrollbar-subtle::-webkit-scrollbar-track {
   background: transparent;
 }
 
-/* Campos do painel interno (a página pública .public-paper fica de fora) */
-.obsidian :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):not([class*="bg-transparent"]):not(.public-paper *) {
-  background-color: var(--obs-field);
-  border-color: var(--obs-border-field);
-  color: var(--obs-text);
+/* Campos: superfície sólida, linha e foco na cor primária */
+.obsidian :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea):not([class*="bg-transparent"]) {
+  background-color: var(--superficie);
+  border-color: var(--linha);
+  color: var(--texto);
 }
 
-.obsidian :is(input, textarea):not(.public-paper *)::placeholder {
-  color: var(--obs-text-3);
+.obsidian :is(input, textarea)::placeholder {
+  color: var(--texto-suave);
   opacity: 1;
 }
 
-.obsidian :is(input, select, textarea):not(.public-paper *):focus {
-  border-color: rgb(16 185 129 / 0.6);
-  box-shadow: 0 0 0 1px rgb(16 185 129 / 0.6);
+.obsidian :is(input, select, textarea):focus {
+  border-color: var(--primaria);
+  box-shadow: 0 0 0 1px var(--primaria);
   outline: none;
 }
 
-.obsidian select:not(.public-paper *) option {
-  background-color: var(--obs-elevated);
-  color: var(--obs-text);
-}
-
-.obsidian :is(input[type="date"], input[type="time"], input[type="month"], input[type="datetime-local"]):not(.public-paper *) {
-  color-scheme: dark;
+.obsidian select option {
+  background-color: var(--superficie);
+  color: var(--texto);
 }
 
 .obsidian :is(input[type="checkbox"], input[type="radio"]) {
-  accent-color: var(--obs-emerald);
+  accent-color: var(--primaria);
 }
 
 /* Valores numéricos (R$, %, datas, horários) sempre em tabular-nums */
@@ -233,7 +290,6 @@ html {
 }
 
 .public-paper {
-  color-scheme: light;
   font-variant-numeric: tabular-nums;
 }
 
@@ -352,18 +408,18 @@ html {
 }
 
 .crm-skeleton-block {
-  background-color: var(--obs-card);
-  background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 5%) 48%, transparent 76%);
+  background-color: var(--superficie-suave);
+  background-image: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--superficie) 60%, transparent) 48%, transparent 76%);
   background-position: 100% 0;
   background-size: 220% 100%;
   animation: crm-skeleton-shimmer 1.4s var(--ease-snappy) infinite;
 }
 
-.fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop) {
+.fixed.inset-0.janela-fundo:not(.agenda-modal-backdrop) {
   animation: agenda-backdrop-in var(--duration-modal) var(--ease-snappy) both;
 }
 
-.fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop) > :not(.sr-only) {
+.fixed.inset-0.janela-fundo:not(.agenda-modal-backdrop) > :not(.sr-only) {
   animation: agenda-sheet-in var(--duration-modal) var(--ease-out-expo) both;
   transform-origin: center;
 }
@@ -384,8 +440,8 @@ html {
   .crm-interactive,
   .crm-view-enter > :first-child > section,
   .crm-skeleton-block,
-  .fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop),
-  .fixed.inset-0[class~="backdrop-blur-sm"]:not(.agenda-modal-backdrop) > :not(.sr-only) {
+  .fixed.inset-0.janela-fundo:not(.agenda-modal-backdrop),
+  .fixed.inset-0.janela-fundo:not(.agenda-modal-backdrop) > :not(.sr-only) {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
@@ -420,12 +476,12 @@ html {
   100% { background-position: 200% 0; }
 }
 @keyframes obs-pulse-dot {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(16 185 129 / 0.5); }
-  50% { box-shadow: 0 0 0 6px rgb(16 185 129 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--destaque) 60%, transparent); }
+  50% { box-shadow: 0 0 0 6px transparent; }
 }
 .obs-shake { animation: obs-shake 300ms var(--ease-snappy) backwards; }
 .obs-shimmer {
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.04) 25%, rgb(255 255 255 / 0.09) 50%, rgb(255 255 255 / 0.04) 75%);
+  background: linear-gradient(90deg, var(--superficie-suave) 25%, color-mix(in oklab, var(--superficie-suave) 50%, var(--superficie)) 50%, var(--superficie-suave) 75%);
   background-size: 200% 100%;
   animation: obs-shimmer 1.4s linear infinite;
 }
@@ -487,13 +543,8 @@ html {
     box-shadow: none !important;
   }
 
-  .obsidian .contract-print-target :is([class*="bg-card"], [class*="bg-elevated"], [class*="bg-obsidian"], [class*="bg-white/"], [class*="obs-card"], [class*="obs-elevated"]) {
+  .obsidian .contract-print-target :is([class*="bg-superficie"], [class*="bg-fundo"], [class*="obs-card"], [class*="obs-elevated"]) {
     background: #fff !important;
   }
 }
 
-@media print {
-  body::before {
-    display: none;
-  }
-}

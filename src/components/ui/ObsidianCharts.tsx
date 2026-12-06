@@ -52,7 +52,7 @@ const moedaCompleta = (valor: number) =>
 
 export function Sparkline({
   data,
-  color = '#10B981',
+  color = 'var(--sucesso)',
   className,
   height = 36,
 }: {
@@ -100,7 +100,6 @@ export function Sparkline({
         initial={{ pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ duration: 1.1, ease: EASE_OUT_EXPO }}
-        style={{ filter: `drop-shadow(0 0 4px ${color}88)` }}
       />
       <motion.circle
         cx={ultimo.x}
@@ -205,10 +204,10 @@ export function AreaComparisonChart({
               x2={largura - margem.right}
               y1={yDe(tick)}
               y2={yDe(tick)}
-              stroke="rgba(255,255,255,0.05)"
+              stroke="var(--linha)"
               strokeDasharray={tick === 0 ? undefined : '3 5'}
             />
-            <text x={margem.left - 10} y={yDe(tick) + 3.5} textAnchor="end" fill="#71717A" fontSize="10" className="tabular-nums">
+            <text x={margem.left - 10} y={yDe(tick) + 3.5} textAnchor="end" fill="var(--texto-suave)" fontSize="10" className="tabular-nums">
               {moedaCompacta(tick)}
             </text>
           </g>
@@ -220,7 +219,7 @@ export function AreaComparisonChart({
             x={xDe(indice)}
             y={altura - 8}
             textAnchor="middle"
-            fill={indice === destaqueIndice ? '#FAFAFA' : '#71717A'}
+            fill={indice === destaqueIndice ? 'var(--texto)' : 'var(--texto-suave)'}
             fontSize="10"
             fontWeight={indice === destaqueIndice ? 700 : 400}
           >
@@ -245,7 +244,6 @@ export function AreaComparisonChart({
             initial={{ pathLength: reduzir ? 1 : 0 }}
             animate={{ pathLength: 1 }}
             transition={{ duration: 1.3, delay: indice * 0.12, ease: EASE_OUT_EXPO }}
-            style={{ filter: `drop-shadow(0 0 6px ${serie.cor}66)` }}
           />
         ))}
 
@@ -263,16 +261,17 @@ export function AreaComparisonChart({
                 y={margem.top}
                 width={areaW / (n - 1)}
                 height={areaH}
-                fill="rgba(255,255,255,0.025)"
+                fill="var(--superficie-suave)"
+                fillOpacity={0.6}
               />
-              <line x1={xTooltip} x2={xTooltip} y1={margem.top} y2={margem.top + areaH} stroke="rgba(255,255,255,0.25)" strokeDasharray="3 4" />
+              <line x1={xTooltip} x2={xTooltip} y1={margem.top} y2={margem.top + areaH} stroke="var(--linha-forte)" strokeDasharray="3 4" />
               {desenhos.map(({ serie, pontos }) => (
                 <circle
                   key={`p-${serie.nome}`}
                   cx={pontos[indiceTooltip]?.x}
                   cy={pontos[indiceTooltip]?.y}
                   r="5"
-                  fill="#09090B"
+                  fill="var(--superficie)"
                   stroke={serie.cor}
                   strokeWidth="2.5"
                 />
@@ -303,17 +302,17 @@ export function AreaComparisonChart({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="pointer-events-none absolute top-0 z-10 min-w-40 -translate-x-1/2 rounded-xl border border-white/10 bg-elevated/95 px-3 py-2 text-xs shadow-2xl shadow-black/60 backdrop-blur-md"
+            className="pointer-events-none absolute top-0 z-10 min-w-40 -translate-x-1/2 rounded-xl border border-linha bg-superficie px-3 py-2 text-xs shadow-cartao "
             style={{ left: `${Math.min(88, Math.max(12, (xTooltip / largura) * 100))}%` }}
           >
-            <p className="mb-1 font-semibold text-zinc-100">{rotulos[indiceTooltip]}</p>
+            <p className="mb-1 font-semibold text-texto">{rotulos[indiceTooltip]}</p>
             {series.map((serie) => (
-              <p key={serie.nome} className="flex items-center justify-between gap-4 tabular-nums text-zinc-300">
+              <p key={serie.nome} className="flex items-center justify-between gap-4 tabular-nums text-texto">
                 <span className="flex items-center gap-1.5">
-                  <i className="h-2 w-2 rounded-full" style={{ backgroundColor: serie.cor, boxShadow: `0 0 8px ${serie.cor}` }} />
+                  <i className="h-2 w-2 rounded-full" style={{ backgroundColor: serie.cor }} />
                   {serie.nome}
                 </span>
-                <span className="font-semibold text-zinc-50">{moedaCompleta(serie.valores[indiceTooltip] || 0)}</span>
+                <span className="font-semibold text-texto">{moedaCompleta(serie.valores[indiceTooltip] || 0)}</span>
               </p>
             ))}
           </motion.div>
@@ -340,32 +339,23 @@ export function RadialProgress({
   stroke?: number;
   children?: ReactNode;
 }) {
-  const id = useId().replace(/:/g, '');
   const raio = (size - stroke) / 2;
   const limitado = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} className="-rotate-90" width={size} height={size} aria-hidden="true">
-        <defs>
-          <linearGradient id={`meta-${id}`} x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#10B981" />
-            <stop offset="60%" stopColor="#34D399" />
-            <stop offset="100%" stopColor="#D4AF37" />
-          </linearGradient>
-        </defs>
-        <circle cx={size / 2} cy={size / 2} r={raio} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={raio} fill="none" stroke="var(--superficie-suave)" strokeWidth={stroke} />
         <motion.circle
           cx={size / 2}
           cy={size / 2}
           r={raio}
           fill="none"
-          stroke={`url(#meta-${id})`}
+          stroke="var(--primaria)"
           strokeWidth={stroke}
           strokeLinecap="round"
           initial={{ pathLength: 0 }}
           animate={{ pathLength: limitado / 100 }}
           transition={{ duration: 1.1, ease: EASE_OUT_EXPO }}
-          style={{ filter: 'drop-shadow(0 0 6px rgba(16,185,129,0.45))' }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
@@ -380,10 +370,10 @@ export function RadialProgress({
 export function AnimatedBar({ percent, color, delay = 0 }: { percent: number; color: string; delay?: number }) {
   const limitado = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
   return (
-    <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+    <div className="h-1.5 overflow-hidden rounded-full bg-superficie-suave">
       <motion.div
         className="h-full origin-left rounded-full"
-        style={{ width: `${limitado}%`, backgroundColor: color, boxShadow: `0 0 10px ${color}66` }}
+        style={{ width: `${limitado}%`, backgroundColor: color }}
         initial={{ scaleX: 0 }}
         animate={{ scaleX: 1 }}
         transition={{ duration: 0.8, delay, ease: EASE_OUT_EXPO }}

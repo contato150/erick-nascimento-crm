@@ -16,9 +16,9 @@ type Avisar = (aviso: Omit<Aviso, 'id'> & { duracaoMs?: number }) => void;
 const ContextoAviso = createContext<Avisar | null>(null);
 
 const ESTILO: Record<TipoAviso, { classe: string; Icone: typeof Info }> = {
-  sucesso: { classe: 'border-emerald-500/50 bg-emerald-950 text-emerald-50', Icone: CheckCircle2 },
-  erro: { classe: 'border-rose-500/50 bg-rose-950 text-rose-50', Icone: CircleAlert },
-  info: { classe: 'border-white/[0.15] bg-elevated text-zinc-100', Icone: Info },
+  sucesso: { classe: 'border-sucesso/50 bg-primaria text-sucesso', Icone: CheckCircle2 },
+  erro: { classe: 'border-alerta/50 bg-alerta text-alerta', Icone: CircleAlert },
+  info: { classe: 'border-linha-forte bg-superficie text-texto', Icone: Info },
 };
 
 export function ProvedorAvisos({ children }: { children: ReactNode }) {
@@ -48,7 +48,7 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
                 initial={{ opacity: 0, y: -16, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: DURACAO.entrada, ease: CURVA.saida } }}
                 exit={{ opacity: 0, y: -8, transition: { duration: DURACAO.saida } }}
-                className={`pointer-events-auto flex w-full max-w-md items-start gap-2.5 rounded-[var(--obs-radius-md)] border px-4 py-3 text-sm shadow-[var(--obs-shadow-pop)] ${classe}`}
+                className={`pointer-events-auto flex w-full max-w-md items-start gap-2.5 rounded-[var(--obs-radius-md)] border px-4 py-3 text-sm shadow-cartao ${classe}`}
               >
                 <Icone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">{aviso.texto}</span>
