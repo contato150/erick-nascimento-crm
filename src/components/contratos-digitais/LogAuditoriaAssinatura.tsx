@@ -58,19 +58,20 @@ function nomeContratada(dados: DadosAuditoria) {
 export default function LogAuditoriaAssinatura({ token }: { token: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [dados, setDados] = useState<DadosAuditoria | null>(null);
-  const [geradoEm] = useState(() => new Date());
+  const [geradoEm, setGeradoEm] = useState<Date | null>(null);
 
   useEffect(() => {
     let ativo = true;
     if (!token) return;
     void supabase.rpc('obter_auditoria_assinatura', { p_token: token }).then(({ data, error }) => {
       if (!ativo || error || !data) return;
+      setGeradoEm(new Date());
       setDados(data as DadosAuditoria);
     });
     return () => { ativo = false; };
   }, [supabase, token]);
 
-  if (!dados) return null;
+  if (!dados || !geradoEm) return null;
 
   const contratada = nomeContratada(dados);
   const contratante = (dados.assinado_nome || 'Contratante').trim();
