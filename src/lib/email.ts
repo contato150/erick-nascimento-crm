@@ -25,7 +25,8 @@ function escapar(texto: string) {
 
 // Visual da marca (tema claro). Só estilos inline: clientes de e-mail ignoram <style>.
 const FONTE = "'Google Sans',Arial,sans-serif";
-const LOGO_CLARA = `${URL_CRM}/marca/assinatura-clara.png`;
+const URL_PUBLICA = (process.env.NEXT_PUBLIC_APP_URL || 'https://crm.ericknascimento.com.br').replace(/\/+$/, '');
+const LOGO_CLARA = `${URL_PUBLICA}/marca/assinatura-clara.png`;
 
 function montarHtml(email: Email) {
   const paragrafos = email.paragrafos.map((p) => `<p style="margin:0 0 14px;font-family:${FONTE};font-size:15px;line-height:1.55;letter-spacing:-0.02em;color:#1A1A1A">${escapar(p).replace(/\n/g, '<br>')}</p>`).join('');
