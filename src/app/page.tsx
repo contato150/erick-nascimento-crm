@@ -87,7 +87,7 @@ import { useAviso } from '@/components/ui/Toast';
 import { etapaDoStatus, followUpVencido } from '@/lib/funil-orcamentos';
 import { ProjetosGestaoView } from '@/components/ProjetosGestaoView';
 import ConteudoView from '@/components/conteudo/ConteudoView';
-import { EVENTO_CONTEUDO_ATUALIZADO, contarRespostasNovasConteudo } from '@/lib/conteudo';
+import { CHAVE_ABRIR_CAPTACAO, EVENTO_CONTEUDO_ATUALIZADO, contarRespostasNovasConteudo } from '@/lib/conteudo';
 
 const ABAS_VALIDAS = ['inicio', 'agenda', 'orcamentos', 'financeiro', 'precificacao', 'contratos', 'contratos-digitais', 'producao', 'notas-fiscais', 'clientes', 'vendas', 'integracoes', 'configuracoes', 'equipe', 'admin', 'projetos', 'conteudo'] as const;
 type Aba = (typeof ABAS_VALIDAS)[number];
@@ -1354,6 +1354,12 @@ export default function CRMPage() {
             onVerContrato={verContrato}
             modoExibicaoContrato={config.modo_exibicao_contrato}
             moeda={config.moeda}
+            onAbrirCaptacao={(captacaoId) => {
+              try {
+                window.sessionStorage.setItem(CHAVE_ABRIR_CAPTACAO, captacaoId);
+              } catch { /* sem armazenamento: abre só a aba */ }
+              selecionarAba('conteudo');
+            }}
           />
         )}
         {aba === 'financeiro' && (

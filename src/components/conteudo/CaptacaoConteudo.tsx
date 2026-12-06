@@ -22,9 +22,13 @@ const STATUS: Record<StatusCaptacao, { rotulo: string; tom: 'info' | 'positivo' 
 };
 
 /** Dias de gravação: o que levar, quem vai e quais posts saem dali. */
-export default function CaptacaoConteudo() {
+export default function CaptacaoConteudo({ abrirCaptacao = null, onFecharPedida }: {
+  /** Captação que já abre na tela (pedida pela Agenda). */
+  abrirCaptacao?: CaptacaoConteudo | null;
+  onFecharPedida?: () => void;
+} = {}) {
   const { captacoes, hoje, todosItens, salvarItem, trocarCaptacoesLocal, notificar } = useConteudo();
-  const [form, setForm] = useState<{ captacao: CaptacaoConteudo | null } | null>(null);
+  const [form, setForm] = useState<{ captacao: CaptacaoConteudo | null } | null>(() => (abrirCaptacao ? { captacao: abrirCaptacao } : null));
   const [passadasAbertas, setPassadasAbertas] = useState(false);
 
   const proximas = useMemo(() => captacoes.filter((c) => c.status === 'agendada').sort((a, b) => `${a.data}${a.hora || ''}`.localeCompare(`${b.data}${b.hora || ''}`)), [captacoes]);
@@ -67,7 +71,7 @@ export default function CaptacaoConteudo() {
         </section>
       )}
 
-      {form && <FormCaptacao captacao={form.captacao} onFechar={() => setForm(null)} />}
+      {form && <FormCaptacao captacao={form.captacao} onFechar={() => { setForm(null); onFecharPedida?.(); }} />}
     </div>
   );
 }

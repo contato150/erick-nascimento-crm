@@ -498,3 +498,53 @@ export async function excluirCaptacao(id: string) {
   const { error } = await supabase().from('conteudo_captacoes').delete().eq('id', id);
   if (error) falhar(error, 'Não foi possível excluir a captação');
 }
+
+/* Captações na Agenda ------------------------------------------------------- */
+
+export interface DadosCaptacoesAgenda {
+  captacoes: CaptacaoConteudo[];
+  perfis: Array<Pick<PerfilConteudo, 'id' | 'nome' | 'cor'>>;
+}
+
+/**
+ * Captações que aparecem na Agenda (agendadas e gravadas; canceladas ficam de fora).
+ * Se a tabela ainda não existe ou der qualquer erro, devolve listas vazias sem avisar:
+ * a Agenda continua funcionando normalmente.
+ */
+export async function carregarCaptacoesAgenda(): Promise<DadosCaptacoesAgenda> {
+  const vazio: DadosCaptacoesAgenda = { captacoes: [], perfis: [] };
+  try {
+    const cliente = supabase();
+    const [captacoes, perfis] = await Promise.all([
+      cliente.from('conteudo_captacoes').select('*').in('status', ['agendada', 'gravada']).order('data', { ascending: true }).limit(1000),
+      cliente.from('conteudo_perfis').select('id, nome, cor'),
+    ]);
+    if (captacoes.error) return vazio;
+    return {
+      captacoes: ((captacoes.data || []) as Record<string, unknown>[]).map(normalizarCaptacao),
+      perfis: perfis.error ? [] : ((perfis.data || []) as DadosCaptacoesAgenda['perfis']),
+    };
+  } catch {
+    return vazio;
+  }
+}
+
+/**
+ * Marca a captação como gravada e, como na aba Captação do Conteúdo,
+ * manda os posts ligados que estavam em pauta ou produção para "Pronto".
+ */
+export async function marcarCaptacaoComoGravada(captacao: CaptacaoConteudo): Promise<{ captacao: CaptacaoConteudo; postsProntos: number }> {
+  const cliente = supabase();
+  const { data, error } = await cliente.from('conteudo_captacoes').update({ status: 'gravada' }).eq('id', captacao.id).select('*').single();
+  if (error) falhar(error, 'Não foi possível marcar como gravada');
+  let postsProntos = 0;
+  if (captacao.item_ids.length) {
+    const posts = await cliente.from('conteudo_itens').update({ etapa: 'pronto' }).in('id', captacao.item_ids).in('etapa', ['pauta', 'producao']).select('id');
+    if (!posts.error) postsProntos = posts.data?.length || 0;
+  }
+  avisarConteudoAtualizado();
+  return { captacao: normalizarCaptacao(data as Record<string, unknown>), postsProntos };
+}
+
+/** Pedido da Agenda para abrir uma captação no Conteúdo (lido quando a tela do Conteúdo monta). */
+export const CHAVE_ABRIR_CAPTACAO = 'crm:conteudo-abrir-captacao';

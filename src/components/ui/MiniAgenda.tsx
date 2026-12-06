@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import type { AgendaWorkspaceEvent } from '@/components/AgendaWorkspace';
+import { COR_CAPTACAO, type AgendaWorkspaceEvent } from '@/components/AgendaWorkspace';
 import { EASE_OUT_EXPO } from '@/components/ui/MotionPrimitives';
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -126,10 +126,14 @@ export default function MiniAgenda({
                   <span>{dia}</span>
                   <span className="absolute bottom-1 flex gap-0.5">
                     {eventos.slice(0, 3).map((evento) => (
-                      <i
-                        key={evento.id}
-                        className={`h-1 w-1 rounded-full ${preReserva(evento.status) ? 'bg-[#D4AF37] shadow-[0_0_5px_rgba(212,175,55,0.9)]' : 'bg-emerald-400 shadow-[0_0_5px_rgba(16,185,129,0.9)]'}`}
-                      />
+                      evento.origem === 'captacao' ? (
+                        <i key={evento.id} className={`h-1 w-1 rounded-full ${evento.status === 'gravada' ? 'opacity-50' : ''}`} style={{ backgroundColor: COR_CAPTACAO, boxShadow: `0 0 5px ${COR_CAPTACAO}` }} />
+                      ) : (
+                        <i
+                          key={evento.id}
+                          className={`h-1 w-1 rounded-full ${preReserva(evento.status) ? 'bg-[#D4AF37] shadow-[0_0_5px_rgba(212,175,55,0.9)]' : 'bg-emerald-400 shadow-[0_0_5px_rgba(16,185,129,0.9)]'}`}
+                        />
+                      )
                     ))}
                   </span>
                 </button>
@@ -142,6 +146,9 @@ export default function MiniAgenda({
       <div className="mt-3 flex items-center gap-4 text-[11px] text-zinc-400">
         <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.9)]" />Confirmado</span>
         <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[#D4AF37] shadow-[0_0_6px_rgba(212,175,55,0.9)]" />Pré-reserva</span>
+        {items.some((item) => item.origem === 'captacao') && (
+          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: COR_CAPTACAO, boxShadow: `0 0 6px ${COR_CAPTACAO}` }} />Captação</span>
+        )}
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-4">
@@ -159,6 +166,7 @@ export default function MiniAgenda({
         ) : lista.length ? (
           lista.map((evento, indice) => {
             const pre = preReserva(evento.status);
+            const captacao = evento.origem === 'captacao';
             const [, m, d] = evento.dataChave.split('-');
             return (
               <motion.li
@@ -170,13 +178,17 @@ export default function MiniAgenda({
                 <button
                   type="button"
                   onClick={() => onEventClick(evento)}
-                  className="group flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] py-2.5 pl-3 pr-3 text-left transition-colors hover:border-white/15 hover:bg-white/[0.04]"
+                  className={`group flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] py-2.5 pl-3 pr-3 text-left transition-colors hover:border-white/15 hover:bg-white/[0.04] ${captacao && evento.status === 'gravada' ? 'opacity-60' : ''}`}
                 >
-                  <span className={`h-9 w-1 shrink-0 rounded-full ${pre ? 'bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.6)]' : 'bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.6)]'}`} />
+                  {captacao ? (
+                    <span className="h-9 w-1 shrink-0 rounded-full" style={{ backgroundColor: COR_CAPTACAO, boxShadow: `0 0 10px ${COR_CAPTACAO}99` }} />
+                  ) : (
+                    <span className={`h-9 w-1 shrink-0 rounded-full ${pre ? 'bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.6)]' : 'bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.6)]'}`} />
+                  )}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-zinc-100">{evento.titulo}</span>
-                    <span className={`block text-[11px] ${pre ? 'text-gold-text' : 'text-emerald-300'}`}>
-                      {pre ? 'Pré-reserva' : evento.origem === 'google' ? 'Google Agenda' : 'Confirmado'}
+                    <span className={`block text-[11px] ${captacao ? 'text-lime-300' : pre ? 'text-gold-text' : 'text-emerald-300'}`}>
+                      {captacao ? (evento.status === 'gravada' ? 'Captação gravada' : 'Captação') : pre ? 'Pré-reserva' : evento.origem === 'google' ? 'Google Agenda' : 'Confirmado'}
                       {evento.horarioInicio ? ` · ${evento.horarioInicio}` : ''}
                     </span>
                   </span>

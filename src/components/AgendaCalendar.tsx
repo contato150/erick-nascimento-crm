@@ -16,9 +16,11 @@ import {
   Calendar,
   Check,
   ChevronDown,
+  Clapperboard,
   Clock3,
   Copy,
   ExternalLink,
+  ListChecks,
   LoaderCircle,
   MapPin,
   MessageCircle,
@@ -36,8 +38,11 @@ import { formatarMoeda, parseLocalDate, type CodigoMoeda } from '@/lib/crm-forma
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { situacaoContrato } from '@/lib/comunicacao-abas';
 import { dataDoFim } from '@/lib/horario-evento';
+import { marcarCaptacaoComoGravada } from '@/lib/conteudo';
+import { useCaptacoesAgenda } from '@/lib/useCaptacoesAgenda';
 import AgendaWorkspace, {
   buildAgendaWorkspaceItems,
+  COR_CAPTACAO,
   calcularDisponibilidadeDia as disponibilidade,
   compararItensDoDia,
   corEventoAgenda as corEvento,
@@ -132,6 +137,8 @@ interface AgendaCalendarProps {
   onVerContrato?: (contratoId: string) => void;
   modoExibicaoContrato?: 'titulo_agendamento' | 'nome_cliente';
   moeda?: CodigoMoeda;
+  /** Abre a captação no Marketing → Conteúdo → Captação. */
+  onAbrirCaptacao?: (captacaoId: string) => void;
 }
 
 export type AcaoAgendaSolicitada =
@@ -353,7 +360,12 @@ export function AgendaCalendar({
   onVerContrato,
   modoExibicaoContrato = 'titulo_agendamento',
   moeda = 'BRL',
+  onAbrirCaptacao,
 }: AgendaCalendarProps) {
+  const captacoesAgenda = useCaptacoesAgenda();
+  const { captacoes: listaCaptacoes, perfis: perfisCaptacoes, carregadas: captacoesCarregadas, trocarCaptacaoLocal } = captacoesAgenda;
+  const [captacaoDetalheId, setCaptacaoDetalheId] = useState<string | null>(null);
+  const [marcandoGravada, setMarcandoGravada] = useState(false);
   const [busca, setBusca] = useState('');
   const [filtroOrigem, setFiltroOrigem] = useState<'todos' | 'trabalho' | 'pessoal'>('todos');
   const hoje = useSyncExternalStore(
@@ -454,12 +466,13 @@ export function AgendaCalendar({
       }),
       statusOptimista,
       eventosOcultosOptimistas,
+      { captacoes: listaCaptacoes, perfis: perfisCaptacoes },
     );
     if (modoExibicaoContrato !== 'nome_cliente') return items;
     return items.map((item) => item.origem === 'crm' && item.cliente
       ? { ...item, titulo: item.cliente }
       : item);
-  }, [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista, remarcacoes, ajustesGoogle, modoExibicaoContrato]);
+  }, [agendamentos, eventosGoogle, eventosOcultosOptimistas, statusOptimista, remarcacoes, ajustesGoogle, modoExibicaoContrato, listaCaptacoes, perfisCaptacoes]);
 
   const itensFiltrados = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase();
@@ -467,7 +480,7 @@ export function AgendaCalendar({
       const matchesSearch = !termo || [item.titulo, item.cliente, item.categoria, item.local]
         .some((value) => value.toLocaleLowerCase().includes(termo));
       const matchesOrigin = filtroOrigem === 'todos' ||
-        (filtroOrigem === 'trabalho' ? item.origem === 'crm' : item.origem === 'google');
+        (filtroOrigem === 'trabalho' ? item.origem === 'crm' || item.origem === 'captacao' : item.origem === 'google');
       return matchesSearch && matchesOrigin;
     });
     return filtered.sort((a, b) => {
@@ -589,8 +602,38 @@ export function AgendaCalendar({
     setDiaSelecionado(item.dataChave);
     const [ano, mes] = item.dataChave.split('-').map(Number);
     if (ano && mes) setMesManual({ ano, mes: mes - 1 });
+    if (item.origem === 'captacao') {
+      setCaptacaoDetalheId(item.id);
+      return;
+    }
     setEventoDetalhe(item);
   }, []);
+
+  const captacaoDetalhe = useMemo(
+    () => (captacaoDetalheId ? itens.find((item) => item.id === captacaoDetalheId) || null : null),
+    [captacaoDetalheId, itens],
+  );
+  const fecharCaptacao = useCallback(() => setCaptacaoDetalheId(null), []);
+
+  const marcarGravada = useCallback(async (item: ItemAgenda) => {
+    const original = listaCaptacoes.find((captacao) => captacao.id === item.captacao?.id);
+    if (!original || marcandoGravada) return;
+    setMarcandoGravada(true);
+    try {
+      const { captacao, postsProntos } = await marcarCaptacaoComoGravada(original);
+      trocarCaptacaoLocal(captacao);
+      setToast({
+        mensagem: postsProntos
+          ? `Captação gravada! ${postsProntos} post${postsProntos > 1 ? 's foram' : ' foi'} para Pronto.`
+          : 'Captação marcada como gravada.',
+        erro: false,
+      });
+    } catch (error) {
+      setToast({ mensagem: error instanceof Error ? error.message : 'Não foi possível marcar como gravada.', erro: true });
+    } finally {
+      setMarcandoGravada(false);
+    }
+  }, [listaCaptacoes, marcandoGravada, trocarCaptacaoLocal]);
 
   useEffect(() => {
     if (!acaoSolicitada) return;
@@ -605,7 +648,7 @@ export function AgendaCalendar({
       if (item) {
         abrirDetalhe(item);
         onAcaoSolicitadaConcluida(acaoSolicitada.id);
-      } else if (!carregandoDados) {
+      } else if (!carregandoDados && (captacoesCarregadas || !acaoSolicitada.eventoId.startsWith('captacao-'))) {
         onAcaoSolicitadaConcluida(acaoSolicitada.id);
       }
     }, 0);
@@ -615,6 +658,7 @@ export function AgendaCalendar({
     abrirDetalhe,
     abrirNovoEvento,
     carregandoDados,
+    captacoesCarregadas,
     itens,
     onAcaoSolicitadaConcluida,
   ]);
@@ -1351,7 +1395,7 @@ export function AgendaCalendar({
       </div>
 
       <AnimatePresence>
-        {!modalNovo && !eventoDetalhe && !diaModal && !botaoNovoVisivel && (
+        {!modalNovo && !eventoDetalhe && !captacaoDetalhe && !diaModal && !botaoNovoVisivel && (
           <motion.button
             key="agenda-fab"
             type="button"
@@ -1387,6 +1431,7 @@ export function AgendaCalendar({
                 </div>
                 <p className="mt-2 text-xs text-zinc-400">
                   {eventosDoDia.filter((item) => item.origem === 'crm').length} trabalhos · {eventosDoDia.filter((item) => item.origem === 'google').length} pessoais
+                  {eventosDoDia.some((item) => item.origem === 'captacao') ? ` · ${eventosDoDia.filter((item) => item.origem === 'captacao').length} captação(ões)` : ''}
                   {slotsLivres.length > 0 ? ` · Livre ${slotsLivres.slice(0, 2).map((slot) => `${horaTimestamp(slot.inicio)}–${horaTimestamp(slot.fim)}`).join(', ')}` : ' · Sem janela livre de 1h entre 08:00 e 22:00'}
                 </p>
               </div>
@@ -1453,10 +1498,10 @@ export function AgendaCalendar({
                               {item.observacoesTecnicas && <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-400"><strong>Call sheet:</strong> {item.observacoesTecnicas}</p>}
                               <div className="flex flex-wrap items-center gap-2">
                                 {item.link && <a href={item.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] obs-card px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-emerald-400 hover:text-emerald-300"><ExternalLink className="h-3.5 w-3.5" />Abrir no Google Calendar</a>}
-                                <button type="button" onClick={() => abrirDetalhe(item)} className="rounded-lg border border-white/[0.12] obs-card px-3 py-2 text-xs font-semibold text-zinc-300 hover:border-emerald-400">Ver detalhes</button>
-                                <button type="button" onClick={() => void excluirEvento(item)} disabled={excluindo} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/25 obs-card px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/10 disabled:opacity-60">
+                                <button type="button" onClick={() => abrirDetalhe(item)} className="rounded-lg border border-white/[0.12] obs-card px-3 py-2 text-xs font-semibold text-zinc-300 hover:border-emerald-400">{item.origem === 'captacao' ? 'Ver captação' : 'Ver detalhes'}</button>
+                                {item.origem !== 'captacao' && <button type="button" onClick={() => void excluirEvento(item)} disabled={excluindo} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/25 obs-card px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/10 disabled:opacity-60">
                                   {excluindo ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}Excluir
-                                </button>
+                                </button>}
                               </div>
                             </div>
                               </motion.div>
@@ -1863,6 +1908,74 @@ export function AgendaCalendar({
             </div>
           </div>
         )}
+      </ObsidianSheet>
+
+      <ObsidianSheet open={Boolean(captacaoDetalhe)} onClose={fecharCaptacao} as="div" className="max-w-lg" labelledBy="agenda-captacao-titulo">
+        {captacaoDetalhe && (() => {
+          const resumo = captacaoDetalhe.captacao;
+          const gravada = captacaoDetalhe.status === 'gravada';
+          const total = resumo?.checklistTotal || 0;
+          const feitos = resumo?.checklistFeitos || 0;
+          return (
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: COR_CAPTACAO }}>
+                    <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />Captação · Conteúdo
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] normal-case tracking-wide ${statusBadgeClass(captacaoDetalhe.status)}`}>{statusTexto(captacaoDetalhe.status)}</span>
+                  </p>
+                  <h3 id="agenda-captacao-titulo" className="mt-1 break-words text-xl font-extrabold">{captacaoDetalhe.titulo}</h3>
+                </div>
+                <button type="button" onClick={(event) => { event.stopPropagation(); fecharCaptacao(); }} aria-label="Fechar captação" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-400 hover:bg-white/[0.06]"><X className="h-5 w-5" /></button>
+              </div>
+              <div className="space-y-3 rounded-xl bg-elevated p-4 text-sm text-zinc-300">
+                <p className="flex items-center gap-2"><Calendar className="h-4 w-4 shrink-0 text-lime-300" />{dataFormatada(captacaoDetalhe.dataChave)}</p>
+                <p className="flex items-center gap-2"><Clock3 className="h-4 w-4 shrink-0 text-lime-300" />{captacaoDetalhe.horarioInicio || 'Dia inteiro (sem horário marcado)'}</p>
+                <p className="flex min-w-0 items-center gap-2"><MapPin className="h-4 w-4 shrink-0 text-lime-300" /><span className="min-w-0 break-words">{captacaoDetalhe.local || 'Local não informado'}</span></p>
+                <p className="flex items-center gap-2">
+                  {resumo?.perfilNome
+                    ? <><i className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: resumo.perfilCor || COR_CAPTACAO }} />Perfil: {resumo.perfilNome}</>
+                    : <><i className="h-3 w-3 shrink-0 rounded-full bg-zinc-600" />Vários perfis / nenhum</>}
+                </p>
+                {Boolean(resumo?.posts) && <p className="flex items-center gap-2"><Clapperboard className="h-4 w-4 shrink-0 text-lime-300" />{resumo?.posts} post{(resumo?.posts || 0) > 1 ? 's' : ''} para gravar</p>}
+              </div>
+              <div>
+                <h4 className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-zinc-400">
+                  <span className="inline-flex items-center gap-1.5"><ListChecks className="h-3.5 w-3.5" />Checklist de equipamentos</span>
+                  <span className="tabular-nums text-zinc-200">{feitos}/{total}</span>
+                </h4>
+                {total > 0 ? (
+                  <div role="progressbar" aria-label="Checklist de equipamentos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={feitos} className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
+                    <span className="block h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.round((feitos / total) * 100)}%`, backgroundColor: feitos === total ? '#10B981' : '#F59E0B' }} />
+                  </div>
+                ) : <p className="text-xs text-zinc-500">Nenhum item no checklist.</p>}
+              </div>
+              <div>
+                <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-zinc-400"><Users className="h-3.5 w-3.5" />Quem vai</h4>
+                {resumo?.participantes.length ? (
+                  <ul className="flex flex-wrap gap-1.5">
+                    {resumo.participantes.map((nome, indice) => <li key={`${nome}-${indice}`} className="rounded-full border border-white/[0.12] px-2.5 py-1 text-xs font-semibold text-zinc-200">{nome}</li>)}
+                  </ul>
+                ) : <p className="text-xs text-zinc-500">Ninguém escolhido ainda.</p>}
+              </div>
+              {captacaoDetalhe.descricao && <div><h4 className="text-xs font-bold uppercase tracking-wide text-zinc-400">Roteiro do dia</h4><p className="mt-1 line-clamp-6 whitespace-pre-wrap text-sm text-zinc-300">{captacaoDetalhe.descricao}</p></div>}
+              <p className="text-[11px] leading-relaxed text-zinc-500">Captações ficam só no CRM (não vão para o Google Agenda). Para mudar data, horário ou checklist, abra no Conteúdo.</p>
+              <div className="flex flex-col gap-2 border-t border-white/[0.08] pt-4 sm:flex-row sm:flex-wrap">
+                {onAbrirCaptacao && resumo && (
+                  <button type="button" onClick={() => { fecharCaptacao(); onAbrirCaptacao(resumo.id); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-lime-400/30 bg-lime-400/10 px-3 py-2 text-sm font-semibold text-lime-200 transition hover:bg-lime-400/20">
+                    <ExternalLink className="h-4 w-4" />Abrir no Conteúdo
+                  </button>
+                )}
+                {!gravada && (
+                  <button type="button" onClick={() => void marcarGravada(captacaoDetalhe)} disabled={marcandoGravada} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-60">
+                    {marcandoGravada ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{marcandoGravada ? 'Salvando...' : 'Marcar como gravada'}
+                  </button>
+                )}
+                {captacaoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(captacaoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.12] px-3 py-2 text-sm font-medium text-zinc-300 hover:bg-white/[0.05]"><MapPin className="h-4 w-4" />Google Maps</a>}
+              </div>
+            </div>
+          );
+        })()}
       </ObsidianSheet>
 
       <AnimatePresence>

@@ -37,6 +37,7 @@ import {
 import type { AgendamentoCRM, EventoGoogle } from '@/components/AgendaCalendar';
 import { buildAgendaWorkspaceItems } from '@/components/AgendaWorkspace';
 import MiniAgenda from '@/components/ui/MiniAgenda';
+import { useCaptacoesAgenda } from '@/lib/useCaptacoesAgenda';
 import ResumoProjetosInicio from '@/components/ResumoProjetosInicio';
 import { AreaComparisonChart, RadialProgress, Sparkline } from '@/components/ui/ObsidianCharts';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
@@ -447,10 +448,11 @@ export default function DashboardInicio({
     personalizado: `Personalizado · ${configuracoes.aliquota_imposto}%`,
   };
 
+  const { captacoes: captacoesConteudo, perfis: perfisConteudo } = useCaptacoesAgenda();
   const agendaItems = useMemo(
-    () => buildAgendaWorkspaceItems(agendamentos, eventosGoogle || [])
+    () => buildAgendaWorkspaceItems(agendamentos, eventosGoogle || [], {}, new Set(), { captacoes: captacoesConteudo, perfis: perfisConteudo })
       .filter((item) => !statusCancelado(item.status)),
-    [agendamentos, eventosGoogle],
+    [agendamentos, eventosGoogle, captacoesConteudo, perfisConteudo],
   );
   const planilhaMesesReceitas = pagamentosReceita;
   const planilhaMesesDespesas = pagamentosDespesa;

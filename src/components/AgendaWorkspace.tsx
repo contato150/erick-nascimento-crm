@@ -11,10 +11,11 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, Lightbulb, MapPin, Plus } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Clapperboard, Clock3, Lightbulb, MapPin, Plus } from 'lucide-react';
 import { EASE_OUT_EXPO, SPRING_INDICADOR, SlidingTabIndicator } from '@/components/ui/MotionPrimitives';
 import type { AgendamentoCRM, EventoGoogle, MembroEquipe } from '@/components/AgendaCalendar';
 import { parseLocalDate } from '@/lib/crm-format';
+import type { DadosCaptacoesAgenda } from '@/lib/conteudo';
 
 export interface AgendaWorkspaceEvent {
   id: string;
@@ -30,7 +31,8 @@ export interface AgendaWorkspaceEvent {
   clienteWhatsapp: string;
   descricao: string;
   observacoesTecnicas: string;
-  origem: 'crm' | 'google';
+  /** 'captacao' = dia de gravação do módulo Conteúdo (só no CRM, não vai para o Google). */
+  origem: 'crm' | 'google' | 'captacao';
   status: string;
   checklist: string[];
   equipe: MembroEquipe[];
@@ -48,6 +50,18 @@ export interface AgendaWorkspaceEvent {
   /** colorId do evento no Google (1 a 11), quando o usuário escolheu uma cor lá. */
   corGoogle?: string;
   calendarCor?: string;
+  /** Dados extras quando o item é uma captação do Conteúdo. */
+  captacao?: ResumoCaptacaoAgenda;
+}
+
+export interface ResumoCaptacaoAgenda {
+  id: string;
+  perfilNome: string;
+  perfilCor: string;
+  checklistFeitos: number;
+  checklistTotal: number;
+  participantes: string[];
+  posts: number;
 }
 
 export type DisponibilidadeAgenda = 'livre' | 'ocupado' | 'lotado';
@@ -106,6 +120,7 @@ export function buildAgendaWorkspaceItems(
   eventosGoogle: EventoGoogle[] = [],
   statusOptimista: Record<string, string> = {},
   eventosOcultosOptimistas: Set<string> = new Set(),
+  captacoes: DadosCaptacoesAgenda = { captacoes: [], perfis: [] },
 ): AgendaWorkspaceEvent[] {
   const eventosGooglePorId = new Map(eventosGoogle.map((evento) => [evento.id, evento]));
   const crm = agendamentos.map((agendamento): AgendaWorkspaceEvent => {
@@ -196,9 +211,71 @@ export function buildAgendaWorkspaceItems(
     };
   });
 
-  return [...crm, ...google]
+  return [...crm, ...google, ...captacoesParaAgenda(captacoes)]
     .filter((item) => !eventosOcultosOptimistas.has(item.id))
     .sort((a, b) => a.dataChave.localeCompare(b.dataChave) || compararItensDoDia(a, b));
+}
+
+/** Cor própria das captações do Conteúdo (lima: nenhum tipo do CRM usa). */
+export const COR_CAPTACAO = '#A3E635';
+export const ROTULO_CAPTACAO = 'Captação';
+
+/**
+ * Captações do Conteúdo como itens da Agenda. Canceladas não aparecem.
+ * Sem horário = dia inteiro (não conta para o "Lotado"); com horário ocupa 1h na grade.
+ */
+export function captacoesParaAgenda({ captacoes, perfis }: DadosCaptacoesAgenda): AgendaWorkspaceEvent[] {
+  const perfisPorId = new Map(perfis.map((perfil) => [perfil.id, perfil]));
+  return captacoes
+    .filter((captacao) => captacao.status === 'agendada' || captacao.status === 'gravada')
+    .map((captacao): AgendaWorkspaceEvent | null => {
+      const dia = (captacao.data || '').slice(0, 10);
+      if (!parseLocalDate(dia)) return null;
+      const hora = /^\d{2}:\d{2}/.test(captacao.hora || '') ? (captacao.hora || '').slice(0, 5) : '';
+      const inicio = hora ? new Date(`${dia}T${hora}:00`) : null;
+      const temHora = Boolean(inicio && !Number.isNaN(inicio.getTime()));
+      const fim = temHora && inicio ? new Date(inicio.getTime() + 60 * 60_000) : null;
+      const horarioFim = fim ? horaEvento(fim.toISOString()) : '';
+      const perfil = captacao.perfil_id ? perfisPorId.get(captacao.perfil_id) : undefined;
+      return {
+        id: `captacao-${captacao.id}`,
+        titulo: captacao.titulo || 'Captação',
+        dataChave: dia,
+        dataChaves: [dia],
+        horarioInicio: temHora ? hora : '',
+        horarioFim: temHora ? horarioFim : '',
+        horario: temHora ? hora : 'Dia inteiro',
+        categoria: ROTULO_CAPTACAO,
+        local: captacao.local || '',
+        cliente: '',
+        clienteWhatsapp: '',
+        descricao: captacao.roteiro || '',
+        observacoesTecnicas: '',
+        origem: 'captacao',
+        status: captacao.status,
+        checklist: [],
+        equipe: [],
+        bufferMinutos: 0,
+        startRaw: temHora && inicio ? inicio.toISOString() : dia,
+        endRaw: temHora && fim ? fim.toISOString() : dia,
+        allDay: !temHora,
+        captacao: {
+          id: captacao.id,
+          perfilNome: perfil?.nome || '',
+          perfilCor: perfil?.cor || '',
+          checklistFeitos: captacao.checklist.filter((item) => item.feito).length,
+          checklistTotal: captacao.checklist.length,
+          participantes: captacao.participantes.map((participante) => participante.nome).filter(Boolean),
+          posts: captacao.item_ids.length,
+        },
+      };
+    })
+    .filter((item): item is AgendaWorkspaceEvent => Boolean(item));
+}
+
+/** Captação já gravada: aparece em tom apagado. */
+export function captacaoGravadaAgenda(item: AgendaWorkspaceEvent) {
+  return item.origem === 'captacao' && item.status === 'gravada';
 }
 
 /** Jornada usada para dizer se o dia está lotado (8 horas de compromissos com horário). */
@@ -307,6 +384,7 @@ export interface TipoEventoAgenda {
 
 /** O que o evento é: tipo de trabalho do CRM ou tipo deduzido pelo título no Google. */
 export function tipoEventoAgenda(item: AgendaWorkspaceEvent): TipoEventoAgenda {
+  if (item.origem === 'captacao') return { chave: 'captacao-conteudo', rotulo: ROTULO_CAPTACAO, cor: COR_CAPTACAO };
   if (item.origem === 'crm') {
     return { chave: `crm-${item.categoria}`, rotulo: item.categoria || 'Trabalho', cor: CORES_CATEGORIA_CRM[item.categoria] || '#10B981' };
   }
@@ -329,6 +407,7 @@ export function prioridadeAltaAgenda(item: AgendaWorkspaceEvent) {
 
 /** Lembretes de dia inteiro ficam discretos no calendário (com horário aparecem normais). */
 export function eventoDiscretoAgenda(item: AgendaWorkspaceEvent) {
+  if (captacaoGravadaAgenda(item)) return true;
   if (prioridadeAltaAgenda(item)) return false;
   return item.origem === 'google' && item.allDay;
 }
@@ -344,12 +423,15 @@ function pesoExibicao(item: AgendaWorkspaceEvent) {
 export function statusTextoAgenda(value?: string) {
   if (value === 'pre_reserva') return 'Pré-reserva';
   if (value === 'realizado') return 'Realizado';
+  if (value === 'agendada') return 'Agendada';
+  if (value === 'gravada') return 'Gravada';
   return 'Confirmado';
 }
 
 export function statusBadgeAgenda(value?: string) {
   if (value === 'pre_reserva') return 'border border-dashed border-[#D4AF37]/70 bg-[#D4AF37]/10 text-gold-text';
-  if (value === 'realizado') return 'border border-white/[0.08] bg-white/[0.06] text-zinc-400';
+  if (value === 'realizado' || value === 'gravada') return 'border border-white/[0.08] bg-white/[0.06] text-zinc-400';
+  if (value === 'agendada') return 'border border-lime-400/25 bg-lime-400/10 text-lime-300';
   return 'border border-emerald-500/25 bg-emerald-500/10 text-emerald-300';
 }
 
@@ -439,6 +521,7 @@ const ponteiroServidor = () => false;
 
 /** Pode arrastar: trabalhos do CRM com horário e qualquer evento do Google que tenha id. */
 function podeArrastar(item: AgendaWorkspaceEvent) {
+  if (item.origem === 'captacao') return false; // captações só mudam de data no Conteúdo
   if (item.origem === 'crm') return Boolean(item.agendamentoId) && !item.allDay && Boolean(item.horarioInicio && item.horarioFim);
   return Boolean(item.googleId) && (item.allDay || Boolean(item.horarioInicio && item.horarioFim));
 }
@@ -707,6 +790,7 @@ export default function AgendaWorkspace({
   const noEventsForDate = allEventsSelectedDate.length === 0;
   const totalTrabalhos = allEventsSelectedDate.filter((item) => item.origem === 'crm').length;
   const totalPessoais = allEventsSelectedDate.filter((item) => item.origem === 'google').length;
+  const totalCaptacoes = allEventsSelectedDate.filter((item) => item.origem === 'captacao').length;
 
   // Legenda com os tipos que aparecem no período que está na tela.
   const tiposVisiveis = useMemo(() => {
@@ -822,9 +906,11 @@ export default function AgendaWorkspace({
                             onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
                             aria-label={`Detalhes: ${item.titulo}`}
                             title={`${item.titulo} (${tipo.rotulo})`}
-                            className={`flex max-w-full items-center gap-1 truncate rounded-md border border-white/[0.06] bg-white/[0.05] px-1.5 py-0.5 text-left text-[9px] font-medium leading-4 text-zinc-300 transition hover:bg-white/[0.09] hover:text-white sm:text-[10px] ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                            className={`flex max-w-full items-center gap-1 truncate rounded-md border border-white/[0.06] bg-white/[0.05] px-1.5 py-0.5 text-left text-[9px] font-medium leading-4 text-zinc-300 transition hover:bg-white/[0.09] hover:text-white sm:text-[10px] ${arrastavel ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
                           >
-                            <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: tipo.cor }} />
+                            {item.origem === 'captacao'
+                              ? <Clapperboard className="h-2.5 w-2.5 shrink-0" style={{ color: tipo.cor }} aria-hidden="true" />
+                              : <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: tipo.cor }} />}
                             <span className="truncate">{item.titulo}</span>
                           </button>
                         );
@@ -843,6 +929,7 @@ export default function AgendaWorkspace({
                           title={`${item.horario} · ${item.titulo} · ${tipo.rotulo}${alta ? ' · prioridade alta' : ''}${arrastavel ? ' (arraste para mudar)' : ''}`}
                         >
                           {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black leading-none text-white">!</span>}
+                          {item.origem === 'captacao' && <Clapperboard className="h-2.5 w-2.5 shrink-0" style={{ color: tipo.cor }} aria-hidden="true" />}
                           <span className="shrink-0 tabular-nums" style={{ color: tipo.cor }}>{item.horarioInicio || 'Dia'}</span>
                           <span className="min-w-0 truncate">{item.titulo}</span>
                         </button>
@@ -930,7 +1017,7 @@ export default function AgendaWorkspace({
               onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
               className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg px-2 py-1 text-left text-[10px] leading-tight transition-[filter,opacity] hover:brightness-125 ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 ${
                 item.status === 'pre_reserva' ? 'border border-dashed border-[#D4AF37]/80' : ''
-              } ${alta ? 'ring-1 ring-rose-400/70' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''}`}
+              } ${alta ? 'ring-1 ring-rose-400/70' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-55' : ''}`}
               style={{
                 top: topo,
                 height: altura,
@@ -944,9 +1031,10 @@ export default function AgendaWorkspace({
             >
               <span className="flex items-center gap-1 font-bold text-zinc-50">
                 {alta && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black text-white">!</span>}
+                {item.origem === 'captacao' && <Clapperboard className="h-3 w-3 shrink-0" style={{ color: cor }} aria-hidden="true" />}
                 <span className="truncate">{item.titulo}</span>
               </span>
-              <span className="block tabular-nums" style={{ color: cor }}>{item.horario}</span>
+              <span className="block tabular-nums" style={{ color: cor }}>{item.horario}{captacaoGravadaAgenda(item) ? ' · gravada' : ''}</span>
               {largo && altura > 50 && <span className="mt-0.5 block truncate text-zinc-400">{tipoEventoAgenda(item).rotulo}</span>}
               {largo && item.local && altura > 66 && <span className="mt-0.5 flex items-center gap-1 truncate text-zinc-400"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span>}
             </button>
@@ -1010,10 +1098,12 @@ export default function AgendaWorkspace({
                     {...propsArrastavel(item)}
                     onClick={() => onEventClick(item)}
                     title={`${item.titulo} · ${tipoEventoAgenda(item).rotulo}`}
-                    className={`flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium ${eventoDiscretoAgenda(item) ? 'border border-white/[0.06] bg-white/[0.05] text-zinc-300 hover:text-white' : 'text-zinc-100'} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                    className={`flex items-center gap-1 truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-medium ${eventoDiscretoAgenda(item) ? 'border border-white/[0.06] bg-white/[0.05] text-zinc-300 hover:text-white' : 'text-zinc-100'} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
                     style={eventoDiscretoAgenda(item) ? undefined : { backgroundColor: `${corEventoAgenda(item)}26`, boxShadow: `inset 3px 0 0 ${corEventoAgenda(item)}` }}
                   >
-                    {eventoDiscretoAgenda(item) && <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />}
+                    {item.origem === 'captacao'
+                      ? <Clapperboard className="h-3 w-3 shrink-0" style={{ color: corEventoAgenda(item) }} aria-hidden="true" />
+                      : eventoDiscretoAgenda(item) && <i className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />}
                     <span className="truncate">{item.titulo}</span>
                   </button>
                 ))}
@@ -1094,7 +1184,12 @@ export default function AgendaWorkspace({
 
         <div className="scrollbar-subtle flex items-center gap-3 overflow-x-auto border-b border-white/[0.06] px-3 py-2 text-[11px] font-medium text-zinc-300 sm:gap-4 sm:px-4">
           {tiposVisiveis.map((tipo) => (
-            <span key={tipo.chave} className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: tipo.cor }} />{tipo.rotulo}</span>
+            <span key={tipo.chave} className="inline-flex shrink-0 items-center gap-1.5">
+              {tipo.rotulo === ROTULO_CAPTACAO
+                ? <Clapperboard className="h-3 w-3" style={{ color: tipo.cor }} aria-hidden="true" />
+                : <i className="h-2 w-2 rounded-full" style={{ backgroundColor: tipo.cor }} />}
+              {tipo.rotulo}
+            </span>
           ))}
           <span className="inline-flex shrink-0 items-center gap-1.5"><i className="h-2 w-3 rounded-sm border border-dashed border-[#D4AF37]" />Pré-reserva</span>
           <span className="inline-flex shrink-0 items-center gap-1.5"><span className="flex h-3 w-3 items-center justify-center rounded-full bg-rose-500 text-[8px] font-black text-white">!</span>Prioridade alta</span>
@@ -1169,7 +1264,7 @@ export default function AgendaWorkspace({
               >
                 <h3 className="mt-1 text-base font-bold text-zinc-50 sm:text-lg">{dataPorExtenso(effectiveSelectedDate)}</h3>
                 <p className="mt-1 text-xs font-medium text-zinc-400 sm:text-sm">
-                  {loading ? 'Carregando compromissos...' : `${plural(totalTrabalhos, 'trabalho', 'trabalhos')} · ${plural(totalPessoais, 'pessoal', 'pessoais')}`}
+                  {loading ? 'Carregando compromissos...' : `${plural(totalTrabalhos, 'trabalho', 'trabalhos')} · ${plural(totalPessoais, 'pessoal', 'pessoais')}${totalCaptacoes ? ` · ${plural(totalCaptacoes, 'captação', 'captações')}` : ''}`}
                 </p>
               </motion.div>
             </AnimatePresence>
@@ -1273,7 +1368,7 @@ export default function AgendaWorkspace({
                           <button
                             type="button"
                             onClick={() => onEventClick(item)}
-                            className={`w-full rounded-xl border border-white/[0.08] border-l-4 bg-white/[0.02] p-3 text-left transition hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.04] ${item.status === 'pre_reserva' ? 'border-dashed' : ''}`}
+                            className={`w-full rounded-xl border border-white/[0.08] border-l-4 bg-white/[0.02] p-3 text-left transition hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.04] ${item.status === 'pre_reserva' ? 'border-dashed' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-60' : ''}`}
                             style={{ borderLeftColor: corEventoAgenda(item) }}
                           >
                             <span className="flex items-start justify-between gap-2">
@@ -1284,7 +1379,9 @@ export default function AgendaWorkspace({
                                   {item.horario || 'Dia inteiro'}
                                 </span>
                               </span>
-                              <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+                              {item.origem === 'captacao'
+                                ? <Clapperboard className="mt-0.5 h-4 w-4 shrink-0" style={{ color: COR_CAPTACAO }} aria-hidden="true" />
+                                : <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />}
                             </span>
                             <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
                               <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold" style={{ backgroundColor: `${corEventoAgenda(item)}1f`, color: corEventoAgenda(item) }}><i className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />{tipoEventoAgenda(item).rotulo}</span>

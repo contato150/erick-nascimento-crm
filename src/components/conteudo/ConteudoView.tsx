@@ -13,7 +13,7 @@ import { useAviso } from '@/components/ui/Toast';
 import { listarEquipe, type EquipeMembroCRM } from '@/lib/crm-service';
 import { dataLocalHoje } from '@/lib/crm-format';
 import {
-  ModuloConteudoInativo, atualizarItem, avisarConteudoAtualizado, carregarConteudo, criarItem, dataCurta,
+  CHAVE_ABRIR_CAPTACAO, ModuloConteudoInativo, atualizarItem, avisarConteudoAtualizado, carregarConteudo, criarItem, dataCurta,
   extrasAoMudarEtapa, infoEtapa, urlsAssinadas,
   type ArquivoConteudo, type CaptacaoConteudo, type DadosConteudo, type EtapaConteudo, type ItemConteudo, type ItemInput, type PerfilConteudo,
 } from '@/lib/conteudo';
@@ -71,6 +71,8 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
   const [editor, setEditor] = useState<{ item: ItemConteudo | null; rascunho?: RascunhoItem; chave: number } | null>(null);
   const [perfilForm, setPerfilForm] = useState<{ perfil: PerfilConteudo | null } | null>(null);
   const [urls, setUrls] = useState<Record<string, string>>({});
+  /** Captação pedida pela Agenda ("Abrir no Conteúdo"). */
+  const [captacaoPedida, setCaptacaoPedida] = useState<string | null>(null);
   const pedidos = useRef(new Set<string>());
   const fila = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -93,6 +95,16 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
       setHoje(dataLocalHoje());
       const aba = lerLocal(CHAVE_ABA);
       if (SUB_ABAS.some((a) => a.id === aba)) setSub(aba as SubAbaConteudo);
+      let pedida = '';
+      try {
+        pedida = window.sessionStorage.getItem(CHAVE_ABRIR_CAPTACAO) || '';
+        window.sessionStorage.removeItem(CHAVE_ABRIR_CAPTACAO);
+      } catch { /* sem armazenamento */ }
+      if (pedida) {
+        setSub('captacao');
+        gravarLocal(CHAVE_ABA, 'captacao');
+        setCaptacaoPedida(pedida);
+      }
       const perfil = lerLocal(CHAVE_PERFIL);
       if (perfil) setPerfilSelecionado(perfil);
       void carregar();
@@ -122,6 +134,7 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
   const escolherPerfil = useCallback((id: string) => { setPerfilSelecionado(id); gravarLocal(CHAVE_PERFIL, id); }, []);
   const irPara = useCallback((aba: SubAbaConteudo) => {
     setSub(aba);
+    setCaptacaoPedida(null);
     gravarLocal(CHAVE_ABA, aba);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -282,7 +295,12 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
                 {sub === 'producao' && <ProducaoConteudo />}
                 {sub === 'aprovacao' && <AprovacaoConteudo />}
                 {sub === 'feed' && <FeedConteudo />}
-                {sub === 'captacao' && <CaptacaoView />}
+                {sub === 'captacao' && (
+                  <CaptacaoView
+                    abrirCaptacao={captacaoPedida ? dados.captacoes.find((c) => c.id === captacaoPedida) || null : null}
+                    onFecharPedida={() => setCaptacaoPedida(null)}
+                  />
+                )}
                 {sub === 'aniversariantes' && <AniversariantesConteudo />}
                 {sub === 'perfis' && <PerfisConteudo />}
               </div>
