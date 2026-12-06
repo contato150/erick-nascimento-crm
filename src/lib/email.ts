@@ -23,19 +23,25 @@ function escapar(texto: string) {
   return texto.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 }
 
+// Visual da marca (tema claro). Só estilos inline: clientes de e-mail ignoram <style>.
+const FONTE = "'Google Sans',Arial,sans-serif";
+const LOGO_CLARA = `${URL_CRM}/marca/assinatura-clara.png`;
+
 function montarHtml(email: Email) {
-  const paragrafos = email.paragrafos.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:#3f3f46">${escapar(p).replace(/\n/g, '<br>')}</p>`).join('');
+  const paragrafos = email.paragrafos.map((p) => `<p style="margin:0 0 14px;font-family:${FONTE};font-size:15px;line-height:1.55;letter-spacing:-0.02em;color:#1A1A1A">${escapar(p).replace(/\n/g, '<br>')}</p>`).join('');
   const botao = email.botao
-    ? `<p style="margin:22px 0 4px"><a href="${escapar(email.botao.link)}" style="display:inline-block;background:#047857;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 20px;border-radius:10px">${escapar(email.botao.texto)}</a></p>`
+    ? `<p style="margin:22px 0 4px"><a href="${escapar(email.botao.link)}" style="display:inline-block;background:#0D351D;color:#F2F2F2;text-decoration:none;font-family:${FONTE};font-weight:700;font-size:14px;letter-spacing:-0.02em;padding:12px 20px;border-radius:10px">${escapar(email.botao.texto)}</a></p>`
     : '';
-  return `<!doctype html><html><body style="margin:0;background:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif">
+  return `<!doctype html><html><body style="margin:0;background:#F2F2F2;font-family:${FONTE}">
 <div style="max-width:520px;margin:0 auto;padding:28px 16px">
-<div style="background:#ffffff;border-radius:16px;padding:28px;border:1px solid #e4e4e7">
-<p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a16207">CRM Erick Nascimento</p>
-<h1 style="margin:0 0 18px;font-size:20px;color:#18181b">${escapar(email.titulo)}</h1>
+<div style="background:#FFFFFF;border-radius:16px;border:1px solid #D6CFC1;overflow:hidden">
+<div style="background:#0D351D;padding:22px 28px"><img src="${LOGO_CLARA}" width="160" alt="Erick Nascimento" style="display:block;width:160px;height:auto;border:0"></div>
+<div style="padding:28px">
+<h1 style="margin:0 0 18px;font-family:${FONTE};font-size:20px;font-weight:700;text-transform:uppercase;letter-spacing:-0.04em;color:#1A1A1A">${escapar(email.titulo)}</h1>
 ${paragrafos}${botao}
 </div>
-<p style="margin:16px 0 0;font-size:12px;color:#a1a1aa;text-align:center">E-mail automático do CRM. Não precisa responder.</p>
+</div>
+<p style="margin:16px 0 0;font-family:${FONTE};font-size:12px;color:#575A55;text-align:center">E-mail automático do CRM Erick Nascimento. Não precisa responder.</p>
 </div></body></html>`;
 }
 
