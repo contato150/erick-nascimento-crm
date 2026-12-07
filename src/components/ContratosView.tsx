@@ -25,6 +25,7 @@ import {
   atualizarClienteDoContrato,
   atualizarVencimentoLancamento,
   atualizarTermoImagemContrato,
+  criarDespesa,
   excluirTemplateContrato,
   salvarTemplateContrato,
   type ConfiguracoesProdutora,
@@ -305,6 +306,51 @@ export default function ContratosView({
   const [focoAplicado, setFocoAplicado] = useState(0);
   const [cancelando, setCancelando] = useState<ContratoCRM | null>(null);
   const [salvandoCancelamento, setSalvandoCancelamento] = useState(false);
+  const [despesaContrato, setDespesaContrato] = useState<ContratoCRM | null>(null);
+  const [salvandoDespesa, setSalvandoDespesa] = useState(false);
+  const [formDespesa, setFormDespesa] = useState({
+    descricao: "",
+    categoria: "Produção / Freela",
+    valor: "",
+    dataVencimento: hoje,
+  });
+
+  function abrirDespesaContrato(contrato: ContratoCRM) {
+    setDespesaContrato(contrato);
+    setFormDespesa({
+      descricao: `Custo - ${contrato.titulo_projeto}`,
+      categoria: "Produção / Freela",
+      valor: "",
+      dataVencimento: hoje,
+    });
+  }
+
+  async function salvarDespesaContrato(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!despesaContrato) return;
+    const valor = Number(formDespesa.valor);
+    if (!(valor > 0)) {
+      onNotificar("Informe um valor maior que zero para a despesa.", true);
+      return;
+    }
+    setSalvandoDespesa(true);
+    try {
+      await criarDespesa({
+        descricao: formDespesa.descricao.trim() || `Custo - ${despesaContrato.titulo_projeto}`,
+        categoria: formDespesa.categoria.trim() || "Produção / Freela",
+        valor,
+        dataVencimento: formDespesa.dataVencimento || hoje,
+        contratoId: despesaContrato.id,
+      });
+      setDespesaContrato(null);
+      onNotificar("Despesa vinculada ao contrato registrada!");
+      await onDadosAtualizados?.();
+    } catch (error) {
+      onNotificar(error instanceof Error ? error.message : "Não foi possível registrar a despesa.", true);
+    } finally {
+      setSalvandoDespesa(false);
+    }
+  }
   const tiposTrabalhoDisponiveis = tiposTrabalho?.length
     ? tiposTrabalho.map((tipo) => tipo.nome)
     : TIPOS_TRABALHO;
@@ -1039,8 +1085,10 @@ export default function ContratosView({
           financeiro={financeiro}
           ocultas={colunasOcultas}
           salvando={salvando}
+          moeda={moeda}
           onEditar={iniciarEdicaoContrato}
           onDetalhes={setDetalhe}
+          onDespesa={abrirDespesaContrato}
           onExcluir={setExcluindo}
           linkWhatsApp={linkWhatsApp}
         />
@@ -1077,10 +1125,17 @@ export default function ContratosView({
                     {contrato.numero_contrato && <span className="text-texto-suave">{contrato.numero_contrato}</span>}
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-linha pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
-                  <div><p className="text-xs uppercase tracking-wide text-texto-suave">Valor total</p><p className="mt-1 text-sm font-bold text-texto">{formatarMoeda(contrato.valor_total, moeda)}</p></div>
-                  <div><p className="text-xs uppercase tracking-wide text-texto-destaque/80">Sinal</p><p className="mt-1 text-sm font-semibold tabular-nums text-texto-destaque">{formatarMoeda(sinal?.valor || contrato.valor_sinal || 0, moeda)}</p></div>
-                </div>
+                {(() => {
+                  const res = resultadoDoTrabalho(contrato.id, financeiro);
+                  return (
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-linha pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+                      <div><p className="text-xs uppercase tracking-wide text-texto-suave">Valor total</p><p className="mt-1 text-sm font-bold text-texto">{formatarMoeda(contrato.valor_total, moeda)}</p></div>
+                      <div><p className="text-xs uppercase tracking-wide text-texto-destaque/80">Sinal</p><p className="mt-1 text-sm font-semibold tabular-nums text-texto-destaque">{formatarMoeda(sinal?.valor || contrato.valor_sinal || 0, moeda)}</p></div>
+                      <div><p className="text-xs uppercase tracking-wide text-alerta/80">Despesas</p><p className="mt-1 text-sm font-semibold tabular-nums text-alerta">{formatarMoeda(res.despesas, moeda)}</p></div>
+                      <div><p className="text-xs uppercase tracking-wide text-sucesso/80">Lucro real</p><p className={`mt-1 text-sm font-bold tabular-nums ${res.lucro >= 0 ? "text-sucesso" : "text-alerta"}`}>{formatarMoeda(res.lucro, moeda)}</p></div>
+                    </div>
+                  );
+                })()}
               </div>
               <div className="mt-4 flex flex-wrap gap-2 border-t border-linha pt-3">
                 <button type="button" onClick={() => void copiarLink(contrato.token_assinatura, contrato.id)} disabled={!contrato.token_assinatura} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-50">
@@ -1090,6 +1145,7 @@ export default function ContratosView({
                 <button type="button" onClick={() => { setTermoRapido(contrato.texto_termo_imagem || configuracoesProdutora.termo_imagem_padrao); setSalvarTermoPadrao(false); setTermoContrato(contrato); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><PenLine className="h-3.5 w-3.5" />Termo de Imagem</button>
                 <button type="button" onClick={() => setImprimirContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><FileText className="h-3.5 w-3.5" />Visualizar / Imprimir PDF</button>
                 {editavel && <button type="button" disabled={salvando} onClick={() => iniciarEdicaoContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha bg-superficie px-3 text-xs font-semibold text-texto hover:border-linha-forte hover:bg-superficie-suave disabled:opacity-50"><Pencil className="h-3.5 w-3.5" />Editar</button>}
+                <button type="button" onClick={() => abrirDespesaContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10"><Plus className="h-3.5 w-3.5" />Despesa</button>
                 <button type="button" onClick={() => setDetalhe(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Detalhes</button>
                 <button type="button" disabled={salvando} onClick={() => setExcluindo(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-alerta/20 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
               </div>
@@ -1462,7 +1518,10 @@ export default function ContratosView({
               )}
               {resultadoDetalhe && (
                 <div className="rounded-xl border border-linha bg-fundo p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Resultado deste trabalho</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Resultado deste trabalho</p>
+                    <button type="button" onClick={() => abrirDespesaContrato(detalheExibido)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-alerta/30 px-2.5 text-xs font-semibold text-alerta hover:bg-alerta/10"><Plus className="h-3.5 w-3.5" />Despesa</button>
+                  </div>
                   <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                     <div><p className="text-xs text-texto-suave">Já recebido</p><p className="font-bold text-sucesso">{formatarMoeda(resultadoDetalhe.recebido, moeda)}</p></div>
                     <div><p className="text-xs text-texto-suave">A receber</p><p className="font-bold text-texto">{formatarMoeda(resultadoDetalhe.aReceber, moeda)}</p></div>
@@ -1507,6 +1566,45 @@ export default function ContratosView({
           </section>
         </div></JanelaNoTopo>
       )}
+      {despesaContrato && (
+        <ModalShell title="Nova despesa do contrato" onClose={() => setDespesaContrato(null)} zIndex="z-[85]">
+          <form onSubmit={(event) => void salvarDespesaContrato(event)} className="space-y-4">
+            <div className="rounded-xl border border-linha bg-fundo p-3">
+              <p className="text-xs text-texto-suave">Contrato vinculado</p>
+              <p className="text-sm font-semibold text-texto">{despesaContrato.titulo_projeto}</p>
+              <p className="text-xs text-texto-suave">{despesaContrato.clientes?.nome || "Cliente não informado"}</p>
+            </div>
+            <FormField label="Descrição *">
+              <input required value={formDespesa.descricao} onChange={(e) => setFormDespesa((atual) => ({ ...atual, descricao: e.target.value }))} placeholder="Ex.: Freela 2º fotógrafo, aluguel de lente..." className={classesInput} />
+            </FormField>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <FormField label="Categoria">
+                <input list="categorias-despesa-contrato" value={formDespesa.categoria} onChange={(e) => setFormDespesa((atual) => ({ ...atual, categoria: e.target.value }))} placeholder="Produção / Freela" className={classesInput} />
+                <datalist id="categorias-despesa-contrato">
+                  <option value="Produção / Freela" />
+                  <option value="Equipamento" />
+                  <option value="Transporte" />
+                  <option value="Alimentação" />
+                  <option value="Edição" />
+                  <option value="Outros" />
+                </datalist>
+              </FormField>
+              <FormField label="Valor *">
+                <input type="number" required min="0.01" step="0.01" value={formDespesa.valor} onChange={(e) => setFormDespesa((atual) => ({ ...atual, valor: e.target.value }))} placeholder="2000.00" className={classesInput} />
+              </FormField>
+            </div>
+            <FormField label="Data da despesa *">
+              <input type="date" required value={formDespesa.dataVencimento} onChange={(e) => setFormDespesa((atual) => ({ ...atual, dataVencimento: e.target.value }))} className={classesInput} />
+              <span className="block text-xs text-texto-suave">Pode usar a data retroativa do serviço ou a data em que o pagamento caiu.</span>
+            </FormField>
+            <footer className="flex gap-3 pt-2">
+              <button type="button" onClick={() => setDespesaContrato(null)} className="min-h-11 flex-1 rounded-xl border border-linha text-sm font-semibold text-texto">Cancelar</button>
+              <button type="submit" disabled={salvandoDespesa} className="min-h-11 flex-1 rounded-xl bg-alerta px-4 text-sm font-bold text-sobre-status disabled:opacity-60">{salvandoDespesa ? "Salvando..." : "Registrar despesa"}</button>
+            </footer>
+          </form>
+        </ModalShell>
+      )}
+
       {cancelando && (
         <JanelaNoTopo><div className="fixed inset-0 z-[80] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharCancelamento(); }}>
           <section role="alertdialog" aria-modal="true" aria-labelledby="cancelar-contrato-titulo" className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-linha bg-superficie p-5 shadow-cartao sm:max-w-md sm:rounded-3xl sm:p-6">
@@ -1534,24 +1632,31 @@ const COLUNAS_CONTRATOS: Array<{ id: string; rotulo: string }> = [
   { id: 'total', rotulo: 'Valor total' },
   { id: 'recebido', rotulo: 'Recebido' },
   { id: 'deve', rotulo: 'Deve' },
+  { id: 'despesas', rotulo: 'Despesas' },
+  { id: 'lucro', rotulo: 'Lucro real' },
   { id: 'proximo', rotulo: 'Próx. recebimento' },
   { id: 'situacao', rotulo: 'Situação' },
   { id: 'criador', rotulo: 'Criado por' },
 ];
 
-function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes, onEditar, onExcluir, linkWhatsApp }: {
+function TabelaContratos({ contratos, financeiro, ocultas, salvando, moeda = "BRL", onDetalhes, onEditar, onDespesa, onExcluir, linkWhatsApp }: {
   contratos: ContratoCRM[];
   financeiro: LancamentoFinanceiroCRM[];
   ocultas: string[];
   salvando: boolean;
+  moeda?: CodigoMoeda;
   onDetalhes: (contrato: ContratoCRM) => void;
   onEditar: (contrato: ContratoCRM) => void;
+  onDespesa: (contrato: ContratoCRM) => void;
   onExcluir: (contrato: ContratoCRM) => void;
   linkWhatsApp: (contrato: ContratoCRM) => string;
 }) {
   const mostra = (id: string) => !ocultas.includes(id);
   const recebido = (contrato: ContratoCRM) => financeiro
     .filter((item) => item.contrato_id === contrato.id && item.tipo === 'receita' && item.status === 'pago')
+    .reduce((soma, item) => soma + Number(item.valor || 0), 0);
+  const despesasContrato = (contrato: ContratoCRM) => financeiro
+    .filter((item) => item.contrato_id === contrato.id && item.tipo === 'despesa' && !String(item.status).includes('cancel'))
     .reduce((soma, item) => soma + Number(item.valor || 0), 0);
   const TH = 'px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-texto-suave';
   if (!contratos.length) return <p className="rounded-2xl border border-dashed border-linha p-8 text-center text-sm text-texto-suave">Nenhum contrato com esses filtros.</p>;
@@ -1568,6 +1673,8 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
             {mostra('total') && <th className={`${TH} text-right`}>Total</th>}
             {mostra('recebido') && <th className={`${TH} text-right`}>Recebido</th>}
             {mostra('deve') && <th className={`${TH} text-right`}>Deve</th>}
+            {mostra('despesas') && <th className={`${TH} text-right`}>Despesas</th>}
+            {mostra('lucro') && <th className={`${TH} text-right`}>Lucro real</th>}
             {mostra('proximo') && <th className={TH}>Próx. recebimento</th>}
             {mostra('situacao') && <th className={TH}>Situação</th>}
             {mostra('criador') && <th className={TH}>Criado por</th>}
@@ -1576,7 +1683,10 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
         </thead>
         <tbody>
           {contratos.map((contrato) => {
-            const deve = Math.max(0, Number(contrato.valor_total || 0) - recebido(contrato));
+            const rec = recebido(contrato);
+            const desp = despesasContrato(contrato);
+            const lucroReal = rec - desp;
+            const deve = Math.max(0, Number(contrato.valor_total || 0) - rec);
             const proximo = financeiro
               .filter((item) => item.contrato_id === contrato.id && item.tipo === 'receita' && item.status !== 'pago' && !String(item.status).includes('cancel'))
               .sort((a, b) => String(a.data_vencimento).localeCompare(String(b.data_vencimento)))[0];
@@ -1590,13 +1700,16 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, onDetalhes,
                 {mostra('evento') && <td className="whitespace-nowrap px-3 py-3 text-texto">{contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '—'}</td>}
                 {mostra('total') && <td className="whitespace-nowrap px-3 py-3 text-right font-semibold text-texto">{formatarMoeda(contrato.valor_total)}</td>}
                 {mostra('recebido') && <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${recebido(contrato) > 0 ? 'text-sucesso' : 'text-texto-suave'}`}>{formatarMoeda(recebido(contrato))}</td>}
-                {mostra('deve') && <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${deve > 0 ? 'text-aviso' : 'text-texto-suave'}`}>{formatarMoeda(deve)}</td>}
+                {mostra('deve') && <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${deve > 0 ? 'text-aviso' : 'text-texto-suave'}`}>{formatarMoeda(deve, moeda)}</td>}
+                {mostra('despesas') && <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${desp > 0 ? 'text-alerta' : 'text-texto-suave'}`}>{formatarMoeda(desp, moeda)}</td>}
+                {mostra('lucro') && <td className={`whitespace-nowrap px-3 py-3 text-right font-semibold ${lucroReal > 0 ? 'text-sucesso' : lucroReal < 0 ? 'text-alerta' : 'text-texto-suave'}`}>{formatarMoeda(lucroReal, moeda)}</td>}
                 {mostra('proximo') && <td className="whitespace-nowrap px-3 py-3 text-xs text-texto">{proximo ? <>{formatarDataLocal(proximo.data_vencimento)}<span className="block text-texto-suave">{formatarMoeda(proximo.valor)}</span></> : <span className="text-texto-suave">{deve > 0 ? 'Sem parcela' : 'Quitado'}</span>}</td>}
                 {mostra('situacao') && <td className="whitespace-nowrap px-3 py-3 text-xs text-texto">{nomeStatus(contrato.status)}</td>}
                 {mostra('criador') && <td className="whitespace-nowrap px-3 py-3 text-xs text-texto">{contrato.criado_por || '—'}</td>}
                 <td className="whitespace-nowrap px-3 py-3">
                   <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
                     {aguardandoAssinatura(contrato.status) && <button type="button" onClick={() => onEditar(contrato)} className="min-h-9 rounded-lg border border-linha bg-superficie px-3 text-xs font-semibold text-texto hover:border-linha-forte hover:bg-superficie-suave">Editar</button>}
+                    <button type="button" onClick={() => onDespesa(contrato)} className="min-h-9 rounded-lg border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">+ Despesa</button>
                     <button type="button" onClick={() => onDetalhes(contrato)} className="min-h-9 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Detalhes</button>
                     {zap && <a href={zap} target="_blank" rel="noreferrer" aria-label={`Enviar contrato no WhatsApp para ${contrato.clientes?.nome || 'cliente'}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-sucesso/60 text-sucesso hover:bg-sucesso/10"><MessageCircle className="h-4 w-4" /></a>}
                     <button type="button" disabled={salvando} onClick={() => onExcluir(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-alerta/10 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>
