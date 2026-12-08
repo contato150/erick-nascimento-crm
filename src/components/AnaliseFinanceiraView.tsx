@@ -644,7 +644,7 @@ export default function AnaliseFinanceiraView({
                   <span className="whitespace-nowrap text-sucesso tabular-nums">{formatarMoeda(atual.recebido)}</span> e saiu{' '}
                   <span className="whitespace-nowrap text-alerta tabular-nums">{formatarMoeda(atual.gasto)}</span>.{' '}
                   {atual.impostoPrevisto > 0 && (
-                    <>Separando <span className="whitespace-nowrap text-texto-destaque tabular-nums">{formatarMoeda(atual.impostoPrevisto)}</span> de imposto, </>
+                    <>Separando <span className="whitespace-nowrap text-aviso tabular-nums">{formatarMoeda(atual.impostoPrevisto)}</span> de imposto, </>
                   )}
                   {atual.impostoPrevisto > 0 ? (atual.lucro >= 0 ? 'sobrou ' : 'faltou ') : (atual.lucro >= 0 ? 'Sobrou ' : 'Faltou ')}
                   <span className={`whitespace-nowrap font-bold tabular-nums ${atual.lucro >= 0 ? 'text-sucesso' : 'text-alerta'}`}>{formatarMoeda(Math.abs(atual.lucro))}</span>.
@@ -1082,7 +1082,7 @@ export default function AnaliseFinanceiraView({
                       )}
                       <div className="flex items-center justify-between gap-3 border-t border-linha pt-2">
                         <span className="font-bold text-texto">Total de imposto</span>
-                        <span className="font-bold text-texto-destaque tabular-nums">{formatarMoeda(atual.imposto)}</span>
+                        <span className="font-bold text-aviso tabular-nums">{formatarMoeda(atual.imposto)}</span>
                       </div>
                     </div>
                   ) : (

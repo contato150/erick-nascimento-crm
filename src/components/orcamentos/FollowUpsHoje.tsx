@@ -136,7 +136,7 @@ function LinhaFollowUp({ item, agora, envioPeloCrm, onAtualizado, onEncerrar, on
           <p className="truncate text-sm font-bold text-texto">{item.cliente_nome}</p>
           <p className="text-xs text-texto-suave">
             {item.tipo_trabalho || 'Sem tipo'}
-            {Number(item.valor_estimado) > 0 && <> · <span className="font-semibold text-texto-destaque">{formatarMoeda(item.valor_estimado)}</span></>}
+            {Number(item.valor_estimado) > 0 && <> · <span className="font-semibold text-texto">{formatarMoeda(item.valor_estimado)}</span></>}
             {' · '}sem resposta há {diasSemResposta} {diasSemResposta === 1 ? 'dia' : 'dias'}
           </p>
         </div>

@@ -380,7 +380,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
           className="min-h-9 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto" aria-label="Etapa do orçamento">
           {ETAPAS_FUNIL.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
         </select>
-        {Number(orcamento.valor_estimado) > 0 && <span className="text-xs font-bold text-texto-destaque">{formatarMoeda(orcamento.valor_estimado)}</span>}
+        {Number(orcamento.valor_estimado) > 0 && <span className="text-xs font-bold text-texto">{formatarMoeda(orcamento.valor_estimado)}</span>}
         {etapa === 'proposta_enviada' && (
           <button type="button" onClick={() => onMover(orcamento, 'follow_up')} className="ml-auto inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-aviso/30 bg-superficie px-2.5 text-xs font-semibold text-aviso">
             <UserX className="h-3.5 w-3.5" /> Não respondeu
@@ -398,7 +398,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
         <p className="text-xs text-texto-suave">{orcamento.tipo_trabalho || 'Sem tipo'} · {orcamento.origem || 'Outro'}</p>
       </div>
       <dl className="grid grid-cols-2 gap-2 text-xs">
-        <div className="rounded-xl bg-fundo px-3 py-2"><dt className="text-texto-suave">Valor</dt><dd className="mt-0.5 font-bold text-texto-destaque">{Number(orcamento.valor_estimado) > 0 ? formatarMoeda(orcamento.valor_estimado) : '—'}</dd></div>
+        <div className="rounded-xl bg-fundo px-3 py-2"><dt className="text-texto-suave">Valor</dt><dd className="mt-0.5 font-bold text-texto">{Number(orcamento.valor_estimado) > 0 ? formatarMoeda(orcamento.valor_estimado) : '—'}</dd></div>
         <div className="rounded-xl bg-fundo px-3 py-2"><dt className="text-texto-suave">Evento</dt><dd className="mt-0.5 font-semibold text-texto">{orcamento.data_evento ? formatarDataLocal(orcamento.data_evento) : '—'}</dd></div>
       </dl>
       <div>

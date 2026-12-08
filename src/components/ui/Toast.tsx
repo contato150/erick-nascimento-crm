@@ -16,8 +16,8 @@ type Avisar = (aviso: Omit<Aviso, 'id'> & { duracaoMs?: number }) => void;
 const ContextoAviso = createContext<Avisar | null>(null);
 
 const ESTILO: Record<TipoAviso, { classe: string; Icone: typeof Info }> = {
-  sucesso: { classe: 'border-sucesso/50 bg-primaria text-sucesso', Icone: CheckCircle2 },
-  erro: { classe: 'border-alerta/50 bg-alerta text-alerta', Icone: CircleAlert },
+  sucesso: { classe: 'border-sucesso/60 bg-superficie text-sucesso', Icone: CheckCircle2 },
+  erro: { classe: 'border-alerta/60 bg-superficie text-alerta', Icone: CircleAlert },
   info: { classe: 'border-linha-forte bg-superficie text-texto', Icone: Info },
 };
 
