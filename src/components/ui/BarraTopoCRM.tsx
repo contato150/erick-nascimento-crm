@@ -116,7 +116,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-preto/60 p-4" onClick={fecharParabens} role="dialog" aria-modal="true">
           <div className="obs-card w-full max-w-sm rounded-3xl border border-linha p-7 text-center" onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-superficie-suave"><IconeNivel nivel={NIVEIS_ESTUDIO[parabens]} className="h-10 w-10" /></div>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-widest text-texto-suave">Novo nível!</p>
+            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Novo nível!</p>
             <h2 className={`mt-1 text-2xl font-extrabold ${NIVEIS_ESTUDIO[parabens].cor}`}>{NIVEIS_ESTUDIO[parabens].nome}</h2>
             <p className="mt-2 text-sm text-texto">Parabéns! Você chegou a {compacto(NIVEIS_ESTUDIO[parabens].desde)} recebidos no ano.</p>
             <button type="button" onClick={fecharParabens} className="mt-5 min-h-11 w-full rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90">Continuar</button>
@@ -128,7 +128,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
           <IconeNivel nivel={atual} className="h-5 w-5 shrink-0" />
           <span className="hidden text-left sm:block">
             <span className="flex items-baseline gap-2">
-              <span className={`text-xs font-extrabold uppercase tracking-[0.14em] ${atual.cor}`}>{atual.nome}</span>
+              <span className={`text-xs font-extrabold uppercase tracking-[0.02em] ${atual.cor}`}>{atual.nome}</span>
               <span className="text-sm font-bold tabular-nums text-texto">{compacto(recebidoAno)}</span>
             </span>
             <span className="mt-1 block h-1.5 w-40 overflow-hidden rounded-full bg-superficie-suave"><span className={`block h-full rounded-full ${atual.barra} transition-all duration-500`} style={{ width: `${pct}%` }} /></span>
@@ -139,7 +139,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
             <div className="obs-card flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-linha" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-start justify-between gap-3 px-6 pb-3 pt-6">
                 <div>
-                  <h2 id="niveis-titulo" className="text-lg font-extrabold uppercase tracking-wide text-texto">Níveis de faturamento</h2>
+                  <h2 id="niveis-titulo" className="text-lg font-extrabold uppercase tracking-[0.02em] text-texto">Níveis de faturamento</h2>
                   <p className="mt-1 text-sm text-texto-suave">Pelo total que você já recebeu no ano. Hoje: <strong className="text-texto">{formatarMoeda(recebidoAno)}</strong></p>
                 </div>
                 <button type="button" onClick={() => setNivelAberto(false)} aria-label="Fechar" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-texto hover:bg-linha/50"><X className="h-4 w-4" /></button>
@@ -157,9 +157,9 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
                       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-superficie-suave ${bloqueado ? 'grayscale' : ''}`}><IconeNivel nivel={n} className="h-7 w-7" /></span>
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className={`text-sm font-extrabold uppercase tracking-wider ${i === indiceNivel ? n.cor : 'text-texto'}`}>{n.nome}</span>
-                          {i === indiceNivel && <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-sucesso">Você está aqui</span>}
-                          {bloqueado && <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-texto-suave"><Lock className="h-3 w-3" />Bloqueado</span>}
+                          <span className={`text-sm font-extrabold uppercase tracking-[0.02em] ${i === indiceNivel ? n.cor : 'text-texto'}`}>{n.nome}</span>
+                          {i === indiceNivel && <span className="rounded-full bg-primaria px-2 py-0.5 text-xs font-bold uppercase tracking-[0.02em] text-texto-sobre-primaria">Você está aqui</span>}
+                          {bloqueado && <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave"><Lock className="h-3 w-3" />Bloqueado</span>}
                         </span>
                         <span className="mt-0.5 block text-sm font-semibold tabular-nums text-texto">{formatarMoeda(n.desde)}{prox ? ` até ${formatarMoeda(prox.desde)}` : ' ou mais'}</span>
                         <span className="mt-0.5 block text-xs text-texto-suave">{bloqueado ? `Desbloqueia ao receber ${formatarMoeda(n.desde)} no ano.` : n.frase}</span>
@@ -185,7 +185,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
         </button>
         {sino && (
           <div className={painel}>
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">O que precisa de você</p>
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">O que precisa de você</p>
             {itensAvisos.length === 0 ? (
               marcouTudo ? (
               <p className="flex items-center gap-2 px-3 pb-3 text-sm font-semibold text-sucesso"><Check className="h-4 w-4" />Tudo marcado como visto</p>
@@ -194,7 +194,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
             )
             ) : itensAvisos.map((a) => (
               <button key={a.id} type="button" onClick={() => { setSino(false); marcarVisto([a]); onIr(a.aba); }} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-texto transition hover:bg-superficie-suave">
-                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-alerta/20 px-1.5 text-xs font-bold text-alerta">{a.quantidade}</span>
+                <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-alerta px-1.5 text-xs font-bold text-sobre-status">{a.quantidade}</span>
                 <span className="min-w-0 flex-1">{a.texto}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-texto-suave" />
               </button>
@@ -207,7 +207,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
       </div>
 
       <div ref={refMenu} className="relative">
-        <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label={`Menu da conta de ${nomeEstudio}`} className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-linha-forte bg-sucesso/15 text-sucesso">
+        <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label={`Menu da conta de ${nomeEstudio}`} className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-linha bg-superficie-suave text-texto">
           {avatarUrl ? <Image src={avatarUrl} alt="" fill sizes="40px" unoptimized className="object-cover" /> : <span className="text-xs font-extrabold">{iniciaisDoNome(nomeEstudio)}</span>}
         </button>
         {menu && (
@@ -215,7 +215,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
             <p className="truncate px-3 pb-1 pt-2 text-xs text-texto-suave">{nomeEstudio}</p>
             <button type="button" onClick={() => { setMenu(false); onIr('configuracoes' as T); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-texto hover:bg-superficie-suave"><Settings className="h-4 w-4 text-texto" />Configurações</button>
             <div className="my-1 h-px bg-linha" />
-            <p className="px-3 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-wider text-texto-suave">Tema</p>
+            <p className="px-3 pb-1 pt-1.5 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Tema</p>
             <div role="radiogroup" aria-label="Tema do painel" className="grid grid-cols-2 gap-1 px-1.5 pb-1">
               {([['claro', 'Claro', Sun], ['noturno', 'Noturno', Moon]] as const).map(([valor, rotulo, Icone]) => (
                 <button key={valor} type="button" role="radio" aria-checked={tema === valor} onClick={() => setTema(valor)} className={`flex min-h-10 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition-colors ${tema === valor ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto hover:bg-superficie-suave'}`}>
@@ -224,7 +224,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
               ))}
             </div>
             <div className="my-1 h-px bg-linha" />
-            <button type="button" onClick={() => { setMenu(false); onSair(); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-alerta hover:bg-alerta/10"><LogOut className="h-4 w-4" />Sair</button>
+            <button type="button" onClick={() => { setMenu(false); onSair(); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm text-alerta hover:bg-superficie-suave"><LogOut className="h-4 w-4" />Sair</button>
           </div>
         )}
       </div>

@@ -34,7 +34,7 @@ export default function EstruturaDemo() {
         <CabecalhoCelular nomeEstudio="Studio Exemplo" titulo={aba === 'inicio' ? 'Painel' : titulo} acoes={<Botao variante="fantasma" tamanho="pequeno" icone={<Plug className="h-4 w-4 text-sucesso" />}>Integrações</Botao>} />
         <PageTransition id={aba} className="min-w-0 space-y-4">
           <section className="obs-hero rounded-[var(--obs-radius-xl)] p-5 sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-texto-destaque">{titulo}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.02em] text-texto-destaque">{titulo}</p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-texto sm:text-3xl">Conteúdo de {titulo}</h1>
             <p className="mt-2 text-sm text-texto">Cada aba entra com um movimento curto. As telas em si mudam nas próximas fases.</p>
             <div className="mt-4"><Botao onClick={() => avisar({ tipo: 'sucesso', texto: 'Salvo com sucesso.', acao: { rotulo: 'Desfazer', onClick: () => undefined } })}>Testar aviso</Botao></div>

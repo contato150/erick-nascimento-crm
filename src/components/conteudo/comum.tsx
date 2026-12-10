@@ -32,7 +32,7 @@ export function SeloEtapa({ etapa, pequeno }: { etapa: EtapaConteudo; pequeno?: 
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border font-bold ${pequeno ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs'}`}
-      style={{ color: info.cor, borderColor: `${info.cor}66`, background: `${info.cor}1f` }}
+      style={{ borderColor: 'var(--linha)', background: 'var(--superficie)', color: 'var(--texto)' }}
     >
       <span className="h-1.5 w-1.5 rounded-full" style={{ background: info.cor }} aria-hidden="true" />
       {info.rotulo}
@@ -49,7 +49,7 @@ export function SeloFormato({ formato }: { formato: FormatoConteudo }) {
 }
 
 export function PontoPerfil({ perfil, className = '' }: { perfil?: PerfilConteudo; className?: string }) {
-  return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${className}`} style={{ background: perfil?.cor || '#8A857A' }} aria-hidden="true" />;
+  return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${className}`} style={{ background: perfil?.cor || '#7F7A6F' }} aria-hidden="true" />;
 }
 
 export function AvatarResponsavel({ nome }: { nome: string }) {
@@ -86,9 +86,9 @@ export function Miniatura({ item, className = 'h-14 w-14 rounded-lg', mostrarQua
   const { arquivosDoItem, perfilDoItem } = useConteudo();
   const lista = arquivosDoItem(item.id);
   const primeiro = lista[0];
-  const cor = perfilDoItem(item)?.cor || '#8A857A';
+  const cor = perfilDoItem(item)?.cor || '#7F7A6F';
   return (
-    <span className={`relative block shrink-0 overflow-hidden border border-linha ${className}`} style={primeiro ? undefined : { background: `${cor}22` }}>
+    <span className={`relative block shrink-0 overflow-hidden border border-linha ${className}`} style={primeiro ? undefined : { background: 'var(--superficie-suave)' }}>
       {primeiro ? (
         <MidiaArquivo arquivo={primeiro} className="h-full w-full" />
       ) : (
@@ -113,15 +113,14 @@ export function Pilula({ ativa, onClick, children, cor }: { ativa: boolean; onCl
       type="button"
       onClick={onClick}
       aria-pressed={ativa}
-      className={`obs-press obs-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${ativa ? 'text-texto' : 'border-linha text-texto hover:border-linha-forte hover:text-texto'}`}
-      style={ativa ? { background: cor || '#3F7A52', borderColor: cor || '#3F7A52' } : undefined}
+      className={`obs-press obs-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${ativa ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto hover:border-linha-forte hover:text-texto'}`}
     >
       {children}
     </button>
   );
 }
 
-export function BarraProgresso({ valor, total, cor = '#3F7A52', rotulo }: { valor: number; total: number; cor?: string; rotulo: string }) {
+export function BarraProgresso({ valor, total, cor = '#2C6A43', rotulo }: { valor: number; total: number; cor?: string; rotulo: string }) {
   const pct = total > 0 ? Math.min(100, Math.round((valor / total) * 100)) : 0;
   return (
     <div role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="h-2 w-full overflow-hidden rounded-full bg-superficie-suave">
@@ -134,7 +133,7 @@ export function BarraProgresso({ valor, total, cor = '#3F7A52', rotulo }: { valo
 export function TituloSecao({ icone, children, acao }: { icone?: ReactNode; children: ReactNode; acao?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-texto-suave">{icone}{children}</h3>
+      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">{icone}{children}</h3>
       {acao}
     </div>
   );

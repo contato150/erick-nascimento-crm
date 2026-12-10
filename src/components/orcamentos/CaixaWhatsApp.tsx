@@ -393,7 +393,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
   return (
     <div className="space-y-4 p-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-texto-suave">Orçamento</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Orçamento</p>
         <p className="mt-1 text-base font-bold text-texto">{orcamento.cliente_nome}</p>
         <p className="text-xs text-texto-suave">{orcamento.tipo_trabalho || 'Sem tipo'} · {orcamento.origem || 'Outro'}</p>
       </div>
@@ -402,7 +402,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
         <div className="rounded-xl bg-fundo px-3 py-2"><dt className="text-texto-suave">Evento</dt><dd className="mt-0.5 font-semibold text-texto">{orcamento.data_evento ? formatarDataLocal(orcamento.data_evento) : '—'}</dd></div>
       </dl>
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Etapa</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Etapa</p>
         <div className="grid gap-1.5">
           {ETAPAS_FUNIL.map((e) => (
             <button key={e.id} type="button" disabled={e.id === etapa} onClick={() => onMover(orcamento, e.id)}
@@ -419,7 +419,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
               <UserX className="h-4 w-4" /> Cliente não respondeu
             </button>
           )}
-          <button type="button" onClick={() => onMover(orcamento, 'perdido')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alerta/25 text-xs font-semibold text-alerta hover:bg-alerta/10">
+          <button type="button" onClick={() => onMover(orcamento, 'perdido')} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-alerta/25 text-xs font-semibold text-alerta hover:bg-superficie-suave">
             <Ban className="h-4 w-4" /> Marcar como não fechado
           </button>
         </div>

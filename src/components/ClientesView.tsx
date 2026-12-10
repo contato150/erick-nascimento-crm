@@ -61,7 +61,7 @@ type Props = {
 const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
 const BOTAO = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition hover:bg-primaria/90 active:scale-[0.98] disabled:opacity-50';
 const BOTAO_2 = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-4 text-sm font-semibold text-texto transition hover:border-linha-forte active:scale-[0.98] disabled:opacity-50';
-const ROTULO = 'text-xs font-bold uppercase tracking-wide text-texto-suave';
+const ROTULO = 'text-xs font-bold uppercase tracking-[0.02em] text-texto-suave';
 const CAMPO = `${INPUT} font-normal normal-case tracking-normal`;
 
 type Filtro = 'todos' | 'pf' | 'pj' | 'sem';
@@ -308,7 +308,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
 
   const botaoTopo = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-3 text-sm font-semibold text-texto transition hover:bg-superficie-suave active:scale-[0.98] disabled:opacity-50';
   const cabecalho = (campo: string, rotulo: string, extra = '') => (
-    <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-texto ${extra}`}>
+    <button type="button" onClick={() => ordenar(campo)} className={`inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-[0.02em] text-texto ${extra}`}>
       {rotulo}<ArrowUpDown className={`h-3 w-3 ${ordem.campo === campo ? 'text-sucesso' : 'text-texto-suave'}`} />
     </button>
   );
@@ -317,7 +317,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     <div className="space-y-4">
       <section className="obs-hero rounded-3xl border border-linha p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="flex items-center gap-3 text-xl font-extrabold uppercase tracking-wide text-texto sm:text-2xl">
+          <h1 className="flex items-center gap-3 text-xl font-extrabold uppercase tracking-[0.02em] text-texto sm:text-2xl">
             <UsersRound className="h-6 w-6 text-sucesso" /> Clientes
             <span className="rounded-full bg-primaria px-3 py-0.5 text-sm font-bold normal-case tracking-normal text-texto-sobre-primaria">{lista.length} de {clientes.length}</span>
           </h1>
@@ -389,13 +389,13 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                 <tr className="bg-superficie-suave text-left">
                   <th className="w-10 px-4 py-3"><input type="checkbox" aria-label="Selecionar todos" checked={todosMarcados} onChange={() => setMarcados(todosMarcados ? [] : lista.map((c) => c.id))} className="h-4 w-4 accent-primaria" /></th>
                   <th className="px-3 py-3">{cabecalho('nome', 'Cliente')}</th>
-                  {mostrar('contato') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-texto">Contato</th>}
-                  {mostrar('tags') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-texto">Tags</th>}
+                  {mostrar('contato') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-[0.02em] text-texto">Contato</th>}
+                  {mostrar('tags') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-[0.02em] text-texto">Tags</th>}
                   {mostrar('ultimo') && <th className="px-3 py-3">{cabecalho('ultimo', 'Último trabalho')}</th>}
                   {mostrar('contratos') && <th className="px-3 py-3 text-center">{cabecalho('contratos', 'Contratos')}</th>}
                   {mostrar('valor') && <th className="px-3 py-3 text-right">{cabecalho('valor', 'Valor total')}</th>}
-                  {mostrar('status') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-wider text-texto">Status</th>}
-                  <th className="px-3 py-3 text-right text-xs font-extrabold uppercase tracking-wider text-texto-suave">Ações</th>
+                  {mostrar('status') && <th className="px-3 py-3 text-xs font-extrabold uppercase tracking-[0.02em] text-texto">Status</th>}
+                  <th className="px-3 py-3 text-right text-xs font-extrabold uppercase tracking-[0.02em] text-texto-suave">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -410,7 +410,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                         <div className="flex items-center gap-3">
                           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-texto ring-1 ring-linha`}>{iniciais(c.nome)}</span>
                           <div className="min-w-0">
-                            <p className="max-w-[14rem] break-words font-bold leading-tight text-texto">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-superficie px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-aviso border border-aviso/40">Possível duplicado</span>}</p>
+                            <p className="max-w-[14rem] break-words font-bold leading-tight text-texto">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-superficie px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-[0.02em] text-aviso border border-aviso/40">Possível duplicado</span>}</p>
                             <p className="text-xs text-sucesso">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
                           </div>
                         </div>
@@ -423,7 +423,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                       {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold border ${st === 'ativo' ? 'border-sucesso/50 bg-superficie text-sucesso' : st === 'lead' ? 'border-aviso/50 bg-superficie text-aviso' : 'border-linha bg-superficie text-texto-suave'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
-                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso hover:bg-sucesso/10"><MessageCircle className="h-5 w-5" /></a>}
+                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-5 w-5" /></a>}
                           {parDuplicado.has(c.id) && <button type="button" title="Unir este cadastro com o outro do mesmo nome" onClick={() => { const outro = parDuplicado.get(c.id)!; const antigo = (Date.parse(c.created_at || '') || 0) <= (Date.parse(outro.created_at || '') || 0); setMesclando(antigo ? { manter: c, remover: outro } : { manter: outro, remover: c }); }} aria-label={`Unir ${c.nome} com o cadastro repetido`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-aviso text-sobre-status hover:bg-aviso/90"><GitMerge className="h-4 w-4" /></button>}
                           <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-linha text-texto-suave transition-colors hover:border-linha-forte hover:text-texto"><Pencil className="h-4 w-4" /></button>
                           <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-linha text-alerta transition-colors hover:border-alerta hover:bg-alerta hover:text-sobre-status"><Trash2 className="h-4 w-4" /></button>
@@ -679,7 +679,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
             {[...new Set([...origens, ...(origem && !origens.includes(origem) ? [origem] : [])])].map((o) => <option key={o}>{o}</option>)}
           </select>
         </label>
-        <h3 className="mt-1 border-t border-linha pt-4 text-sm font-extrabold uppercase tracking-wide text-texto">Endereço</h3>
+        <h3 className="mt-1 border-t border-linha pt-4 text-sm font-extrabold uppercase tracking-[0.02em] text-texto">Endereço</h3>
         <label className={`grid gap-1.5 ${ROTULO}`}><span>CEP <span className="text-alerta">*</span></span>
           <input value={cep} onChange={(e) => setCep(mascararCep(e.target.value))} inputMode="numeric" placeholder="00000-000" className={CAMPO} />
           {avisoCep && <span className="text-xs font-normal normal-case tracking-normal text-aviso">{avisoCep}</span>}

@@ -9,11 +9,11 @@ export interface EtapaProducao {
 
 // A chave 'revisao' continua a mesma no banco; só o rótulo vira "Finalização".
 export const ETAPAS_PRODUCAO: EtapaProducao[] = [
-  { chave: 'backup', rotulo: 'Backup', cor: '#5E7D6A' },
-  { chave: 'selecao', rotulo: 'Seleção', cor: '#3F7A52' },
-  { chave: 'edicao', rotulo: 'Edição', cor: '#B08A2E' },
-  { chave: 'revisao', rotulo: 'Finalização', cor: '#8A6A4A' },
-  { chave: 'entregue', rotulo: 'Entrega', cor: '#9C6B5E' },
+  { chave: 'backup', rotulo: 'Backup', cor: '#5E6E64' },
+  { chave: 'selecao', rotulo: 'Seleção', cor: '#2C6A43' },
+  { chave: 'edicao', rotulo: 'Edição', cor: '#8C7A55' },
+  { chave: 'revisao', rotulo: 'Finalização', cor: '#5C4632' },
+  { chave: 'entregue', rotulo: 'Entrega', cor: '#6B6B3A' },
 ];
 
 export function rotuloEtapa(chave: string) {

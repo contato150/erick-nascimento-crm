@@ -82,10 +82,10 @@ export default function ResumoProjetosInicio({ onAbrirProjetos }: Props) {
     <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="obs-card rounded-2xl border p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Projetos</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Projetos</p>
           <h2 className="mt-0.5 text-base font-semibold text-texto">Entregas e clientes mensais</h2>
         </div>
-        <button type="button" onClick={onAbrirProjetos} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-linha bg-superficie px-3.5 text-sm font-semibold text-sucesso hover:bg-sucesso/20">Abrir Projetos</button>
+        <button type="button" onClick={onAbrirProjetos} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-linha bg-superficie px-3.5 text-sm font-semibold text-sucesso hover:bg-superficie-suave">Abrir Projetos</button>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -104,7 +104,7 @@ export default function ResumoProjetosInicio({ onAbrirProjetos }: Props) {
       </div>
 
       {Boolean(resumo?.ajuste) && (
-        <button type="button" onClick={onAbrirProjetos} className="mt-3 flex min-h-11 w-full items-center justify-between rounded-lg border border-alerta/40 bg-superficie px-3 text-left text-sm text-alerta hover:bg-alerta/15">
+        <button type="button" onClick={onAbrirProjetos} className="mt-3 flex min-h-11 w-full items-center justify-between rounded-lg border border-alerta/40 bg-superficie px-3 text-left text-sm text-alerta hover:bg-superficie-suave">
           <span>{resumo?.ajuste} {resumo?.ajuste === 1 ? 'cliente pediu ajuste' : 'clientes pediram ajuste'}</span>
           <span className="text-xs font-semibold">Ver</span>
         </button>

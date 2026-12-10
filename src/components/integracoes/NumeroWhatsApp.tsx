@@ -140,7 +140,7 @@ export default function NumeroWhatsApp() {
                   <button type="button" onClick={() => setConfirmarSaida(false)} className="inline-flex min-h-11 items-center rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
                 </>
               ) : (
-                <button type="button" onClick={() => setConfirmarSaida(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
+                <button type="button" onClick={() => setConfirmarSaida(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave">
                   <X className="h-4 w-4" /> Desconectar
                 </button>
               )

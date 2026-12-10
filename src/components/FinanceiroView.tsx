@@ -302,7 +302,7 @@ export default function FinanceiroView({
       <section className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-sucesso">
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">
               <CircleDollarSign className="h-4 w-4" /> Fluxo financeiro
             </p>
             <h1 className="text-2xl font-bold text-texto sm:text-3xl">Financeiro</h1>
@@ -353,7 +353,7 @@ export default function FinanceiroView({
             <button
               type="button"
               onClick={abrirModal}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/40 bg-superficie px-4 text-sm font-semibold text-alerta transition-[background-color,box-shadow] hover:bg-alerta/25"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/40 bg-superficie px-4 text-sm font-semibold text-alerta transition-[background-color,box-shadow] hover:bg-superficie-suave"
             >
               <Plus className="h-4 w-4" /> Nova despesa
             </button>
@@ -458,7 +458,7 @@ export default function FinanceiroView({
             <div className="obs-card hidden overflow-hidden rounded-2xl border lg:block">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] text-left">
-                  <thead className="bg-fundo text-xs uppercase tracking-wide text-texto-suave">
+                  <thead className="bg-fundo text-xs uppercase tracking-[0.02em] text-texto-suave">
                     <tr>
                       <th className="px-5 py-4 font-semibold">Lançamento</th>
                       <th className="px-4 py-4 font-semibold">Vencimento</th>
@@ -503,7 +503,7 @@ export default function FinanceiroView({
                   </div>
                   <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-t border-linha pt-3">
                     <div>
-                      <p className="text-xs uppercase tracking-wide text-texto-suave">Vencimento</p>
+                      <p className="text-xs uppercase tracking-[0.02em] text-texto-suave">Vencimento</p>
                       <p className="mt-1 text-xs text-texto">{formatarDataLocal(item.data_vencimento)}</p>
                       <p className={`mt-2 text-base font-bold ${item.tipo === 'receita' ? 'text-sucesso' : 'text-alerta'}`}>
                         {item.tipo === 'receita' ? '+' : '−'} {formatarMoeda(item.valor, moedaAtiva)}
@@ -557,7 +557,7 @@ export default function FinanceiroView({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Lançamento financeiro</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Lançamento financeiro</p>
                 <h2 id="editar-lancamento-titulo" className="mt-1 text-lg font-bold text-texto">Editar lançamento</h2>
               </div>
               <button type="button" onClick={fecharEdicao} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
@@ -653,7 +653,7 @@ export default function FinanceiroView({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-alerta">Saída financeira</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-alerta">Saída financeira</p>
                 <h2 id="nova-despesa-titulo" className="mt-1 text-lg font-bold text-texto">Nova despesa</h2>
               </div>
               <button type="button" onClick={fecharModal} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
@@ -738,7 +738,7 @@ function LancamentoTitulo({ item, contratos }: { item: LancamentoFinanceiroCRM; 
     <div className="min-w-0">
       <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-texto">
         <span className="max-w-full truncate">{item.descricao}</span>
-        {item.eh_sinal && <span className="obs-gold-badge shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wide">Sinal</span>}
+        {item.eh_sinal && <span className="obs-gold-badge shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-[0.02em]">Sinal</span>}
       </p>
       <p className="mt-1 text-xs text-texto-suave">{item.categoria}{contrato?.clientes?.nome ? ` · ${contrato.clientes.nome}` : ''}</p>
       {item.eh_sinal && <p className="mt-2 max-w-md text-xs leading-relaxed text-texto-destaque/80">Ao dar baixa neste sinal, a pré-reserva correspondente é confirmada na Agenda.</p>}
@@ -781,7 +781,7 @@ function LancamentoAcoes({
           onClick={() => onEstornarBaixa(item)}
           aria-label={`Estornar baixa de ${item.descricao}`}
           title="Desfazer baixa"
-          className="inline-flex min-h-9 min-w-9 animate-[crm-view-enter_220ms_cubic-bezier(0.22,1,0.36,1)_both] items-center justify-center gap-1.5 rounded-lg bg-superficie px-2.5 text-xs font-semibold text-aviso hover:bg-aviso/20 disabled:opacity-50 border border-aviso/40"
+          className="inline-flex min-h-9 min-w-9 animate-[crm-view-enter_220ms_cubic-bezier(0.22,1,0.36,1)_both] items-center justify-center gap-1.5 rounded-lg bg-superficie px-2.5 text-xs font-semibold text-aviso hover:bg-superficie-suave disabled:opacity-50 border border-aviso/40"
         >
           <RotateCcw className="h-4 w-4" /><span>Estornar</span>
         </button>
@@ -804,7 +804,7 @@ function LancamentoAcoes({
         onClick={() => onExcluir(item)}
         aria-label={`Excluir ${item.descricao}`}
         title="Excluir"
-        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-alerta/10 disabled:opacity-50"
+        className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-superficie-suave disabled:opacity-50"
       >
         <Trash2 className="h-4 w-4" />
       </button>
@@ -842,7 +842,7 @@ function BotaoDarBaixa({
       whileTap={{ scale: 0.92 }}
       animate={confirmado ? { scale: [1, 1.08, 1] } : { scale: 1 }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${confirmado ? 'bg-primaria text-texto-sobre-primaria' : 'bg-superficie-suave text-sucesso hover:bg-sucesso/25'}`}
+      className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs font-semibold transition-colors disabled:opacity-50 ${confirmado ? 'bg-primaria text-texto-sobre-primaria' : 'bg-superficie-suave text-sucesso hover:bg-superficie-suave'}`}
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.span

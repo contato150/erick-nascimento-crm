@@ -109,7 +109,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
       <header className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sucesso">Pós-produção</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Pós-produção</p>
             <h1 className="mt-1 text-2xl font-bold text-texto">Produção</h1>
             <p className="mt-1 text-sm text-texto-suave">Do backup até a entrega, com responsável e prazo em cada trabalho.</p>
           </div>
@@ -123,7 +123,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
       </header>
 
       <section className="obs-card rounded-2xl p-3 sm:p-4">
-        <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-texto-suave"><CalendarDays className="h-3.5 w-3.5" /> Entregas dos próximos 7 dias</p>
+        <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave"><CalendarDays className="h-3.5 w-3.5" /> Entregas dos próximos 7 dias</p>
         <div className="grid grid-cols-7 gap-1.5">
           {semana.map(({ dia, itens }) => (
             <div key={dia} className={`min-h-16 rounded-lg border p-1.5 text-center ${itens.length ? 'border-aviso/40 bg-superficie' : 'border-linha'}`}>
@@ -369,7 +369,7 @@ function DetalheTrabalho({ t, equipe, hoje, nomeUsuario, onFechar, onSalvo, onMo
         </div>
 
         <section>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Checklist</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Checklist</p>
           <div className="space-y-1.5">
             {checklist.length === 0 && <p className="text-sm text-texto-suave">Sem itens ainda.</p>}
             {checklist.map((item) => (
@@ -387,14 +387,14 @@ function DetalheTrabalho({ t, equipe, hoje, nomeUsuario, onFechar, onSalvo, onMo
         </section>
 
         <section>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Comentários</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Comentários</p>
           <form onSubmit={comentar} className="flex gap-2"><input value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Escreva um recado para a equipe..." className={campo} /><button type="submit" disabled={!comentario.trim()} className="min-h-11 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria disabled:bg-superficie-suave disabled:text-texto-suave">Enviar</button></form>
           <div className="mt-2 space-y-1.5">{comentarios.map((c) => <p key={c.id} className="rounded-lg bg-superficie-suave px-3 py-2 text-sm text-texto"><span className="font-semibold text-texto">{c.autor || 'Equipe'}</span> <span className="text-xs text-texto-suave">{new Date(c.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><br />{c.texto}</p>)}</div>
         </section>
 
         {historico.length > 0 && (
           <section>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Histórico</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Histórico</p>
             <ul className="space-y-1 text-xs text-texto-suave">{historico.map((h) => <li key={h.id}>{new Date(h.criado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · {h.quem || 'Alguém'} moveu {h.de ? `de ${rotuloEtapa(h.de)} ` : ''}para {rotuloEtapa(h.para)}</li>)}</ul>
           </section>
         )}

@@ -78,7 +78,7 @@ export default function AdminView() {
   return (
     <div className="space-y-6">
       <section className="obs-hero rounded-3xl p-5 sm:p-7">
-        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-texto-destaque">
+        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-destaque">
           <ShieldCheck className="h-4 w-4" /> Só você vê esta área
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Administração geral</h1>

@@ -74,12 +74,12 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
   return (
     <div className="space-y-5">
       <header className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sucesso">Fiscal</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Fiscal</p>
         <h1 className="mt-1 text-2xl font-bold text-texto">Notas Fiscais</h1>
         <p className="mt-1 text-sm text-texto-suave">Veja quais contratos ainda estão sem nota e guarde número e PDF de cada uma.</p>
         <div className={`mt-4 grid gap-2 text-center ${naoEnviadas.length ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
           {naoEnviadas.length > 0 && (
-            <button type="button" onClick={() => setFiltro('naoenviadas')} className={`rounded-xl border p-3 text-center transition ${avisarEnvio ? 'border-alerta/40 bg-superficie hover:bg-alerta/20' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}><p className={`text-xl font-bold ${avisarEnvio ? 'text-alerta' : 'text-texto'}`}>{naoEnviadas.length}</p><p className={`text-xs ${avisarEnvio ? 'text-alerta' : 'text-texto-suave'}`}>Não enviadas ao cliente</p></button>
+            <button type="button" onClick={() => setFiltro('naoenviadas')} className={`rounded-xl border p-3 text-center transition ${avisarEnvio ? 'border-alerta/40 bg-superficie hover:bg-superficie-suave' : 'border-linha bg-superficie-suave hover:bg-linha/50'}`}><p className={`text-xl font-bold ${avisarEnvio ? 'text-alerta' : 'text-texto'}`}>{naoEnviadas.length}</p><p className={`text-xs ${avisarEnvio ? 'text-alerta' : 'text-texto-suave'}`}>Não enviadas ao cliente</p></button>
           )}
           <div className={`rounded-xl border p-3 ${semNota.length ? 'border-aviso/40 bg-superficie' : 'border-linha bg-superficie-suave'}`}><p className={`text-xl font-bold ${semNota.length ? 'text-aviso' : 'text-texto'}`}>{semNota.length}</p><p className="text-xs text-texto-suave">Sem nota</p></div>
           <div className="rounded-xl border border-linha bg-superficie p-3"><p className="text-xl font-bold text-texto">{emitidas.length}</p><p className="text-xs text-texto-suave">Com nota</p></div>
@@ -198,7 +198,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
       {emitindo && <EmitirNota fiscal={fiscal} contrato={emitindo} onFechar={() => setEmitindo(null)} onRegistrada={(n) => { setNotas((a) => [n, ...a]); setEmitindo(null); avisarNotasAtualizadas(); onNotificar(n.enviada_ao_cliente_em ? 'Nota registrada.' : 'Nota registrada. Falta enviar ao cliente.'); }} onErro={(m) => onNotificar(m, true)} />}
       {notas.some((n) => n.status === 'cancelada') && (
         <section className="obs-card rounded-2xl p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Notas canceladas</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Notas canceladas</p>
           {notas.filter((n) => n.status === 'cancelada').map((n) => (
             <div key={n.id} className="flex items-center justify-between gap-2 py-1.5 text-sm text-texto">
               <span>Nota {n.numero || '—'} · {formatarMoeda(n.valor)}</span>
@@ -216,7 +216,7 @@ function Copiavel({ rotulo, valor }: { rotulo: string; valor: string }) {
   return (
     <div className="flex items-center gap-2 rounded-lg bg-superficie-suave px-3 py-2">
       <div className="min-w-0 flex-1">
-        <p className="text-xs uppercase tracking-wider text-texto-suave">{rotulo}</p>
+        <p className="text-xs uppercase tracking-[0.02em] text-texto-suave">{rotulo}</p>
         <p className="break-words text-sm text-texto">{valor || '—'}</p>
       </div>
       <button type="button" disabled={!valor} aria-label={`Copiar ${rotulo}`} onClick={() => { void navigator.clipboard?.writeText(valor).then(() => { setOk(true); window.setTimeout(() => setOk(false), 1500); }).catch(() => undefined); }} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-linha text-texto disabled:opacity-30">
@@ -249,7 +249,7 @@ function EmitirNota({ fiscal, contrato, onFechar, onRegistrada, onErro }: { fisc
     <ObsidianModal open onClose={onFechar} title="Emitir nota fiscal" description={`${cli?.nome || contrato.titulo_projeto} · ${formatarMoeda(contrato.valor_total)}`} widthClassName="sm:max-w-xl">
       <div className="space-y-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">{fiscal?.regime === 'contador' ? '1. Envie os dados para o contador emitir' : '1. Copie os dados e emita no portal'}</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">{fiscal?.regime === 'contador' ? '1. Envie os dados para o contador emitir' : '1. Copie os dados e emita no portal'}</p>
           <div className="space-y-1.5">
             <Copiavel rotulo="Nome do cliente" valor={cli?.nome || ''} />
             <Copiavel rotulo="CPF ou CNPJ" valor={cli?.cpf || ''} />
@@ -274,7 +274,7 @@ function EmitirNota({ fiscal, contrato, onFechar, onRegistrada, onErro }: { fisc
           )}
         </div>
         <form onSubmit={registrar} className="space-y-3 border-t border-linha pt-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-texto-suave">2. Depois de emitir, registre aqui · 3. Marque se já enviou</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">2. Depois de emitir, registre aqui · 3. Marque se já enviou</p>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm text-texto">Número da nota <span className="text-alerta">*</span><input value={numero} onChange={(e) => setNumero(e.target.value)} className={`${campo} mt-1`} /></label>
             <label className="block text-sm text-texto">Data de emissão<input type="date" value={data} onChange={(e) => setData(e.target.value)} className={`${campo} mt-1`} /></label>

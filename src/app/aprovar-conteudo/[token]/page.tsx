@@ -120,7 +120,7 @@ function AprovarConteudo() {
 
   const respondidos = dados.itens.filter((i) => i.aprovacao_status !== 'pendente').length;
   const total = dados.itens.length;
-  const cor = dados.perfil?.cor || '#3F7A52';
+  const cor = dados.perfil?.cor || '#2C6A43';
   const arroba = dados.perfil?.arroba ? `@${dados.perfil.arroba.replace(/^@+/, '')}` : '';
 
   return (
@@ -303,7 +303,7 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
       <div className="space-y-4 p-4">
         {item.legenda && (
           <div>
-            <p className="mb-1 text-xs font-bold uppercase tracking-wider text-texto-suave">Legenda</p>
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Legenda</p>
             <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-texto ${legendaLonga && !legendaAberta ? 'line-clamp-4' : ''}`}>{item.legenda}</p>
             {legendaLonga && <button type="button" onClick={() => setLegendaAberta((v) => !v)} className="obs-focus mt-1 min-h-9 rounded text-xs font-semibold text-sucesso">{legendaAberta ? 'ver menos' : 'ver legenda inteira'}</button>}
           </div>
@@ -338,11 +338,11 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
               {enviando === 'aprovado' ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <ThumbsUp className="h-5 w-5" />} Aprovar
             </button>
             <button type="button" onClick={() => setPedido('ajustes')} disabled={Boolean(enviando)} aria-pressed={item.aprovacao_status === 'ajustes'}
-              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'ajustes' ? 'border-aviso bg-aviso/25 text-aviso' : 'border-aviso/50 bg-superficie text-aviso hover:bg-aviso/20'}`}>
+              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'ajustes' ? 'border-aviso bg-aviso text-sobre-status' : 'border-aviso/50 bg-superficie text-aviso hover:bg-superficie-suave'}`}>
               <PencilLine className="h-5 w-5" /> Pedir ajustes
             </button>
             <button type="button" onClick={() => setPedido('reprovado')} disabled={Boolean(enviando)} aria-pressed={item.aprovacao_status === 'reprovado'}
-              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'reprovado' ? 'border-alerta bg-superficie text-alerta' : 'border-alerta/40 bg-superficie text-alerta hover:bg-alerta/20'}`}>
+              className={`obs-press obs-focus flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border text-xs font-bold disabled:opacity-60 ${item.aprovacao_status === 'reprovado' ? 'border-alerta bg-superficie text-alerta' : 'border-alerta/40 bg-superficie text-alerta hover:bg-superficie-suave'}`}>
               <CircleX className="h-5 w-5" /> Reprovar
             </button>
           </div>
@@ -350,7 +350,7 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
         {erro && <p role="alert" className="text-sm text-alerta">{erro}</p>}
 
         <section aria-label="Comentários" className="border-t border-linha pt-3">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-texto-suave"><MessageCircle className="h-3.5 w-3.5" /> Comentários</p>
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave"><MessageCircle className="h-3.5 w-3.5" /> Comentários</p>
           {comentarios.length > 0 && (
             <ul className="mb-3 space-y-2">
               {comentarios.map((c) => {

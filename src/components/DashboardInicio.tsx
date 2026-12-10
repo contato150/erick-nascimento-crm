@@ -92,7 +92,7 @@ const getServerToday = () => '';
 const FORMATADOR_MOEDA = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const FORMATADOR_INTEIRO = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-const CORES_DONUT = ['#3F7A52', '#A88F62', '#5E7D6A', '#B08A2E', '#8A6A4A', '#B5544A', '#2F5D45', '#A88F62', '#9C6B5E'];
+const CORES_DONUT = ['#2C6A43', '#B8A27A', '#5E6E64', '#8C7A55', '#6B6B3A', '#7F7A6F', '#5C4632', '#0D351D'];
 
 export function formatarCompacto(valor: number) {
   const numero = Number.isFinite(valor) ? valor : 0;
@@ -510,7 +510,7 @@ export default function DashboardInicio({
       {/* Cabeçalho */}
       <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-sucesso/90">Painel executivo</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Painel executivo</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-texto sm:text-3xl">
             {conta.nomeEstudio} <span className="font-light text-texto-suave">— CRM</span>
           </h1>
@@ -530,9 +530,9 @@ export default function DashboardInicio({
                 key={id}
                 aria-pressed={periodo === id}
                 onClick={() => setPeriodo(id)}
-                className={`relative rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${periodo === id ? 'text-texto' : 'text-texto-suave hover:text-texto'}`}
+                className={`relative rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${periodo === id ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}
               >
-                {periodo === id && <SlidingTabIndicator layoutId="periodo-painel" className="rounded-lg border border-linha bg-superficie" />}
+                {periodo === id && <SlidingTabIndicator layoutId="periodo-painel" className="rounded-lg bg-primaria" />}
                 <span className="relative">{label}</span>
               </button>
             ))}
@@ -551,7 +551,7 @@ export default function DashboardInicio({
         <div className="min-w-0 space-y-5">
           {/* KPIs */}
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-texto-suave">KPI</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">KPI</p>
             <StaggerGrid className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <KpiSparkCard
                 label="Vendas do período"
@@ -624,10 +624,10 @@ export default function DashboardInicio({
           <motion.section {...REVELAR} className="obs-card rounded-2xl border p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Produção</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Produção</p>
                 <h2 className="mt-0.5 text-base font-semibold text-texto">Trabalhos em andamento</h2>
               </div>
-              <button type="button" onClick={() => onNavegarAba('producao')} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-linha bg-superficie px-3.5 text-sm font-semibold text-sucesso hover:bg-sucesso/20">Abrir Produção</button>
+              <button type="button" onClick={() => onNavegarAba('producao')} className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-linha bg-superficie px-3.5 text-sm font-semibold text-sucesso hover:bg-superficie-suave">Abrir Produção</button>
             </div>
             {(() => {
               const hojeProducao = dataLocalHoje();
@@ -664,10 +664,10 @@ export default function DashboardInicio({
             <div className="relative flex items-center gap-4">
               <RadialProgress percent={percentualMeta}>
                 <span className="text-xl font-bold tabular-nums text-texto"><AnimatedPercent value={percentualMeta} /></span>
-                <span className="text-xs uppercase tracking-wider text-texto-suave">da meta</span>
+                <span className="text-xs uppercase tracking-[0.02em] text-texto-suave">da meta</span>
               </RadialProgress>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wider text-texto-destaque">Meta mensal</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-destaque">Meta mensal</p>
                 <p className="mt-1 text-lg font-semibold tabular-nums text-texto"><AnimatedCurrency value={recebidoMesAtual} compact /></p>
                 <p className="text-xs tabular-nums text-texto-suave">de R$ {formatarCompacto(metaDoMes)} recebidos</p>
                 <button
@@ -705,7 +705,7 @@ export default function DashboardInicio({
             <h2 className="text-lg font-semibold text-texto">Composição do período</h2>
             <p className="mt-1 text-xs text-texto-suave">Passe o mouse ou toque em um anel para ver cada fatia.</p>
           </div>
-          <span className="w-fit rounded-full border border-linha px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-texto-suave">
+          <span className="w-fit rounded-full border border-linha px-3 py-1.5 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">
             {regimes[configuracoes.regime_tributario]} · {periodoLabel}
           </span>
         </div>
@@ -818,7 +818,7 @@ function MiniStat({
     <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-linha bg-superficie px-3 py-2.5" title={nota}>
       <Icon className="h-4 w-4 shrink-0 text-texto-suave" />
       <div className="min-w-0">
-        <p className="truncate text-xs uppercase tracking-wider text-texto-suave">{label}</p>
+        <p className="truncate text-xs uppercase tracking-[0.02em] text-texto-suave">{label}</p>
         <p className="flex items-baseline gap-1.5 text-sm font-semibold tabular-nums text-texto">
           {valor}
           {nota && <span className={`hidden truncate text-xs font-medium lg:inline ${positivo ? 'text-sucesso' : 'text-alerta'}`}>{nota.split(' ')[0]} p.p.</span>}

@@ -36,7 +36,7 @@ function BotaoEnviar({ enviando, onEscolher, rotulo }: { enviando: string; onEsc
         type="button"
         onClick={() => entrada.current?.click()}
         disabled={Boolean(enviando)}
-        className="obs-press obs-focus flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-linha bg-superficie px-3 text-sm font-semibold text-sucesso hover:bg-sucesso/[0.12] disabled:opacity-60"
+        className="obs-press obs-focus flex min-h-20 w-full flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-linha bg-superficie px-3 text-sm font-semibold text-sucesso hover:bg-superficie-suave disabled:opacity-60"
       >
         {enviando ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Upload className="h-5 w-5" aria-hidden="true" />}
         <span>{enviando || rotulo}</span>
@@ -50,7 +50,7 @@ function ControlesOrdem({ indice, total, onMover, onRemover, nome }: { indice: n
   return (
     <div className="mt-1 flex items-center justify-between gap-1">
       <button type="button" onClick={() => onMover(indice - 1)} disabled={indice === 0} aria-label={`Mover ${nome} para antes`} className="obs-focus flex h-9 w-9 items-center justify-center rounded-lg text-texto hover:bg-superficie-suave disabled:opacity-30"><ArrowLeft className="h-4 w-4" /></button>
-      <button type="button" onClick={onRemover} aria-label={`Remover ${nome}`} className="obs-focus flex h-9 w-9 items-center justify-center rounded-lg text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /></button>
+      <button type="button" onClick={onRemover} aria-label={`Remover ${nome}`} className="obs-focus flex h-9 w-9 items-center justify-center rounded-lg text-alerta hover:bg-superficie-suave"><Trash2 className="h-4 w-4" /></button>
       <button type="button" onClick={() => onMover(indice + 1)} disabled={indice === total - 1} aria-label={`Mover ${nome} para depois`} className="obs-focus flex h-9 w-9 items-center justify-center rounded-lg text-texto hover:bg-superficie-suave disabled:opacity-30"><ArrowRight className="h-4 w-4" /></button>
     </div>
   );

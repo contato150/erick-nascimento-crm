@@ -299,7 +299,7 @@ export default function CalculadoraPrecificacao({
 
       <aside className="space-y-4 xl:sticky xl:top-4 xl:self-start">
         <section className="obs-hero overflow-hidden rounded-2xl p-5 sm:p-6">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-sucesso"><Sparkles className="h-3.5 w-3.5" /> Preço para {entradas.tipo}</p>
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-sucesso"><Sparkles className="h-3.5 w-3.5" /> Preço para {entradas.tipo}</p>
           <div role="tablist" className="relative mt-4 grid grid-cols-3 gap-1 rounded-xl border border-linha bg-superficie-suave p-1">
             {faixas.map((item) => (
               <button key={item.id} type="button" role="tab" aria-selected={faixa === item.id} onClick={() => setFaixa(item.id)} className={`relative min-h-12 rounded-lg px-2 text-center transition-colors ${faixa === item.id ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>

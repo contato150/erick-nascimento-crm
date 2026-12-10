@@ -171,7 +171,7 @@ export default function ModelosContratoEditor({
         <section role="dialog" aria-modal="true" aria-labelledby="modelos-titulo" className="flex h-[100dvh] w-full flex-col overflow-hidden bg-superficie shadow-cartao sm:h-[92dvh] sm:max-w-6xl sm:rounded-3xl sm:border sm:border-linha">
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-linha px-4 py-3 sm:px-6 sm:py-4">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Contratos digitais</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Contratos digitais</p>
               <h2 id="modelos-titulo" className="mt-0.5 truncate text-lg font-bold text-texto">{rascunho ? (rascunho.id ? 'Editar modelo' : 'Novo modelo') : 'Modelos de contrato'}</h2>
             </div>
             <button type="button" onClick={fechar} aria-label={rascunho ? 'Voltar para a lista' : 'Fechar'} className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave hover:text-texto"><X className="h-5 w-5" /></button>
@@ -238,10 +238,10 @@ export default function ModelosContratoEditor({
                     <div className="mt-3 max-h-56 space-y-3 overflow-y-auto pr-1">
                       {gruposVisiveis.map((grupo) => (
                         <div key={grupo.titulo}>
-                          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-sucesso/80">{grupo.titulo}</p>
+                          <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.02em] text-sucesso/80">{grupo.titulo}</p>
                           <div className="flex flex-wrap gap-1.5">
                             {grupo.chaves.map((chave) => (
-                              <button key={chave} type="button" disabled={ehPadrao} onClick={() => inserirVariavel(chave)} className="min-h-9 rounded-full border border-linha px-3 text-xs text-texto transition hover:border-sucesso/50 hover:bg-sucesso/10 disabled:opacity-50">{NOMES_CURTOS[chave] || titulos.get(chave)}</button>
+                              <button key={chave} type="button" disabled={ehPadrao} onClick={() => inserirVariavel(chave)} className="min-h-9 rounded-full border border-linha px-3 text-xs text-texto transition hover:border-sucesso/50 hover:bg-superficie-suave disabled:opacity-50">{NOMES_CURTOS[chave] || titulos.get(chave)}</button>
                             ))}
                           </div>
                         </div>
@@ -273,7 +273,7 @@ export default function ModelosContratoEditor({
                 <button type="button" onClick={() => { setRascunho(null); setConfirmandoExclusao(false); }} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Voltar</button>
                 {rascunho.id && !ehPadrao && (confirmandoExclusao
                   ? <button type="button" disabled={salvando} onClick={() => void excluir()} className="min-h-11 rounded-xl bg-alerta px-4 text-sm font-bold text-sobre-status hover:bg-alerta/90 disabled:opacity-60">Confirmar exclusão</button>
-                  : <button type="button" onClick={() => setConfirmandoExclusao(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-4 text-sm font-semibold text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /> Excluir</button>)}
+                  : <button type="button" onClick={() => setConfirmandoExclusao(true)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-4 text-sm font-semibold text-alerta hover:bg-superficie-suave"><Trash2 className="h-4 w-4" /> Excluir</button>)}
                 <div className="ml-auto flex items-center gap-3">
                   {faltando && !ehPadrao && <span className="hidden text-xs text-aviso sm:inline">{faltando}</span>}
                   {!ehPadrao && <button type="button" disabled={salvando || Boolean(faltando)} onClick={() => void salvar()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-5 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-not-allowed disabled:opacity-50"><Save className="h-4 w-4" /> {salvando ? 'Salvando...' : 'Salvar modelo'}</button>}

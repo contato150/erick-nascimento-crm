@@ -56,7 +56,7 @@ export default function AvisoGeralFaixa() {
         const alerta = aviso.tipo === 'alerta';
         const Icone = alerta ? Megaphone : Info;
         return (
-          <div key={aviso.id} role="status" className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${alerta ? 'border-aviso/30 bg-aviso/10 text-aviso' : 'border-sucesso/25 bg-sucesso/[0.08] text-sucesso'}`}>
+          <div key={aviso.id} role="status" className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${alerta ? 'border-aviso/60 bg-superficie text-texto' : 'border-linha bg-superficie text-texto'}`}>
             <Icone className={`mt-0.5 h-4 w-4 shrink-0 ${alerta ? 'text-aviso' : 'text-sucesso'}`} />
             <span className="min-w-0 flex-1 whitespace-pre-line">{aviso.mensagem}</span>
             <button type="button" onClick={() => fechar(aviso.id)} aria-label="Fechar aviso" className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-texto hover:bg-superficie-suave">

@@ -93,7 +93,7 @@ export default function AprovacaoConteudo() {
         ) : (
           <>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <button type="button" onClick={() => setSelecionados(selecionados.length === aguardando.length ? [] : aguardando.map((i) => i.id))} className="obs-focus min-h-10 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-sucesso/10">
+              <button type="button" onClick={() => setSelecionados(selecionados.length === aguardando.length ? [] : aguardando.map((i) => i.id))} className="obs-focus min-h-10 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-superficie-suave">
                 {selecionados.length === aguardando.length ? 'Desmarcar todos' : 'Marcar todos'}
               </button>
               <span className="text-xs text-texto-suave">{escolhidos.length} de {aguardando.length} marcados</span>
@@ -194,7 +194,7 @@ export default function AprovacaoConteudo() {
                       <a href={urlAprovacaoConteudo(l.token)} target="_blank" rel="noreferrer" aria-label="Abrir página do cliente" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg hover:bg-superficie-suave"><ExternalLink className="h-4 w-4" /></a>
                     </>
                   )}
-                  <button type="button" onClick={() => void desativar(l)} aria-label="Desativar link" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => void desativar(l)} aria-label="Desativar link" className="obs-focus flex h-10 w-10 items-center justify-center rounded-lg text-alerta hover:bg-superficie-suave"><Trash2 className="h-4 w-4" /></button>
                 </li>
               );
             })}

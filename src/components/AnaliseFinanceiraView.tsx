@@ -43,8 +43,7 @@ const getServerToday = () => '';
 const NOMES_MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const MESES_CURTOS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 const CORES_CATEGORIAS = [
-  '#3F7A52', '#A88F62', '#B5544A', '#B08A2E', '#3F7A52',
-  '#A88F62', '#2F5D45', '#8A857A', '#B5544A', '#7C8A4E',
+  '#2C6A43', '#B8A27A', '#5E6E64', '#8C7A55', '#6B6B3A', '#7F7A6F', '#5C4632', '#0D351D', '#9E3B32', '#DACCB2',
 ];
 const PERIODOS: Array<{ id: Periodo; rotulo: string }> = [
   { id: 'mes_atual', rotulo: 'Este mês' },
@@ -400,7 +399,7 @@ function CardValor({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.13em] text-texto-suave">{titulo}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">{titulo}</p>
           <AnimatedCurrency value={valor} className={`mt-2 block font-bold tracking-tight ${destaque ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'} ${corValor}`} />
         </div>
         <span className="shrink-0 rounded-xl border border-linha bg-superficie-suave p-2.5 text-texto"><Icone className="h-5 w-5" aria-hidden="true" /></span>
@@ -594,7 +593,7 @@ export default function AnaliseFinanceiraView({
       <section className="obs-hero rounded-3xl p-4 pb-6 sm:p-6 sm:pb-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-sucesso">
               <BarChart3 className="h-4 w-4" aria-hidden="true" /> Análise financeira
             </p>
             <h2 className="sr-only">Análise financeira {nomePeriodo}</h2>
@@ -620,7 +619,7 @@ export default function AnaliseFinanceiraView({
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-4 text-sm font-semibold text-texto transition hover:bg-sucesso/10"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-4 text-sm font-semibold text-texto transition hover:bg-superficie-suave"
             >
               <Printer className="h-4 w-4" aria-hidden="true" /> Imprimir ou salvar PDF
             </button>
@@ -852,18 +851,18 @@ export default function AnaliseFinanceiraView({
                 type="button"
                 aria-pressed={painelGastos === 'pagas'}
                 onClick={() => setPainelGastos('pagas')}
-                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'pagas' ? 'border-primaria bg-superficie-suave text-texto' : 'border-transparent bg-superficie-suave hover:bg-sucesso/10'}`}
+                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'pagas' ? 'border-primaria bg-superficie-suave text-texto' : 'border-transparent bg-superficie-suave hover:bg-superficie-suave'}`}
               >
-                <span className="block text-xs font-bold uppercase tracking-wider text-texto-suave">Já pago</span>
+                <span className="block text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Já pago</span>
                 <span className="mt-1 block text-lg font-bold text-alerta tabular-nums sm:text-xl">{formatarMoeda(atual.gasto)}</span>
               </button>
               <button
                 type="button"
                 aria-pressed={painelGastos === 'abertas'}
                 onClick={() => setPainelGastos('abertas')}
-                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'abertas' ? 'border-aviso/40 bg-superficie' : 'border-transparent bg-superficie hover:bg-aviso/10'}`}
+                className={`rounded-xl border p-3 text-left transition sm:p-4 ${painelGastos === 'abertas' ? 'border-aviso/40 bg-superficie' : 'border-transparent bg-superficie hover:bg-superficie-suave'}`}
               >
-                <span className="block text-xs font-bold uppercase tracking-wider text-aviso">Ainda a pagar</span>
+                <span className="block text-xs font-bold uppercase tracking-[0.02em] text-aviso">Ainda a pagar</span>
                 <span className="mt-1 block text-lg font-bold text-aviso tabular-nums sm:text-xl">{formatarMoeda(totalAberto)}</span>
                 <span className="mt-0.5 block text-xs text-aviso/80">{plural(contasAbertas.length, 'conta', 'contas')}</span>
               </button>
@@ -1024,12 +1023,12 @@ export default function AnaliseFinanceiraView({
             <div className={`${detalhesAbertos ? 'block' : 'hidden print:block'} space-y-3 border-t border-linha p-4 sm:p-5`}>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div className="rounded-xl bg-superficie-suave p-4">
-                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.12em] text-texto-suave"><Briefcase className="h-4 w-4" aria-hidden="true" /> Contratos em andamento</p>
+                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave"><Briefcase className="h-4 w-4" aria-hidden="true" /> Contratos em andamento</p>
                   <p className="mt-2 text-2xl font-bold text-texto tabular-nums">{contratosEmAndamento}</p>
                   <p className="mt-1 text-xs leading-relaxed text-texto-suave">Trabalhos que não foram cancelados nem encerrados.</p>
                 </div>
                 <div className="rounded-xl bg-superficie-suave p-4">
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-texto-suave">Custos dos trabalhos</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Custos dos trabalhos</p>
                   <p className="mt-2 text-2xl font-bold text-texto tabular-nums">{formatarMoeda(atual.custosTrabalhos)}</p>
                   <p className="mt-1 text-xs leading-relaxed text-texto-suave">
                     Gastos que só existem porque houve trabalho: equipe, transporte, locação.
@@ -1037,7 +1036,7 @@ export default function AnaliseFinanceiraView({
                   </p>
                 </div>
                 <div className="rounded-xl bg-superficie-suave p-4">
-                  <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-[0.12em] text-texto-suave">Gastos fixos do negócio <AjudaTermo termo="Gastos fixos" texto="Contas que você paga todo mês, mesmo sem nenhum trabalho: programas, internet, aluguel." /></p>
+                  <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Gastos fixos do negócio <AjudaTermo termo="Gastos fixos" texto="Contas que você paga todo mês, mesmo sem nenhum trabalho: programas, internet, aluguel." /></p>
                   <p className="mt-2 text-2xl font-bold text-texto tabular-nums">{formatarMoeda(atual.gastosFixos)}</p>
                   <p className="mt-1 text-xs leading-relaxed text-texto-suave">Gastos que existem mesmo sem trabalho marcado, como programas e internet.</p>
                   {custosFixosCadastrados > 0 && <p className="mt-1.5 text-xs text-texto">Cadastrados: {formatarMoeda(custosFixosCadastrados)} por mês</p>}

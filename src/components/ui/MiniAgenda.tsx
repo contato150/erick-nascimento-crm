@@ -70,7 +70,7 @@ export default function MiniAgenda({
     <section className="obs-card flex flex-col rounded-2xl border p-4 sm:p-5">
       <header className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-sucesso/20 bg-sucesso/10 text-sucesso">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-linha bg-superficie-suave text-texto-suave">
             <CalendarDays className="h-4 w-4" />
           </span>
           <div>
@@ -90,7 +90,7 @@ export default function MiniAgenda({
 
       <div className="mt-4 grid grid-cols-7 gap-y-1 text-center">
         {DIAS_SEMANA.map((dia) => (
-          <span key={dia} className="pb-1 text-xs font-medium uppercase tracking-wide text-texto-suave">{dia}</span>
+          <span key={dia} className="pb-1 text-xs font-medium uppercase tracking-[0.02em] text-texto-suave">{dia}</span>
         ))}
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
@@ -117,9 +117,9 @@ export default function MiniAgenda({
                   aria-pressed={selecionado}
                   className={`relative mx-auto flex h-9 w-9 flex-col items-center justify-center rounded-xl text-xs tabular-nums transition-colors ${
                     selecionado
-                      ? 'bg-sucesso/20 font-bold text-texto ring-1 ring-primaria/60'
+                      ? 'bg-superficie-suave font-bold text-texto ring-1 ring-primaria'
                       : ehHoje
-                        ? 'font-bold text-sucesso ring-1 ring-linha'
+                        ? 'font-bold text-texto ring-2 ring-destaque'
                         : 'text-texto hover:bg-superficie-suave'
                   }`}
                 >
@@ -152,10 +152,10 @@ export default function MiniAgenda({
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-linha pt-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-texto-suave">
+        <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">
           {diaEscolhido ? `Dia ${Number(diaEscolhido.slice(8, 10))} de ${MESES_CURTOS[Number(diaEscolhido.slice(5, 7)) - 1]}` : 'Próximos'}
         </p>
-        <button type="button" onClick={() => onCreate(selectedDate || today)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-sucesso transition-colors hover:bg-sucesso/10">
+        <button type="button" onClick={() => onCreate(selectedDate || today)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-sucesso transition-colors hover:bg-superficie-suave">
           <Plus className="h-3.5 w-3.5" /> Novo
         </button>
       </div>
@@ -209,7 +209,7 @@ export default function MiniAgenda({
       <button
         type="button"
         onClick={onOpenAgenda}
-        className="mt-4 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-linha text-xs font-semibold text-texto transition-colors hover:border-sucesso/30 hover:bg-sucesso/10 hover:text-sucesso"
+        className="mt-4 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-linha text-xs font-semibold text-texto transition-colors hover:border-sucesso/30 hover:bg-superficie-suave hover:text-sucesso"
       >
         Abrir Agenda completa <ArrowUpRight className="h-3.5 w-3.5" />
       </button>

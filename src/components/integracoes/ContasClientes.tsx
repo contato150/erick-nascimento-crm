@@ -256,17 +256,17 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
                       <LogOut className="h-4 w-4" /> Derrubar sessões
                     </button>}
                     {conta.statusConta === 'ativa' && pode(papel, 'somente_leitura') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'somente_leitura', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-aviso/30 px-3 text-xs font-semibold text-aviso hover:bg-aviso/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'somente_leitura', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-aviso/30 px-3 text-xs font-semibold text-aviso hover:bg-superficie-suave">
                         <Eye className="h-4 w-4" /> Somente leitura
                       </button>
                     )}
                     {conta.statusConta && conta.statusConta !== 'ativa' && pode(papel, conta.statusConta === 'somente_leitura' ? 'reativar_leitura' : 'reativar') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'reativar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sucesso/30 px-3 text-xs font-semibold text-sucesso hover:bg-sucesso/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'reativar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sucesso/30 px-3 text-xs font-semibold text-sucesso hover:bg-superficie-suave">
                         <RotateCcw className="h-4 w-4" /> Reativar
                       </button>
                     )}
                     {conta.statusConta !== 'suspensa' && conta.statusConta !== 'encerrada' && pode(papel, 'suspender') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'suspender', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave">
                         <Ban className="h-4 w-4" /> Suspender
                       </button>
                     )}
@@ -274,7 +274,7 @@ export default function ContasClientes({ papel = 'dono', onPrecisaCodigo, onAbri
                       <Download className="h-4 w-4" /> Exportar dados
                     </button>}
                     {conta.statusConta !== 'encerrada' && pode(papel, 'encerrar') && (
-                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'encerrar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
+                      <button type="button" onClick={() => { setAviso(''); setAcaoAberta({ acao: 'encerrar', conta }); }} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave">
                         <Archive className="h-4 w-4" /> Encerrar conta
                       </button>
                     )}

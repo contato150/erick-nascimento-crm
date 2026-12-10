@@ -198,7 +198,7 @@ function CadastroClienteComToken() {
     <main data-theme="claro" className={`${base} pb-28`}>
       <div className="obs-entrar mx-auto max-w-2xl space-y-4">
         <header className="obs-hero rounded-3xl p-5 text-texto sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Cadastro rápido</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Cadastro rápido</p>
           <h1 className="mt-1 text-xl font-bold sm:text-2xl">{primeiroNome ? `Olá, ${primeiroNome}!` : 'Olá!'} Vamos fazer seu cadastro?</h1>
           <p className="mt-1 text-sm text-texto">Preencha seus dados uma única vez. Leva cerca de 2 minutos.</p>
           <div className="mt-4">
@@ -258,7 +258,7 @@ function CadastroClienteComToken() {
             </Campo>
           </div>
           <div className="border-t border-linha pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-texto-suave">{pj ? 'Quem assina pela empresa' : 'Mais informações'}</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">{pj ? 'Quem assina pela empresa' : 'Mais informações'}</p>
             <CamposExtraClienteForm
               tipo={tipo}
               valores={extra}

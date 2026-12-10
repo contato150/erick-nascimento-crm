@@ -108,7 +108,7 @@ function CartaoCaptacao({ c, hoje, onAbrir, onGravada }: { c: CaptacaoConteudo; 
         {c.checklist.length > 0 && (
           <span className="mt-3 block space-y-1">
             <span className="flex justify-between text-xs text-texto-suave"><span>Equipamentos</span><span className="font-bold tabular-nums text-texto">{feitos}/{c.checklist.length}</span></span>
-            <BarraProgresso valor={feitos} total={c.checklist.length} cor={feitos === c.checklist.length ? '#3F7A52' : '#B08A2E'} rotulo="Checklist de equipamentos" />
+            <BarraProgresso valor={feitos} total={c.checklist.length} cor={feitos === c.checklist.length ? '#2C6A43' : '#8C7A55'} rotulo="Checklist de equipamentos" />
           </span>
         )}
         {c.participantes.length > 0 && (
@@ -239,7 +239,7 @@ function FormCaptacao({ captacao, onFechar }: { captacao: CaptacaoConteudo | nul
               <li key={item.id} className="flex min-h-11 items-center gap-2 rounded-lg bg-superficie-suave pl-3 pr-1 text-sm text-texto">
                 <input type="checkbox" checked={item.feito} onChange={() => setChecklist((a) => a.map((x) => (x.id === item.id ? { ...x, feito: !x.feito } : x)))} aria-label={`Separado: ${item.texto}`} className="h-5 w-5 shrink-0 accent-primaria" />
                 <input value={item.texto} onChange={(e) => setChecklist((a) => a.map((x) => (x.id === item.id ? { ...x, texto: e.target.value.slice(0, 120) } : x)))} aria-label="Nome do item" className={`min-h-10 min-w-0 flex-1 rounded bg-transparent px-1 text-base outline-none focus:bg-superficie-suave sm:text-sm ${item.feito ? 'text-texto-suave line-through' : ''}`} />
-                <button type="button" onClick={() => setChecklist((a) => a.filter((x) => x.id !== item.id))} aria-label={`Tirar ${item.texto}`} className="obs-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-texto-suave hover:bg-alerta/10 hover:text-alerta"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setChecklist((a) => a.filter((x) => x.id !== item.id))} aria-label={`Tirar ${item.texto}`} className="obs-focus flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-texto-suave hover:bg-superficie-suave hover:text-alerta"><X className="h-4 w-4" /></button>
               </li>
             ))}
           </ul>

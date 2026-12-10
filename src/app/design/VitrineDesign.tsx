@@ -26,7 +26,7 @@ function Conteudo() {
     <main className="min-h-dvh bg-fundo px-4 py-8 text-texto sm:px-8">
       <div className="mx-auto max-w-5xl space-y-6">
         <section className="obs-hero rounded-[var(--obs-radius-xl)] p-5 sm:p-7">
-          <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-texto-destaque"><Sparkles className="h-4 w-4" /> Sistema de design</p>
+          <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-destaque"><Sparkles className="h-4 w-4" /> Sistema de design</p>
           <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Peças base do CRM</h1>
           <p className="mt-2 max-w-2xl text-sm text-texto">Todas as telas vão usar estas peças. Assim as cores, os tamanhos e as animações ficam iguais em todo lugar.</p>
         </section>

@@ -21,10 +21,10 @@ export const ROTULO_TIPO_DATA: Record<TipoDataComemorativa, string> = {
 };
 
 export const COR_TIPO_DATA: Record<TipoDataComemorativa, string> = {
-  feriado: '#B5544A',
-  comercial: '#A88F62',
-  ramo: '#3F7A52',
-  campanha: '#8A6A4A',
+  feriado: '#9E3B32',
+  comercial: '#B8A27A',
+  ramo: '#2C6A43',
+  campanha: '#5C4632',
 };
 
 function chave(ano: number, mes: number, dia: number) {

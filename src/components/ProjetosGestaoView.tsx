@@ -850,7 +850,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                             href={/^https?:\/\//i.test(item.link_material) ? item.link_material : "#"}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 rounded-xl bg-superficie hover:bg-sucesso/20 border border-linha text-xs font-medium text-sucesso flex items-center gap-1 transition"
+                            className="px-3 py-1.5 rounded-xl bg-superficie hover:bg-superficie-suave border border-linha text-xs font-medium text-sucesso flex items-center gap-1 transition"
                           >
                             Material
                             <ExternalLink className="w-3 h-3" />
@@ -969,7 +969,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                                   setMenuAcoesId(null);
                                   setSrvParaApagar(srv);
                                 }}
-                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-alerta hover:bg-alerta/10 text-left"
+                                className="w-full px-3 py-2.5 rounded-lg flex items-center gap-2 text-alerta hover:bg-superficie-suave text-left"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                                 Apagar
@@ -1496,7 +1496,7 @@ function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: Entrega
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-wide text-texto-suave">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">
           {DIAS_SEMANA.map((d) => <span key={d}>{d}</span>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
@@ -1738,7 +1738,7 @@ function CustosFreelancer({ uid, entregas, hojeStr }: { uid: string; entregas: E
                 {i.status === 'pago' ? (
                   <span className="rounded-full bg-superficie px-2 py-0.5 text-xs text-sucesso border-sucesso/50 border">Pago</span>
                 ) : (
-                  <button type="button" onClick={() => marcarPago(i)} className="rounded-full bg-superficie px-2.5 py-1 text-xs text-aviso hover:bg-aviso/25 border border-aviso/40">
+                  <button type="button" onClick={() => marcarPago(i)} className="rounded-full bg-superficie px-2.5 py-1 text-xs text-aviso hover:bg-superficie-suave border border-aviso/40">
                     Marcar pago
                   </button>
                 )}

@@ -43,7 +43,7 @@ export default function VisaoGeralConteudo() {
           icone={<Target className="h-4 w-4" />}
           tom={metaTotal && metaFeitos >= metaTotal ? 'esmeralda' : undefined}
           onClick={() => irPara(perfilAtual ? 'feed' : 'perfis')}
-          rodape={metaTotal ? <BarraProgresso valor={metaFeitos} total={metaTotal} rotulo="Meta de posts do mês" cor={metaFeitos >= metaTotal ? '#3F7A52' : '#A88F62'} /> : <span className="text-xs text-texto-suave">Defina a meta no perfil</span>}
+          rodape={metaTotal ? <BarraProgresso valor={metaFeitos} total={metaTotal} rotulo="Meta de posts do mês" cor={metaFeitos >= metaTotal ? '#2C6A43' : '#B8A27A'} /> : <span className="text-xs text-texto-suave">Defina a meta no perfil</span>}
         />
       </div>
 
@@ -147,7 +147,7 @@ function CartaoNumero({ rotulo, valor, icone, tom, onClick, rodape }: { rotulo: 
 function Bloco({ titulo, icone, ir, irPara, children }: { titulo: string; icone: ReactNode; ir: SubAbaConteudo; irPara: (a: SubAbaConteudo) => void; children: ReactNode }) {
   return (
     <section className="obs-card min-w-0 rounded-2xl border border-linha p-4">
-      <TituloSecao icone={icone} acao={<button type="button" onClick={() => irPara(ir)} className="obs-focus inline-flex min-h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-sucesso/10">Ver tudo <ChevronRight className="h-3.5 w-3.5" /></button>}>{titulo}</TituloSecao>
+      <TituloSecao icone={icone} acao={<button type="button" onClick={() => irPara(ir)} className="obs-focus inline-flex min-h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-superficie-suave">Ver tudo <ChevronRight className="h-3.5 w-3.5" /></button>}>{titulo}</TituloSecao>
       {children}
     </section>
   );

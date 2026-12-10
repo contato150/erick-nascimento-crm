@@ -241,7 +241,7 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
         <header className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sucesso">Marketing</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Marketing</p>
               <h1 className="mt-1 text-2xl font-bold text-texto">Conteúdo</h1>
               <p className="mt-1 max-w-xl text-sm text-texto-suave">Planeje, produza e aprove os posts das redes sociais, seus e dos seus clientes.</p>
             </div>
@@ -251,7 +251,7 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
           </div>
           {dados && perfis.length > 0 && (
             <div className="mt-4">
-              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-texto-suave" id="rotulo-perfil">Perfil</p>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave" id="rotulo-perfil">Perfil</p>
               <div role="radiogroup" aria-labelledby="rotulo-perfil" className="scrollbar-subtle -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
                 <EscolhaPerfil ativo={!perfilAtual} onClick={() => escolherPerfil('todos')}>Todos</EscolhaPerfil>
                 {perfisAtivos.map((p) => (
@@ -281,7 +281,7 @@ export default function ConteudoView({ clientes, contratos, nomeUsuario, onNotif
           <>
             <Abas abas={abas} ativa={sub} onTrocar={irPara} rotuloGrupo="Seções do Conteúdo" />
             {respostasNovas > 0 && sub !== 'aprovacao' && (
-              <button type="button" onClick={() => irPara('aprovacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-2xl border border-aviso/40 bg-superficie p-3 text-left text-sm text-aviso hover:bg-aviso/15">
+              <button type="button" onClick={() => irPara('aprovacao')} className="obs-press obs-focus flex w-full items-center gap-3 rounded-2xl border border-aviso/40 bg-superficie p-3 text-left text-sm text-aviso hover:bg-superficie-suave">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-superficie text-aviso border border-aviso/40"><Bell className="h-4 w-4" /></span>
                 <span className="flex-1"><strong>{respostasNovas === 1 ? '1 resposta nova' : `${respostasNovas} respostas novas`}</strong> de cliente na aprovação.</span>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-aviso">Ver <ChevronRight className="h-4 w-4" /></span>
@@ -337,8 +337,7 @@ function EscolhaPerfil({ ativo, cor, onClick, children }: { ativo: boolean; cor?
       role="radio"
       aria-checked={ativo}
       onClick={onClick}
-      className={`obs-press obs-focus inline-flex min-h-10 max-w-[14rem] shrink-0 items-center gap-1.5 truncate whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors ${ativo ? 'text-texto' : 'border-linha bg-superficie-suave text-texto hover:text-texto'}`}
-      style={ativo ? { background: cor || '#3F7A52', borderColor: cor || '#3F7A52' } : undefined}
+      className={`obs-press obs-focus inline-flex min-h-10 max-w-[14rem] shrink-0 items-center gap-1.5 truncate whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors ${ativo ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto hover:border-linha-forte'}`}
     >
       {children}
     </button>

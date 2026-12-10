@@ -26,8 +26,8 @@ export function CabecalhoCartao({ icone, titulo, descricao, acao, tom = 'dourado
   tom?: 'dourado' | 'esmeralda' | 'neutro';
 }) {
   const cor = tom === 'esmeralda'
-    ? 'border-sucesso/25 bg-sucesso/10 text-sucesso'
-    : tom === 'neutro' ? 'border-linha bg-superficie-suave text-texto' : 'border-destaque bg-destaque/30 text-texto-destaque';
+    ? 'border-linha bg-superficie-suave text-texto-suave'
+    : tom === 'neutro' ? 'border-linha bg-superficie-suave text-texto' : 'border-linha bg-superficie-suave text-texto-suave';
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">

@@ -67,7 +67,7 @@ export default function FeedConteudo() {
         <div className="obs-card rounded-2xl border border-linha p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full p-[2px]" style={{ background: perfilAtual.cor }}>
-              <span className="flex h-full w-full items-center justify-center rounded-full bg-fundo text-lg font-extrabold" style={{ color: perfilAtual.cor }}>{perfilAtual.nome.trim()[0]?.toUpperCase()}</span>
+              <span className="flex h-full w-full items-center justify-center rounded-full bg-superficie-suave text-lg font-extrabold text-texto">{perfilAtual.nome.trim()[0]?.toUpperCase()}</span>
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold text-texto">{arrobaFormatada(perfilAtual.arroba) || perfilAtual.nome}</p>
@@ -100,7 +100,7 @@ export default function FeedConteudo() {
 
       <aside className="space-y-3">
         <section className="obs-card rounded-2xl border border-linha p-4">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-texto-suave">Resumo do mês</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Resumo do mês</p>
           <div className="grid grid-cols-2 gap-2">
             {resumo.map((r) => (
               <div key={r.rotulo} className="rounded-xl border border-linha bg-superficie-suave p-2.5 text-center">
@@ -115,7 +115,7 @@ export default function FeedConteudo() {
                 <span className="flex items-center gap-1"><Target className="h-3.5 w-3.5" /> Meta de posts</span>
                 <span className="font-bold tabular-nums">{contaMeta}/{perfilAtual.meta_posts_mes}</span>
               </p>
-              <BarraProgresso valor={contaMeta} total={perfilAtual.meta_posts_mes} cor={contaMeta >= perfilAtual.meta_posts_mes ? '#3F7A52' : perfilAtual.cor} rotulo="Meta de posts do mês" />
+              <BarraProgresso valor={contaMeta} total={perfilAtual.meta_posts_mes} cor={contaMeta >= perfilAtual.meta_posts_mes ? '#2C6A43' : perfilAtual.cor} rotulo="Meta de posts do mês" />
               <p className="text-xs text-texto-suave">
                 {contaMeta >= perfilAtual.meta_posts_mes ? 'Meta do mês batida!' : `Faltam ${perfilAtual.meta_posts_mes - contaMeta} post${perfilAtual.meta_posts_mes - contaMeta > 1 ? 's' : ''} para a meta.`}
               </p>
@@ -123,7 +123,7 @@ export default function FeedConteudo() {
           )}
         </section>
         <section className="obs-card rounded-2xl border border-linha p-4">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-texto-suave">Linha editorial</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Linha editorial</p>
           {perfilAtual.linha_editorial
             ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-texto">{perfilAtual.linha_editorial}</p>
             : <p className="text-xs text-texto-suave">Ainda não escrita. Edite o perfil para combinar tom de voz, assuntos e estilo.</p>}

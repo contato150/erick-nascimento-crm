@@ -453,7 +453,7 @@ export default function FunilOrcamentos({
       <section className="obs-hero rounded-3xl p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-sucesso">
               <Inbox className="h-4 w-4" /> Funil de vendas
             </p>
             <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-texto sm:text-3xl">
@@ -501,23 +501,23 @@ export default function FunilOrcamentos({
           <div className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-linha bg-superficie p-3">
             {painelFiltro === 'data' ? (
               <>
-                <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">De
+                <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">De
                   <input type="date" value={dataDe} onChange={(e) => setDataDe(e.target.value)} className={CLASS_INPUT} />
                 </label>
-                <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Até
+                <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Até
                   <input type="date" value={dataAte} onChange={(e) => setDataAte(e.target.value)} className={CLASS_INPUT} />
                 </label>
                 <button type="button" onClick={() => { setDataDe(''); setDataAte(''); }} className={CLASS_BOTAO_SECUNDARIO}>Limpar datas</button>
               </>
             ) : (
               <>
-                <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Tipo de trabalho
+                <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Tipo de trabalho
                   <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className={CLASS_INPUT}>
                     <option value="todos">Todos</option>
                     {tiposTrabalho.map((t) => <option key={t.nome} value={t.nome}>{t.nome}</option>)}
                   </select>
                 </label>
-                <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Responsável
+                <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Responsável
                   <select value={filtroResp} onChange={(e) => setFiltroResp(e.target.value)} className={CLASS_INPUT}>
                     <option value="todos">Todos</option>
                     {equipeNomes.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -813,7 +813,7 @@ function ListaOrcamentos({
   }
   return (
     <div className="overflow-hidden rounded-2xl border border-linha bg-superficie">
-      <div className="hidden grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_6rem] items-center gap-3 border-b border-linha bg-superficie-suave px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-texto-suave md:grid">
+      <div className="hidden grid-cols-[2rem_minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_6rem] items-center gap-3 border-b border-linha bg-superficie-suave px-4 py-2.5 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave md:grid">
         <CaixaSelecao marcada={marcados === ids.length} parcial={marcados > 0 && marcados < ids.length} rotulo="Selecionar todos" onAlternar={() => onSelecionarTodos(ids)} />
         <span>Cliente</span><span>Tipo · Origem</span><span>Etapa</span><span>Responsável</span><span className="text-right">Valor</span>
       </div>
@@ -843,7 +843,7 @@ function ListaOrcamentos({
 function Indicador({ rotulo, valor, destaque, alerta }: { rotulo: string; valor: string; destaque?: boolean; alerta?: boolean }) {
   return (
     <div className="obs-card rounded-2xl border px-3 py-2.5 sm:px-4">
-      <p className="text-xs font-semibold uppercase tracking-wider text-texto-suave sm:text-xs">{rotulo}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave sm:text-xs">{rotulo}</p>
       <p className={`mt-1 truncate text-sm font-bold tabular-nums sm:text-lg ${alerta ? 'text-aviso' : destaque ? 'text-texto-destaque' : 'text-texto'}`}>{valor}</p>
     </div>
   );
@@ -1031,7 +1031,7 @@ function Cartao({
             type="button"
             onPointerDown={parar}
             onClick={(e) => { parar(e); onMover(item, 'follow_up'); }}
-            className="inline-flex items-center gap-1 rounded-md border border-aviso/30 bg-superficie px-1.5 py-0.5 font-semibold text-aviso transition hover:bg-aviso/20"
+            className="inline-flex items-center gap-1 rounded-md border border-aviso/30 bg-superficie px-1.5 py-0.5 font-semibold text-aviso transition hover:bg-superficie-suave"
           >
             <UserX className="h-3 w-3" /> Não respondeu
           </button>
@@ -1063,7 +1063,7 @@ function Cartao({
                 onClick={(e) => { parar(e); onMover(item, 'perdido'); }}
                 aria-label={`Marcar ${item.cliente_nome} como não fechado`}
                 title="Marcar como não fechado"
-                className="obs-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-alerta/40 bg-superficie text-alerta transition hover:bg-alerta/20"
+                className="obs-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-alerta/40 bg-superficie text-alerta transition hover:bg-superficie-suave"
               >
                 <Ban className="h-3.5 w-3.5" />
               </button>
@@ -1151,7 +1151,7 @@ function MenuAcao({
               </button>
             ))}
             {vazio && (
-              <button type="button" role="menuitem" onClick={() => escolher('')} className="block w-full px-3 py-2.5 text-left text-xs font-medium text-alerta transition hover:bg-alerta/10">
+              <button type="button" role="menuitem" onClick={() => escolher('')} className="block w-full px-3 py-2.5 text-left text-xs font-medium text-alerta transition hover:bg-superficie-suave">
                 {vazio}
               </button>
             )}
@@ -1218,7 +1218,7 @@ function DetalheOrcamento({
   const [aba, setAba] = useState<'info' | 'followup'>('info');
   const numero = `ORC-${(parseInt(item.id.replace(/-/g, '').slice(0, 8), 16) % 1_000_000).toString().padStart(6, '0')}`;
   const aberto = etapaAtual !== 'fechado' && etapaAtual !== 'perdido';
-  const SECAO = 'mb-2 mt-1 text-xs font-extrabold uppercase tracking-[0.14em] text-texto';
+  const SECAO = 'mb-2 mt-1 text-xs font-extrabold uppercase tracking-[0.02em] text-texto';
   return (
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-3 border-b border-linha">
@@ -1232,7 +1232,7 @@ function DetalheOrcamento({
           ))}
         </div>
         {aberto && (
-          <button type="button" onClick={() => onMover('perdido')} className="obs-press mb-1.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-alerta/40 bg-superficie px-3 text-xs font-bold text-alerta transition hover:bg-alerta/20">
+          <button type="button" onClick={() => onMover('perdido')} className="obs-press mb-1.5 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-alerta/40 bg-superficie px-3 text-xs font-bold text-alerta transition hover:bg-superficie-suave">
             <Ban className="h-3.5 w-3.5" /> Marcar como perdido
           </button>
         )}
@@ -1242,7 +1242,7 @@ function DetalheOrcamento({
         <div className="space-y-4">
           <div className="rounded-xl border border-linha bg-fundo px-4 py-3">
             <p className="text-xs text-texto-suave">Número do Orçamento</p>
-            <p className="mt-0.5 text-base font-extrabold tracking-wide text-texto">{numero}</p>
+            <p className="mt-0.5 text-base font-extrabold tracking-[0.02em] text-texto">{numero}</p>
           </div>
           <section>
             <h3 className={SECAO}>Informações do cliente</h3>
@@ -1334,7 +1334,7 @@ function DetalheOrcamento({
       )}
 
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-texto-suave">Mover para</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Mover para</p>
         <div className="grid grid-cols-2 gap-2">
           {ETAPAS_FUNIL.map((etapa) => {
             const atual = etapa.id === etapaAtual;
@@ -1466,7 +1466,7 @@ function NovoOrcamentoModal({
     setTelefone('');
   };
 
-  const ROTULO = 'text-xs font-bold uppercase tracking-wide text-texto-suave';
+  const ROTULO = 'text-xs font-bold uppercase tracking-[0.02em] text-texto-suave';
   const tiposLista = [...new Set([...tiposTrabalho, ...(tipo && !tiposTrabalho.includes(tipo) ? [tipo] : [])])];
   const origensLista = [...new Set([...origens, ...(origem && !origens.includes(origem) ? [origem] : [])])];
 
@@ -1557,7 +1557,7 @@ function NovoOrcamentoModal({
           </label>
         )}
 
-        <h3 className="mt-2 border-t border-linha pt-4 text-sm font-extrabold uppercase tracking-wide text-texto">Detalhes do orçamento</h3>
+        <h3 className="mt-2 border-t border-linha pt-4 text-sm font-extrabold uppercase tracking-[0.02em] text-texto">Detalhes do orçamento</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className={`grid gap-1.5 ${ROTULO}`}>Valor estimado (R$)
             <input value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />

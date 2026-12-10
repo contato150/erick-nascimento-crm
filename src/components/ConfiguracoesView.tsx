@@ -66,7 +66,7 @@ type EquipeDraft = {
 };
 
 const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none transition placeholder:text-texto-suave focus:border-primaria sm:text-sm';
-const CORES = ['#3F7A52', '#3F7A52', '#5E7D6A', '#8A6A4A', '#8A6A4A', '#9C6B5E', '#B5544A', '#B08A2E', '#A88F62', '#7C8A4E', '#2F5D45', '#8A857A'];
+const CORES = ['#0D351D', '#2C6A43', '#6B6B3A', '#8C7A55', '#B8A27A', '#5C4632', '#5E6E64', '#7F7A6F'];
 const FUNCOES: FuncaoEquipe[] = ['Fotógrafo', 'Filmmaker', 'Editor', 'Assistente', 'Comercial / Atendimento', 'Administrador'];
 const PERMISSOES: { id: PermissaoEquipe; nome: string }[] = [
   { id: 'inicio', nome: 'Início' },
@@ -513,7 +513,7 @@ export default function ConfiguracoesView({
     <section className="space-y-6">
       {fiscalAberto && <DadosFiscaisModal inicial={dadosFiscais} onFechar={() => setFiscalAberto(false)} onSalvo={() => { setFiscalAberto(false); onNotificar('Dados fiscais salvos.'); }} onErro={(m) => onNotificar(m, true)} />}
       <header className="rounded-3xl border border-linha bg-superficie p-5 sm:p-7">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-sucesso">Personalize sua conta</p>
+        <p className="text-xs font-bold uppercase tracking-[0.02em] text-sucesso">Personalize sua conta</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Configurações</h1>
@@ -551,7 +551,7 @@ export default function ConfiguracoesView({
         <section className="rounded-3xl border border-linha bg-superficie p-5 sm:p-7">
           <header className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-sucesso">Gerenciar equipe</p>
+              <p className="text-xs font-bold uppercase tracking-[0.02em] text-sucesso">Gerenciar equipe</p>
               <h2 className="mt-1 text-xl font-bold text-texto">Pessoas que trabalham com você</h2>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -600,7 +600,7 @@ export default function ConfiguracoesView({
                     ) : (
                       <div className="flex gap-2">
                         <button type="button" onClick={() => abrirMembro(membro)} className="min-h-10 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Editar permissões</button>
-                        <button type="button" onClick={() => setRemocaoConfirmada(membro.id)} aria-label={`Remover ${membro.nome}`} className="flex h-10 w-10 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => setRemocaoConfirmada(membro.id)} aria-label={`Remover ${membro.nome}`} className="flex h-10 w-10 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-superficie-suave"><Trash2 className="h-4 w-4" /></button>
                       </div>
                     )}
                   </article>
@@ -722,7 +722,7 @@ export default function ConfiguracoesView({
                     </li>
                   ))}
                 </ul>
-                <button type="button" onClick={() => setDinheiro((atual) => ({ ...atual, categorias_despesa: [...atual.categorias_despesa, ''] }))} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-sucesso hover:bg-sucesso/10"><Plus className="h-4 w-4" />Adicionar categoria</button>
+                <button type="button" onClick={() => setDinheiro((atual) => ({ ...atual, categorias_despesa: [...atual.categorias_despesa, ''] }))} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-sucesso hover:bg-superficie-suave"><Plus className="h-4 w-4" />Adicionar categoria</button>
               </section>
             </div>
           )}
@@ -737,7 +737,7 @@ export default function ConfiguracoesView({
                       <input aria-label="Nome do tipo de trabalho" value={tipo.nome} onChange={(event) => setTrabalho((atual) => ({ ...atual, tipos_trabalho: atual.tipos_trabalho.map((item, i) => i === index ? { ...item, nome: event.target.value } : item) }))} className={INPUT} />
                       <select aria-label="Modalidade" value={tipo.modalidade} onChange={(event) => setTrabalho((atual) => ({ ...atual, tipos_trabalho: atual.tipos_trabalho.map((item, i) => i === index ? { ...item, modalidade: event.target.value as ModalidadeTrabalho } : item) }))} className={INPUT}>{MODALIDADES.map((item) => <option key={item.id} value={item.id}>{item.tag}</option>)}</select>
                       <input type="color" aria-label="Cor do tipo de trabalho" value={tipo.cor} onChange={(event) => setTrabalho((atual) => ({ ...atual, tipos_trabalho: atual.tipos_trabalho.map((item, i) => i === index ? { ...item, cor: event.target.value } : item) }))} className="h-11 w-full cursor-pointer rounded-xl border border-linha bg-fundo p-1 sm:w-16" />
-                      <button type="button" onClick={() => setTrabalho((atual) => ({ ...atual, tipos_trabalho: atual.tipos_trabalho.filter((item) => item.id !== tipo.id) }))} aria-label={`Remover tipo ${tipo.nome}`} className="flex h-11 w-11 items-center justify-center rounded-xl text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => setTrabalho((atual) => ({ ...atual, tipos_trabalho: atual.tipos_trabalho.filter((item) => item.id !== tipo.id) }))} aria-label={`Remover tipo ${tipo.nome}`} className="flex h-11 w-11 items-center justify-center rounded-xl text-alerta hover:bg-superficie-suave"><Trash2 className="h-4 w-4" /></button>
                     </div>
                   ))}
                 </div>
@@ -887,7 +887,7 @@ function CampoCliente({ campo, onChange, onRemove }: { campo: CampoPersonalizado
       <input aria-label="Nome do campo personalizado" value={campo.nome} onChange={(event) => onChange({ ...campo, nome: event.target.value })} placeholder="Ex.: Local da cerimônia" className={INPUT} />
       <select aria-label="Tipo do campo" value={campo.tipo} onChange={(event) => onChange({ ...campo, tipo: event.target.value as CampoPersonalizadoCliente['tipo'] })} className={INPUT}><option value="texto">Texto</option><option value="numero">Número</option><option value="data">Data</option></select>
       <label className="flex min-h-11 items-center gap-2 text-xs text-texto"><input type="checkbox" checked={campo.obrigatorio} onChange={(event) => onChange({ ...campo, obrigatorio: event.target.checked })} className="h-4 w-4 accent-primaria" />Obrigatório</label>
-      <button type="button" onClick={onRemove} aria-label={`Remover campo ${campo.nome}`} className="flex h-11 w-11 items-center justify-center rounded-xl text-alerta hover:bg-alerta/10"><Trash2 className="h-4 w-4" /></button>
+      <button type="button" onClick={onRemove} aria-label={`Remover campo ${campo.nome}`} className="flex h-11 w-11 items-center justify-center rounded-xl text-alerta hover:bg-superficie-suave"><Trash2 className="h-4 w-4" /></button>
     </div>
   );
 }
@@ -919,7 +919,7 @@ function GrupoAvisos<T extends string>({
     <section className="rounded-2xl border border-linha bg-fundo p-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold text-texto">{titulo}</h3>
-        <div className="flex gap-2"><button type="button" onClick={() => onTudo(true)} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-sucesso/10">Ativar todos</button><button type="button" onClick={() => onTudo(false)} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-texto-suave hover:bg-superficie-suave">Desativar todos</button></div>
+        <div className="flex gap-2"><button type="button" onClick={() => onTudo(true)} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-sucesso hover:bg-superficie-suave">Ativar todos</button><button type="button" onClick={() => onTudo(false)} className="min-h-9 rounded-lg px-2 text-xs font-semibold text-texto-suave hover:bg-superficie-suave">Desativar todos</button></div>
       </header>
       <div className="mt-2 divide-y divide-linha">
         {itens.map(({ chave, label }) => (

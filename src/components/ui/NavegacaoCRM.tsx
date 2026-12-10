@@ -150,7 +150,7 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
           return (
           <div key={grupo}>
             {grupo !== 'inicio' && (
-              <button type="button" onClick={() => alternarGrupo(grupo)} aria-expanded={!recolhido} className="obs-focus mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-xs font-bold uppercase tracking-[0.16em] text-texto-menu/60 hover:text-texto-menu">
+              <button type="button" onClick={() => alternarGrupo(grupo)} aria-expanded={!recolhido} className="obs-focus mb-1.5 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-xs font-bold uppercase tracking-[0.02em] text-texto-menu/60 hover:text-texto-menu">
                 <span>{NOMES_GRUPOS[grupo]}</span>
                 <span className="flex items-center gap-1.5">
                   {recolhido && pendentes > 0 && <span className="h-2 w-2 rounded-full bg-destaque" aria-label={`${pendentes} pendente(s)`} />}
@@ -188,7 +188,7 @@ export function MenuLateral<T extends string>({ itens, aba, onSelecionar, nomeEs
 
       {proximoPasso && (
         <button type="button" onClick={() => onSelecionar(proximoPasso.aba)} className="obs-press obs-focus mt-4 rounded-2xl border border-texto-menu/20 bg-texto-menu/[0.06] p-3 text-left hover:bg-texto-menu/[0.12]">
-          <span className="block text-xs font-bold uppercase tracking-[0.16em] text-destaque">Próximo passo</span>
+          <span className="block text-xs font-bold uppercase tracking-[0.02em] text-destaque">Próximo passo</span>
           <span className="mt-1 block text-sm font-semibold leading-snug text-texto-menu">{proximoPasso.quantidade} · {proximoPasso.texto}</span>
           <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-destaque">Ver agora <ChevronRight className="h-3.5 w-3.5" /></span>
         </button>
@@ -267,8 +267,8 @@ export function BarraCelular<T extends string>({ principais, extras, aba, onSele
             const ativo = aba === item.id;
             return (
               <button key={item.id} type="button" onClick={() => escolher(item.id)} aria-current={ativo ? 'page' : undefined}
-                className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${ativo ? 'text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
-                {ativo && <SlidingTabIndicator layoutId="barra-celular-ativa" className="rounded-xl bg-sucesso/[0.12]" />}
+                className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${ativo ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+                {ativo && <SlidingTabIndicator layoutId="barra-celular-ativa" className="rounded-xl bg-primaria" />}
                 <span className="relative">
                   <Icon className="h-5 w-5" />
                   <Contador valor={contadores[item.id] || 0} pequeno />
@@ -278,8 +278,8 @@ export function BarraCelular<T extends string>({ principais, extras, aba, onSele
             );
           })}
           <button type="button" onClick={() => setMaisAberto(true)} aria-haspopup="dialog" aria-expanded={maisAberto}
-            className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${extraAtivo ? 'text-sucesso' : 'text-texto-suave hover:text-texto'}`}>
-            {extraAtivo && <SlidingTabIndicator layoutId="barra-celular-ativa" className="rounded-xl bg-sucesso/[0.12]" />}
+            className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${extraAtivo ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+            {extraAtivo && <SlidingTabIndicator layoutId="barra-celular-ativa" className="rounded-xl bg-primaria" />}
             <span className="relative">
               <MoreHorizontal className="h-5 w-5" />
               <Contador valor={novosNosExtras} pequeno />
@@ -326,9 +326,9 @@ export function BarraCelular<T extends string>({ principais, extras, aba, onSele
                         onClick={() => escolher(item.id)}
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0, transition: { delay: 0.06 + indice * 0.04, duration: DURACAO.entrada, ease: CURVA.saida } }}
-                        className={`obs-press obs-focus relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-[var(--obs-radius-md)] border p-2 text-center text-xs font-semibold ${ativo ? 'border-sucesso/30 bg-sucesso/10 text-sucesso' : 'border-linha bg-superficie-suave text-texto'}`}
+                        className={`obs-press obs-focus relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-[var(--obs-radius-md)] border p-2 text-center text-xs font-semibold ${ativo ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto'}`}
                       >
-                        <span className="relative"><Icon className={`h-5 w-5 ${ativo ? 'text-sucesso' : 'text-texto-suave'}`} /><Contador valor={contadores[item.id] || 0} pequeno /></span>
+                        <span className="relative"><Icon className={`h-5 w-5 ${ativo ? 'text-texto-sobre-primaria' : 'text-texto-suave'}`} /><Contador valor={contadores[item.id] || 0} pequeno /></span>
                         {item.label}
                       </motion.button>
                     );

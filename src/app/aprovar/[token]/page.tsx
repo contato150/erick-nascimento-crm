@@ -89,7 +89,7 @@ function ConteudoAprovacaoPublica() {
     <div data-theme="claro" className="min-h-screen bg-fundo text-texto py-10 px-4 flex justify-center">
       <div className="w-full max-w-xl bg-superficie rounded-3xl shadow-cartao border border-linha p-6 sm:p-8 space-y-6 h-fit">
         <div className="border-b border-linha pb-4">
-          <span className="text-xs font-semibold uppercase tracking-wider text-sucesso">
+          <span className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">
             Aprovação de Conteúdo
           </span>
           <h1 className="text-2xl font-bold mt-1">

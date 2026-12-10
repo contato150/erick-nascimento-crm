@@ -975,7 +975,7 @@ export default function ContratosView({
       <section className="obs-hero overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-sucesso"><FileSignature className="h-4 w-4" /> Seus trabalhos vendidos</p>
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.02em] text-sucesso"><FileSignature className="h-4 w-4" /> Seus trabalhos vendidos</p>
             <h1 className="text-2xl font-bold text-texto sm:text-3xl">Contratos Fechados</h1>
             <p className="mt-2 text-sm text-texto">Todos os seus trabalhos vendidos e confirmados</p>
           </div>
@@ -1011,13 +1011,13 @@ export default function ContratosView({
       </section>
 
       <section className="flex flex-wrap items-end gap-3 rounded-xl border border-linha bg-superficie p-3">
-        <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Data usada
+        <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Data usada
           <select value={baseData} onChange={(e) => setBaseData(e.target.value as 'criacao' | 'evento')} className="min-h-11 rounded-xl border border-linha bg-fundo px-3 text-sm font-normal normal-case tracking-normal text-texto">
             <option value="criacao">Criação do contrato</option>
             <option value="evento">Data do evento</option>
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Período
+        <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Período
           <select value={periodo} onChange={(e) => setPeriodo(e.target.value as PeriodoFiltro)} className="min-h-11 rounded-xl border border-linha bg-fundo px-3 text-sm font-normal normal-case tracking-normal text-texto">
             <option value="todos">Todo o período</option>
             <option value="mes">Este mês</option>
@@ -1028,22 +1028,22 @@ export default function ContratosView({
         </label>
         {periodo === 'personalizado' && (
           <>
-            <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">De
+            <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">De
               <input type="date" value={periodoDe} onChange={(e) => setPeriodoDe(e.target.value)} className="min-h-11 rounded-xl border border-linha bg-fundo px-3 text-sm font-normal normal-case tracking-normal text-texto" />
             </label>
-            <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Até
+            <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Até
               <input type="date" value={periodoAte} onChange={(e) => setPeriodoAte(e.target.value)} className="min-h-11 rounded-xl border border-linha bg-fundo px-3 text-sm font-normal normal-case tracking-normal text-texto" />
             </label>
           </>
         )}
-        <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Tipo de serviço
+        <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Tipo de serviço
           <select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)} className="min-h-11 rounded-xl border border-linha bg-fundo px-3 text-sm font-normal normal-case tracking-normal text-texto">
             <option value="todos">Todos os tipos</option>
             {tiposExistentes.map((tipo) => <option key={tipo} value={tipo}>{tipo}</option>)}
           </select>
         </label>
         {criadoresExistentes.length > 0 && (
-          <label className="grid gap-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Criado por
+          <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Criado por
             <select value={filtroCriador} onChange={(e) => setFiltroCriador(e.target.value)} className="min-h-11 rounded-xl border border-linha bg-fundo px-3 text-sm font-normal normal-case tracking-normal text-texto">
               <option value="todos">Todos</option>
               {criadoresExistentes.map((nome) => <option key={nome} value={nome}>{nome}</option>)}
@@ -1065,7 +1065,7 @@ export default function ContratosView({
               <button type="button" onClick={() => setMenuColunas((v) => !v)} aria-expanded={menuColunas} className="min-h-11 rounded-xl border border-linha px-3 text-sm font-semibold text-texto hover:bg-superficie-suave">Colunas{colunasOcultas.length > 0 && <span className="ml-2 rounded-full bg-fundo px-2 py-0.5 text-xs">{colunasOcultas.length} ocultas</span>}</button>
               {menuColunas && (
                 <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-linha-forte bg-superficie p-3 shadow-cartao">
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wide text-texto-suave">Mostrar colunas</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Mostrar colunas</p>
                   {COLUNAS_CONTRATOS.map((col) => (
                     <label key={col.id} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm text-texto">
                       <input type="checkbox" checked={!colunasOcultas.includes(col.id)} onChange={() => alternarColuna(col.id)} className="h-4 w-4 accent-primaria" /> {col.rotulo}
@@ -1129,10 +1129,10 @@ export default function ContratosView({
                   const res = resultadoDoTrabalho(contrato.id, financeiro);
                   return (
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-linha pt-3 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
-                      <div><p className="text-xs uppercase tracking-wide text-texto-suave">Valor total</p><p className="mt-1 text-sm font-bold text-texto">{formatarMoeda(contrato.valor_total, moeda)}</p></div>
-                      <div><p className="text-xs uppercase tracking-wide text-texto-destaque/80">Sinal</p><p className="mt-1 text-sm font-semibold tabular-nums text-texto-destaque">{formatarMoeda(sinal?.valor || contrato.valor_sinal || 0, moeda)}</p></div>
-                      <div><p className="text-xs uppercase tracking-wide text-alerta/80">Despesas</p><p className="mt-1 text-sm font-semibold tabular-nums text-alerta">{formatarMoeda(res.despesas, moeda)}</p></div>
-                      <div><p className="text-xs uppercase tracking-wide text-sucesso/80">Lucro real</p><p className={`mt-1 text-sm font-bold tabular-nums ${res.lucro >= 0 ? "text-sucesso" : "text-alerta"}`}>{formatarMoeda(res.lucro, moeda)}</p></div>
+                      <div><p className="text-xs uppercase tracking-[0.02em] text-texto-suave">Valor total</p><p className="mt-1 text-sm font-bold text-texto">{formatarMoeda(contrato.valor_total, moeda)}</p></div>
+                      <div><p className="text-xs uppercase tracking-[0.02em] text-texto-destaque/80">Sinal</p><p className="mt-1 text-sm font-semibold tabular-nums text-texto-destaque">{formatarMoeda(sinal?.valor || contrato.valor_sinal || 0, moeda)}</p></div>
+                      <div><p className="text-xs uppercase tracking-[0.02em] text-alerta/80">Despesas</p><p className="mt-1 text-sm font-semibold tabular-nums text-alerta">{formatarMoeda(res.despesas, moeda)}</p></div>
+                      <div><p className="text-xs uppercase tracking-[0.02em] text-sucesso/80">Lucro real</p><p className={`mt-1 text-sm font-bold tabular-nums ${res.lucro >= 0 ? "text-sucesso" : "text-alerta"}`}>{formatarMoeda(res.lucro, moeda)}</p></div>
                     </div>
                   );
                 })()}
@@ -1141,13 +1141,13 @@ export default function ContratosView({
                 <button type="button" onClick={() => void copiarLink(contrato.token_assinatura, contrato.id)} disabled={!contrato.token_assinatura} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-50">
                   {copiado === contrato.id ? <Check className="h-3.5 w-3.5 text-sucesso" /> : <Clipboard className="h-3.5 w-3.5" />}{copiado === contrato.id ? 'Link copiado!' : 'Copiar Link de Fechamento'}
                 </button>
-                <a href={whatsapp || undefined} target="_blank" rel="noreferrer" aria-disabled={!whatsapp} onClick={(event) => { if (!whatsapp) event.preventDefault(); }} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${whatsapp ? 'border-sucesso/60 text-sucesso hover:bg-sucesso/10' : 'cursor-not-allowed border-linha text-texto-suave'}`}><MessageCircle className="h-3.5 w-3.5" />Enviar no WhatsApp</a>
+                <a href={whatsapp || undefined} target="_blank" rel="noreferrer" aria-disabled={!whatsapp} onClick={(event) => { if (!whatsapp) event.preventDefault(); }} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${whatsapp ? 'border-sucesso/60 text-sucesso hover:bg-superficie-suave' : 'cursor-not-allowed border-linha text-texto-suave'}`}><MessageCircle className="h-3.5 w-3.5" />Enviar no WhatsApp</a>
                 <button type="button" onClick={() => { setTermoRapido(contrato.texto_termo_imagem || configuracoesProdutora.termo_imagem_padrao); setSalvarTermoPadrao(false); setTermoContrato(contrato); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><PenLine className="h-3.5 w-3.5" />Termo de Imagem</button>
                 <button type="button" onClick={() => setImprimirContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><FileText className="h-3.5 w-3.5" />Visualizar / Imprimir PDF</button>
                 {editavel && <button type="button" disabled={salvando} onClick={() => iniciarEdicaoContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha bg-superficie px-3 text-xs font-semibold text-texto hover:border-linha-forte hover:bg-superficie-suave disabled:opacity-50"><Pencil className="h-3.5 w-3.5" />Editar</button>}
-                <button type="button" onClick={() => abrirDespesaContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10"><Plus className="h-3.5 w-3.5" />Despesa</button>
+                <button type="button" onClick={() => abrirDespesaContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave"><Plus className="h-3.5 w-3.5" />Despesa</button>
                 <button type="button" onClick={() => setDetalhe(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Detalhes</button>
-                <button type="button" disabled={salvando} onClick={() => setExcluindo(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-alerta/20 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
+                <button type="button" disabled={salvando} onClick={() => setExcluindo(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-alerta/20 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
               </div>
             </motion.article>
           );
@@ -1166,7 +1166,7 @@ export default function ContratosView({
         <JanelaNoTopo><div className="fixed inset-0 z-50 flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-3" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharNovo(); }}>
           <form role="dialog" aria-modal="true" aria-labelledby="novo-contrato-titulo" noValidate onSubmit={(event) => void enviarContrato(event)} className={`${tentouEnviar ? '[&_:is(input,select,textarea)[required]:invalid]:border-alerta [&_:is(input,select,textarea)[required]:invalid]:ring-2 [&_:is(input,select,textarea)[required]:invalid]:ring-alerta/25' : ''} relative flex h-[90dvh] max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-linha bg-superficie shadow-cartao sm:max-w-3xl sm:rounded-3xl`}>
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-4 py-3 sm:px-6">
-              <div><p className="text-xs font-semibold uppercase tracking-wider text-sucesso">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-texto">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
+              <div><p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">{editandoContrato ? 'Editando contrato pendente' : `Contrato integrado · ${form.numeroContrato || novoNumeroContrato(contratos.length)}`}</p><h2 id="novo-contrato-titulo" className="mt-1 text-lg font-bold text-texto">{editandoContrato ? editandoContrato.titulo_projeto : 'Novo Contrato'}</h2></div>
               <button type="button" onClick={fecharNovo} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave hover:text-texto"><X className="h-5 w-5" /></button>
             </header>
             <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -1193,7 +1193,7 @@ export default function ContratosView({
                     <div className="rounded-2xl border border-linha bg-superficie p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-sm font-semibold text-sucesso">Cliente já cadastrado?</p>
-                        <button type="button" onClick={() => setSeletorCliente((v) => !v)} aria-expanded={seletorCliente} className="min-h-9 rounded-lg border border-sucesso/40 px-3 text-xs font-bold text-sucesso hover:bg-sucesso/10">{seletorCliente ? 'Fechar lista' : `Selecionar cliente existente${clientes.length ? ` (${clientes.length})` : ''}`}</button>
+                        <button type="button" onClick={() => setSeletorCliente((v) => !v)} aria-expanded={seletorCliente} className="min-h-9 rounded-lg border border-sucesso/40 px-3 text-xs font-bold text-sucesso hover:bg-superficie-suave">{seletorCliente ? 'Fechar lista' : `Selecionar cliente existente${clientes.length ? ` (${clientes.length})` : ''}`}</button>
                       </div>
                       {seletorCliente && (
                         <div className="mt-3">
@@ -1278,7 +1278,7 @@ export default function ContratosView({
                         )}
                         {!preencherNoLink && (
                           <div className="sm:col-span-6">
-                            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-texto-suave">Dados completos para o contrato <span className="font-normal normal-case text-texto-suave">(opcional agora, o cliente também pode completar no link)</span></p>
+                            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Dados completos para o contrato <span className="font-normal normal-case text-texto-suave">(opcional agora, o cliente também pode completar no link)</span></p>
                             <CamposExtraClienteForm
                               tipo={form.clienteTipoDocumento}
                               valores={form.clienteExtra}
@@ -1411,14 +1411,14 @@ export default function ContratosView({
               {etapa < 4 ? (<>
                 <button type="button" onClick={etapa === 1 ? fecharNovo : () => setEtapa(etapa - 1)} className="min-h-11 flex-1 rounded-xl border border-linha text-sm font-semibold text-texto hover:bg-superficie-suave">{etapa === 1 ? 'Cancelar' : 'Voltar'}</button>
                 {etapa === 3 && !editandoContrato && (
-                  <button type="submit" onClick={() => { acaoEnvioRef.current = 'registrar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-1 rounded-xl border border-sucesso/40 px-3 text-sm font-bold text-sucesso hover:bg-sucesso/10 disabled:cursor-wait disabled:opacity-60">Registrar venda (contrato depois)</button>
+                  <button type="submit" onClick={() => { acaoEnvioRef.current = 'registrar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-1 rounded-xl border border-sucesso/40 px-3 text-sm font-bold text-sucesso hover:bg-superficie-suave disabled:cursor-wait disabled:opacity-60">Registrar venda (contrato depois)</button>
                 )}
                 <button type="button" onClick={() => irParaEtapa(etapa + 1)} className="min-h-11 flex-[1.5] rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90">Próximo: {['Trabalho','Valores','Contrato e assinatura'][etapa - 1]}</button>
               </>) : (<>
                 <button type="button" onClick={() => setEtapa(3)} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Voltar</button>
               
               {!editandoContrato && (
-                <button type="submit" onClick={() => { acaoEnvioRef.current = 'registrar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-1 rounded-xl border border-sucesso/40 px-3 text-sm font-bold text-sucesso hover:bg-sucesso/10 disabled:cursor-wait disabled:opacity-60">Só registrar</button>
+                <button type="submit" onClick={() => { acaoEnvioRef.current = 'registrar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-1 rounded-xl border border-sucesso/40 px-3 text-sm font-bold text-sucesso hover:bg-superficie-suave disabled:cursor-wait disabled:opacity-60">Só registrar</button>
               )}
               <button type="submit" onClick={() => { acaoEnvioRef.current = 'enviar'; }} disabled={salvando || salvandoEdicao} className="min-h-11 flex-[1.5] rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-60">{salvando || salvandoEdicao ? (editandoContrato ? 'Salvando alterações...' : 'Criando contrato e pré-reserva...') : editandoContrato ? 'Salvar alterações' : 'Registrar e enviar ao cliente'}</button>
             </>)}
@@ -1431,7 +1431,7 @@ export default function ContratosView({
         <JanelaNoTopo><div className="fixed inset-0 z-[60] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharTemplateModal(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="templates-contrato-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-linha bg-superficie shadow-cartao sm:max-w-5xl sm:rounded-3xl">
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4">
-              <div><p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Personalização</p><h2 id="templates-contrato-titulo" className="mt-1 text-lg font-bold text-texto">Meus Templates & Dados da Produtora</h2></div>
+              <div><p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Personalização</p><h2 id="templates-contrato-titulo" className="mt-1 text-lg font-bold text-texto">Meus Templates & Dados da Produtora</h2></div>
               <button type="button" onClick={fecharTemplateModal} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
             </header>
             <div className="grid min-h-0 flex-1 gap-0 overflow-y-auto lg:grid-cols-2">
@@ -1480,11 +1480,11 @@ export default function ContratosView({
       {imprimirContrato && (
         <JanelaNoTopo><div className="fixed inset-0 z-[70] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharImprimir(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="documento-contrato-titulo" className="contract-print-target flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-linha bg-superficie shadow-cartao sm:max-w-3xl sm:rounded-3xl print:fixed print:inset-0 print:block print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:obs-card print:p-8 print:shadow-none">
-            <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4 print:hidden"><div><p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Documento</p><h2 id="documento-contrato-titulo" className="mt-1 text-lg font-bold text-texto">{imprimirContrato.titulo_projeto}</h2></div><button type="button" onClick={fecharImprimir} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button></header>
+            <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4 print:hidden"><div><p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Documento</p><h2 id="documento-contrato-titulo" className="mt-1 text-lg font-bold text-texto">{imprimirContrato.titulo_projeto}</h2></div><button type="button" onClick={fecharImprimir} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button></header>
             <article className="min-h-0 flex-1 overflow-y-auto bg-superficie p-6 text-texto sm:p-10 print:overflow-visible print:p-0">
               <h1 className="mb-6 text-center text-xl font-bold">{imprimirContrato.numero_contrato || imprimirContrato.titulo_projeto}</h1>
               <pre className="whitespace-pre-wrap font-serif text-sm leading-7">{imprimirContrato.conteudo_final || imprimirContrato.texto_contrato_gerado || 'Documento do contrato não disponível.'}</pre>
-              {imprimirContrato.status === 'assinado' && <div className="mt-8 border-t border-linha pt-5"><p className="text-xs font-semibold uppercase tracking-wide">Assinatura digital</p>{imprimirContrato.assinatura_base64 && <Image src={imprimirContrato.assinatura_base64} alt="Assinatura digital" width={600} height={120} unoptimized className="mt-3 h-24 max-w-full object-contain object-left" />}<p className="mt-2 text-xs text-texto-suave">{imprimirContrato.assinado_em ? formatarDataHoraLocal(imprimirContrato.assinado_em) : ''}{imprimirContrato.assinado_ip ? ` · IP ${imprimirContrato.assinado_ip}` : ''}</p></div>}
+              {imprimirContrato.status === 'assinado' && <div className="mt-8 border-t border-linha pt-5"><p className="text-xs font-semibold uppercase tracking-[0.02em]">Assinatura digital</p>{imprimirContrato.assinatura_base64 && <Image src={imprimirContrato.assinatura_base64} alt="Assinatura digital" width={600} height={120} unoptimized className="mt-3 h-24 max-w-full object-contain object-left" />}<p className="mt-2 text-xs text-texto-suave">{imprimirContrato.assinado_em ? formatarDataHoraLocal(imprimirContrato.assinado_em) : ''}{imprimirContrato.assinado_ip ? ` · IP ${imprimirContrato.assinado_ip}` : ''}</p></div>}
               {imprimirContrato.status === 'assinado' && imprimirContrato.token_assinatura && <LogAuditoriaAssinatura token={imprimirContrato.token_assinatura} />}
             </article>
             <footer className="flex shrink-0 justify-end gap-3 border-t border-linha px-5 py-4 print:hidden"><button type="button" onClick={fecharImprimir} className="min-h-11 rounded-xl border border-linha px-4 text-sm text-texto">Fechar</button><button type="button" onClick={() => window.print()} className="min-h-11 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria">Imprimir / Salvar PDF</button></footer>
@@ -1495,7 +1495,7 @@ export default function ContratosView({
       {detalheExibido && (
         <JanelaNoTopo><div className="fixed inset-0 z-[55] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharDetalhe(); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="detalhes-contrato-titulo" className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-linha bg-superficie shadow-cartao sm:max-w-xl sm:rounded-3xl">
-            <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-wider text-texto-suave">Detalhes do contrato</p><h2 id="detalhes-contrato-titulo" className="mt-1 max-w-[70vw] truncate text-lg font-bold text-texto">{detalheExibido.titulo_projeto}</h2></div><button type="button" onClick={fecharDetalhe} aria-label="Fechar detalhes" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button></header>
+            <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4"><div><p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Detalhes do contrato</p><h2 id="detalhes-contrato-titulo" className="mt-1 max-w-[70vw] truncate text-lg font-bold text-texto">{detalheExibido.titulo_projeto}</h2></div><button type="button" onClick={fecharDetalhe} aria-label="Fechar detalhes" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button></header>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
               <DetailRow label="Cliente" value={detalheExibido.clientes?.nome || 'Não informado'} />
               <DetailRow label={rotuloDocumentos(detalheExibido.clientes?.cpf)} value={detalheExibido.clientes?.cpf || 'Não informado'} />
@@ -1519,8 +1519,8 @@ export default function ContratosView({
               {resultadoDetalhe && (
                 <div className="rounded-xl border border-linha bg-fundo p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Resultado deste trabalho</p>
-                    <button type="button" onClick={() => abrirDespesaContrato(detalheExibido)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-alerta/30 px-2.5 text-xs font-semibold text-alerta hover:bg-alerta/10"><Plus className="h-3.5 w-3.5" />Despesa</button>
+                    <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Resultado deste trabalho</p>
+                    <button type="button" onClick={() => abrirDespesaContrato(detalheExibido)} className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-alerta/30 px-2.5 text-xs font-semibold text-alerta hover:bg-superficie-suave"><Plus className="h-3.5 w-3.5" />Despesa</button>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                     <div><p className="text-xs text-texto-suave">Já recebido</p><p className="font-bold text-sucesso">{formatarMoeda(resultadoDetalhe.recebido, moeda)}</p></div>
@@ -1549,7 +1549,7 @@ export default function ContratosView({
               <DetailRow label="Endereço" value={detalheExibido.clientes?.endereco || 'Não informado'} />
               <DetailRow label="CEP" value={detalheExibido.clientes?.cep || 'Não informado'} />
               <DetailRow label="Cidade / Estado" value={[detalheExibido.clientes?.cidade, detalheExibido.clientes?.estado].filter(Boolean).join(' / ') || 'Não informado'} />
-              {detalheExibido.assinado_em && <div className="rounded-xl border border-linha bg-superficie p-4"><p className="text-xs font-semibold uppercase tracking-wide text-sucesso">Assinatura registrada</p><p className="mt-2 text-sm text-texto">{formatarDataHoraLocal(detalheExibido.assinado_em)}</p>{detalheExibido.assinado_ip && <p className="mt-1 text-xs text-texto-suave">IP registrado: {detalheExibido.assinado_ip}</p>}</div>}
+              {detalheExibido.assinado_em && <div className="rounded-xl border border-linha bg-superficie p-4"><p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Assinatura registrada</p><p className="mt-2 text-sm text-texto">{formatarDataHoraLocal(detalheExibido.assinado_em)}</p>{detalheExibido.assinado_ip && <p className="mt-1 text-xs text-texto-suave">IP registrado: {detalheExibido.assinado_ip}</p>}</div>}
               {detalheExibido.conteudo_final && <pre className="whitespace-pre-wrap rounded-xl border border-linha bg-fundo p-4 font-sans text-sm leading-relaxed text-texto">{detalheExibido.conteudo_final}</pre>}
             </div>
             <footer className="flex shrink-0 justify-end border-t border-linha px-5 py-4"><button type="button" disabled={salvando} onClick={() => { setExcluindo(detalheExibido); setDetalhe(null); }} className="mr-auto inline-flex min-h-11 items-center gap-2 rounded-xl border border-alerta/20 px-3 text-sm font-semibold text-alerta"><Trash2 className="h-4 w-4" />Excluir contrato</button>{onCancelarContrato && detalheExibido.status !== 'cancelado' && <button type="button" disabled={salvando} onClick={() => { setCancelando(detalheExibido); setDetalhe(null); }} className="mr-2 inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-sm font-semibold text-texto hover:text-alerta"><Ban className="h-4 w-4" />Cancelar contrato</button>}<button type="button" onClick={fecharDetalhe} className="min-h-11 rounded-xl border border-linha px-4 text-sm font-semibold text-texto">Fechar</button></footer>
@@ -1658,7 +1658,7 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, moeda = "BR
   const despesasContrato = (contrato: ContratoCRM) => financeiro
     .filter((item) => item.contrato_id === contrato.id && item.tipo === 'despesa' && !String(item.status).includes('cancel'))
     .reduce((soma, item) => soma + Number(item.valor || 0), 0);
-  const TH = 'px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-texto-suave';
+  const TH = 'px-3 py-3 text-left text-xs font-bold uppercase tracking-[0.02em] text-texto-suave';
   if (!contratos.length) return <p className="rounded-2xl border border-dashed border-linha p-8 text-center text-sm text-texto-suave">Nenhum contrato com esses filtros.</p>;
   return (
     <div className="overflow-x-auto rounded-2xl border border-linha bg-superficie">
@@ -1709,10 +1709,10 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, moeda = "BR
                 <td className="whitespace-nowrap px-3 py-3">
                   <div className="flex justify-end gap-1.5" onClick={(event) => event.stopPropagation()}>
                     {aguardandoAssinatura(contrato.status) && <button type="button" onClick={() => onEditar(contrato)} className="min-h-9 rounded-lg border border-linha bg-superficie px-3 text-xs font-semibold text-texto hover:border-linha-forte hover:bg-superficie-suave">Editar</button>}
-                    <button type="button" onClick={() => onDespesa(contrato)} className="min-h-9 rounded-lg border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">+ Despesa</button>
+                    <button type="button" onClick={() => onDespesa(contrato)} className="min-h-9 rounded-lg border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave">+ Despesa</button>
                     <button type="button" onClick={() => onDetalhes(contrato)} className="min-h-9 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Detalhes</button>
-                    {zap && <a href={zap} target="_blank" rel="noreferrer" aria-label={`Enviar contrato no WhatsApp para ${contrato.clientes?.nome || 'cliente'}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-sucesso/60 text-sucesso hover:bg-sucesso/10"><MessageCircle className="h-4 w-4" /></a>}
-                    <button type="button" disabled={salvando} onClick={() => onExcluir(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-alerta/10 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>
+                    {zap && <a href={zap} target="_blank" rel="noreferrer" aria-label={`Enviar contrato no WhatsApp para ${contrato.clientes?.nome || 'cliente'}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-sucesso/60 text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-4 w-4" /></a>}
+                    <button type="button" disabled={salvando} onClick={() => onExcluir(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-superficie-suave disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </td>
               </tr>
@@ -1739,7 +1739,7 @@ function CronogramaRecebimentos({ contratoId, financeiro, moeda, salvando, onDar
   if (!recebimentos.length) return null;
   return (
     <div className="rounded-xl border border-linha bg-fundo p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Quando você recebe</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Quando você recebe</p>
       <ul className="mt-3 space-y-2">
         {recebimentos.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">

@@ -447,7 +447,7 @@ function FecharContratoComToken() {
         {etapa === 1 && (
           <section className="space-y-5 rounded-3xl border border-linha bg-superficie p-5 shadow-cartao sm:p-8 print:hidden">
             <div className="rounded-2xl bg-preto p-5 text-texto">
-              <p className="text-xs font-semibold uppercase tracking-wider text-sucesso">Resumo do serviço</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Resumo do serviço</p>
               <h2 className="mt-2 text-lg font-bold">{contrato.titulo_projeto}</h2>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                 <Summary escuro label="Produtora" value={produtora?.nome_produtora || '—'} />
@@ -630,7 +630,7 @@ function FecharContratoComToken() {
             </article>
             {assinaturaFinal && (
               <div className="mt-6 border-t border-linha pt-4 text-left">
-                <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Assinatura registrada</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Assinatura registrada</p>
                 <Image src={assinaturaFinal} alt="Assinatura digital do cliente" width={600} height={120} unoptimized className="mt-2 h-24 max-w-full object-contain object-left" />
                 <p className="mt-2 text-xs text-texto-suave">
                   {contrato.assinado_em ? formatarDataHoraLocal(contrato.assinado_em) : 'Assinatura registrada'}
@@ -640,7 +640,7 @@ function FecharContratoComToken() {
             )}
             {produtora?.nome_produtora && (
               <div className="mt-6 border-t border-linha pt-4 text-left">
-                <p className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Contratada</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Contratada</p>
                 <p className="mt-2 font-[cursive] text-3xl italic text-texto">{produtora.nome_produtora}</p>
                 <div className="mt-1 h-px w-64 max-w-full bg-linha" />
                 <p className="mt-1 text-xs text-texto-suave">{produtora.nome_produtora}{produtora.documento_produtora ? ` · ${produtora.documento_produtora}` : ''}</p>

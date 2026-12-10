@@ -156,7 +156,7 @@ export default function CobrancaModal({ conta, onFechar, onFeito, onPrecisaCodig
 
           {estado && estado.faturas.length > 0 && (
             <div className="mt-5">
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-texto-suave">Últimas faturas</p>
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Últimas faturas</p>
               <ul className="divide-y divide-linha rounded-2xl border border-linha">
                 {estado.faturas.map((fatura) => {
                   const status = STATUS_FATURA[fatura.status] || { texto: fatura.status, cor: 'bg-superficie-suave text-texto-suave' };

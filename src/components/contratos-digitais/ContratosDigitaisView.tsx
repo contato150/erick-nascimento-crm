@@ -140,7 +140,7 @@ export default function ContratosDigitaisView({
       <section className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso"><FileSignature className="h-4 w-4" /> Assinatura digital</p>
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-sucesso"><FileSignature className="h-4 w-4" /> Assinatura digital</p>
             <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Contratos Digitais</h1>
             <p className="mt-2 max-w-xl text-sm text-texto">Seus modelos, o envio para assinatura e o acompanhamento de cada contrato num lugar só.</p>
           </div>
@@ -158,7 +158,7 @@ export default function ContratosDigitaisView({
           const Icone = item.icone;
           return (
             <motion.div key={item.rotulo} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: indice * 0.05, duration: 0.35 }} className="obs-card rounded-2xl border p-4">
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-texto-suave"><Icone className={`h-3.5 w-3.5 ${item.cor}`} /> {item.rotulo}</p>
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave"><Icone className={`h-3.5 w-3.5 ${item.cor}`} /> {item.rotulo}</p>
               <p className="mt-2 text-3xl font-bold tabular-nums text-texto">{item.valor}</p>
               <p className="mt-0.5 text-xs text-texto-suave">{item.nota}</p>
             </motion.div>
@@ -186,7 +186,7 @@ export default function ContratosDigitaisView({
             <div className="text-center">
               <p className="font-[cursive] text-3xl italic text-texto">{rubrica}</p>
               <div className="mx-auto mt-1 h-px w-64 max-w-full bg-linha-forte" />
-              <p className="mt-1 text-xs uppercase tracking-wider text-texto-suave">Contratada</p>
+              <p className="mt-1 text-xs uppercase tracking-[0.02em] text-texto-suave">Contratada</p>
             </div>
           </div>
         </section>

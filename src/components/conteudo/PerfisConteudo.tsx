@@ -175,7 +175,7 @@ export function FormPerfil({ perfil, onFechar, onSalvo, onExcluido }: { perfil: 
                 </div>
               </div>
             ) : (
-              <button type="button" onClick={() => setConfirmar(true)} className="obs-focus min-h-10 rounded-lg px-2 text-sm font-semibold text-alerta hover:bg-alerta/10">Excluir perfil</button>
+              <button type="button" onClick={() => setConfirmar(true)} className="obs-focus min-h-10 rounded-lg px-2 text-sm font-semibold text-alerta hover:bg-superficie-suave">Excluir perfil</button>
             )}
           </div>
         )}

@@ -72,7 +72,7 @@ export default function PrecificacaoCaixaView({
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
       <section className="obs-hero relative overflow-hidden rounded-3xl p-5 sm:p-7">
-        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso">
+        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-sucesso">
           <Landmark className="h-4 w-4" /> Sistema de produtora
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Precificação &amp; Caixa</h1>

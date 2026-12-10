@@ -127,13 +127,13 @@ export interface InfoEtapa { chave: EtapaConteudo; rotulo: string; cor: string; 
 
 /** Ordem do quadro. "Arquivado" fica fora do quadro principal. */
 export const ETAPAS_CONTEUDO: InfoEtapa[] = [
-  { chave: 'pauta', rotulo: 'Pauta', cor: '#8A857A', dica: 'Ideia guardada' },
-  { chave: 'producao', rotulo: 'Produção', cor: '#5E7D6A', dica: 'Gravando, editando ou criando' },
-  { chave: 'pronto', rotulo: 'Pronto', cor: '#8A6A4A', dica: 'Feito, falta revisar ou mandar ao cliente' },
-  { chave: 'aprovacao', rotulo: 'Em aprovação', cor: '#B08A2E', dica: 'Esperando o cliente responder' },
-  { chave: 'aprovado', rotulo: 'Aprovado', cor: '#3F7A52', dica: 'Cliente aprovou' },
-  { chave: 'agendado', rotulo: 'Agendado', cor: '#A88F62', dica: 'Programado para sair' },
-  { chave: 'postado', rotulo: 'Postado', cor: '#9C6B5E', dica: 'Já está no ar' },
+  { chave: 'pauta', rotulo: 'Pauta', cor: '#7F7A6F', dica: 'Ideia guardada' },
+  { chave: 'producao', rotulo: 'Produção', cor: '#5E6E64', dica: 'Gravando, editando ou criando' },
+  { chave: 'pronto', rotulo: 'Pronto', cor: '#5C4632', dica: 'Feito, falta revisar ou mandar ao cliente' },
+  { chave: 'aprovacao', rotulo: 'Em aprovação', cor: '#8C7A55', dica: 'Esperando o cliente responder' },
+  { chave: 'aprovado', rotulo: 'Aprovado', cor: '#2C6A43', dica: 'Cliente aprovou' },
+  { chave: 'agendado', rotulo: 'Agendado', cor: '#B8A27A', dica: 'Programado para sair' },
+  { chave: 'postado', rotulo: 'Postado', cor: '#6B6B3A', dica: 'Já está no ar' },
 ];
 export const ETAPA_ARQUIVADO: InfoEtapa = { chave: 'arquivado', rotulo: 'Arquivado', cor: '#6B675F', dica: 'Fora do planejamento' };
 
@@ -148,14 +148,14 @@ export const APROVACAO: Record<StatusAprovacao, { rotulo: string; tom: 'neutro' 
   reprovado: { rotulo: 'Reprovado pelo cliente', tom: 'perigo' },
 };
 
-export const CORES_PERFIL = ['#3F7A52', '#A88F62', '#5E7D6A', '#9C6B5E', '#8A6A4A', '#B08A2E', '#B5544A', '#5E7D6A', '#7C8A4E', '#9C6B5E'];
+export const CORES_PERFIL = ['#0D351D', '#2C6A43', '#6B6B3A', '#8C7A55', '#B8A27A', '#5C4632', '#5E6E64', '#7F7A6F'];
 
-const CORES_TEMA = ['#5E7D6A', '#9C6B5E', '#8A6A4A', '#B08A2E', '#3F7A52', '#B5544A', '#5E7D6A', '#7C8A4E', '#9C6B5E', '#A88F62'];
+const CORES_TEMA = ['#5E6E64', '#6B6B3A', '#5C4632', '#8C7A55', '#2C6A43', '#B8A27A', '#0D351D', '#7F7A6F'];
 
 /** Cor de cada tema. Com a lista de todos os temas, cada um ganha uma cor diferente (até 10). */
 export function corDoTema(tema: string, todosTemas?: string[]) {
   const texto = tema.trim().toLowerCase();
-  if (!texto) return '#8A857A';
+  if (!texto) return '#7F7A6F';
   const posicao = todosTemas ? todosTemas.findIndex((t) => t.trim().toLowerCase() === texto) : -1;
   if (posicao >= 0) return CORES_TEMA[posicao % CORES_TEMA.length];
   let soma = 0;

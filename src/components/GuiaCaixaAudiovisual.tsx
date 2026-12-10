@@ -159,7 +159,7 @@ export default function GuiaCaixaAudiovisual({
             <BookOpen className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sucesso">Guia da produtora</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Guia da produtora</p>
             <h1 className="mt-1 text-xl font-bold text-texto sm:text-2xl">Método dos Potes Audiovisual</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-texto">
               Um jeito simples de organizar cada recebimento, proteger a empresa e deixar seu salário previsível.
@@ -204,7 +204,7 @@ export default function GuiaCaixaAudiovisual({
 
       <section>
         <div className="mb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sucesso">Na prática</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Na prática</p>
           <h2 className="mt-1 text-lg font-bold text-texto sm:text-xl">Como dividir cada trabalho</h2>
         </div>
         <div className="grid gap-3 lg:grid-cols-3">
@@ -229,7 +229,7 @@ export default function GuiaCaixaAudiovisual({
       <section>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sucesso">Exemplo prático</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Exemplo prático</p>
             <h2 className="mt-1 text-lg font-bold text-texto sm:text-xl">Mapa completo dos potes</h2>
           </div>
           <span className="rounded-full border border-linha bg-superficie px-3 py-1.5 text-xs font-medium text-texto">
@@ -278,7 +278,7 @@ export default function GuiaCaixaAudiovisual({
             <CircleDollarSign className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-texto-destaque">Logística profissional</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-destaque">Logística profissional</p>
             <h2 className="mt-1 text-lg font-bold text-texto">Custo real e taxa de deslocamento são coisas diferentes</h2>
           </div>
         </div>

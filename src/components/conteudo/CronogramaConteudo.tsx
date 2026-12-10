@@ -133,7 +133,7 @@ export default function CronogramaConteudo() {
       {visao === 'mes' ? (
         <DndContext sensors={sensores} onDragStart={(e) => setArrastando(itens.find((i) => i.id === String(e.active.id)) || null)} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
           <div className="obs-card overflow-hidden rounded-2xl border border-linha">
-            <div className="grid grid-cols-7 border-b border-linha text-center text-xs font-bold uppercase tracking-wider text-texto-suave">
+            <div className="grid grid-cols-7 border-b border-linha text-center text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">
               {DIAS_SEMANA_CURTOS.map((d) => <div key={d} className="py-2">{d}</div>)}
             </div>
             <div className="grid grid-cols-7">
@@ -235,7 +235,7 @@ function CelulaDia({ dia, hoje, posts, datas, selecionado, onSelecionar, onNovo,
       {/* Celular: bolinhas coloridas */}
       <div className="pointer-events-none relative mt-1 flex flex-wrap gap-0.5 sm:hidden">
         {datas.length > 0 && <span className="h-1.5 w-1.5 rounded-sm" style={{ background: COR_TIPO_DATA[datas[0].tipo] }} aria-hidden="true" />}
-        {posts.slice(0, 6).map((p) => <span key={p.id} className="h-1.5 w-1.5 rounded-full" style={{ background: estaAtrasado(p, hoje) ? '#B5544A' : infoEtapa(p.etapa).cor }} aria-hidden="true" />)}
+        {posts.slice(0, 6).map((p) => <span key={p.id} className="h-1.5 w-1.5 rounded-full" style={{ background: estaAtrasado(p, hoje) ? '#9E3B32' : infoEtapa(p.etapa).cor }} aria-hidden="true" />)}
       </div>
       {/* Computador: datas e posts */}
       <div className="relative mt-1 hidden space-y-1 sm:block">
@@ -268,7 +268,7 @@ function ChipPost({ item }: { item: ItemConteudo }) {
   const { hoje, perfilDoItem, perfilAtual } = useConteudo();
   const info = infoEtapa(item.etapa);
   const atrasado = estaAtrasado(item, hoje);
-  const cor = atrasado ? '#B5544A' : info.cor;
+  const cor = atrasado ? '#9E3B32' : info.cor;
   return (
     <span className="flex items-center gap-1 rounded-md border px-1 py-0.5 text-xs font-semibold text-texto" style={{ borderColor: `${cor}66`, background: `${cor}26` }}>
       {!perfilAtual && <PontoPerfil perfil={perfilDoItem(item)} className="h-1.5 w-1.5" />}
@@ -329,7 +329,7 @@ export function LinhaPost({ item, hoje }: { item: ItemConteudo; hoje: string }) 
 function Legenda() {
   return (
     <section className="rounded-2xl border border-linha p-3">
-      <p className="mb-2 text-xs font-bold uppercase tracking-wider text-texto-suave">Legenda das cores</p>
+      <p className="mb-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Legenda das cores</p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-texto">
         {ETAPAS_CONTEUDO.map((e) => <li key={e.chave} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: e.cor }} aria-hidden="true" />{e.rotulo}</li>)}
         <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-alerta" aria-hidden="true" />Atrasado</li>

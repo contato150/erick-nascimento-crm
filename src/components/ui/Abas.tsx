@@ -32,16 +32,16 @@ export function Abas<T extends string>({ abas, ativa, onTrocar, rotuloGrupo, cla
             role="tab"
             aria-selected={selecionada}
             onClick={() => onTrocar(aba.id)}
-            className={`obs-focus relative inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--obs-radius-sm)] px-4 text-sm font-semibold transition-colors ${selecionada ? 'text-sucesso' : 'text-texto-suave hover:text-texto'}`}
+            className={`obs-focus relative inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--obs-radius-sm)] px-4 text-sm font-semibold transition-colors ${selecionada ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}
           >
             {selecionada && (
-              <motion.span layoutId={`aba-${grupo}`} transition={MOLA} className="absolute inset-0 rounded-[var(--obs-radius-sm)] border border-sucesso/30 bg-sucesso/10" aria-hidden="true" />
+              <motion.span layoutId={`aba-${grupo}`} transition={MOLA} className="absolute inset-0 rounded-[var(--obs-radius-sm)] bg-primaria" aria-hidden="true" />
             )}
             <span className="relative inline-flex items-center gap-2">
               {aba.icone}
               {aba.rotulo}
               {aba.contador !== undefined && aba.contador > 0 && (
-                <span className="rounded-full bg-superficie-suave px-1.5 text-xs font-bold tabular-nums text-texto">{aba.contador}</span>
+                <span className={`rounded-full px-1.5 text-xs font-bold tabular-nums ${selecionada ? 'bg-texto-sobre-primaria text-primaria' : 'bg-superficie text-texto'}`}>{aba.contador}</span>
               )}
             </span>
           </button>

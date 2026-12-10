@@ -36,20 +36,20 @@
 
 [data-theme="noturno"] {
   color-scheme: dark;
-  --fundo: #121211;
-  --superficie: #1A1A19;
-  --superficie-suave: #242321;
-  --menu: #0C0C0B;
+  --fundo: #1A1A1A;
+  --superficie: #213328;
+  --superficie-suave: #2A3F32;
+  --menu: #111111;
   --texto-menu: #F2F2F2;
   --texto: #F2F2F2;
-  --texto-suave: #A8A39A;
+  --texto-suave: #BDB7AA;
   --primaria: #DACCB2;
   --texto-sobre-primaria: #1A1A1A;
   --destaque: #DACCB2;
   --texto-sobre-destaque: #1A1A1A;
   --texto-destaque: #DACCB2;
-  --linha: #2E2C29;
-  --linha-forte: #6E6A62;
+  --linha: #3A5043;
+  --linha-forte: #7E8F84;
   --alerta: #E8968B;
   --aviso: #DCBF7A;
   --sucesso: #9FCAA9;
@@ -90,16 +90,16 @@
   --obs-ring: 0 0 0 3px color-mix(in oklab, var(--primaria) 30%, transparent);
   --obs-ring-danger: 0 0 0 3px color-mix(in oklab, var(--alerta) 30%, transparent);
   --obs-emerald-text: var(--sucesso);
-  --obs-emerald-bg: color-mix(in oklab, var(--sucesso) 12%, transparent);
-  --obs-emerald-border: color-mix(in oklab, var(--sucesso) 35%, transparent);
+  --obs-emerald-bg: var(--superficie);
+  --obs-emerald-border: color-mix(in oklab, var(--sucesso) 55%, transparent);
   --obs-coral-text: var(--alerta);
-  --obs-coral-bg: color-mix(in oklab, var(--alerta) 12%, transparent);
-  --obs-coral-border: color-mix(in oklab, var(--alerta) 35%, transparent);
+  --obs-coral-bg: var(--superficie);
+  --obs-coral-border: color-mix(in oklab, var(--alerta) 55%, transparent);
   --obs-amber-text: var(--aviso);
-  --obs-amber-bg: color-mix(in oklab, var(--aviso) 12%, transparent);
-  --obs-amber-border: color-mix(in oklab, var(--aviso) 35%, transparent);
+  --obs-amber-bg: var(--superficie);
+  --obs-amber-border: color-mix(in oklab, var(--aviso) 55%, transparent);
   --obs-sky-text: var(--texto-suave);
-  --obs-sky-bg: color-mix(in oklab, var(--destaque) 30%, transparent);
+  --obs-sky-bg: var(--superficie-suave);
   --obs-sky-border: var(--destaque);
 }
 

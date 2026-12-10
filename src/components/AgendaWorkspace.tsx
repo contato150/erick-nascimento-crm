@@ -811,7 +811,7 @@ export default function AgendaWorkspace({
   const visaoMes = (
     <>
       <div className="mb-2 grid grid-cols-7 gap-1 text-center sm:gap-1.5">
-        {DIAS_SEMANA.map((dia) => <span key={dia} className="text-xs font-semibold uppercase tracking-wide text-texto-suave sm:text-xs">{dia}</span>)}
+        {DIAS_SEMANA.map((dia) => <span key={dia} className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave sm:text-xs">{dia}</span>)}
       </div>
       <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
         {celulasMes.map(({ chave: dateKey, dia, foraDoMes }) => {
@@ -935,7 +935,7 @@ export default function AgendaWorkspace({
                         </button>
                       );
                     })}
-                    {restantes > 0 && <span role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); } }} className="cursor-pointer rounded-md px-1 py-0.5 text-left text-xs font-bold text-sucesso transition hover:bg-sucesso/15 hover:text-sucesso">+{restantes} mais</span>}
+                    {restantes > 0 && <span role="button" tabIndex={0} onClick={(event) => { event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); }} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); (onShowDay ?? onSelectDate)(dateKey); } }} className="cursor-pointer rounded-md px-1 py-0.5 text-left text-xs font-bold text-sucesso transition hover:bg-superficie-suave hover:text-sucesso">+{restantes} mais</span>}
                   </span>
                 </>
               )}
@@ -1067,7 +1067,7 @@ export default function AgendaWorkspace({
                 type="button"
                 onClick={() => (largo ? onSelectDate(dia) : onNavigateDate(dia))}
                 onDoubleClick={() => { onNavigateDate(dia); setModo('dia'); }}
-                className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold uppercase tracking-wide transition-colors ${selecionado && !largo ? 'border-primaria bg-superficie-suave text-texto' : 'text-texto-suave hover:bg-superficie-suave'}`}
+                className={`flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-xs font-semibold uppercase tracking-[0.02em] transition-colors ${selecionado && !largo ? 'border-primaria bg-superficie-suave text-texto' : 'text-texto-suave hover:bg-superficie-suave'}`}
               >
                 <span>{largo ? DIAS_SEMANA_LONGOS[data?.getDay() ?? 0] : DIAS_SEMANA[data?.getDay() ?? 0]}</span>
                 <span className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm font-bold tabular-nums normal-case ${ehHoje ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto'}`}>
@@ -1253,7 +1253,7 @@ export default function AgendaWorkspace({
       <aside className="min-w-0 self-start lg:sticky lg:top-4 lg:col-span-4">
         <div className="flex max-h-[calc(100vh-160px)] flex-col overflow-hidden rounded-2xl border border-linha obs-card">
           <header className="border-b border-linha bg-superficie-suave p-4 sm:p-5">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sucesso">Painel da agenda</p>
+            <p className="text-xs font-bold uppercase tracking-[0.02em] text-sucesso">Painel da agenda</p>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={effectiveSelectedDate}
@@ -1384,7 +1384,7 @@ export default function AgendaWorkspace({
                                 : <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-texto-suave" />}
                             </span>
                             <span className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-texto-suave">
-                              <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 font-semibold" style={{ backgroundColor: `${corEventoAgenda(item)}1f`, color: corEventoAgenda(item) }}><i className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />{tipoEventoAgenda(item).rotulo}</span>
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-linha bg-superficie px-2 py-1 font-semibold text-texto"><i className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: corEventoAgenda(item) }} />{tipoEventoAgenda(item).rotulo}</span>
                               {prioridadeAltaAgenda(item) && <span className="rounded-full bg-superficie px-2 py-1 font-semibold text-alerta border-alerta/40 border">Prioridade alta</span>}
                               {item.status && <span className={`rounded-full px-2 py-1 ${statusBadgeAgenda(item.status)}`}>{statusTextoAgenda(item.status)}</span>}
                               {item.local && <span className="inline-flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{item.local}</span></span>}

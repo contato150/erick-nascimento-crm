@@ -93,7 +93,7 @@ export default function AcessoSuporte() {
       <p className="mt-3 text-xs font-semibold text-texto">{permitido ? 'Permitido: o suporte pode ver a sua conta.' : 'Desligado: o suporte não consegue ver a sua conta.'}</p>
       {erro && <p role="alert" className="mt-3 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
 
-      <h3 className="mt-5 text-xs font-bold uppercase tracking-wide text-texto-suave">Histórico de acessos do suporte</h3>
+      <h3 className="mt-5 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Histórico de acessos do suporte</h3>
       {sessoes.length === 0 ? (
         <p className="mt-2 text-sm text-texto-suave">Nenhum acesso até agora.</p>
       ) : (

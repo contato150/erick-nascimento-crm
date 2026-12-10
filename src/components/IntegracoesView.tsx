@@ -309,7 +309,7 @@ export default function IntegracoesView({
   return (
     <div className="min-w-0 space-y-5 overflow-x-clip text-texto sm:space-y-6">
       <section className="obs-hero rounded-3xl p-5 sm:p-7">
-        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-sucesso">
+        <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-sucesso">
           <Plug className="h-4 w-4" /> Conectividade da produtora
         </p>
         <h1 className="text-2xl font-bold tracking-tight text-texto sm:text-3xl">Integrações</h1>
@@ -388,7 +388,7 @@ export default function IntegracoesView({
                   <div className="space-y-4 border-t border-linha obs-card p-3 sm:p-4">
                     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                       <div className="min-w-0">
-                        <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">URL completa do webhook</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">URL completa do webhook</p>
                         <code className="mt-1 block break-all rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">{url || `/api/webhooks/formulario/${webhook.token}`}</code>
                         <p className="mt-1 text-xs text-texto-suave">Último envio: {formatarDataHora(webhook.ultimo_envio_em)}</p>
                       </div>
@@ -408,10 +408,10 @@ export default function IntegracoesView({
                         } finally {
                           setBusy('');
                         }
-                      }} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${webhook.ativo ? 'border-aviso/25 text-aviso hover:bg-aviso/10' : 'border-sucesso/25 text-sucesso hover:bg-sucesso/10'}`}>
+                      }} className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition-colors disabled:opacity-50 ${webhook.ativo ? 'border-aviso/25 text-aviso hover:bg-superficie-suave' : 'border-sucesso/25 text-sucesso hover:bg-superficie-suave'}`}>
                         {webhook.ativo ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{webhook.ativo ? 'Pausar' : 'Ativar'}
                       </button>
-                      <button type="button" onClick={() => { setWebhookParaExcluir(webhook); setModal('excluir-webhook'); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
+                      <button type="button" onClick={() => { setWebhookParaExcluir(webhook); setModal('excluir-webhook'); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave">
                         <Trash2 className="h-4 w-4" /> Excluir
                       </button>
                     </div>
@@ -449,7 +449,7 @@ export default function IntegracoesView({
               {busy === 'verificando-whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Verificar Status
             </button>
             {whatsappConectado ? (
-              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void alternarWhatsapp({ whatsapp_conectado: false })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 obs-card px-3 text-xs font-semibold text-alerta hover:bg-alerta/10 disabled:opacity-60">
+              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void alternarWhatsapp({ whatsapp_conectado: false })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 obs-card px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave disabled:opacity-60">
                 {busy === 'whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Desconectar
               </button>
             ) : (
@@ -490,10 +490,10 @@ export default function IntegracoesView({
           <div className="flex flex-wrap gap-2">
             {googleConnected ? (
               <>
-                <button type="button" disabled={sincronizandoGoogle} onClick={() => void onTestarGoogle()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sucesso/25 px-3 text-xs font-semibold text-sucesso hover:bg-sucesso/10 disabled:opacity-60">
+                <button type="button" disabled={sincronizandoGoogle} onClick={() => void onTestarGoogle()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-sucesso/25 px-3 text-xs font-semibold text-sucesso hover:bg-superficie-suave disabled:opacity-60">
                   {sincronizandoGoogle ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Testar Conexão
                 </button>
-                <button type="button" onClick={() => setModal('desconectar-google')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-alerta/10">
+                <button type="button" onClick={() => setModal('desconectar-google')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave">
                   <X className="h-4 w-4" /> Desconectar
                 </button>
               </>
@@ -536,7 +536,7 @@ export default function IntegracoesView({
         {assistantToken && (
           <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Token da conta</p>
+              <p className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Token da conta</p>
               <code className="mt-1 block max-h-24 overflow-auto break-all rounded-xl border border-linha bg-superficie p-3 text-xs text-texto">{assistantToken}</code>
             </div>
             <BotaoCopiar onClick={() => void copiar(assistantToken, 'Token do assistente')}>Copiar token</BotaoCopiar>
@@ -577,7 +577,7 @@ export default function IntegracoesView({
               <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 text-sm text-texto">
                 <p>Configure este endereço no provedor de WhatsApp como destino dos eventos de mensagens recebidas. O endpoint aceita webhooks JSON e o formato de mensagens do WhatsApp Cloud API.</p>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">URL do webhook</p>
+                  <p className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">URL do webhook</p>
                   <code className="mt-1 block break-all rounded-xl border border-linha bg-fundo p-3 text-xs text-sucesso">{whatsappUrl || `${origin}/api/webhooks/whatsapp`}</code>
                 </div>
                 <ol className="list-decimal space-y-2 pl-5 text-xs leading-relaxed text-texto-suave">

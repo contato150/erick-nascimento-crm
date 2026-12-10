@@ -1270,7 +1270,7 @@ export function AgendaCalendar({
             </div>
           </div>
           {googleConectado ? (
-            <button type="button" onClick={() => void sincronizarAgora()} title={mensagemConexaoGoogle || 'Sincronizar agora'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-sucesso/50 bg-superficie px-3 text-xs font-semibold text-sucesso transition hover:bg-sucesso/20">
+            <button type="button" onClick={() => void sincronizarAgora()} title={mensagemConexaoGoogle || 'Sincronizar agora'} className="inline-flex min-h-9 max-w-[60%] items-center gap-1.5 truncate rounded-full border border-sucesso/50 bg-superficie px-3 text-xs font-semibold text-sucesso transition hover:bg-superficie-suave">
               <span className="relative flex h-2 w-2 shrink-0"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primaria opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-primaria" /></span>
               <span className="truncate"><span className="sm:hidden">Google</span><span className="hidden sm:inline">Google · {totalEventosGoogle} eventos · {horaUltimaSincronizacao(ultimaSincronizacao)}</span></span>
             </button>
@@ -1418,7 +1418,7 @@ export function AgendaCalendar({
           <>
             <header className="flex items-start justify-between gap-4 border-b border-linha bg-superficie-suave px-5 pb-4 pt-5 sm:px-6">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-sucesso">Agenda do dia</p>
+                <p className="text-xs font-bold uppercase tracking-[0.02em] text-sucesso">Agenda do dia</p>
                 <h3 id="agenda-day-title" className="mt-1 text-lg font-bold leading-tight first-letter:uppercase sm:text-xl">{dataPorExtenso(dataDoModal)}</h3>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="inline-flex rounded-full bg-superficie px-2.5 py-1 text-xs font-semibold text-sucesso border-sucesso/50 border">
@@ -1499,7 +1499,7 @@ export function AgendaCalendar({
                               <div className="flex flex-wrap items-center gap-2">
                                 {item.link && <a href={item.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-linha obs-card px-3 py-2 text-xs font-semibold text-texto transition hover:border-sucesso hover:text-sucesso"><ExternalLink className="h-3.5 w-3.5" />Abrir no Google Calendar</a>}
                                 <button type="button" onClick={() => abrirDetalhe(item)} className="rounded-lg border border-linha obs-card px-3 py-2 text-xs font-semibold text-texto hover:border-sucesso">{item.origem === 'captacao' ? 'Ver captação' : 'Ver detalhes'}</button>
-                                {item.origem !== 'captacao' && <button type="button" onClick={() => void excluirEvento(item)} disabled={excluindo} className="inline-flex items-center gap-1.5 rounded-lg border border-alerta/25 obs-card px-3 py-2 text-xs font-semibold text-alerta transition hover:bg-alerta/10 disabled:opacity-60">
+                                {item.origem !== 'captacao' && <button type="button" onClick={() => void excluirEvento(item)} disabled={excluindo} className="inline-flex items-center gap-1.5 rounded-lg border border-alerta/25 obs-card px-3 py-2 text-xs font-semibold text-alerta transition hover:bg-superficie-suave disabled:opacity-60">
                                   {excluindo ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}Excluir
                                 </button>}
                               </div>
@@ -1715,7 +1715,7 @@ export function AgendaCalendar({
                       {form.copiarPara.map((dia) => (
                         <span key={dia} className="inline-flex items-center gap-1 rounded-full border border-sucesso/50 bg-superficie py-1 pl-2.5 pr-1 text-xs font-semibold text-sucesso">
                           {dataFormatada(dia)}
-                          <button type="button" aria-label={`Remover ${dataFormatada(dia)}`} onClick={() => setForm({ ...form, copiarPara: form.copiarPara.filter((item) => item !== dia) })} className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-sucesso/20"><X className="h-3 w-3" /></button>
+                          <button type="button" aria-label={`Remover ${dataFormatada(dia)}`} onClick={() => setForm({ ...form, copiarPara: form.copiarPara.filter((item) => item !== dia) })} className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-superficie-suave"><X className="h-3 w-3" /></button>
                         </span>
                       ))}
                       <button type="button" onClick={() => setForm({ ...form, copiarPara: [] })} className="px-1 text-xs text-texto-suave hover:text-texto">Limpar</button>
@@ -1761,7 +1761,7 @@ export function AgendaCalendar({
                         className={`min-h-11 rounded-full border px-4 text-sm font-semibold transition ${
                           form.bufferMinutos === minutos
                             ? 'border-sucesso bg-primaria text-texto-sobre-primaria shadow-cartao'
-                            : 'border-linha obs-card text-texto hover:border-sucesso hover:bg-sucesso/10'
+                            : 'border-linha obs-card text-texto hover:border-sucesso hover:bg-superficie-suave'
                         }`}
                       >
                         {texto}
@@ -1797,7 +1797,7 @@ export function AgendaCalendar({
                 <div className="rounded-xl border border-linha p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-sm font-bold text-texto"><Users className="h-4 w-4 text-sucesso" />Equipe / freelancers</div>
-                    <button type="button" onClick={() => setForm({ ...form, equipe: [...form.equipe, { nome: '', funcao: '', email: '' }] })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-superficie-suave px-2.5 text-xs font-semibold text-sucesso hover:bg-sucesso/15"><Plus className="h-3 w-3" />Adicionar</button>
+                    <button type="button" onClick={() => setForm({ ...form, equipe: [...form.equipe, { nome: '', funcao: '', email: '' }] })} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-superficie-suave px-2.5 text-xs font-semibold text-sucesso hover:bg-superficie-suave"><Plus className="h-3 w-3" />Adicionar</button>
                   </div>
                   {form.equipe.length === 0 ? (
                     <p className="text-xs text-texto-suave">Adicione pessoas; e-mails válidos recebem convite no Google Calendar.</p>
@@ -1808,7 +1808,7 @@ export function AgendaCalendar({
                           <input value={member.nome} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, nome: event.target.value } : person) })} placeholder="Nome" className="min-h-11 min-w-0 rounded-lg border border-linha px-2.5 py-2 text-base sm:text-sm" />
                           <input value={member.funcao} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, funcao: event.target.value } : person) })} placeholder="Função" className="min-h-11 min-w-0 rounded-lg border border-linha px-2.5 py-2 text-base sm:text-sm" />
                           <input type="email" value={member.email || ''} onChange={(event) => setForm({ ...form, equipe: form.equipe.map((person, i) => i === index ? { ...person, email: event.target.value } : person) })} placeholder="E-mail (opcional)" className="min-h-11 min-w-0 rounded-lg border border-linha px-2.5 py-2 text-base sm:text-sm" />
-                          <button type="button" onClick={() => setForm({ ...form, equipe: form.equipe.filter((_, i) => i !== index) })} aria-label="Remover membro" className="min-h-11 min-w-11 rounded-lg p-2 text-alerta hover:bg-alerta/10"><X className="h-4 w-4" /></button>
+                          <button type="button" onClick={() => setForm({ ...form, equipe: form.equipe.filter((_, i) => i !== index) })} aria-label="Remover membro" className="min-h-11 min-w-11 rounded-lg p-2 text-alerta hover:bg-superficie-suave"><X className="h-4 w-4" /></button>
                         </div>
                       ))}
                     </div>
@@ -1850,7 +1850,7 @@ export function AgendaCalendar({
         {eventoDetalhe && (
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
             <div className="flex items-start justify-between gap-4">
-              <div><p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest text-texto-suave"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: corEvento(eventoDetalhe) }} />{tipoEventoAgenda(eventoDetalhe).rotulo}{prioridadeAltaAgenda(eventoDetalhe) && <span className="rounded-full bg-superficie px-2 py-0.5 text-xs tracking-wide text-alerta border-alerta/40 border">Prioridade alta</span>}</p><h3 className="mt-1 text-xl font-extrabold">{eventoDetalhe.titulo}</h3></div>
+              <div><p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: corEvento(eventoDetalhe) }} />{tipoEventoAgenda(eventoDetalhe).rotulo}{prioridadeAltaAgenda(eventoDetalhe) && <span className="rounded-full bg-superficie px-2 py-0.5 text-xs tracking-[0.02em] text-alerta border-alerta/40 border">Prioridade alta</span>}</p><h3 className="mt-1 text-xl font-extrabold">{eventoDetalhe.titulo}</h3></div>
               <button type="button" onClick={(event) => { event.stopPropagation(); setEventoDetalhe(null); }} aria-label="Fechar detalhes" className="relative z-20 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
             </div>
             <div className="space-y-3 rounded-xl bg-superficie p-4 text-sm text-texto">
@@ -1876,7 +1876,7 @@ export function AgendaCalendar({
               return (
                 <div className="space-y-2 rounded-xl border border-linha bg-fundo p-4 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wide text-texto-suave">Contrato</span>
+                    <span className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Contrato</span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${situacao.classe}`}>{situacao.rotulo}</span>
                   </div>
                   <p className="text-texto"><span className="text-texto-suave">Cliente:</span> {contrato.clientes?.nome || 'Não informado'}</p>
@@ -1887,20 +1887,20 @@ export function AgendaCalendar({
                 </div>
               );
             })()}
-            <div><h4 className="text-xs font-bold uppercase tracking-wide text-texto-suave">Descrição</h4><p className="mt-1 whitespace-pre-wrap text-sm text-texto">{eventoDetalhe.descricao || 'Sem descrição.'}</p></div>
-            {eventoDetalhe.observacoesTecnicas && <div><h4 className="text-xs font-bold uppercase tracking-wide text-texto-suave">Call sheet / observações técnicas</h4><p className="mt-1 whitespace-pre-wrap text-sm text-texto">{eventoDetalhe.observacoesTecnicas}</p></div>}
-            {eventoDetalhe.checklist.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Equipamentos</h4><ul className="grid grid-cols-2 gap-1 text-xs text-texto">{eventoDetalhe.checklist.map((item) => <li key={item} className="flex items-center gap-1.5"><Check className="h-3 w-3 text-sucesso" />{item}</li>)}</ul></div>}
-            {eventoDetalhe.equipe.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-texto-suave">Equipe</h4><ul className="space-y-1 text-xs text-texto">{eventoDetalhe.equipe.map((member, index) => <li key={`${member.nome}-${index}`} className="flex items-center gap-1.5"><Users className="h-3 w-3 text-texto-suave" />{member.nome} · {member.funcao}{member.email ? ` · ${member.email}` : ''}</li>)}</ul></div>}
+            <div><h4 className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Descrição</h4><p className="mt-1 whitespace-pre-wrap text-sm text-texto">{eventoDetalhe.descricao || 'Sem descrição.'}</p></div>
+            {eventoDetalhe.observacoesTecnicas && <div><h4 className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Call sheet / observações técnicas</h4><p className="mt-1 whitespace-pre-wrap text-sm text-texto">{eventoDetalhe.observacoesTecnicas}</p></div>}
+            {eventoDetalhe.checklist.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Equipamentos</h4><ul className="grid grid-cols-2 gap-1 text-xs text-texto">{eventoDetalhe.checklist.map((item) => <li key={item} className="flex items-center gap-1.5"><Check className="h-3 w-3 text-sucesso" />{item}</li>)}</ul></div>}
+            {eventoDetalhe.equipe.length > 0 && <div><h4 className="mb-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Equipe</h4><ul className="space-y-1 text-xs text-texto">{eventoDetalhe.equipe.map((member, index) => <li key={`${member.nome}-${index}`} className="flex items-center gap-1.5"><Users className="h-3 w-3 text-texto-suave" />{member.nome} · {member.funcao}{member.email ? ` · ${member.email}` : ''}</li>)}</ul></div>}
             <div className="flex flex-wrap justify-between gap-2 border-t border-linha pt-4">
               <div className="flex flex-wrap gap-2">
                 {(eventoDetalhe.agendamentoId || eventoDetalhe.googleId) && (
-                  <button type="button" onClick={() => abrirEdicao(eventoDetalhe)} className="inline-flex items-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-semibold text-sucesso transition hover:bg-sucesso/20">
+                  <button type="button" onClick={() => abrirEdicao(eventoDetalhe)} className="inline-flex items-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-semibold text-sucesso transition hover:bg-superficie-suave">
                     <Pencil className="h-4 w-4" />Editar / reagendar
                   </button>
                 )}
                 {eventoDetalhe.link && <a href={eventoDetalhe.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha px-3 py-2 text-sm font-medium text-texto hover:bg-superficie-suave"><ExternalLink className="h-4 w-4" />Google Calendar</a>}
                 {eventoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha px-3 py-2 text-sm font-medium text-texto hover:bg-superficie-suave"><MapPin className="h-4 w-4" />Google Maps</a>}
-                <a href={`https://wa.me/${eventoDetalhe.clienteWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Lembrete: ${eventoDetalhe.titulo} — ${dataFormatada(eventoDetalhe.dataChave)}, ${eventoDetalhe.horario}${eventoDetalhe.local ? `, ${eventoDetalhe.local}` : ''}.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-medium text-sucesso hover:bg-sucesso/15"><MessageCircle className="h-4 w-4" />WhatsApp</a>
+                <a href={`https://wa.me/${eventoDetalhe.clienteWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Lembrete: ${eventoDetalhe.titulo} — ${dataFormatada(eventoDetalhe.dataChave)}, ${eventoDetalhe.horario}${eventoDetalhe.local ? `, ${eventoDetalhe.local}` : ''}.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-medium text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-4 w-4" />WhatsApp</a>
               </div>
               <button type="button" onClick={() => void excluirEvento(eventoDetalhe)} disabled={excluindo} className="inline-flex items-center gap-2 rounded-xl bg-alerta px-3 py-2 text-sm font-semibold text-sobre-status hover:bg-alerta/90 disabled:opacity-60">
                 {excluindo ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}{excluindo ? 'Excluindo...' : 'Excluir'}
@@ -1920,9 +1920,9 @@ export function AgendaCalendar({
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-widest" style={{ color: COR_CAPTACAO }}>
+                  <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.02em]" style={{ color: COR_CAPTACAO }}>
                     <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />Captação · Conteúdo
-                    <span className={`rounded-full px-2 py-0.5 text-xs normal-case tracking-wide ${statusBadgeClass(captacaoDetalhe.status)}`}>{statusTexto(captacaoDetalhe.status)}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs normal-case tracking-[0.02em] ${statusBadgeClass(captacaoDetalhe.status)}`}>{statusTexto(captacaoDetalhe.status)}</span>
                   </p>
                   <h3 id="agenda-captacao-titulo" className="mt-1 break-words text-xl font-extrabold">{captacaoDetalhe.titulo}</h3>
                 </div>
@@ -1940,7 +1940,7 @@ export function AgendaCalendar({
                 {Boolean(resumo?.posts) && <p className="flex items-center gap-2"><Clapperboard className="h-4 w-4 shrink-0 text-sucesso" />{resumo?.posts} post{(resumo?.posts || 0) > 1 ? 's' : ''} para gravar</p>}
               </div>
               <div>
-                <h4 className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wide text-texto-suave">
+                <h4 className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">
                   <span className="inline-flex items-center gap-1.5"><ListChecks className="h-3.5 w-3.5" />Checklist de equipamentos</span>
                   <span className="tabular-nums text-texto">{feitos}/{total}</span>
                 </h4>
@@ -1951,18 +1951,18 @@ export function AgendaCalendar({
                 ) : <p className="text-xs text-texto-suave">Nenhum item no checklist.</p>}
               </div>
               <div>
-                <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-texto-suave"><Users className="h-3.5 w-3.5" />Quem vai</h4>
+                <h4 className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave"><Users className="h-3.5 w-3.5" />Quem vai</h4>
                 {resumo?.participantes.length ? (
                   <ul className="flex flex-wrap gap-1.5">
                     {resumo.participantes.map((nome, indice) => <li key={`${nome}-${indice}`} className="rounded-full border border-linha px-2.5 py-1 text-xs font-semibold text-texto">{nome}</li>)}
                   </ul>
                 ) : <p className="text-xs text-texto-suave">Ninguém escolhido ainda.</p>}
               </div>
-              {captacaoDetalhe.descricao && <div><h4 className="text-xs font-bold uppercase tracking-wide text-texto-suave">Roteiro do dia</h4><p className="mt-1 line-clamp-6 whitespace-pre-wrap text-sm text-texto">{captacaoDetalhe.descricao}</p></div>}
+              {captacaoDetalhe.descricao && <div><h4 className="text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Roteiro do dia</h4><p className="mt-1 line-clamp-6 whitespace-pre-wrap text-sm text-texto">{captacaoDetalhe.descricao}</p></div>}
               <p className="text-xs leading-relaxed text-texto-suave">Captações ficam só no CRM (não vão para o Google Agenda). Para mudar data, horário ou checklist, abra no Conteúdo.</p>
               <div className="flex flex-col gap-2 border-t border-linha pt-4 sm:flex-row sm:flex-wrap">
                 {onAbrirCaptacao && resumo && (
-                  <button type="button" onClick={() => { fecharCaptacao(); onAbrirCaptacao(resumo.id); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-semibold text-sucesso transition hover:bg-sucesso/20">
+                  <button type="button" onClick={() => { fecharCaptacao(); onAbrirCaptacao(resumo.id); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-semibold text-sucesso transition hover:bg-superficie-suave">
                     <ExternalLink className="h-4 w-4" />Abrir no Conteúdo
                   </button>
                 )}
