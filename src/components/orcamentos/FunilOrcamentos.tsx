@@ -1100,7 +1100,7 @@ function CaixaSelecao({
       disabled={desabilitada}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => { e.stopPropagation(); onAlternar(); }}
-      className={`obs-press flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-30 ${marcada || parcial ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha-forte bg-superficie text-transparent hover:border-texto-suave'}`}
+      className={`obs-press relative flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors after:absolute after:-inset-3 after:content-[""] disabled:opacity-30 ${marcada || parcial ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha-forte bg-superficie text-transparent hover:border-texto-suave'}`}
     >
       {parcial ? <span className="h-0.5 w-2.5 rounded bg-texto-sobre-primaria" /> : <Check className="h-3.5 w-3.5" />}
     </button>

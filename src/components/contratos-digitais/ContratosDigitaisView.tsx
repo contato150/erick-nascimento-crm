@@ -248,7 +248,7 @@ export default function ContratosDigitaisView({
 
       {cancelando && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-preto/60 p-4" role="dialog" aria-modal="true" aria-labelledby="cancelar-titulo">
-          <div className="w-full max-w-md rounded-2xl border border-linha bg-superficie p-5 shadow-cartao">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-linha bg-superficie p-5 shadow-cartao">
             <h2 id="cancelar-titulo" className="text-lg font-bold text-texto">Cancelar este contrato?</h2>
             <p className="mt-2 text-sm text-texto">{cancelando.clientes?.nome || 'Cliente'} · {cancelando.numero_contrato}. A agenda é liberada e as parcelas pendentes são canceladas. O que já foi recebido continua registrado.</p>
             <div className="mt-5 flex gap-3">

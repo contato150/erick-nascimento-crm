@@ -382,7 +382,36 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
           {clientes.length === 0 ? 'Nenhum cliente ainda. Clique em "Novo", importe um arquivo CSV ou crie um contrato.' : 'Nenhum cliente com esses filtros.'}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-linha obs-card text-texto">
+        <>
+        <ul className="space-y-2 md:hidden" aria-label="Clientes">
+          {lista.map((c) => {
+            const r = resumo.get(c.id);
+            const zap = somenteDigitos(c.whatsapp);
+            const st = statusDe(c);
+            return (
+              <li key={c.id} className="rounded-2xl border border-linha bg-superficie p-3">
+                <div className="flex items-start gap-3">
+                  <button type="button" onClick={() => setEditando(c)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-sm font-extrabold text-texto ring-1 ring-linha">{iniciais(c.nome)}</span>
+                    <span className="min-w-0">
+                      <span className="block break-words font-bold leading-tight text-texto">{c.nome}</span>
+                      <span className="mt-0.5 block truncate text-xs text-texto-suave">{c.whatsapp || c.email || 'Sem contato'}</span>
+                    </span>
+                  </button>
+                  <span className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold ${st === 'ativo' ? 'border-sucesso/50 bg-superficie text-sucesso' : st === 'lead' ? 'border-aviso/50 bg-superficie text-aviso' : 'border-linha bg-superficie text-texto-suave'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-linha pt-3">
+                  <p className="text-xs text-texto-suave">{r?.qtd || 0} {(r?.qtd || 0) === 1 ? 'contrato' : 'contratos'} · <span className="font-bold text-texto">{formatarMoeda(r?.total || 0)}</span></p>
+                  <div className="flex items-center gap-1.5">
+                    {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-linha text-sucesso"><MessageCircle className="h-5 w-5" /></a>}
+                    <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-linha text-texto-suave"><Pencil className="h-4 w-4" /></button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="hidden overflow-hidden rounded-2xl border border-linha obs-card text-texto md:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] border-collapse text-sm">
               <thead>
@@ -411,7 +440,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ${corAvatar(c.nome)} !text-texto ring-1 ring-linha`}>{iniciais(c.nome)}</span>
                           <div className="min-w-0">
                             <p className="max-w-[14rem] break-words font-bold leading-tight text-texto">{c.nome}{parDuplicado.has(c.id) && <span className="ml-2 rounded-full bg-superficie px-2 py-0.5 align-middle text-xs font-bold uppercase tracking-[0.02em] text-aviso border border-aviso/40">Possível duplicado</span>}</p>
-                            <p className="text-xs text-sucesso">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
+                            <p className="text-xs text-texto-suave">{c.created_at ? `Cliente desde ${new Date(c.created_at).toLocaleDateString('pt-BR')}` : 'Cliente cadastrado'}</p>
                           </div>
                         </div>
                       </td>
@@ -436,6 +465,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
             </table>
           </div>
         </div>
+        </>
       )}
 
       {editando && (

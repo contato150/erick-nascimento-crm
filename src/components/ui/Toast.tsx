@@ -36,7 +36,7 @@ export function ProvedorAvisos({ children }: { children: ReactNode }) {
   return (
     <ContextoAviso.Provider value={valor}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-3 z-[80] flex flex-col items-center gap-2 px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[80] flex flex-col items-center gap-2 px-4">
         <AnimatePresence initial={false}>
           {avisos.map((aviso) => {
             const { classe, Icone } = ESTILO[aviso.tipo];

@@ -1281,7 +1281,7 @@ export default function CRMPage() {
         onSair={handleSair}
       />
 
-      <main className="mx-auto min-h-0 min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
+      <main className="mx-auto min-h-0 min-w-0 w-full max-w-7xl flex-1 space-y-6 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8">
         <CabecalhoCelular
           nomeEstudio={conta.nomeEstudio}
           marcaErick={ehAdmin}

@@ -1055,13 +1055,13 @@ export default function ContratosView({
         )}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <p className="text-xs text-texto-suave">{contratosFiltrados.length} de {contratos.length} contratos</p>
-          <div role="group" aria-label="Forma de ver" className="flex rounded-xl border border-linha bg-fundo p-1">
+          <div role="group" aria-label="Forma de ver" className="hidden rounded-xl border border-linha bg-fundo p-1 md:flex">
             {(['cartoes', 'tabela'] as const).map((v) => (
               <button key={v} type="button" onClick={() => mudarVisao(v)} aria-pressed={visao === v} className={`min-h-9 rounded-lg px-3 text-xs font-semibold ${visao === v ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>{v === 'cartoes' ? 'Cartões' : 'Tabela'}</button>
             ))}
           </div>
           {visao === 'tabela' && (
-            <div className="relative" ref={refMenuColunas}>
+            <div className="relative hidden md:block" ref={refMenuColunas}>
               <button type="button" onClick={() => setMenuColunas((v) => !v)} aria-expanded={menuColunas} className="min-h-11 rounded-xl border border-linha px-3 text-sm font-semibold text-texto hover:bg-superficie-suave">Colunas{colunasOcultas.length > 0 && <span className="ml-2 rounded-full bg-fundo px-2 py-0.5 text-xs">{colunasOcultas.length} ocultas</span>}</button>
               {menuColunas && (
                 <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-linha-forte bg-superficie p-3 shadow-cartao">
@@ -1080,7 +1080,7 @@ export default function ContratosView({
       </section>
 
       {visao === 'tabela' && (
-        <TabelaContratos
+        <div className="hidden md:block"><TabelaContratos
           contratos={contratosFiltrados}
           financeiro={financeiro}
           ocultas={colunasOcultas}
@@ -1091,10 +1091,10 @@ export default function ContratosView({
           onDespesa={abrirDespesaContrato}
           onExcluir={setExcluindo}
           linkWhatsApp={linkWhatsApp}
-        />
+        /></div>
       )}
 
-      <section className={`space-y-3 ${visao === 'tabela' ? 'hidden' : ''}`}>
+      <section className={`space-y-3 ${visao === 'tabela' ? 'md:hidden' : ''}`}>
         <AnimatePresence initial={false}>
         {contratosFiltrados.length ? contratosFiltrados.map((contrato, indice) => {
           const agendamento = agendamentos.find((item) => item.contrato_id === contrato.id);

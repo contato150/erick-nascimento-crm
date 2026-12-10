@@ -114,7 +114,7 @@ export default function BarraTopoCRM<T extends string>({ nomeEstudio, avatarUrl,
     <div className={`flex items-center justify-end gap-2 sm:gap-4 ${className}`}>
       {parabens !== null && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-preto/60 p-4" onClick={fecharParabens} role="dialog" aria-modal="true">
-          <div className="obs-card w-full max-w-sm rounded-3xl border border-linha p-7 text-center" onClick={(e) => e.stopPropagation()}>
+          <div className="obs-card max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border border-linha p-7 text-center" onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-superficie-suave"><IconeNivel nivel={NIVEIS_ESTUDIO[parabens]} className="h-10 w-10" /></div>
             <p className="mt-4 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Novo nível!</p>
             <h2 className={`mt-1 text-2xl font-extrabold ${NIVEIS_ESTUDIO[parabens].cor}`}>{NIVEIS_ESTUDIO[parabens].nome}</h2>

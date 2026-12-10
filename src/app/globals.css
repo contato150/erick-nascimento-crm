@@ -300,10 +300,16 @@ html {
     font-size: 16px;
   }
 
-    button[class~="min-h-9"],
-    button[class~="min-h-10"] {
-      min-height: 2.75rem;
-    }
+  /* Alvos de toque de pelo menos 44px no celular */
+  :is(button, a, [role="button"])[class~="min-h-8"],
+  :is(button, a, [role="button"])[class~="min-h-9"],
+  :is(button, a, [role="button"])[class~="min-h-10"] {
+    min-height: 2.75rem;
+  }
+  :is(button, a, [role="button"]):is([class~="h-7"], [class~="h-8"], [class~="h-9"]):is([class~="w-7"], [class~="w-8"], [class~="w-9"]) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
 @keyframes agenda-backdrop-in {
