@@ -138,7 +138,7 @@ function Campo({ label, children, dica }: { label: string; children: ReactNode; 
 
 function BotaoSalvar({ salvando, texto = 'Salvar alterações' }: { salvando: boolean; texto?: string }) {
   return (
-    <button type="submit" disabled={salvando} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-60">
+    <button type="submit" disabled={salvando} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primaria px-2 text-sm font-bold sm:px-4 text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-60">
       {salvando ? 'Salvando...' : <><Check className="h-4 w-4" />{texto}</>}
     </button>
   );
@@ -586,7 +586,7 @@ export default function ConfiguracoesView({
                 {equipe.filter((membro) => membro.ativo).map((membro) => (
                   <article key={membro.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-linha bg-fundo p-4">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destaque/30 text-texto-suave"><UsersRound className="h-4 w-4" /></span>
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-[1_1_11rem]">
                       <p className="truncate text-sm font-semibold text-texto">{membro.nome}</p>
                       <p className="truncate text-xs text-texto-suave">{membro.email}</p>
                       <p className="mt-1 text-xs text-texto-suave">{membro.funcao} · {membro.permissoes.length} permissões</p>
@@ -598,8 +598,8 @@ export default function ConfiguracoesView({
                         <button type="button" onClick={() => setRemocaoConfirmada(null)} className="min-h-10 rounded-lg px-3 text-texto-suave">Cancelar</button>
                       </div>
                     ) : (
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => abrirMembro(membro)} className="min-h-10 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Editar permissões</button>
+                      <div className="flex w-full gap-2 sm:w-auto">
+                        <button type="button" onClick={() => abrirMembro(membro)} className="min-h-10 flex-1 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Editar permissões</button>
                         <button type="button" onClick={() => setRemocaoConfirmada(membro.id)} aria-label={`Remover ${membro.nome}`} className="flex h-10 w-10 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-superficie-suave"><Trash2 className="h-4 w-4" /></button>
                       </div>
                     )}
@@ -872,8 +872,8 @@ function ListaEditavel({ lista, label, onChange }: { lista: string[]; label: str
       <div className="flex flex-wrap gap-2">
         {lista.map((item, index) => (
           <span key={`${index}-${item}`} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-linha bg-fundo px-3">
-            <input aria-label={`${label} ${index + 1}`} value={item} onChange={(event) => onChange(lista.map((atual, i) => i === index ? event.target.value : atual))} className="w-28 bg-transparent text-base text-texto outline-none sm:text-sm" />
-            <button type="button" aria-label={`Remover ${item || label}`} onClick={() => onChange(lista.filter((_, i) => i !== index))} className="text-texto-suave hover:text-alerta"><X className="h-4 w-4" /></button>
+            <input aria-label={`${label} ${index + 1}`} value={item} onChange={(event) => onChange(lista.map((atual, i) => i === index ? event.target.value : atual))} className="w-24 bg-transparent text-base sm:w-28 text-texto outline-none sm:text-sm" />
+            <button type="button" aria-label={`Remover ${item || label}`} onClick={() => onChange(lista.filter((_, i) => i !== index))} className="-mr-3 flex min-h-10 w-9 items-center justify-center text-texto-suave hover:text-alerta"><X className="h-4 w-4" /></button>
           </span>
         ))}
       </div>

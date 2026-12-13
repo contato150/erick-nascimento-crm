@@ -126,7 +126,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
         <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave"><CalendarDays className="h-3.5 w-3.5" /> Entregas dos próximos 7 dias</p>
         <div className="grid grid-cols-7 gap-1.5">
           {semana.map(({ dia, itens }) => (
-            <div key={dia} className={`min-h-16 rounded-lg border p-1.5 text-center ${itens.length ? 'border-aviso/40 bg-superficie' : 'border-linha'}`}>
+            <div key={dia} className={`min-h-16 rounded-lg border px-0.5 py-1.5 text-center sm:p-1.5 ${itens.length ? 'border-aviso/40 bg-superficie' : 'border-linha'}`}>
               <p className="text-xs text-texto-suave">{dataCurta(dia)}</p>
               <p className={`text-lg font-bold ${itens.length ? 'text-aviso' : 'text-texto-suave'}`}>{itens.length || '·'}</p>
             </div>
@@ -152,7 +152,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
       <div className="lg:hidden">
         <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1">
           {ETAPAS_PRODUCAO.map((e) => (
-            <button key={e.chave} type="button" onClick={() => setColunaCelular(e.chave)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${colunaCelular === e.chave ? 'text-texto' : 'border-linha text-texto'}`} style={colunaCelular === e.chave ? { background: e.cor, borderColor: e.cor } : undefined}>
+            <button key={e.chave} type="button" onClick={() => setColunaCelular(e.chave)} className={`min-h-11 shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${colunaCelular === e.chave ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto'}`}>
               {e.rotulo} <span className="opacity-70">{porEtapa(e.chave).length}</span>
             </button>
           ))}

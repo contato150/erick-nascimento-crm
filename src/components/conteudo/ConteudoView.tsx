@@ -337,7 +337,7 @@ function EscolhaPerfil({ ativo, cor, onClick, children }: { ativo: boolean; cor?
       role="radio"
       aria-checked={ativo}
       onClick={onClick}
-      className={`obs-press obs-focus inline-flex min-h-10 max-w-[14rem] shrink-0 items-center gap-1.5 truncate whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors ${ativo ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto hover:border-linha-forte'}`}
+      className={`obs-press obs-focus inline-flex min-h-10 max-w-[18rem] shrink-0 items-center gap-1.5 truncate whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors ${ativo ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto hover:border-linha-forte'}`}
     >
       {children}
     </button>

@@ -1015,7 +1015,7 @@ export default function AgendaWorkspace({
               key={item.id}
               {...propsArrastavel(item)}
               onClick={(event) => { event.stopPropagation(); onEventClick(item); }}
-              className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg px-2 py-1 text-left text-xs leading-tight transition-[filter,opacity] hover:brightness-95 ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-primaria ${
+              className={`agenda-event-enter absolute flex flex-col items-stretch justify-start overflow-hidden rounded-lg ${largo ? 'px-2 text-xs' : 'pl-1.5 pr-0.5 text-[0.625rem] sm:px-2 sm:text-xs'} py-1 text-left leading-tight transition-[filter,opacity] hover:brightness-95 ${arrastando?.id === item.id ? 'scale-95 opacity-40' : ''} focus-visible:outline focus-visible:outline-2 focus-visible:outline-primaria ${
                 item.status === 'pre_reserva' ? 'border border-dashed border-destaque' : ''
               } ${alta ? 'ring-1 ring-alerta/70' : ''} ${podeArrastar(item) && onReschedule && !toque ? 'cursor-grab active:cursor-grabbing' : ''} ${captacaoGravadaAgenda(item) ? 'opacity-55' : ''}`}
               style={{
@@ -1031,10 +1031,10 @@ export default function AgendaWorkspace({
             >
               <span className="flex items-center gap-1 font-bold text-texto">
                 {alta && <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-alerta text-xs font-black text-sobre-status">!</span>}
-                {item.origem === 'captacao' && <Clapperboard className="h-3 w-3 shrink-0" style={{ color: cor }} aria-hidden="true" />}
-                <span className="truncate">{item.titulo}</span>
+                {item.origem === 'captacao' && <Clapperboard className={`h-3 w-3 shrink-0 ${largo ? '' : 'hidden sm:block'}`} style={{ color: cor }} aria-hidden="true" />}
+                <span className={largo ? 'truncate' : 'min-w-0 whitespace-normal hyphens-auto [overflow-wrap:anywhere] sm:truncate'}>{item.titulo}</span>
               </span>
-              <span className="block tabular-nums text-texto-suave">{item.horario}{captacaoGravadaAgenda(item) ? ' · gravada' : ''}</span>
+              <span className={`tabular-nums text-texto-suave ${largo ? 'block' : 'hidden sm:block'}`}>{item.horario}{captacaoGravadaAgenda(item) ? ' · gravada' : ''}</span>
               {largo && altura > 50 && <span className="mt-0.5 block truncate text-texto-suave">{tipoEventoAgenda(item).rotulo}</span>}
               {largo && item.local && altura > 66 && <span className="mt-0.5 flex items-center gap-1 truncate text-texto-suave"><MapPin className="h-3 w-3 shrink-0" />{item.local}</span>}
             </button>

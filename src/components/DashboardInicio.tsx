@@ -515,11 +515,11 @@ export default function DashboardInicio({
             {conta.nomeEstudio} <span className="font-light text-texto-suave">— CRM</span>
           </h1>
           <p className="mt-1 text-sm text-texto-suave">
-            {saudacao}{conta.nomeResponsavel ? `, ${conta.nomeResponsavel}` : ''} · <span className="capitalize">{dataPorExtenso(hoje)}</span>
+            {saudacao}{conta.nomeResponsavel ? `, ${conta.nomeResponsavel}` : ''} · {dataPorExtenso(hoje)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Período do painel" className="inline-flex min-h-11 rounded-xl border border-linha bg-superficie p-1">
+          <div role="group" aria-label="Período do painel" className="flex w-full rounded-xl border border-linha bg-superficie p-1 sm:inline-flex sm:w-auto">
             {([
               ['mes_atual', 'Esse mês'],
               ['mes_anterior', 'Mês anterior'],
@@ -530,7 +530,7 @@ export default function DashboardInicio({
                 key={id}
                 aria-pressed={periodo === id}
                 onClick={() => setPeriodo(id)}
-                className={`relative rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${periodo === id ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}
+                className={`relative min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors sm:flex-none sm:text-sm ${periodo === id ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}
               >
                 {periodo === id && <SlidingTabIndicator layoutId="periodo-painel" className="rounded-lg bg-primaria" />}
                 <span className="relative">{label}</span>
@@ -540,7 +540,7 @@ export default function DashboardInicio({
           <button
             type="button"
             onClick={onNovoContrato}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria transition-[background-color,box-shadow,transform] hover:bg-primaria/90 active:scale-[0.98]"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria sm:w-auto transition-[background-color,box-shadow,transform] hover:bg-primaria/90 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" /> Novo contrato
           </button>
@@ -676,7 +676,7 @@ export default function DashboardInicio({
                     setMetaRascunho(String(metaMensal));
                     setMetaModalAberto(true);
                   }}
-                  className="mt-2 rounded-lg border border-linha px-2.5 py-1 text-xs font-semibold text-texto transition-colors hover:border-destaque hover:text-texto-destaque"
+                  className="mt-2 min-h-11 rounded-lg border border-linha px-3 py-1 text-xs sm:min-h-0 sm:px-2.5 font-semibold text-texto transition-colors hover:border-destaque hover:text-texto-destaque"
                 >
                   Alterar meta
                 </button>

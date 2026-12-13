@@ -38,7 +38,7 @@ function Contador({ valor, pequeno }: { valor: number; pequeno?: boolean }) {
       animate={{ scale: 1, opacity: 1 }}
       transition={MOLA}
       aria-label={`${valor} novo(s)`}
-      className={`obs-pulse-dot inline-flex items-center justify-center rounded-full bg-destaque font-bold tabular-nums text-sobre-destaque ${pequeno ? 'absolute -right-1 -top-1 h-4 min-w-4 px-1 text-xs' : 'h-5 min-w-5 px-1.5 text-xs'}`}
+      className={`obs-pulse-dot inline-flex items-center justify-center rounded-full bg-destaque font-bold tabular-nums text-sobre-destaque ${pequeno ? 'absolute -top-1.5 left-3.5 h-4 min-w-4 px-1 text-xs' : 'h-5 min-w-5 px-1.5 text-xs'}`}
     >
       {valor > 99 ? '99+' : valor}
     </motion.span>
@@ -224,14 +224,14 @@ export function CabecalhoCelular({ nomeEstudio, titulo, acoes, marcaErick }: { n
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0, transition: { duration: DURACAO.entrada, ease: CURVA.saida } }}
               exit={{ opacity: 0, y: -4, transition: { duration: DURACAO.saida } }}
-              className="truncate text-base font-bold uppercase text-texto"
+              className="truncate text-sm font-bold uppercase text-texto sm:text-base"
             >
               {titulo}
             </motion.p>
           </AnimatePresence>
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5"><BotaoTema compacto />{acoes}</div>
+      <div className="flex shrink-0 items-center gap-1.5"><span className="hidden sm:block"><BotaoTema compacto /></span>{acoes}</div>
     </header>
   );
 }
@@ -260,14 +260,14 @@ export function BarraCelular<T extends string>({ principais, extras, aba, onSele
 
   return (
     <>
-      <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-linha bg-superficie px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
-        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
+      <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-30 border-t border-linha bg-superficie px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto grid max-w-lg grid-cols-5">
           {principais.map((item) => {
             const Icon = item.icon;
             const ativo = aba === item.id;
             return (
               <button key={item.id} type="button" onClick={() => escolher(item.id)} aria-current={ativo ? 'page' : undefined}
-                className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${ativo ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+                className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs max-[359px]:text-[0.625rem] font-semibold transition-colors active:scale-95 ${ativo ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
                 {ativo && <SlidingTabIndicator layoutId="barra-celular-ativa" className="rounded-xl bg-primaria" />}
                 <span className="relative">
                   <Icon className="h-5 w-5" />
@@ -278,7 +278,7 @@ export function BarraCelular<T extends string>({ principais, extras, aba, onSele
             );
           })}
           <button type="button" onClick={() => setMaisAberto(true)} aria-haspopup="dialog" aria-expanded={maisAberto}
-            className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold transition-colors active:scale-95 ${extraAtivo ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+            className={`obs-focus relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-xs max-[359px]:text-[0.625rem] font-semibold transition-colors active:scale-95 ${extraAtivo ? 'text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
             {extraAtivo && <SlidingTabIndicator layoutId="barra-celular-ativa" className="rounded-xl bg-primaria" />}
             <span className="relative">
               <MoreHorizontal className="h-5 w-5" />

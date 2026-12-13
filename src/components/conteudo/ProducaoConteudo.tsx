@@ -81,8 +81,7 @@ export default function ProducaoConteudo() {
             const ativa = colunaCelular === c.chave;
             return (
               <button key={c.chave} type="button" role="tab" aria-selected={ativa} onClick={() => setColunaCelular(c.chave)}
-                className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${ativa ? 'text-texto' : 'border-linha text-texto'}`}
-                style={ativa ? { background: c.cor, borderColor: c.cor } : undefined}>
+                className={`obs-focus shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${ativa ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha text-texto'}`}>
                 {c.rotulo} <span className="opacity-70">{porEtapa.get(c.chave)?.length || 0}</span>
               </button>
             );

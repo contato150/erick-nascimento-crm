@@ -462,7 +462,7 @@ export default function FunilOrcamentos({
             </h1>
             <p className="mt-2 text-sm text-texto">Arraste cada orçamento pelas etapas, do primeiro contato até o contrato.</p>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-[1fr_1.4fr_1fr] gap-2 sm:grid-cols-3 sm:gap-3">
             <Indicador rotulo="Em aberto" valor={String(resumo.abertos)} />
             <Indicador rotulo="Valor em aberto" valor={formatarMoeda(resumo.valorAberto)} destaque />
             <button type="button" onClick={() => setFollowUpsAberto(true)} className="text-left transition hover:brightness-125" aria-label="Ver follow-ups de hoje">
@@ -471,13 +471,13 @@ export default function FunilOrcamentos({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <label className="relative flex-1">
+        <div className="mt-5 grid grid-cols-[1fr_1fr_auto] gap-2 sm:flex sm:items-center">
+          <label className="relative col-span-3 sm:flex-1">
             <span className="sr-only">Buscar orçamento</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-suave" />
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por nome, telefone ou tipo" className={`${CLASS_INPUT} pl-9`} />
           </label>
-          <label className="sm:w-48">
+          <label className="col-span-3 sm:w-48">
             <span className="sr-only">Filtrar por origem</span>
             <select value={filtroOrigem} onChange={(e) => setFiltroOrigem(e.target.value)} className={CLASS_INPUT}>
               <option value="todas">Todas as origens</option>
@@ -493,7 +493,7 @@ export default function FunilOrcamentos({
           <button type="button" onClick={carregar} className={CLASS_BOTAO_SECUNDARIO} aria-label="Atualizar orçamentos">
             <RefreshCw className={`h-4 w-4 ${carregando ? 'animate-spin' : ''}`} />
           </button>
-          <button type="button" onClick={() => setNovoAberto(true)} className={CLASS_BOTAO_PRIMARIO}>
+          <button type="button" onClick={() => setNovoAberto(true)} className={`${CLASS_BOTAO_PRIMARIO} col-span-3`}>
             <Plus className="h-4 w-4" /> Novo orçamento
           </button>
         </div>
@@ -533,17 +533,17 @@ export default function FunilOrcamentos({
         )}
       </section>
 
-      <div role="tablist" aria-label="Modo de visualização" className="inline-flex rounded-2xl border border-linha bg-superficie p-1">
+      <div role="tablist" aria-label="Modo de visualização" className="flex max-[359px]:[&_svg]:hidden rounded-2xl border border-linha bg-superficie p-1 sm:inline-flex">
         <button type="button" role="tab" aria-selected={visao === 'funil'} onClick={() => setVisao('funil')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'funil' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+          className={`inline-flex min-h-10 items-center grow justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 sm:grow-0 sm:gap-2 sm:px-4 text-sm font-semibold transition ${visao === 'funil' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
           <KanbanSquare className="h-4 w-4" /> Kanban
         </button>
         <button type="button" role="tab" aria-selected={visao === 'lista'} onClick={() => setVisao('lista')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'lista' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+          className={`inline-flex min-h-10 items-center grow justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 sm:grow-0 sm:gap-2 sm:px-4 text-sm font-semibold transition ${visao === 'lista' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
           <List className="h-4 w-4" /> Ver todos
         </button>
         <button type="button" role="tab" aria-selected={visao === 'whatsapp'} onClick={() => setVisao('whatsapp')}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${visao === 'whatsapp' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+          className={`inline-flex min-h-10 items-center grow justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 sm:grow-0 sm:gap-2 sm:px-4 text-sm font-semibold transition ${visao === 'whatsapp' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
           <MessageCircle className="h-4 w-4" /> WhatsApp
           {naoLidas > 0 && <span className="rounded-full bg-primaria px-1.5 text-xs font-bold text-texto-sobre-primaria">{naoLidas}</span>}
         </button>
@@ -842,7 +842,7 @@ function ListaOrcamentos({
 
 function Indicador({ rotulo, valor, destaque, alerta }: { rotulo: string; valor: string; destaque?: boolean; alerta?: boolean }) {
   return (
-    <div className="obs-card rounded-2xl border px-3 py-2.5 sm:px-4">
+    <div className="obs-card h-full rounded-2xl border px-2.5 py-2.5 sm:px-4">
       <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave sm:text-xs">{rotulo}</p>
       <p className={`mt-1 truncate text-sm font-bold tabular-nums sm:text-lg ${alerta ? 'text-aviso' : destaque ? 'text-texto-destaque' : 'text-texto'}`}>{valor}</p>
     </div>
@@ -1052,7 +1052,7 @@ function Cartao({
                 onClick={(e) => { parar(e); void copiarCadastroCard(item); }}
                 aria-label={`Copiar link para ${item.cliente_nome} preencher os dados`}
                 title="Copiar link para o cliente preencher os dados"
-                className="obs-press inline-flex h-7 min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-superficie-suave px-2 text-xs font-semibold text-texto transition hover:bg-linha-forte"
+                className="obs-press inline-flex h-11 min-w-0 sm:h-7 flex-1 items-center justify-center gap-1 rounded-full bg-superficie-suave px-2 text-xs font-semibold text-texto transition hover:bg-linha-forte"
               >
                 <Link2 className="h-3.5 w-3.5" /> {cadastroCard ? 'Link' : 'Pedir dados'}
               </button>

@@ -199,7 +199,7 @@ export default function ContratosDigitaisView({
           <div className="scrollbar-subtle flex gap-1 overflow-x-auto rounded-xl border border-linha bg-fundo p-1" role="tablist" aria-label="Filtrar contratos">
             {([['todos', 'Todos'], ['esperando', 'Esperando'], ['assinados', 'Assinados'], ['cancelados', 'Cancelados']] as const).map(([chave, rotulo]) => (
               <button key={chave} type="button" role="tab" aria-selected={filtro === chave} onClick={() => setFiltro(chave)} className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-semibold transition ${filtro === chave ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
-                {rotulo}<span className={`rounded-full px-1.5 text-xs ${filtro === chave ? 'bg-superficie-suave' : 'bg-superficie-suave'}`}>{resumo.contagem[chave]}</span>
+                {rotulo}<span className={`rounded-full px-1.5 text-xs bg-superficie-suave text-texto`}>{resumo.contagem[chave]}</span>
               </button>
             ))}
           </div>

@@ -326,7 +326,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
           <div role="tablist" aria-label="Situação do cliente" className="inline-flex w-full max-w-full overflow-x-auto rounded-full border border-linha bg-superficie-suave p-1 xl:w-auto">
             {abas.map(([id, rotulo, qtd]) => (
               <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
-                className={`min-h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition ${aba === id ? 'bg-linha text-texto shadow' : 'text-texto hover:text-texto'}`}>
+                className={`min-h-9 shrink-0 grow rounded-full px-2 text-sm font-semibold transition sm:px-4 xl:grow-0 ${aba === id ? 'bg-linha text-texto shadow' : 'text-texto hover:text-texto'}`}>
                 {rotulo} <span className="ml-1 text-xs opacity-70">{id === 'todos' ? '' : qtd}</span>
               </button>
             ))}
@@ -356,7 +356,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                 </div>
               )}
             </div>
-            <div className="relative" ref={refMenuColunas}>
+            <div className="relative hidden md:block" ref={refMenuColunas}>
               <button type="button" onClick={() => { setMenuColunas((v) => !v); setMenuFiltro(false); }} aria-expanded={menuColunas} className={botaoTopo}><SlidersHorizontal className="h-4 w-4" /> Colunas{colunasOcultas.length > 0 && <span className="rounded-full bg-linha px-1.5 text-xs font-bold">{colunasOcultas.length} ocultas</span>}</button>
               {menuColunas && (
                 <div className="absolute right-0 z-30 mt-2 w-56 rounded-2xl border border-linha bg-superficie p-3 shadow-cartao">
@@ -372,7 +372,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
             <button type="button" onClick={exportarCsv} className={botaoTopo}><Download className="h-4 w-4" /> Exportar{marcados.length > 0 && ` (${marcados.length})`}</button>
             <button type="button" onClick={() => arquivoRef.current?.click()} disabled={importando} className={botaoTopo}><Upload className="h-4 w-4" /> {importando ? 'Importando...' : 'Importar'}</button>
             <input ref={arquivoRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importarCsv(f); }} />
-            <button type="button" onClick={() => setEditando('novo')} className={BOTAO}><Plus className="h-4 w-4" /> Novo</button>
+            <button type="button" onClick={() => setEditando('novo')} className={`${BOTAO} w-full sm:w-auto`}><Plus className="h-4 w-4" /> Novo</button>
           </div>
         </div>
       </section>

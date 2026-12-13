@@ -75,7 +75,7 @@ export default function MiniAgenda({
           </span>
           <div>
             <h2 className="text-sm font-semibold text-texto">Mini Agenda</h2>
-            <p className="text-xs capitalize text-texto-suave">{nomeMes}</p>
+            <p className="text-xs text-texto-suave first-letter:uppercase">{nomeMes}</p>
           </div>
         </div>
         <div className="flex items-center gap-0.5">
@@ -155,7 +155,7 @@ export default function MiniAgenda({
         <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">
           {diaEscolhido ? `Dia ${Number(diaEscolhido.slice(8, 10))} de ${MESES_CURTOS[Number(diaEscolhido.slice(5, 7)) - 1]}` : 'Próximos'}
         </p>
-        <button type="button" onClick={() => onCreate(selectedDate || today)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-sucesso transition-colors hover:bg-superficie-suave">
+        <button type="button" onClick={() => onCreate(selectedDate || today)} className="flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs sm:min-h-0 font-semibold text-sucesso transition-colors hover:bg-superficie-suave">
           <Plus className="h-3.5 w-3.5" /> Novo
         </button>
       </div>

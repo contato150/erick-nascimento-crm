@@ -1,10 +1,23 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { MOLA } from '@/components/ui/movimento';
 
 // Abas com a pílula da aba ativa deslizando de uma para outra.
+
+/** Em tela estreita, rola a fileira de abas para mostrar a aba ativa (sem mexer na rolagem da página). */
+export function useMostrarAbaAtiva(ativa: string) {
+  const fileira = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const caixa = fileira.current;
+    const aba = caixa?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!caixa || !aba || caixa.scrollWidth <= caixa.clientWidth) return;
+    const desvio = aba.getBoundingClientRect().left - caixa.getBoundingClientRect().left;
+    caixa.scrollTo({ left: caixa.scrollLeft + desvio - (caixa.clientWidth - aba.offsetWidth) / 2, behavior: 'smooth' });
+  }, [ativa]);
+  return fileira;
+}
 
 export interface Aba<T extends string> {
   id: T;
@@ -21,8 +34,9 @@ export function Abas<T extends string>({ abas, ativa, onTrocar, rotuloGrupo, cla
   className?: string;
 }) {
   const grupo = useId();
+  const fileira = useMostrarAbaAtiva(ativa);
   return (
-    <div role="tablist" aria-label={rotuloGrupo} className={`scrollbar-subtle flex gap-1 overflow-x-auto rounded-[var(--obs-radius-md)] border border-linha bg-superficie-suave p-1 ${className}`}>
+    <div ref={fileira} role="tablist" aria-label={rotuloGrupo} className={`scrollbar-subtle flex gap-1 overflow-x-auto rounded-[var(--obs-radius-md)] border border-linha bg-superficie-suave p-1 ${className}`}>
       {abas.map((aba) => {
         const selecionada = aba.id === ativa;
         return (

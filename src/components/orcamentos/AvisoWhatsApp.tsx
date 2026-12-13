@@ -225,19 +225,19 @@ export default function AvisoWhatsApp({ onNotificar, onAbrirWhatsApp }: Props) {
 
   return (
     <div role="dialog" aria-label="Ativar avisos do WhatsApp"
-      className="fixed bottom-24 right-4 z-40 flex max-w-xs items-start gap-3 rounded-2xl border border-sucesso/30 bg-superficie p-4 shadow-cartao lg:bottom-6">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-texto-suave">
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-2xl border border-sucesso/30 bg-superficie py-2 pl-4 pr-1 shadow-janela sm:inset-x-auto sm:bottom-24 sm:right-4 sm:max-w-xs sm:items-start sm:p-4 lg:bottom-6">
+      <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-texto-suave sm:flex">
         <BellRing className="h-4 w-4" />
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold text-texto">Avisar quando chegar WhatsApp?</p>
-        <p className="mt-0.5 text-xs text-texto-suave">Toca um som e mostra uma notificação mesmo com o CRM em outra aba.</p>
+      <div className="flex min-w-0 flex-1 items-center gap-3 sm:block">
+        <p className="min-w-0 flex-1 text-sm font-bold leading-snug text-texto">Avisar quando chegar WhatsApp?</p>
+        <p className="mt-0.5 hidden text-xs text-texto-suave sm:block">Toca um som e mostra uma notificação mesmo com o CRM em outra aba.</p>
         <button type="button" onClick={() => void ativar()}
-          className="mt-3 inline-flex min-h-9 items-center rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
+          className="inline-flex min-h-9 shrink-0 items-center rounded-xl sm:mt-3 bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
           Ativar avisos
         </button>
       </div>
-      <button type="button" onClick={dispensar} aria-label="Agora não" className="rounded-lg p-1 text-texto-suave hover:text-texto">
+      <button type="button" onClick={dispensar} aria-label="Agora não" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-texto-suave sm:h-8 sm:w-8 hover:text-texto">
         <X className="h-4 w-4" />
       </button>
     </div>

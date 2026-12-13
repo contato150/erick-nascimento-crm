@@ -616,7 +616,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 *:min-h-11 *:justify-center sm:flex sm:flex-wrap sm:items-center">
           <button
             type="button"
             onClick={carregarDados}
@@ -638,7 +638,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={() => setModalAberto(true)}
-            className="px-4 py-2.5 rounded-xl bg-primaria hover:bg-primaria/90 text-texto-sobre-primaria text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-cartao transition"
+            className="col-span-2 px-4 py-2.5 rounded-xl bg-primaria hover:bg-primaria/90 text-texto-sobre-primaria text-sm font-semibold flex items-center gap-1.5 shadow-cartao transition"
           >
             <Plus className="w-4 h-4" />
             Novo projeto
@@ -647,11 +647,11 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       </div>
 
       {/* 3 Números Grandes Clicáveis de Filtro */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <button
           type="button"
           onClick={() => setFiltroKpi((f) => (f === 'atrasados' ? 'todos' : 'atrasados'))}
-          className={`text-left p-4 rounded-2xl border transition ${
+          className={`flex flex-col justify-between text-left p-3 sm:p-4 rounded-2xl border transition ${
             filtroKpi === 'atrasados'
               ? 'bg-superficie border-alerta/40'
               : 'bg-superficie border-linha hover:border-alerta/30'
@@ -664,7 +664,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
         <button
           type="button"
           onClick={() => setFiltroKpi((f) => (f === 'aguardando' ? 'todos' : 'aguardando'))}
-          className={`text-left p-4 rounded-2xl border transition ${
+          className={`flex flex-col justify-between text-left p-3 sm:p-4 rounded-2xl border transition ${
             filtroKpi === 'aguardando'
               ? 'bg-superficie border-aviso/50'
               : 'bg-superficie border-linha hover:border-aviso/30'
@@ -677,7 +677,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
         <button
           type="button"
           onClick={() => setFiltroKpi((f) => (f === 'entregues_mes' ? 'todos' : 'entregues_mes'))}
-          className={`text-left p-4 rounded-2xl border transition ${
+          className={`flex flex-col justify-between text-left p-3 sm:p-4 rounded-2xl border transition ${
             filtroKpi === 'entregues_mes'
               ? 'border-primaria bg-superficie-suave text-texto'
               : 'bg-superficie border-linha hover:border-sucesso/30'
@@ -690,11 +690,11 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
       {/* Alternância de Visões no Topo */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-superficie p-1.5 rounded-2xl border border-linha">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid w-full grid-cols-2 gap-1.5 *:min-h-11 *:text-left sm:flex sm:w-auto sm:flex-wrap">
           <button
             type="button"
             onClick={() => setVisao('projetos')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+            className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 [&>svg]:shrink-0 transition ${
               visao === 'projetos' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
@@ -705,7 +705,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={() => setVisao('mensais')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+            className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 [&>svg]:shrink-0 transition ${
               visao === 'mensais' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
@@ -716,7 +716,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={() => setVisao('calendario')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+            className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 [&>svg]:shrink-0 transition ${
               visao === 'calendario' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
@@ -727,7 +727,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           <button
             type="button"
             onClick={() => setVisao('custos')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+            className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 [&>svg]:shrink-0 transition ${
               visao === 'custos' ? 'bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'
             }`}
           >
@@ -812,7 +812,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
                         {(item.data_publicacao || item.prazo) && (
                           <span className="px-2 py-0.5 rounded-md bg-superficie-suave text-texto-suave flex items-center gap-1 tabular-nums">
                             <Clock className="w-3 h-3" />
-                            {item.data_publicacao || item.prazo}
+                            {(item.data_publicacao || item.prazo || '').slice(0, 10).split('-').reverse().join('/')}
                           </span>
                         )}
                       </div>
@@ -1483,14 +1483,14 @@ function CalendarioConteudo({ entregas, hojeStr, onEnviar }: { entregas: Entrega
   return (
     <div className="space-y-4">
       <div className="p-4 sm:p-5 rounded-2xl bg-superficie border border-linha space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
           <div>
             <h2 className="text-base font-bold text-texto">Calendário de conteúdo</h2>
             <p className="text-xs text-texto-suave">{totalMes ? `${totalMes} ${totalMes === 1 ? 'entrega' : 'entregas'} em ${NOMES_MESES[mesNum - 1]}` : 'Nenhuma entrega com data neste mês.'}</p>
           </div>
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => mudarMes(-1)} aria-label="Mês anterior" className="min-h-10 min-w-10 rounded-xl border border-linha text-texto hover:bg-superficie-suave">‹</button>
-            <span className="min-w-32 text-center text-sm font-semibold text-texto">{NOMES_MESES[mesNum - 1]} {ano}</span>
+            <span className="min-w-32 flex-1 text-center text-sm font-semibold text-texto sm:flex-none">{NOMES_MESES[mesNum - 1]} {ano}</span>
             <button type="button" onClick={() => mudarMes(1)} aria-label="Próximo mês" className="min-h-10 min-w-10 rounded-xl border border-linha text-texto hover:bg-superficie-suave">›</button>
             <button type="button" onClick={() => { setMesManual(null); setDiaManual(null); }} className="ml-1 min-h-10 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Hoje</button>
           </div>

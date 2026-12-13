@@ -2097,7 +2097,7 @@ function RaioXAtendimento({
                           <p className="mt-0.5 text-xs text-texto-suave">{tempoRelativo(conversa.ultimaAtividade, agora)} · {conversa.totalMensagens} mensagem(ns) · {conversa.status.replace('_', ' ')}</p>
                           {conversa.trecho && <p className="mt-2 text-xs italic text-texto-suave">“{conversa.trecho}”</p>}
                         </div>
-                        <div className="flex shrink-0 flex-wrap gap-2">
+                        <div className="grid grid-cols-2 gap-2 *:min-h-11 *:min-w-0 sm:flex sm:shrink-0 sm:flex-wrap sm:*:min-h-0">
                           {conversa.status !== 'fechado' && (
                             <>
                               <input
@@ -2111,7 +2111,7 @@ function RaioXAtendimento({
                                   [conversa.telefone]: event.target.value,
                                 }))}
                                 placeholder={`Valor ${simboloMoeda}`}
-                                className="h-9 w-24 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto"
+                                className="h-9 w-full rounded-lg border border-linha bg-fundo px-2 text-xs text-texto sm:w-24"
                               />
                               <button
                                 type="button"
@@ -2128,7 +2128,7 @@ function RaioXAtendimento({
                                   ...atual,
                                   [conversa.telefone]: event.target.value,
                                 }))}
-                                className="h-9 max-w-36 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto"
+                                className="h-9 w-full rounded-lg border border-linha bg-fundo px-2 text-xs text-texto sm:w-auto sm:max-w-36"
                               >
                                 <option value="">Motivo da perda</option>
                                 {MOTIVOS_PERDA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
@@ -2140,7 +2140,7 @@ function RaioXAtendimento({
                                   ...atual,
                                   [conversa.telefone]: event.target.value,
                                 }))}
-                                className="h-9 max-w-36 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto"
+                                className="h-9 w-full rounded-lg border border-linha bg-fundo px-2 text-xs text-texto sm:w-auto sm:max-w-36"
                               >
                                 {ETAPAS_PERDA.map(([etapa, label]) => <option key={etapa} value={etapa}>{label}</option>)}
                               </select>

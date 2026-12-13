@@ -23,7 +23,6 @@ import { travarRolagem } from '@/components/ui/travarRolagem';
 import {
   useEffect,
   useId,
-  useState,
   useSyncExternalStore,
   type ComponentPropsWithoutRef,
   type ReactNode,
@@ -172,16 +171,21 @@ export function StaggerCard({ children, className, ...props }: MotionDivProps) {
 
 const assinarNada = () => () => {};
 
+const CONSULTA_MOBILE = '(max-width: 639px)';
+
+function assinarMobile(avisar: () => void) {
+  const consulta = window.matchMedia(CONSULTA_MOBILE);
+  consulta.addEventListener('change', avisar);
+  return () => consulta.removeEventListener('change', avisar);
+}
+
+/**
+ * Precisa acertar já na primeira renderização: se começasse como desktop e
+ * trocasse depois, a animação de opacidade parava no meio e a janela ficava
+ * transparente no celular.
+ */
 function useEhMobile() {
-  const [mobile, setMobile] = useState(false);
-  useEffect(() => {
-    const consulta = window.matchMedia('(max-width: 639px)');
-    const atualizar = () => setMobile(consulta.matches);
-    atualizar();
-    consulta.addEventListener('change', atualizar);
-    return () => consulta.removeEventListener('change', atualizar);
-  }, []);
-  return mobile;
+  return useSyncExternalStore(assinarMobile, () => window.matchMedia(CONSULTA_MOBILE).matches, () => false);
 }
 
 type ObsidianModalProps = {

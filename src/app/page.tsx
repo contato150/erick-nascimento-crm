@@ -1285,15 +1285,16 @@ export default function CRMPage() {
         <CabecalhoCelular
           nomeEstudio={conta.nomeEstudio}
           marcaErick={ehAdmin}
-          titulo={aba === 'inicio' ? 'Painel' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label || ''}
+          titulo={aba === 'inicio' ? 'Painel' : aba === 'equipe' ? 'Equipe' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label || ''}
           acoes={<>
+            {/* Em tela estreita, Administração e Integrações ficam no "Mais", para o nome da tela caber no topo. */}
             <BarraTopoCRM<Aba> nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
             {ehAdmin && (
-              <button type="button" onClick={() => selecionarAba('admin')} className="flex h-11 w-11 items-center justify-center rounded-xl text-texto-destaque transition-colors hover:bg-superficie-suave" aria-label="Abrir Administração">
+              <button type="button" onClick={() => selecionarAba('admin')} className="hidden h-11 w-11 items-center justify-center rounded-xl text-texto-destaque transition-colors hover:bg-superficie-suave sm:flex" aria-label="Abrir Administração">
                 <ShieldCheck className="h-4 w-4" />
               </button>
             )}
-            <button type="button" onClick={() => selecionarAba('integracoes')} className="flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-texto transition-colors hover:bg-superficie-suave" aria-label="Abrir Integrações">
+            <button type="button" onClick={() => selecionarAba('integracoes')} className="hidden min-h-11 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-texto transition-colors hover:bg-superficie-suave sm:flex" aria-label="Abrir Integrações">
               <Plug className="h-4 w-4 shrink-0 text-sucesso" />
               <span>Integrações</span>
             </button>

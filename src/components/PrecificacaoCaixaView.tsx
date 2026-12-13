@@ -1,5 +1,6 @@
 'use client';
 
+import { useMostrarAbaAtiva } from '@/components/ui/Abas';
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Calculator, Landmark, PieChart, Target } from 'lucide-react';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
@@ -67,6 +68,7 @@ export default function PrecificacaoCaixaView({
     return validos.reduce((total, item) => total + Math.max(0, Number(item.valor_total) || 0), 0) / validos.length;
   }, [contratos]);
 
+  const fileiraAbas = useMostrarAbaAtiva(subAba);
   const atual = SUB_ABAS.find((item) => item.id === subAba) || SUB_ABAS[0];
 
   return (
@@ -81,7 +83,7 @@ export default function PrecificacaoCaixaView({
         </p>
       </section>
 
-      <div role="tablist" aria-label="Seções de Precificação & Caixa" className="scrollbar-subtle relative flex gap-1 overflow-x-auto rounded-2xl border border-linha bg-superficie p-1.5">
+      <div ref={fileiraAbas} role="tablist" aria-label="Seções de Precificação & Caixa" className="scrollbar-subtle relative flex gap-1 overflow-x-auto rounded-2xl border border-linha bg-superficie p-1.5">
         {SUB_ABAS.map((item) => {
           const Icone = item.icone;
           const ativo = subAba === item.id;
