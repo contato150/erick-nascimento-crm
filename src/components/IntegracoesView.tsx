@@ -1,5 +1,4 @@
 'use client';
-import { MetaEmbeddedSignupButton } from '@/components/MetaEmbeddedSignupButton';
 
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -430,47 +429,27 @@ export default function IntegracoesView({
         </div>
       </section>
 
-      <section className={`rounded-3xl border p-4 shadow-cartao transition-colors sm:p-6 ${whatsappConectado ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha obs-card'}`}>
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className={`rounded-xl p-2.5 ${whatsappConectado ? 'border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave text-texto-suave'}`}><MessageCircle className="h-5 w-5" /></span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-bold text-texto">WhatsApp</h2>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${whatsappConectado ? 'border border-sucesso/50 bg-superficie text-sucesso' : 'bg-superficie-suave text-texto-suave'}`}>
-                  {whatsappConectado ? 'WhatsApp Conectado' : 'Desconectado'}
-                </span>
-              </div>
-              <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">Conecte seu WhatsApp para receber mensagens de clientes e criar orçamentos/leads automaticamente.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy === 'verificando-whatsapp'} onClick={() => void verificarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha obs-card px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
-              {busy === 'verificando-whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Verificar Status
+      <NumeroWhatsApp
+        opcoesAvancadas={(
+          <>
+            <button type="button" onClick={() => setModal('whatsapp')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
+              <Copy className="h-4 w-4" /> Endereço para outro provedor
+            </button>
+            <button type="button" disabled={busy === 'verificando-whatsapp'} onClick={() => void verificarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
+              {busy === 'verificando-whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Verificar recebimento
             </button>
             {whatsappConectado ? (
-              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void alternarWhatsapp({ whatsapp_conectado: false })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 obs-card px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave disabled:opacity-60">
-                {busy === 'whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Desconectar
+              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void alternarWhatsapp({ whatsapp_conectado: false })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave disabled:opacity-60">
+                {busy === 'whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Pausar recebimento
               </button>
             ) : (
-              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void conectarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-60">
-                {busy === 'whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />} Conectar
+              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void conectarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
+                <Plug className="h-4 w-4" /> Ativar recebimento
               </button>
             )}
-          </div>
-        </div>
-        <div className="mt-5 flex items-start gap-3 rounded-2xl border border-sucesso/20 bg-superficie p-4">
-          <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-sucesso" />
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-texto">Toda mensagem vira orçamento</p>
-            <p className="mt-1 text-xs leading-relaxed text-texto-suave">Cada pessoa que escreve no seu WhatsApp aparece sozinha em Novos Orçamentos, no funil. Esta função fica sempre ligada.</p>
-          </div>
-        </div>
-        {configuracoes.whatsapp_instancia_nome && <p className="mt-3 text-xs text-texto-suave">Instância: <span className="font-semibold text-texto">{configuracoes.whatsapp_instancia_nome}</span></p>}
-          <MetaEmbeddedSignupButton />
-      </section>
-
-      <NumeroWhatsApp />
+          </>
+        )}
+      />
 
       <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -544,7 +523,7 @@ export default function IntegracoesView({
         )}
         <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-aviso">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-          O token concede acesso aos dados desta conta. Guarde-o como uma senha, compartilhe apenas com a integração escolhida e rotacione-o se houver suspeita de exposição. Ações de escrita exigem <code>confirmado: true</code>; exclusões não são disponibilizadas.
+          <span className="min-w-0">O token concede acesso aos dados desta conta. Guarde-o como uma senha, compartilhe apenas com a integração escolhida e rotacione-o se houver suspeita de exposição. Ações de escrita exigem <code>confirmado: true</code>; exclusões não são disponibilizadas.</span>
         </p>
       </section>
 

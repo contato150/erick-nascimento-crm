@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { createClient as createServerClient } from '@/lib/supabase/server';
+import { callbackMetaSchema, parseJsonBody } from '@/lib/validation';
 
 const supabaseAdmin = createAdminClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -16,26 +17,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Não autorizado.' }, { status: 401 });
     }
 
-    const { wabaId, phoneNumberId, displayPhone, accessToken } = await req.json();
-
-    if (typeof wabaId !== 'string' || !wabaId.trim() || typeof phoneNumberId !== 'string' || !phoneNumberId.trim()) {
-      return NextResponse.json(
-        { ok: false, error: 'wabaId e phoneNumberId são obrigatórios.' },
-        { status: 400 }
-      );
+    let rawJson: unknown;
+    try {
+      rawJson = await req.json();
+    } catch {
+      return NextResponse.json({ ok: false, error: 'JSON inválido.' }, { status: 400 });
     }
+
+    const parsed = parseJsonBody(rawJson, callbackMetaSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const { wabaId, phoneNumberId, displayPhone, accessToken } = parsed.data;
 
     const { error } = await supabaseAdmin
       .from('configuracoes_usuario')
       .update({
         whatsapp_provider: 'meta_cloud',
         whatsapp_conectado: true,
-        whatsapp_waba_id: wabaId.trim(),
-        whatsapp_phone_number_id: phoneNumberId.trim(),
-        whatsapp_display_phone: typeof displayPhone === 'string' ? displayPhone.trim() : null,
+        whatsapp_waba_id: wabaId,
+        whatsapp_phone_number_id: phoneNumberId,
+        whatsapp_display_phone: displayPhone || null,
         whatsapp_meta_access_token:
-          typeof accessToken === 'string' && accessToken.trim()
-            ? accessToken.trim()
+          accessToken && accessToken.length > 0
+            ? accessToken
             : process.env.META_SYSTEM_USER_TOKEN || null,
         whatsapp_meta_conectado_em: new Date().toISOString(),
       })

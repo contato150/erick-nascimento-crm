@@ -6,8 +6,10 @@ import {
   cifrarToken,
   consultarNumeroNaMeta,
   criptografiaDisponivel,
+  descobrirNumeroDoApp,
   gerarTokenWebhook,
   GRAPH_VERSION,
+  iniciarSincronizacaoDoApp,
   inscreverAppNaWaba,
 } from '@/lib/whatsapp-conexao';
 
@@ -74,12 +76,24 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: 'Pedido inválido.' }, 400);
   }
   const codigo = typeof body.code === 'string' ? body.code.trim() : '';
-  const phoneNumberId = soDigitos(body.phone_number_id);
+  let phoneNumberId = soDigitos(body.phone_number_id);
   const wabaId = soDigitos(body.waba_id);
   const coexistencia = body.coexistencia === true;
   if (!codigo || codigo.length > 2000) return json({ ok: false, error: 'A Meta não devolveu o código da conexão.' }, 400);
-  if (phoneNumberId.length < 5 || wabaId.length < 5) {
+  // Na coexistência a Meta devolve só a conta: o número é descoberto logo abaixo.
+  if (wabaId.length < 5 || (phoneNumberId.length < 5 && !coexistencia)) {
     return json({ ok: false, error: 'A Meta não informou qual número foi escolhido. Tente de novo até o fim.' }, 400);
+  }
+
+  const troca = await trocarCodigoPorToken(codigo);
+  if (!troca.token) return json({ ok: false, error: troca.erro }, 502);
+  const token = troca.token;
+
+  if (phoneNumberId.length < 5) {
+    phoneNumberId = (await descobrirNumeroDoApp(wabaId, token)) || '';
+    if (!phoneNumberId) {
+      return json({ ok: false, error: 'A Meta conectou a conta, mas não consegui identificar o número. Tente conectar de novo.' }, 502);
+    }
   }
 
   const admin = createAdminClient();
@@ -91,10 +105,6 @@ export async function POST(request: NextRequest) {
   if (dono && dono.user_id !== user.id) {
     return json({ ok: false, error: 'Esse número já está conectado em outra conta do CRM.' }, 409);
   }
-
-  const troca = await trocarCodigoPorToken(codigo);
-  if (!troca.token) return json({ ok: false, error: troca.erro }, 502);
-  const token = troca.token;
 
   const inscrito = await inscreverAppNaWaba(wabaId, token);
   const registrado = coexistencia ? true : await registrarNumero(phoneNumberId, token);
@@ -135,5 +145,14 @@ export async function POST(request: NextRequest) {
     { onConflict: 'user_id' },
   );
 
-  return json({ ok: true, numero: meta.ok ? meta.numero : null, nome: meta.ok ? meta.nome : null, inscrito, registrado });
+  // A Meta exige esse pedido em até 24 horas para manter o número ligado ao app do celular.
+  const sincronizado = coexistencia ? await iniciarSincronizacaoDoApp(phoneNumberId, token) : true;
+  if (!sincronizado) {
+    await admin
+      .from('whatsapp_conexoes')
+      .update({ ultimo_erro: 'O número foi conectado, mas a Meta não confirmou a sincronização com o celular. Se as mensagens não chegarem, conecte de novo.' })
+      .eq('user_id', user.id);
+  }
+
+  return json({ ok: true, sincronizado, numero: meta.ok ? meta.numero : null, nome: meta.ok ? meta.nome : null, inscrito, registrado });
 }

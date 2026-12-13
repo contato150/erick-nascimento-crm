@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { CircleAlert, CircleCheck, Loader2, Phone, Plug, X } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { ChevronDown, CircleAlert, CircleCheck, Loader2, MessageCircle, Plug, X } from 'lucide-react';
 import ConectarComMeta, { cadastroIncorporadoDisponivel } from '@/components/integracoes/ConectarComMeta';
 
-// Número de WhatsApp desta conta (envio e recebimento pelo CRM).
-// Com o app da Meta aprovado, a conexão é pelo botão oficial (QR Code ou número novo).
-// "Conectar manualmente" continua disponível colando os dados da Meta.
+// Cartão único do WhatsApp desta conta (envio e recebimento pelo CRM).
+// O caminho principal é um botão só: "Conectar WhatsApp" (janela oficial da Meta).
+// Conexão manual e endereço para outros provedores ficam em "Opções avançadas".
 
 interface Conexao {
   origem: 'manual' | 'cadastro_incorporado' | 'ambiente';
@@ -27,12 +27,13 @@ async function buscarConexao() {
   return { conexao: dados.conexao ?? null, criptografia: dados.criptografia === true };
 }
 
-export default function NumeroWhatsApp() {
+export default function NumeroWhatsApp({ opcoesAvancadas }: { opcoesAvancadas?: ReactNode }) {
   const [carregando, setCarregando] = useState(true);
   const [conexao, setConexao] = useState<Conexao | null>(null);
   const [criptografia, setCriptografia] = useState(false);
   const [formAberto, setFormAberto] = useState(false);
   const [manualAberto, setManualAberto] = useState(false);
+  const [avancadoAberto, setAvancadoAberto] = useState(false);
   const temBotaoMeta = cadastroIncorporadoDisponivel();
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   const [phoneNumberId, setPhoneNumberId] = useState('');
@@ -76,6 +77,7 @@ export default function NumeroWhatsApp() {
       }
       setToken('');
       setFormAberto(false);
+      setManualAberto(false);
       setMensagem({
         texto: `Número ${dados.numero || ''} conectado!${wabaId && !dados.inscrito ? ' Atenção: não consegui ligar os avisos de mensagens novas. Confira o ID da conta.' : ''}`,
         erro: false,
@@ -101,28 +103,31 @@ export default function NumeroWhatsApp() {
   }
 
   const ativo = Boolean(conexao?.funcionando);
+  // O número do servidor não é da conta: o botão de conectar continua à vista.
+  const numeroProprio = ativo && conexao?.origem !== 'ambiente';
+  const mostrarConectar = !carregando && (!numeroProprio || formAberto);
   const rotulo = carregando
     ? 'Verificando…'
     : ativo
-      ? conexao?.origem === 'ambiente' ? 'Número principal do servidor' : 'Conectado'
+      ? conexao?.origem === 'ambiente' ? 'Usando o número do servidor' : 'Conectado'
       : conexao?.status === 'erro' ? 'Precisa reconectar' : 'Nenhum número conectado';
 
   return (
     <section className={`rounded-3xl border p-4 sm:p-6 ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'border-linha obs-card'}`}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className={`rounded-xl p-2.5 ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave text-texto-suave'}`}><Phone className="h-5 w-5" /></span>
+          <span className={`rounded-xl p-2.5 ${ativo ? 'border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave text-texto-suave'}`}><MessageCircle className="h-5 w-5" /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-bold text-texto">Número do WhatsApp</h2>
+              <h2 className="text-lg font-bold text-texto">WhatsApp</h2>
               <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ativo ? 'border border-sucesso/50 bg-superficie text-sucesso' : conexao?.status === 'erro' ? 'bg-superficie text-alerta border-alerta/40 border' : 'bg-superficie-suave text-texto-suave'}`}>{rotulo}</span>
             </div>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">
               {ativo && conexao?.numero
                 ? <>Mensagens saem e chegam pelo número <span className="font-semibold text-texto">{conexao.numero}</span>{conexao.nome ? ` (${conexao.nome})` : ''}.</>
                 : ativo
-                  ? 'Mensagens saem e chegam pelo número configurado no servidor do CRM.'
-                  : 'Conecte o seu número do WhatsApp Business para conversar com os clientes direto pelo CRM.'}
+                  ? 'O CRM está usando o número configurado no servidor. Conecte o seu para atender por ele.'
+                  : 'Conecte seu WhatsApp para receber mensagens de clientes e criar orçamentos automaticamente.'}
             </p>
             {conexao?.status === 'erro' && conexao.ultimoErro && (
               <p className="mt-2 flex items-start gap-1.5 text-xs text-alerta"><CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {conexao.ultimoErro}</p>
@@ -145,9 +150,11 @@ export default function NumeroWhatsApp() {
                 </button>
               )
             )}
-            <button type="button" onClick={() => setFormAberto((atual) => !atual)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90">
-              <Plug className="h-4 w-4" /> {ativo ? 'Trocar número' : 'Conectar número'}
-            </button>
+            {numeroProprio && (
+              <button type="button" onClick={() => setFormAberto((atual) => !atual)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
+                <Plug className="h-4 w-4" /> {formAberto ? 'Cancelar troca' : 'Trocar número'}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -158,19 +165,32 @@ export default function NumeroWhatsApp() {
         </p>
       )}
 
-      {formAberto && temBotaoMeta && (
-        <div className="mt-5 space-y-3">
+      {mostrarConectar && temBotaoMeta && (
+        <div className="mt-5">
           <ConectarComMeta
             onConectado={(texto) => { setFormAberto(false); setMensagem({ texto, erro: false }); void atualizar(); }}
             onErro={(texto) => setMensagem({ texto, erro: true })}
           />
-          <button type="button" onClick={() => setManualAberto((atual) => !atual)} className="text-xs font-semibold text-texto-suave underline-offset-4 hover:text-texto hover:underline">
-            {manualAberto ? 'Esconder conexão manual' : 'Prefiro colar os dados da Meta (conexão manual)'}
-          </button>
         </div>
       )}
 
-      {formAberto && (!temBotaoMeta || manualAberto) && (
+      {!carregando && (
+        <div className="mt-4 border-t border-linha pt-2">
+          <button type="button" aria-expanded={avancadoAberto} onClick={() => setAvancadoAberto((atual) => !atual)} className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-texto-suave hover:text-texto">
+            <ChevronDown className={`h-4 w-4 transition-transform ${avancadoAberto ? 'rotate-180' : ''}`} /> Opções avançadas
+          </button>
+          {avancadoAberto && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setManualAberto((atual) => !atual)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
+                <Plug className="h-4 w-4" /> {manualAberto ? 'Fechar conexão manual' : 'Conectar manualmente'}
+              </button>
+              {opcoesAvancadas}
+            </div>
+          )}
+        </div>
+      )}
+
+      {manualAberto && avancadoAberto && (
         <form onSubmit={conectar} className="mt-5 space-y-4 rounded-2xl border border-linha bg-superficie p-4">
           <div className="rounded-xl border border-destaque bg-[var(--obs-gold-bg)] p-3 text-xs leading-relaxed text-texto">
             <p className="font-semibold text-texto-destaque">Onde achar esses dados</p>
@@ -198,7 +218,7 @@ export default function NumeroWhatsApp() {
             <button type="submit" disabled={salvando || !criptografia} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-not-allowed disabled:opacity-50">
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plug className="h-4 w-4" />} Testar e conectar
             </button>
-            <button type="button" onClick={() => setFormAberto(false)} className="inline-flex min-h-11 items-center rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
+            <button type="button" onClick={() => setManualAberto(false)} className="inline-flex min-h-11 items-center rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave">Cancelar</button>
           </div>
         </form>
       )}

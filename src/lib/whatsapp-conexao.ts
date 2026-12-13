@@ -229,3 +229,73 @@ export async function inscreverAppNaWaba(wabaId: string, token: string) {
     return false;
   }
 }
+
+/**
+ * Número que está no app WhatsApp Business do celular, dentro da conta conectada.
+ * Na coexistência a Meta devolve só o ID da conta (waba_id).
+ */
+export async function descobrirNumeroDoApp(wabaId: string, token: string): Promise<string | null> {
+  try {
+    const resposta = await fetch(
+      `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(wabaId)}/phone_numbers?fields=id,is_on_biz_app&limit=50`,
+      { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' },
+    );
+    const dados = (await resposta.json().catch(() => ({}))) as {
+      data?: Array<{ id?: string; is_on_biz_app?: boolean }>;
+      error?: { message?: string };
+    };
+    if (!resposta.ok) {
+      console.error('Meta não listou os números da conta.', dados.error?.message || resposta.status);
+      return null;
+    }
+    const numeros = (dados.data || []).filter((item) => /^\d{5,30}$/.test(item.id || ''));
+    const doApp = numeros.filter((item) => item.is_on_biz_app === true);
+    // Só escolhe quando não há dúvida de qual é.
+    const escolhido = doApp.length === 1 ? doApp[0] : numeros.length === 1 ? numeros[0] : null;
+    return escolhido?.id || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pede à Meta a sincronização com o app do celular (contatos e histórico).
+ * É obrigatório em até 24 horas e só pode ser feito uma vez por conexão.
+ * O CRM não guarda esses dados antigos: o webhook só confirma que recebeu.
+ */
+export async function iniciarSincronizacaoDoApp(phoneNumberId: string, token: string) {
+  let tudoCerto = true;
+  for (const tipo of ['smb_app_state_sync', 'history']) {
+    try {
+      const resposta = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(phoneNumberId)}/smb_app_data`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', sync_type: tipo }),
+        cache: 'no-store',
+      });
+      const dados = (await resposta.json().catch(() => ({}))) as { request_id?: string; error?: { message?: string } };
+      if (resposta.ok) console.info('[whatsapp] sincronização pedida', { tipo, requestId: dados.request_id });
+      else {
+        tudoCerto = false;
+        console.error('[whatsapp] sincronização recusada', { tipo, erro: dados.error?.message || resposta.status });
+      }
+    } catch {
+      tudoCerto = false;
+    }
+  }
+  return tudoCerto;
+}
+
+/** A Meta avisou que o número saiu do CRM (pelo celular ou por inatividade). */
+export async function marcarSaidaDaConta(admin: SupabaseClient, wabaId: string) {
+  const { error } = await admin
+    .from('whatsapp_conexoes')
+    .update({
+      status: 'erro',
+      ultimo_erro: 'O número foi desconectado pelo celular ou pela Meta. Conecte de novo para voltar a receber mensagens.',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('waba_id', wabaId)
+    .eq('status', 'ativo');
+  if (error) console.error('[whatsapp] falha ao marcar a desconexão', error.message);
+}

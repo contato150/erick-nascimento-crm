@@ -230,35 +230,70 @@ export default function PlanejamentoProdutora({
     () => financeiro.filter((item) => item.tipo === 'receita' && item.status === 'pago'),
     [financeiro],
   );
+  const despesasPorContrato = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const item of financeiro) {
+      if (item.tipo === "despesa" && item.contrato_id && !String(item.status).includes("cancel")) {
+        mapa.set(item.contrato_id, (mapa.get(item.contrato_id) || 0) + valorNumerico(item.valor));
+      }
+    }
+    return mapa;
+  }, [financeiro]);
+  const totalReceitasPagasPorContrato = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const item of receitasPagas) {
+      if (!item.contrato_id) continue;
+      mapa.set(item.contrato_id, (mapa.get(item.contrato_id) || 0) + valorNumerico(item.valor));
+    }
+    return mapa;
+  }, [receitasPagas]);
   const recebidosPorMes = useMemo(() => {
     const mapa = new Map<string, number>();
     for (const item of receitasPagas) {
       const chave = chaveMesLocal(item.data_pagamento || item.data_vencimento);
       if (!chave) continue;
-      mapa.set(chave, (mapa.get(chave) || 0) + valorNumerico(item.valor));
+      const bruto = valorNumerico(item.valor);
+      let liquido = bruto;
+      if (item.contrato_id) {
+        const despContrato = despesasPorContrato.get(item.contrato_id) || 0;
+        const totalContrato = totalReceitasPagasPorContrato.get(item.contrato_id) || bruto;
+        const despesaProporcional = totalContrato > 0 ? despContrato * (bruto / totalContrato) : 0;
+        liquido = Math.max(0, bruto - despesaProporcional);
+      }
+      mapa.set(chave, (mapa.get(chave) || 0) + liquido);
     }
     return mapa;
-  }, [receitasPagas]);
+  }, [despesasPorContrato, receitasPagas, totalReceitasPagasPorContrato]);
   const entradasDoMes = useMemo(
     () => receitasPagas
       .filter((item) => chaveMesLocal(item.data_pagamento || item.data_vencimento) === periodoDivisao)
       .sort((a, b) => String(b.data_pagamento || b.data_vencimento).localeCompare(String(a.data_pagamento || a.data_vencimento))),
     [periodoDivisao, receitasPagas],
   );
-  // Um contrato = uma linha: sinal e parcelas do mesmo trabalho aparecem somados, com o detalhe embaixo.
+  // Um contrato = uma linha: sinal e parcelas do mesmo trabalho aparecem somados, já descontando custos do contrato.
   const entradasAgrupadas = useMemo(() => {
-    const grupos = new Map<string, { id: string; descricao: string; valor: number; data_pagamento?: string | null; data_vencimento: string; partes: string[] }>();
+    const grupos = new Map<string, { id: string; contratoId: string | null; descricao: string; valorBruto: number; despesas: number; valor: number; data_pagamento?: string | null; data_vencimento: string; partes: string[] }>();
     entradasDoMes.forEach((item) => {
-      const nome = (item.descricao || 'Recebimento').replace(/^(Sinal|Parcela\s+\d+\/\d+)\s*-\s*/i, '').trim() || 'Recebimento';
-      const parte = /^Sinal/i.test(item.descricao || '') ? 'Sinal' : (item.descricao || '').match(/^Parcela\s+\d+\/\d+/i)?.[0] || '';
+      const nome = (item.descricao || "Recebimento").replace(/^(Sinal|Parcela\s+\d+\/\d+)\s*-\s*/i, "").trim() || "Recebimento";
+      const parte = /^Sinal/i.test(item.descricao || "") ? "Sinal" : (item.descricao || "").match(/^Parcela\s+\d+\/\d+/i)?.[0] || "";
       const chave = item.contrato_id || nome.toLowerCase();
-      const atual = grupos.get(chave) || { id: chave, descricao: nome, valor: 0, data_pagamento: item.data_pagamento, data_vencimento: item.data_vencimento, partes: [] };
-      atual.valor += valorNumerico(item.valor);
-      atual.partes.push(`${parte || 'Recebimento'} ${formatarMoeda(valorNumerico(item.valor))}`);
+      const atual = grupos.get(chave) || { id: chave, contratoId: item.contrato_id || null, descricao: nome, valorBruto: 0, despesas: 0, valor: 0, data_pagamento: item.data_pagamento, data_vencimento: item.data_vencimento, partes: [] };
+      atual.valorBruto += valorNumerico(item.valor);
+      atual.partes.push(`${parte || "Recebimento"} ${formatarMoeda(valorNumerico(item.valor))}`);
       grupos.set(chave, atual);
     });
-    return [...grupos.values()];
-  }, [entradasDoMes]);
+    return [...grupos.values()].map((grupo) => {
+      if (!grupo.contratoId) return { ...grupo, valor: grupo.valorBruto };
+      const despContrato = despesasPorContrato.get(grupo.contratoId) || 0;
+      const totalContrato = totalReceitasPagasPorContrato.get(grupo.contratoId) || grupo.valorBruto;
+      const despesaAplicada = totalContrato > 0 ? despContrato * (grupo.valorBruto / totalContrato) : 0;
+      return {
+        ...grupo,
+        despesas: despesaAplicada,
+        valor: Math.max(0, grupo.valorBruto - despesaAplicada),
+      };
+    });
+  }, [despesasPorContrato, entradasDoMes, totalReceitasPagasPorContrato]);
   const recebidoMes = recebidosPorMes.get(periodoDivisao) || 0;
   const ultimosMeses = useMemo(() => {
     if (!periodo) return [];
@@ -857,7 +892,7 @@ export default function PlanejamentoProdutora({
                       disabled={salvandoCustoFixo}
                       onClick={() => void excluirCustoFixo(custo.id)}
                       aria-label={`Remover ${custo.nome}`}
-                      className="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta transition hover:bg-alerta/10 disabled:opacity-50"
+                      className="flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta transition hover:bg-superficie-suave disabled:opacity-50"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -1014,7 +1049,7 @@ export default function PlanejamentoProdutora({
                   type="button"
                   disabled={salvandoConfiguracao || percentualSemProLabore > 100}
                   onClick={() => void reequilibrarProLabore()}
-                  className="min-h-9 shrink-0 rounded-lg border border-aviso/30 px-3 text-xs font-semibold text-aviso hover:bg-aviso/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-9 shrink-0 rounded-lg border border-aviso/30 px-3 text-xs font-semibold text-aviso hover:bg-superficie-suave disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Reequilibrar Pró-Labore automaticamente
                 </button>
@@ -1162,7 +1197,7 @@ export default function PlanejamentoProdutora({
                       </div>
                     ) : (
                       <div className="rounded-xl border border-linha bg-superficie p-4">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-sucesso">Sugestão para o Orçamento (Logística / Taxa de Deslocamento)</p>
+                        <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Sugestão para o Orçamento (Logística / Taxa de Deslocamento)</p>
                         <p className="mt-1 text-2xl font-bold text-texto">{formatarMoeda(taxaDeslocamentoCalculada)}</p>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                           <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-xs text-texto">
@@ -1177,7 +1212,7 @@ export default function PlanejamentoProdutora({
                           <button
                             type="button"
                             onClick={() => void copiarTextoOrcamento()}
-                            className="min-h-9 rounded-lg border border-sucesso/30 px-3 text-xs font-semibold text-sucesso transition hover:bg-sucesso/10"
+                            className="min-h-9 rounded-lg border border-sucesso/30 px-3 text-xs font-semibold text-sucesso transition hover:bg-superficie-suave"
                           >
                             Copiar texto pro orçamento
                           </button>
@@ -1297,7 +1332,7 @@ export default function PlanejamentoProdutora({
                   <div className="flex items-center gap-1">
                     <button type="button" aria-label="Mês anterior" onClick={() => setPeriodoEscolhido(somarMeses(periodoDivisao, -1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-texto transition hover:bg-superficie-suave"><ChevronLeft className="h-4 w-4" /></button>
                     <div className="min-w-0 px-1">
-                      <p className="text-xs uppercase tracking-wider text-texto-suave">Recebido em</p>
+                      <p className="text-xs uppercase tracking-[0.02em] text-texto-suave">Recebido em</p>
                       <p className="text-sm font-semibold text-texto first-letter:uppercase">{formatarMesLocal(periodoDivisao)}</p>
                     </div>
                     <button type="button" aria-label="Próximo mês" disabled={periodoDivisao >= periodo} onClick={() => setPeriodoEscolhido(somarMeses(periodoDivisao, 1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-texto transition hover:bg-superficie-suave disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
@@ -1317,7 +1352,7 @@ export default function PlanejamentoProdutora({
                         className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
                       >
                         <motion.span
-                          className={`w-full rounded-md ${ativo ? 'bg-primaria' : mes.total > 0 ? 'group-hover:bg-sucesso/50 border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave'}`}
+                          className={`w-full rounded-md ${ativo ? 'bg-primaria' : mes.total > 0 ? 'group-hover:bg-superficie-suave border-primaria bg-superficie-suave text-texto' : 'bg-superficie-suave'}`}
                           initial={{ height: 0 }}
                           animate={{ height: `${Math.max(6, (mes.total / maiorMes) * 100)}%` }}
                           transition={{ duration: 0.5, delay: indice * 0.025, ease: [0.22, 1, 0.36, 1] }}
@@ -1347,7 +1382,7 @@ export default function PlanejamentoProdutora({
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p className="truncate text-sm font-medium text-texto">{entrada.descricao || 'Recebimento'}</p>
-                            <p className="text-xs text-texto-suave">{chaveDataLocal(entrada.data_pagamento || entrada.data_vencimento).split('-').reverse().join('/')}{entrada.partes.length > 1 ? ` · ${entrada.partes.join(' + ')}` : ''}</p>
+                            <p className="text-xs text-texto-suave">{chaveDataLocal(entrada.data_pagamento || entrada.data_vencimento).split("-").reverse().join("/")}{entrada.partes.length > 1 ? ` · ${entrada.partes.join(" + ")}` : ""}{entrada.despesas > 0 ? ` · Bruto ${formatarMoeda(entrada.valorBruto)} − Custos ${formatarMoeda(entrada.despesas)}` : ""}</p>
                           </div>
                           <strong className="shrink-0 text-sm tabular-nums text-texto">{formatarMoeda(valorNumerico(entrada.valor))}</strong>
                         </div>
@@ -1532,7 +1567,7 @@ export default function PlanejamentoProdutora({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-sucesso">Planejamento mensal</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Planejamento mensal</p>
                 <h2 id="meta-modal-titulo" className="mt-1 font-bold text-texto">Editar meta mensal</h2>
               </div>
               <button type="button" onClick={fecharModalMeta} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
@@ -1577,7 +1612,7 @@ export default function PlanejamentoProdutora({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-sucesso">Divisão do caixa</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Divisão do caixa</p>
                 <h2 id="distribuicao-modal-titulo" className="mt-1 font-bold text-texto">Configurar distribuição</h2>
               </div>
               <button type="button" onClick={fecharModalDistribuicao} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>
@@ -1628,7 +1663,7 @@ export default function PlanejamentoProdutora({
                     ...atual,
                     pct_pro_labore: Number((100 - percentualSemProLaboreRascunho).toFixed(1)),
                   }))}
-                  className="min-h-10 rounded-xl border border-aviso/30 px-3 text-xs font-semibold text-aviso hover:bg-aviso/10 disabled:opacity-50"
+                  className="min-h-10 rounded-xl border border-aviso/30 px-3 text-xs font-semibold text-aviso hover:bg-superficie-suave disabled:opacity-50"
                 >
                   Reequilibrar Pró-Labore automaticamente
                 </button>
@@ -1666,7 +1701,7 @@ export default function PlanejamentoProdutora({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-sucesso">Custos recorrentes</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Custos recorrentes</p>
                 <h2 id="custo-fixo-modal-titulo" className="mt-1 font-bold text-texto">
                   {formCustoFixo.id ? 'Editar custo fixo' : 'Adicionar custo fixo'}
                 </h2>
@@ -1737,7 +1772,7 @@ export default function PlanejamentoProdutora({
           >
             <header className="flex shrink-0 items-center justify-between border-b border-linha px-5 py-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-sucesso">Parâmetros de deslocamento</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Parâmetros de deslocamento</p>
                 <h2 id="logistica-modal-titulo" className="mt-1 font-bold text-texto">Configurar R$/km e raio</h2>
               </div>
               <button type="button" onClick={fecharModalLogistica} aria-label="Fechar" className="rounded-xl p-2 text-texto-suave hover:bg-superficie-suave"><X className="h-5 w-5" /></button>

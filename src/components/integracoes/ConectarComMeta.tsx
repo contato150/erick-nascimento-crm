@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, QrCode, Smartphone } from 'lucide-react';
+import { Loader2, MessageCircle } from 'lucide-react';
 
 // Botão oficial "Conectar WhatsApp" (Cadastro Incorporado da Meta).
 // QR Code: o cliente continua usando o app WhatsApp Business no celular (coexistência).
@@ -102,6 +102,11 @@ export default function ConectarComMeta({ onConectado, onErro }: Props) {
     };
   });
 
+  // Deixa o SDK pronto antes do clique, para o navegador não bloquear a janela.
+  useEffect(() => {
+    void carregarSdk().catch(() => {});
+  }, []);
+
   // A janela da Meta avisa qual número e qual conta foram escolhidos.
   useEffect(() => {
     function receber(evento: MessageEvent) {
@@ -118,14 +123,13 @@ export default function ConectarComMeta({ onConectado, onErro }: Props) {
         if (dados.event === 'ERROR') callbacksRef.current.onErro('A Meta informou um erro durante a conexão. Tente de novo.');
         return;
       }
+      // Com o número do app do celular, a Meta manda só a conta (waba_id).
+      // O servidor descobre qual é o número.
+      const coexistencia = dados.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING';
       const phoneNumberId = dados.data?.phone_number_id || '';
       const wabaId = dados.data?.waba_id || '';
-      if (!phoneNumberId || !wabaId) return;
-      sessaoRef.current = {
-        phoneNumberId,
-        wabaId,
-        coexistencia: dados.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING',
-      };
+      if (!wabaId || (!phoneNumberId && !coexistencia)) return;
+      sessaoRef.current = { phoneNumberId, wabaId, coexistencia };
       void finalizarRef.current();
     }
     window.addEventListener('message', receber);
@@ -149,6 +153,13 @@ export default function ConectarComMeta({ onConectado, onErro }: Props) {
         }
         codigoRef.current = codigo;
         void finalizarRef.current();
+        // Se a Meta não disser qual número foi escolhido, não deixa o botão girando para sempre.
+        window.setTimeout(() => {
+          if (codigoRef.current !== codigo || enviadoRef.current) return;
+          codigoRef.current = null;
+          setOcupado('');
+          callbacksRef.current.onErro('A Meta não informou qual número foi escolhido. Clique em Conectar WhatsApp de novo e vá até o fim.');
+        }, 20_000);
       }, {
         config_id: CONFIG_ID,
         response_type: 'code',
@@ -162,25 +173,23 @@ export default function ConectarComMeta({ onConectado, onErro }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-sucesso/20 bg-superficie p-4">
-      <p className="text-sm font-bold text-texto">Conectar com a Meta</p>
-      <p className="mt-1 text-xs leading-relaxed text-texto-suave">Abre a janela oficial do Facebook. Você entra com a sua conta, escolhe a empresa e o número, e pronto.</p>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('qr')} className="flex min-h-14 items-center gap-3 rounded-xl bg-primaria px-4 text-left text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:opacity-60">
-          {ocupado === 'qr' ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <QrCode className="h-5 w-5 shrink-0" />}
-          <span>
-            <span className="block text-sm font-bold">Usar meu WhatsApp Business</span>
-            <span className="block text-xs font-medium opacity-80">Escaneia um QR Code e continua usando o app no celular</span>
-          </span>
-        </button>
-        <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('novo')} className="flex min-h-14 items-center gap-3 rounded-xl border border-linha px-4 text-left text-texto transition-colors hover:bg-superficie-suave disabled:opacity-60">
-          {ocupado === 'novo' ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> : <Smartphone className="h-5 w-5 shrink-0" />}
-          <span>
-            <span className="block text-sm font-bold">Usar um número novo</span>
-            <span className="block text-xs font-medium text-texto-suave">Número que não está em nenhum WhatsApp</span>
-          </span>
-        </button>
+    <div>
+      <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('qr')} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-5 text-sm font-bold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:opacity-60 sm:w-auto">
+        {ocupado ? <Loader2 className="h-5 w-5 animate-spin" /> : <MessageCircle className="h-5 w-5" />} {ocupado ? 'Conectando…' : 'Conectar WhatsApp'}
+      </button>
+      <div className="mt-4 rounded-2xl border border-linha bg-superficie p-4">
+        <p className="text-sm font-bold text-texto">Como conectar</p>
+        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-texto-suave">
+          <li>Clique em <b className="text-texto">Conectar WhatsApp</b> e entre com o seu Facebook.</li>
+          <li>Digite o número do seu WhatsApp Business.</li>
+          <li>No celular, abra a mensagem da Meta no WhatsApp Business, toque em <b className="text-texto">Conectar</b> e confirme. Se aparecer um código, digite na janela da Meta.</li>
+          <li>Clique em <b className="text-texto">Concluir</b> no final, sem fechar a janela antes.</li>
+        </ol>
+        <p className="mt-3 text-xs text-texto-suave">Você continua usando o WhatsApp Business no celular. As mensagens novas passam a aparecer no CRM; as conversas antigas ficam só no celular.</p>
       </div>
+      <button type="button" disabled={Boolean(ocupado)} onClick={() => void abrir('novo')} className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold text-texto-suave underline-offset-4 hover:text-texto hover:underline disabled:opacity-60">
+        Usar um número que não está em nenhum WhatsApp
+      </button>
     </div>
   );
 }

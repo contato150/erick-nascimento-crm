@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { createClient as createServerClient } from '@/lib/supabase/server';
+import { parseJsonBody, sendMetaSchema } from '@/lib/validation';
 
 const supabaseAdmin = createAdminClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -16,18 +17,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Não autorizado.' }, { status: 401 });
     }
 
-    const userId = user.id;
-    const { telefone, mensagem } = await req.json();
-
-    const telefoneLimpo = String(telefone || '').replace(/\D/g, '');
-    const mensagemLimpa = typeof mensagem === 'string' ? mensagem.trim() : '';
-
-    if (telefoneLimpo.length < 10 || telefoneLimpo.length > 15 || !mensagemLimpa || mensagemLimpa.length > 4096) {
-      return NextResponse.json(
-        { ok: false, error: 'Telefone válido e mensagem (até 4096 caracteres) são obrigatórios.' },
-        { status: 400 }
-      );
+    let rawJson: unknown;
+    try {
+      rawJson = await req.json();
+    } catch {
+      return NextResponse.json({ ok: false, error: 'JSON inválido.' }, { status: 400 });
     }
+
+    const parsed = parseJsonBody(rawJson, sendMetaSchema);
+    if (!parsed.ok) return parsed.response;
+
+    const { telefone: telefoneLimpo, mensagem: mensagemLimpa } = parsed.data;
+    const userId = user.id;
 
     const { data: config } = await supabaseAdmin
       .from('configuracoes_usuario')

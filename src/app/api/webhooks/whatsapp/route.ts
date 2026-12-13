@@ -9,7 +9,7 @@ import {
   readIntegrationPayload,
   WebhookPayloadError,
 } from '@/lib/integration-webhook-payload';
-import { contaDoNumero, phoneNumberIdDoAmbiente } from '@/lib/whatsapp-conexao';
+import { contaDoNumero, marcarSaidaDaConta, phoneNumberIdDoAmbiente } from '@/lib/whatsapp-conexao';
 import { normalizarTelefone } from '@/lib/whatsapp-telefone';
 
 type WhatsAppConfig = {
@@ -97,6 +97,25 @@ function ehEventoMeta(payload: unknown) {
   return isRecord(payload) && payload.object === 'whatsapp_business_account' && Array.isArray(payload.entry);
 }
 
+const CAMPOS_DE_SINCRONIZACAO = new Set(['history', 'smb_app_state_sync']);
+
+/** Contas (waba_id) que a Meta avisou que saíram do CRM. */
+function contasDesconectadas(payload: unknown): string[] {
+  if (!isRecord(payload)) return [];
+  const contas = new Set<string>();
+  for (const entry of asArray(payload.entry)) {
+    if (!isRecord(entry)) continue;
+    for (const change of asArray(entry.changes)) {
+      if (!isRecord(change) || change.field !== 'account_update' || !isRecord(change.value)) continue;
+      const evento = text(change.value.event);
+      const info = isRecord(change.value.waba_info) ? change.value.waba_info : {};
+      const conta = evento === 'PARTNER_REMOVED' ? text(info.waba_id) : evento === 'ACCOUNT_OFFBOARDED' ? text(entry.id) : '';
+      if (conta) contas.add(conta);
+    }
+  }
+  return [...contas];
+}
+
 function metaMessages(payload: unknown): IncomingMessage[] {
   if (!isRecord(payload)) return [];
   const messages: IncomingMessage[] = [];
@@ -104,6 +123,8 @@ function metaMessages(payload: unknown): IncomingMessage[] {
     if (!isRecord(entryValue)) continue;
     for (const changeValue of asArray(entryValue.changes)) {
       if (!isRecord(changeValue) || !isRecord(changeValue.value)) continue;
+      // Conversas e contatos antigos do celular não viram mensagens nem cards no CRM.
+      if (CAMPOS_DE_SINCRONIZACAO.has(text(changeValue.field))) continue;
       const value = changeValue.value;
       const metadata = isRecord(value.metadata) ? value.metadata : {};
       const phoneNumberId = text(metadata.phone_number_id);
@@ -138,6 +159,29 @@ function metaMessages(payload: unknown): IncomingMessage[] {
           pacote_interesse: '',
           data_evento: null,
           payload: { provider: 'whatsapp-cloud', message_type: messageType },
+          phone_number_id: phoneNumberId || undefined,
+        });
+      }
+      // Mensagens que a pessoa mandou pelo app WhatsApp Business no celular (smb_message_echoes).
+      for (const echoValue of asArray(value.message_echoes)) {
+        if (!isRecord(echoValue)) continue;
+        const phone = boundedText(text(echoValue.to), 40);
+        if (!phone) continue;
+        const messageType = text(echoValue.type) || 'mensagem';
+        const textBody = isRecord(echoValue.text) ? text(echoValue.text.body) : '';
+        const imageCaption = isRecord(echoValue.image) ? text(echoValue.image.caption) : '';
+        const documentCaption = isRecord(echoValue.document) ? text(echoValue.document.caption) : '';
+        messages.push({
+          provider_message_id: boundedText(text(echoValue.id), 200) || null,
+          cliente_nome: '',
+          cliente_telefone: phone,
+          mensagem: boundedText(textBody || imageCaption || documentCaption || `Mensagem enviada pelo celular (${messageType}).`, 10000),
+          autor: 'voce',
+          timestamp: dataMetaTimestamp(echoValue.timestamp),
+          tipo_trabalho: '',
+          pacote_interesse: '',
+          data_evento: null,
+          payload: { provider: 'whatsapp-cloud', message_type: messageType, origem: 'app-celular' },
           phone_number_id: phoneNumberId || undefined,
         });
       }
@@ -200,6 +244,8 @@ function genericMessages(fields: Array<{ key: string; value: string }>): Incomin
 }
 
 const MAX_WEBHOOK_BYTES = 256 * 1024;
+// O histórico do celular chega em lotes grandes, sempre assinados pela Meta.
+const MAX_WEBHOOK_ASSINADO_BYTES = 4 * 1024 * 1024;
 
 // A Meta assina cada POST com HMAC-SHA256 do corpo usando o App Secret
 // (cabeçalho X-Hub-Signature-256). Com WHATSAPP_APP_SECRET configurado,
@@ -283,14 +329,21 @@ export async function POST(request: NextRequest) {
 
   try {
     const declaredLength = Number(request.headers.get('content-length') || '0');
-    if (declaredLength > MAX_WEBHOOK_BYTES) return errorJson('O corpo do webhook excedeu o tamanho permitido.', 413);
+    const appSecret = process.env.WHATSAPP_APP_SECRET?.trim();
+    const signatureHeader = request.headers.get('x-hub-signature-256')?.trim() || '';
+    const limite = appSecret && signatureHeader ? MAX_WEBHOOK_ASSINADO_BYTES : MAX_WEBHOOK_BYTES;
+    if (declaredLength > limite) return errorJson('O corpo do webhook excedeu o tamanho permitido.', 413);
     const rawBody = Buffer.from(await request.clone().arrayBuffer());
-    if (rawBody.length > MAX_WEBHOOK_BYTES) return errorJson('O corpo do webhook excedeu o tamanho permitido.', 413);
+    if (rawBody.length > limite) return errorJson('O corpo do webhook excedeu o tamanho permitido.', 413);
+    if (rawBody.length > MAX_WEBHOOK_BYTES) {
+      // Só a sincronização do celular passa do limite normal: confirma e não guarda.
+      if (!appSecret || !assinaturaMetaValida(rawBody, signatureHeader, appSecret)) return errorJson('Assinatura do webhook inválida.', 401);
+      console.info('[whatsapp-webhook] evento ignorado', { motivo: 'lote grande de sincronização', bytes: rawBody.length });
+      return NextResponse.json({ ok: true, recebidas: 0, ignorado: 'sincronização do celular' }, { headers: headersNoCache });
+    }
     const { payload, fields } = await readIntegrationPayload(request, MAX_WEBHOOK_BYTES);
     const eventoMeta = ehEventoMeta(payload);
     const messages = metaMessages(payload);
-    const appSecret = process.env.WHATSAPP_APP_SECRET?.trim();
-    const signatureHeader = request.headers.get('x-hub-signature-256')?.trim() || '';
     if (appSecret && (signatureHeader || eventoMeta || messages.length)) {
       if (!signatureHeader || !assinaturaMetaValida(rawBody, signatureHeader, appSecret)) {
         return errorJson('Assinatura do webhook inválida.', 401);
@@ -301,6 +354,15 @@ export async function POST(request: NextRequest) {
 
     if (!config && !(eventoMeta && appSecret)) return errorJson('Webhook do WhatsApp não encontrado.', 404);
     if (config && !config.whatsapp_conectado && !eventoMeta) return errorJson('Webhook do WhatsApp está desconectado.', 403);
+
+    // Número desconectado pelo celular: a tela passa a mostrar "Precisa reconectar".
+    if (eventoMeta && appSecret) {
+      const desconectadas = contasDesconectadas(payload);
+      if (desconectadas.length) {
+        const admin = createAdminClient();
+        for (const conta of desconectadas) await marcarSaidaDaConta(admin, conta);
+      }
+    }
 
     // Avisos de entrega/leitura (sem mensagem nova): só confirma o recebimento para a Meta.
     if (eventoMeta && !messages.length) {
