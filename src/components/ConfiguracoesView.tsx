@@ -628,25 +628,26 @@ export default function ConfiguracoesView({
         >
           {secao === 'perfil' && (
             <div className="space-y-6">
-              <section className="relative overflow-hidden rounded-2xl border border-linha bg-fundo">
-                <div className="relative h-28 bg-superficie-suave sm:h-36" style={perfil.capa_url ? { backgroundImage: `linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.2)),url("${perfil.capa_url}")`, backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
-                  <label className="absolute right-3 top-3 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-linha-forte bg-preto/40 px-3 text-xs font-semibold text-texto">
+              <section className="overflow-hidden rounded-2xl border border-linha bg-superficie">
+                <div className="relative h-24 bg-menu bg-cover bg-center sm:h-32" style={perfil.capa_url ? { backgroundImage: `url("${perfil.capa_url}")` } : undefined}>
+                  <label className="absolute right-4 top-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-linha bg-superficie px-3 text-xs font-semibold text-texto hover:bg-superficie-suave has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-destaque sm:right-5">
                     <ImagePlus className="h-4 w-4" />Alterar capa
                     <input type="file" accept="image/*" className="sr-only" onChange={(event) => void atualizarImagem(event.target.files?.[0], 'capa_url')} />
                   </label>
                 </div>
-                <div className="flex flex-wrap items-end gap-3 px-4 pb-4">
-                  <div className="-mt-9 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-fundo bg-superficie text-texto">
-                    {perfil.avatar_url ? <Image src={perfil.avatar_url} alt="Prévia da foto de perfil" width={80} height={80} unoptimized className="h-full w-full object-cover" /> : <Camera className="h-7 w-7" />}
+                <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                  <div className="flex items-end justify-between gap-3">
+                    {/* relative: sem ele a capa, que é posicionada, cobre a metade de cima da foto */}
+                    <div className="relative -mt-10 flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-superficie bg-superficie-suave text-texto sm:-mt-12 sm:h-24 sm:w-24">
+                      {perfil.avatar_url ? <Image src={perfil.avatar_url} alt="Prévia da foto de perfil" width={96} height={96} unoptimized className="h-full w-full object-cover" /> : <Camera className="h-7 w-7" />}
+                    </div>
+                    <label className="relative mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primaria">
+                      <Camera className="h-4 w-4" />Alterar foto
+                      <input type="file" accept="image/*" className="sr-only" onChange={(event) => void atualizarImagem(event.target.files?.[0], 'avatar_url')} />
+                    </label>
                   </div>
-                  <label className="mb-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">
-                    <Camera className="h-4 w-4" />Alterar foto
-                    <input type="file" accept="image/*" className="sr-only" onChange={(event) => void atualizarImagem(event.target.files?.[0], 'avatar_url')} />
-                  </label>
-                  <div className="min-w-0 flex-1 pb-1 text-right sm:text-left">
-                    <p className="truncate text-sm font-bold text-texto">{perfil.nome_produtora || 'Nome da empresa'}</p>
-                    <p className="truncate text-xs text-texto-suave">{[perfil.cidade_produtora, perfil.estado_produtora].filter(Boolean).join('/') || 'Cidade/UF'} · {perfil.instagram_produtora ? `@${perfil.instagram_produtora.replace(/^@/, '')}` : 'Instagram'} · {perfil.site_produtora || 'Seu site'}</p>
-                  </div>
+                  <p className="mt-3 break-words text-lg font-bold leading-tight text-texto">{perfil.nome_produtora || 'Nome da empresa'}</p>
+                  <p className="mt-1 break-words text-xs leading-relaxed text-texto-suave">{[perfil.cidade_produtora, perfil.estado_produtora].filter(Boolean).join('/') || 'Cidade/UF'} · {perfil.instagram_produtora ? `@${perfil.instagram_produtora.replace(/^@/, '')}` : 'Instagram'} · {perfil.site_produtora ? perfil.site_produtora.replace(/^https?:\/\//, '').replace(/\/$/, '') : 'Seu site'}</p>
                 </div>
               </section>
               {erroImagem && <p role="alert" className="text-xs text-alerta">{erroImagem}</p>}
