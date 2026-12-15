@@ -85,6 +85,7 @@ import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from 
 import BarraTopoCRM, { type AvisoSino } from '@/components/ui/BarraTopoCRM';
 import { useAviso } from '@/components/ui/Toast';
 import { etapaDoStatus, followUpVencido } from '@/lib/funil-orcamentos';
+import { digitosTelefone } from '@/lib/caixa-whatsapp';
 import { ProjetosGestaoView } from '@/components/ProjetosGestaoView';
 import ConteudoView from '@/components/conteudo/ConteudoView';
 import { CHAVE_ABRIR_CAPTACAO, EVENTO_CONTEUDO_ATUALIZADO, contarRespostasNovasConteudo } from '@/lib/conteudo';
@@ -187,7 +188,7 @@ export default function CRMPage() {
   const [contratoEmFoco, setContratoEmFoco] = useState<{ id: string; n: number; editar?: boolean } | null>(null);
   const [orcamentoEmFoco, setOrcamentoEmFoco] = useState<{ id: string; n: number } | null>(null);
   const [versaoDados, setVersaoDados] = useState(0);
-  const [naoLidasWhatsapp, setNaoLidasWhatsapp] = useState(0);
+  const [telefonesNaoLidos, setTelefonesNaoLidos] = useState<string[]>([]);
   const [notasNaoEnviadas, setNotasNaoEnviadas] = useState(0);
   const [respostasConteudo, setRespostasConteudo] = useState(0);
   const fecharModalContrato = useCallback(() => {
@@ -296,13 +297,33 @@ export default function CRMPage() {
   }, [aba]);
 
   const itensVisiveis = useMemo(() => ITENS_NAVEGACAO.filter((item) => item.id !== 'admin' || ehAdmin), [ehAdmin]);
+  // Contatos bloqueados (pessoais) não contam em lugar nenhum.
+  const telefonesBloqueados = useMemo(
+    () => new Set(orcamentosLeads.filter((l) => l.bloqueado).map((l) => digitosTelefone(l.cliente_telefone || '')).filter(Boolean)),
+    [orcamentosLeads],
+  );
+  const naoLidasWhatsapp = useMemo(
+    () => telefonesNaoLidos.filter((t) => !telefonesBloqueados.has(t)).length,
+    [telefonesNaoLidos, telefonesBloqueados],
+  );
+  // Menu Orçamentos: quantos clientes pedem atenção (orçamento novo ou mensagem sem ler), sem contar a mesma pessoa duas vezes.
+  const clientesPedindoAtencao = useMemo(() => {
+    const chaves = new Set<string>();
+    for (const lead of orcamentosLeads) {
+      if (lead.bloqueado || etapaDoStatus(lead.status) !== 'novo') continue;
+      chaves.add(digitosTelefone(lead.cliente_telefone || '') || `id:${lead.id}`);
+    }
+    for (const t of telefonesNaoLidos) if (!telefonesBloqueados.has(t)) chaves.add(t);
+    return chaves.size;
+  }, [orcamentosLeads, telefonesNaoLidos, telefonesBloqueados]);
+
   const contadoresNavegacao = useMemo<Partial<Record<Aba, number>>>(() => ({
-    orcamentos: orcamentosLeads.filter((lead) => etapaDoStatus(lead.status) === 'novo').length + naoLidasWhatsapp,
+    orcamentos: clientesPedindoAtencao,
     // Produção: trabalhos atrasados (o número aparece vermelho no menu).
     'notas-fiscais': notasNaoEnviadas,
     conteudo: respostasConteudo,
     producao: trabalhosEdicao.filter((t) => t.etapa !== 'entregue' && !t.arquivado && t.prazo_entrega && t.prazo_entrega.slice(0, 10) < dataLocalHoje()).length,
-  }), [orcamentosLeads, naoLidasWhatsapp, trabalhosEdicao, notasNaoEnviadas, respostasConteudo]);
+  }), [clientesPedindoAtencao, trabalhosEdicao, notasNaoEnviadas, respostasConteudo]);
 
   // Topo: valor recebido no ano (nível do estúdio) e avisos do sino
   const recebidoAno = useMemo(() => {
@@ -313,7 +334,7 @@ export default function CRMPage() {
   }, [financeiro]);
   const avisosSino = useMemo<AvisoSino<Aba>[]>(() => [
     { id: 'whatsapp', texto: 'Mensagens novas de clientes', quantidade: naoLidasWhatsapp, aba: 'orcamentos' },
-    { id: 'followup', texto: 'Follow-ups para fazer hoje', quantidade: orcamentosLeads.filter((l) => followUpVencido(l)).length, aba: 'orcamentos' },
+    { id: 'followup', texto: 'Follow-ups para fazer hoje', quantidade: orcamentosLeads.filter((l) => !l.bloqueado && followUpVencido(l)).length, aba: 'orcamentos' },
     { id: 'producao', texto: 'Trabalhos de edição atrasados', quantidade: contadoresNavegacao.producao || 0, aba: 'producao' },
     { id: 'notas', texto: 'Notas fiscais não enviadas ao cliente', quantidade: notasNaoEnviadas, aba: 'notas-fiscais' },
     { id: 'conteudo', texto: 'Respostas de clientes na aprovação de conteúdo', quantidade: respostasConteudo, aba: 'conteudo' },
@@ -344,11 +365,12 @@ export default function CRMPage() {
     let ativo = true;
     void createClient()
       .from('conversas_whatsapp')
-      .select('id', { count: 'exact', head: true })
+      .select('cliente_telefone')
       .neq('direcao', 'saida')
       .is('lida_em', null)
-      .then(({ count, error }) => {
-        if (ativo && !error) setNaoLidasWhatsapp(count || 0);
+      .limit(1000)
+      .then(({ data, error }) => {
+        if (ativo && !error) setTelefonesNaoLidos((data || []).map((m) => digitosTelefone(String(m.cliente_telefone || ''))).filter(Boolean));
       });
     return () => { ativo = false; };
   }, [versaoDados]);
