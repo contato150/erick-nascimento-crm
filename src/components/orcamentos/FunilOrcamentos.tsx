@@ -42,7 +42,7 @@ import { CURVA, DURACAO, MOLA } from '@/components/ui/movimento';
 import CaixaWhatsApp from '@/components/orcamentos/CaixaWhatsApp';
 import { digitosTelefone, envioPeloCrmConfigurado, type PedidoConversa } from '@/lib/caixa-whatsapp';
 import FollowUpsHoje from '@/components/orcamentos/FollowUpsHoje';
-import { formatarMoeda, formatarDataLocal } from '@/lib/crm-format';
+import { dataLocalHoje, formatarMoeda, formatarDataLocal } from '@/lib/crm-format';
 import {
   ETAPAS_FUNIL,
   MOTIVOS_PERDA_FUNIL,
@@ -1758,7 +1758,7 @@ function NovoOrcamentoModal({
         </label>
         {retroativo && (
           <label className={`grid gap-1.5 ${ROTULO}`}><span>Data do orçamento <span className="text-alerta">*</span></span>
-            <input type="date" value={dataRetro} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDataRetro(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />
+            <input type="date" value={dataRetro} max={dataLocalHoje()} onChange={(e) => setDataRetro(e.target.value)} className={`${CLASS_INPUT} font-normal normal-case tracking-normal`} />
           </label>
         )}
 
