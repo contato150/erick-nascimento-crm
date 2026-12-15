@@ -581,7 +581,7 @@ export default function DashboardInicio({
             </StaggerGrid>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <MiniStat label="Contratos" valor={<AnimatedNumber value={resultado.contratos.length} />} icon={FileSignature} />
-              <MiniStat label="Conversão" valor={<AnimatedPercent value={resultado.conversao * 100} decimals={1} />} nota={deltaConversaoLabel} positivo={deltaConversao >= 0} icon={TrendingUp} />
+              <MiniStat label="Assinados" valor={<AnimatedPercent value={resultado.conversao * 100} decimals={1} />} nota={deltaConversaoLabel} positivo={deltaConversao >= 0} icon={TrendingUp} />
               <MiniStat label="Trabalhos" valor={<AnimatedNumber value={resultado.trabalhos} />} icon={BriefcaseBusiness} />
               <MiniStat label="Clientes" valor={<AnimatedNumber value={resultado.clientes} />} icon={Users} />
             </div>

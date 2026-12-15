@@ -1332,12 +1332,12 @@ export default function PlanejamentoProdutora({
                   <div className="flex items-center gap-1">
                     <button type="button" aria-label="Mês anterior" onClick={() => setPeriodoEscolhido(somarMeses(periodoDivisao, -1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-texto transition hover:bg-superficie-suave"><ChevronLeft className="h-4 w-4" /></button>
                     <div className="min-w-0 px-1">
-                      <p className="text-xs uppercase tracking-[0.02em] text-texto-suave">Recebido em</p>
+                      <p className="text-xs uppercase tracking-[0.02em] text-texto-suave" title="O que entrou no mês, já sem as despesas lançadas nos contratos">Líquido recebido em</p>
                       <p className="text-sm font-semibold text-texto first-letter:uppercase">{formatarMesLocal(periodoDivisao)}</p>
                     </div>
                     <button type="button" aria-label="Próximo mês" disabled={periodoDivisao >= periodo} onClick={() => setPeriodoEscolhido(somarMeses(periodoDivisao, 1))} className="flex h-9 w-9 items-center justify-center rounded-lg text-texto transition hover:bg-superficie-suave disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
                   </div>
-                  <strong className="text-xl font-bold tabular-nums text-texto">{formatarMoeda(valorBaseDistribuicao)}</strong>
+                  <span className="text-right"><strong className="block text-xl font-bold tabular-nums text-texto">{formatarMoeda(valorBaseDistribuicao)}</strong><span className="block text-xs text-texto-suave">já sem as despesas dos trabalhos</span></span>
                 </div>
                 <div className="mt-4 flex h-20 items-end gap-1.5" role="group" aria-label="Escolha o mês">
                   {ultimosMeses.map((mes, indice) => {
