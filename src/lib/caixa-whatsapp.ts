@@ -128,22 +128,36 @@ export async function enviarMensagemWhatsApp(input: { telefone: string; mensagem
   return { ok: resposta.ok && dados.ok === true, ...dados };
 }
 
+// Roteiro de atendimento: responder rápido, descobrir data/local/tipo, confirmar a data,
+// enviar a proposta e fazer dois follow-ups antes de liberar a agenda.
 export const RESPOSTAS_PRONTAS = [
   {
     titulo: 'Primeira resposta',
-    texto: 'Oi, {nome}! Tudo bem? Aqui é {meu_nome}. Obrigado pelo contato! Me conta: qual a data, o local e o tipo de trabalho que você está pensando?',
+    texto: 'Oi, {nome}! Tudo bem? Aqui é {meu_nome}. Que bom receber sua mensagem! Para eu te passar o valor certinho, me conta: qual a data, a cidade ou local e o que você quer registrar (casamento, aniversário, ensaio, evento da empresa)?',
   },
   {
     titulo: 'Pedir detalhes',
-    texto: 'Perfeito, {nome}! Para montar sua proposta, me passa por favor: data, horário, local e quantas horas de cobertura você imagina.',
+    texto: 'Perfeito, {nome}! Só mais três coisas para eu montar sua proposta: o horário de início, quantas horas de cobertura você imagina e se prefere só foto, só vídeo ou os dois.',
+  },
+  {
+    titulo: 'Data livre',
+    texto: 'Boa notícia, {nome}: tenho essa data livre! A agenda costuma fechar rápido, então consigo reservar para você assim que confirmar. Já te mando a proposta.',
   },
   {
     titulo: 'Proposta enviada',
-    texto: '{nome}, acabei de te enviar a proposta com os valores e o que está incluso. Qualquer dúvida é só me chamar por aqui!',
+    texto: '{nome}, te enviei a proposta com tudo o que está incluso e as formas de pagamento. Dá uma olhada com calma e me diz o que achou. Se precisar, eu ajusto o pacote para caber no seu orçamento.',
   },
   {
     titulo: 'Follow-up',
-    texto: 'Oi, {nome}! Conseguiu ver a proposta que te enviei? Fico à disposição para ajustar o que precisar.',
+    texto: 'Oi, {nome}! Passando para saber se você conseguiu ver a proposta. Ficou alguma dúvida que eu possa responder?',
+  },
+  {
+    titulo: 'Último follow-up',
+    texto: '{nome}, vou precisar liberar a sua data na agenda nos próximos dias. Se ainda tiver interesse, me avisa que eu seguro para você. Se não for dessa vez, obrigado pelo contato!',
+  },
+  {
+    titulo: 'Contrato para assinar',
+    texto: '{nome}, seu contrato está pronto! É só abrir o link, conferir os dados e assinar pelo celular, leva uns 2 minutos. Assim que assinar, sua data fica garantida.',
   },
 ] as const;
 
