@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Programa da ponte do WhatsApp (roda fora da Vercel, tem o próprio package.json).
+    "whatsapp-ponte/**",
   ]),
 ]);
 

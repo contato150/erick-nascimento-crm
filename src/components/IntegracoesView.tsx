@@ -29,6 +29,7 @@ import { useModalBehavior } from '@/components/useModalBehavior';
 import AcessoSuporte from '@/components/integracoes/AcessoSuporte';
 import MinhaAssinatura from '@/components/integracoes/MinhaAssinatura';
 import NumeroWhatsApp from '@/components/integracoes/NumeroWhatsApp';
+import WhatsAppQrCode from '@/components/integracoes/WhatsAppQrCode';
 import type {
   ConfiguracoesIntegracoesInput,
   NovoWebhookFormularioInput,
@@ -428,6 +429,8 @@ export default function IntegracoesView({
           )}
         </div>
       </section>
+
+      <WhatsAppQrCode />
 
       <NumeroWhatsApp
         opcoesAvancadas={(
