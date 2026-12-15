@@ -284,6 +284,30 @@ export async function GET(request: NextRequest) {
 
 type Destino = { userId: string; token: string };
 
+// Mesmo formato da função normalizar_telefone do banco.
+function telefoneNormalizado(telefone: string) {
+  let d = (telefone || '').replace(/\D/g, '');
+  if (d.startsWith('55') && (d.length === 12 || d.length === 13)) d = d.slice(2);
+  if (d.length === 10 && /[6-9]/.test(d[2])) d = `${d.slice(0, 2)}9${d.slice(2)}`;
+  if (d.length > 11) d = d.slice(-11);
+  return d;
+}
+
+// Contatos bloqueados (pessoais): as mensagens continuam no WhatsApp da pessoa,
+// mas não entram no CRM nem geram aviso.
+async function telefonesBloqueados(supabase: ReturnType<typeof createAdminClient>, userId: string) {
+  const { data, error } = await supabase
+    .from('orcamentos_leads')
+    .select('telefone_normalizado')
+    .eq('user_id', userId)
+    .eq('bloqueado', true);
+  if (error) {
+    console.warn('[whatsapp-webhook] não foi possível ler os contatos bloqueados', error.message);
+    return new Set<string>();
+  }
+  return new Set((data || []).map((r) => String(r.telefone_normalizado || '')).filter(Boolean));
+}
+
 // Descobre de qual conta é o número que recebeu a mensagem.
 // Número cadastrado em whatsapp_conexoes vai para a conta dona dele.
 // Número das variáveis de ambiente (ou mensagem sem número) vai para a conta do token da URL.
@@ -393,6 +417,8 @@ export async function POST(request: NextRequest) {
     const cache = new Map<string, Destino | null>();
     const results: Array<{ duplicate: boolean; leadId: string | null }> = [];
     let semDestino = 0;
+    let bloqueadas = 0;
+    const bloqueadosPorConta = new Map<string, Set<string>>();
     const avisarUsuarios = new Set<string>();
     for (const message of incoming) {
       const destino = await destinoDaMensagem(supabase, message, padrao, cache);
@@ -402,6 +428,15 @@ export async function POST(request: NextRequest) {
       }
       const { phone_number_id: _numero, ...mensagem } = message;
       void _numero;
+      let bloqueados = bloqueadosPorConta.get(destino.userId);
+      if (!bloqueados) {
+        bloqueados = await telefonesBloqueados(supabase, destino.userId);
+        bloqueadosPorConta.set(destino.userId, bloqueados);
+      }
+      if (bloqueados.has(telefoneNormalizado(mensagem.cliente_telefone))) {
+        bloqueadas += 1;
+        continue;
+      }
       const { data, error } = await supabase.rpc('capturar_mensagem_whatsapp', {
         p_user_id: destino.userId,
         p_token: destino.token,
@@ -428,6 +463,7 @@ export async function POST(request: NextRequest) {
     // Aviso push (celular/computador) mesmo com o CRM fechado
     await Promise.allSettled([...avisarUsuarios].map((id) => enviarPushAoUsuario(supabase, id)));
     if (semDestino) console.warn('[whatsapp-webhook] mensagens sem conta conectada', { quantidade: semDestino });
+    if (bloqueadas) console.info('[whatsapp-webhook] mensagens de contatos bloqueados ignoradas', { quantidade: bloqueadas });
     console.info('[whatsapp-webhook] lote processado', {
       recebidas: incoming.length,
       gravadas: results.filter((item) => !item.duplicate).length,

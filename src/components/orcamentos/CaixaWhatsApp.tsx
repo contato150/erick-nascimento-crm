@@ -107,7 +107,15 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
     };
   }, [onRecarregarOrcamentos]);
 
-  const conversas = useMemo(() => agruparConversas(mensagens), [mensagens]);
+  // Conversas de contatos bloqueados (pessoais) não aparecem na caixa nem contam como não lidas.
+  const telefonesBloqueados = useMemo(
+    () => new Set(orcamentos.filter((o) => o.bloqueado).map((o) => digitosTelefone(o.cliente_telefone)).filter(Boolean)),
+    [orcamentos],
+  );
+  const conversas = useMemo(
+    () => agruparConversas(mensagens).filter((c) => !telefonesBloqueados.has(c.chave)),
+    [mensagens, telefonesBloqueados],
+  );
 
   const orcamentoDa = useCallback((c: ConversaWhatsApp | null | undefined) => {
     if (!c) return null;

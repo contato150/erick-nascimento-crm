@@ -218,6 +218,19 @@ export async function atualizarOrcamentosEmMassa(
   }
 }
 
+/** Tira o bloqueio: o contato volta para Novos orçamentos e as mensagens voltam a entrar no CRM. */
+export async function desbloquearOrcamentos(ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { error } = await supabase
+    .from('orcamentos_leads')
+    .update({ bloqueado: false, status: 'novo', motivo_perda: null, etapa_perda: null, updated_at: new Date().toISOString() })
+    .in('id', ids)
+    .eq('user_id', user.id);
+  if (error) throw new Error(`Não foi possível desbloquear: ${error.message}`);
+}
+
 export interface ClienteBusca { id: string; nome: string; whatsapp: string; email: string }
 
 /** Procura clientes já cadastrados por nome ou WhatsApp (para criar orçamento de cliente existente). */

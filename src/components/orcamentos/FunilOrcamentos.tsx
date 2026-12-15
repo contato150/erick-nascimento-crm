@@ -17,6 +17,9 @@ import {
 import {
   Ban,
   CalendarDays,
+  ShieldOff,
+  Undo2,
+  XCircle,
   Check,
   ChevronDown,
   Link2,
@@ -45,6 +48,7 @@ import {
   MOTIVOS_PERDA_FUNIL,
   ORIGENS_FUNIL,
   atualizarOrcamentosEmMassa,
+  desbloquearOrcamentos,
   buscarClientesExistentes,
   criarOrcamentoFunil,
   excluirOrcamentosFunil,
@@ -131,14 +135,13 @@ export default function FunilOrcamentos({
   const [dataAte, setDataAte] = useState('');
   const [filtroTipo, setFiltroTipo] = useState('todos');
   const [filtroResp, setFiltroResp] = useState('todos');
-  const [soBloqueados, setSoBloqueados] = useState(false);
   const [arrastandoId, setArrastandoId] = useState<string | null>(null);
   const [perdaPendente, setPerdaPendente] = useState<OrcamentoFunil | null>(null);
   const [motivo, setMotivo] = useState<string>(MOTIVOS_PERDA_FUNIL[0]);
   const [detalhe, setDetalhe] = useState<OrcamentoFunil | null>(null);
   const [novoAberto, setNovoAberto] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [visao, setVisao] = useState<'funil' | 'lista' | 'whatsapp'>('funil');
+  const [visao, setVisao] = useState<'funil' | 'lista' | 'whatsapp' | 'bloqueados'>('funil');
   const [naoLidas, setNaoLidas] = useState(0);
   const [pedidoConversa, setPedidoConversa] = useState<PedidoConversa | null>(null);
   const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
@@ -232,14 +235,20 @@ export default function FunilOrcamentos({
     useSensor(KeyboardSensor),
   );
 
+  // Contatos bloqueados (pessoais) ficam fora do funil, dos números e dos follow-ups.
+  const ativos = useMemo(() => orcamentos.filter((item) => !item.bloqueado), [orcamentos]);
+  const bloqueados = useMemo(
+    () => orcamentos.filter((item) => item.bloqueado).sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0)),
+    [orcamentos],
+  );
+
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     const digitos = termo.replace(/\D/g, '');
-    return orcamentos.filter((item) => {
+    return ativos.filter((item) => {
       if (filtroOrigem !== 'todas' && (item.origem || 'Outro') !== filtroOrigem) return false;
       if (filtroTipo !== 'todos' && (item.tipo_trabalho || '') !== filtroTipo) return false;
       if (filtroResp !== 'todos' && (item.responsavel || '') !== filtroResp) return false;
-      if (soBloqueados && !item.bloqueado) return false;
       const criado = (item.created_at || '').slice(0, 10);
       if (dataDe && criado < dataDe) return false;
       if (dataAte && criado > dataAte) return false;
@@ -250,7 +259,7 @@ export default function FunilOrcamentos({
         (digitos.length >= 3 && item.cliente_telefone.replace(/\D/g, '').includes(digitos))
       );
     });
-  }, [orcamentos, busca, filtroOrigem, filtroTipo, filtroResp, soBloqueados, dataDe, dataAte]);
+  }, [ativos, busca, filtroOrigem, filtroTipo, filtroResp, dataDe, dataAte]);
 
   const colunas = useMemo(() => {
     const mapa = new Map<EtapaFunilId, OrcamentoFunil[]>(ETAPAS_FUNIL.map((etapa) => [etapa.id, []]));
@@ -260,17 +269,17 @@ export default function FunilOrcamentos({
   }, [filtrados]);
 
   const resumo = useMemo(() => {
-    const abertos = orcamentos.filter((item) => !['fechado', 'perdido'].includes(etapaDoStatus(item.status)));
+    const abertos = ativos.filter((item) => !['fechado', 'perdido'].includes(etapaDoStatus(item.status)));
     const followUpHoje = abertos.filter((item) => followUpVencido(item, agora)).length;
     return {
-      total: orcamentos.length,
+      total: ativos.length,
       abertos: abertos.length,
       valorAberto: abertos.reduce((soma, item) => soma + (Number(item.valor_estimado) || 0), 0),
       followUpHoje,
     };
-  }, [orcamentos, agora]);
+  }, [ativos, agora]);
 
-  const followUpsVencidos = useMemo(() => orcamentos.filter((item) => followUpVencido(item, agora)), [orcamentos, agora]);
+  const followUpsVencidos = useMemo(() => ativos.filter((item) => followUpVencido(item, agora)), [ativos, agora]);
 
   const atualizarItem = useCallback((salvo: OrcamentoFunil) => {
     setOrcamentos((lista) => lista.map((o) => (o.id === salvo.id ? { ...o, ...salvo } : o)));
@@ -439,10 +448,32 @@ export default function FunilOrcamentos({
     setBloquearEmMassa(false);
     try {
       await atualizarOrcamentosEmMassa(ids, { bloqueado: true });
-      setOrcamentos((lista) => lista.map((o) => (ids.includes(o.id) ? { ...o, bloqueado: true } : o)));
-      await moverEmMassa('perdido', 'Contato bloqueado');
+      setOrcamentos((lista) => lista.map((o) => (ids.includes(o.id) ? { ...o, bloqueado: true, updated_at: new Date().toISOString() } : o)));
+      onDadosAlterados?.();
+      onNotificar(`${ids.length} ${ids.length === 1 ? 'contato bloqueado' : 'contatos bloqueados'}. ${ids.length === 1 ? 'Ele está' : 'Eles estão'} na aba Bloqueados.`);
+      limparSelecao();
     } catch (erro) {
       onNotificar(erro instanceof Error ? erro.message : 'Não foi possível bloquear.', true);
+    }
+  };
+
+  const desbloquear = async (ids: string[]) => {
+    if (!ids.length) return;
+    setTrabalhandoEmMassa(true);
+    try {
+      await desbloquearOrcamentos(ids);
+      const agoraIso = new Date().toISOString();
+      setOrcamentos((lista) => lista.map((o) => (ids.includes(o.id)
+        ? { ...o, bloqueado: false, status: 'novo', motivo_perda: null, etapa_perda: null, updated_at: agoraIso }
+        : o)));
+      setAgora(Date.now());
+      onDadosAlterados?.();
+      onNotificar(`${ids.length === 1 ? 'Contato desbloqueado e de volta' : `${ids.length} contatos desbloqueados e de volta`} em Novos orçamentos.`);
+      limparSelecao();
+    } catch (erro) {
+      onNotificar(erro instanceof Error ? erro.message : 'Não foi possível desbloquear.', true);
+    } finally {
+      setTrabalhandoEmMassa(false);
     }
   };
 
@@ -487,7 +518,7 @@ export default function FunilOrcamentos({
           <button type="button" onClick={() => setPainelFiltro((p) => (p === 'data' ? null : 'data'))} aria-expanded={painelFiltro === 'data'} className={`${CLASS_BOTAO_SECUNDARIO} ${dataDe || dataAte ? 'border-sucesso/50 text-sucesso' : ''}`}>
             <CalendarDays className="h-4 w-4" /> Data
           </button>
-          <button type="button" onClick={() => setPainelFiltro((p) => (p === 'filtros' ? null : 'filtros'))} aria-expanded={painelFiltro === 'filtros'} className={`${CLASS_BOTAO_SECUNDARIO} ${filtroTipo !== 'todos' || filtroResp !== 'todos' || soBloqueados ? 'border-sucesso/50 text-sucesso' : ''}`}>
+          <button type="button" onClick={() => setPainelFiltro((p) => (p === 'filtros' ? null : 'filtros'))} aria-expanded={painelFiltro === 'filtros'} className={`${CLASS_BOTAO_SECUNDARIO} ${filtroTipo !== 'todos' || filtroResp !== 'todos' ? 'border-sucesso/50 text-sucesso' : ''}`}>
             <List className="h-4 w-4" /> Filtros
           </button>
           <button type="button" onClick={carregar} className={CLASS_BOTAO_SECUNDARIO} aria-label="Atualizar orçamentos">
@@ -523,10 +554,7 @@ export default function FunilOrcamentos({
                     {equipeNomes.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
                 </label>
-                <label className="flex min-h-11 items-center gap-2 text-sm text-texto">
-                  <input type="checkbox" checked={soBloqueados} onChange={(e) => setSoBloqueados(e.target.checked)} className="h-4 w-4 accent-primaria" /> Só bloqueados
-                </label>
-                <button type="button" onClick={() => { setFiltroTipo('todos'); setFiltroResp('todos'); setSoBloqueados(false); }} className={CLASS_BOTAO_SECUNDARIO}>Limpar filtros</button>
+                <button type="button" onClick={() => { setFiltroTipo('todos'); setFiltroResp('todos'); }} className={CLASS_BOTAO_SECUNDARIO}>Limpar filtros</button>
               </>
             )}
           </div>
@@ -547,6 +575,13 @@ export default function FunilOrcamentos({
           <MessageCircle className="h-4 w-4" /> WhatsApp
           {naoLidas > 0 && <span className="rounded-full bg-primaria px-1.5 text-xs font-bold text-texto-sobre-primaria">{naoLidas}</span>}
         </button>
+        {(bloqueados.length > 0 || visao === 'bloqueados') && (
+          <button type="button" role="tab" aria-selected={visao === 'bloqueados'} onClick={() => { limparSelecao(); setVisao('bloqueados'); }}
+            className={`inline-flex min-h-10 items-center grow justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 sm:grow-0 sm:gap-2 sm:px-4 text-sm font-semibold transition ${visao === 'bloqueados' ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:text-texto'}`}>
+            <ShieldOff className="h-4 w-4" /> Bloqueados
+            <span className="rounded-full border border-linha px-1.5 text-xs font-bold tabular-nums">{bloqueados.length}</span>
+          </button>
+        )}
       </div>
 
       {followUpsVencidos.length > 0 && (
@@ -581,6 +616,9 @@ export default function FunilOrcamentos({
 
       <SituacoesContext.Provider value={situacoes}>
       <CadastrosContext.Provider value={{ mapa: cadastros, copiar: copiarCadastro }}>
+      {visao === 'bloqueados' && (
+        <ListaBloqueados itens={bloqueados} ocupado={trabalhandoEmMassa} onDesbloquear={(ids) => void desbloquear(ids)} />
+      )}
       {visao === 'lista' && (
         <ListaOrcamentos
           itens={[...filtrados].sort((a, b) => (Date.parse(b.created_at || '') || 0) - (Date.parse(a.created_at || '') || 0))}
@@ -695,7 +733,7 @@ export default function FunilOrcamentos({
       >
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-superficie text-alerta border-alerta/40 border"><Ban className="h-5 w-5" /></span>
-          <p className="pt-1 text-sm text-texto">Tem certeza que deseja bloquear {selecionadosItens.length} contato(s)? Os cartões vão para Não fechados, com o motivo Contato bloqueado. Você pode mover de volta quando quiser.</p>
+          <p className="pt-1 text-sm text-texto">Bloquear {selecionadosItens.length} contato(s)? Eles saem do funil e vão para a aba Bloqueados. As mensagens continuam chegando no seu WhatsApp, mas não entram no CRM nem geram aviso. Você pode desbloquear quando quiser.</p>
         </div>
       </ObsidianModal>
 
@@ -793,6 +831,50 @@ export default function FunilOrcamentos({
           }
         }}
       />}
+    </div>
+  );
+}
+
+function ListaBloqueados({
+  itens, ocupado, onDesbloquear,
+}: {
+  itens: OrcamentoFunil[];
+  ocupado: boolean;
+  onDesbloquear: (ids: string[]) => void;
+}) {
+  if (!itens.length) {
+    return (
+      <p className="rounded-2xl border border-dashed border-linha bg-superficie p-8 text-center text-sm text-texto-suave">
+        Nenhum contato bloqueado. Para bloquear, marque o cartão no funil e escolha Bloquear.
+      </p>
+    );
+  }
+  return (
+    <div className="overflow-hidden rounded-2xl border border-linha bg-superficie">
+      <p className="border-b border-linha bg-superficie-suave px-4 py-3 text-sm text-texto">
+        Contatos pessoais que não devem virar orçamento. As mensagens deles continuam no seu WhatsApp, mas não entram no CRM nem geram aviso.
+      </p>
+      <ul>
+        {itens.map((item) => (
+          <li key={item.id} className="flex flex-wrap items-center gap-3 border-b border-linha px-4 py-3 text-sm last:border-0">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-bold text-texto">{item.cliente_nome || item.cliente_telefone}</span>
+              <span className="block truncate text-xs text-texto-suave">
+                {item.cliente_telefone || 'Sem telefone'} · {item.origem || 'Outro'}
+                {item.updated_at ? ` · bloqueado em ${formatarDataLocal(item.updated_at)}` : ''}
+              </span>
+            </span>
+            <button
+              type="button"
+              disabled={ocupado}
+              onClick={() => onDesbloquear([item.id])}
+              className="obs-press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-linha-forte bg-superficie-suave px-3 text-xs font-semibold text-texto transition hover:border-sucesso/40 hover:text-sucesso disabled:opacity-50"
+            >
+              <Undo2 className="h-3.5 w-3.5" /> Desbloquear e voltar para orçamentos
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -1065,7 +1147,7 @@ function Cartao({
                 title="Marcar como não fechado"
                 className="obs-press flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-alerta/40 bg-superficie text-alerta transition hover:bg-superficie-suave"
               >
-                <Ban className="h-3.5 w-3.5" />
+                <XCircle className="h-3.5 w-3.5" />
               </button>
             )}
             {whatsapp && (
