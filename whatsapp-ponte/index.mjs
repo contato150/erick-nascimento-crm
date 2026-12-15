@@ -289,6 +289,23 @@ class Sessao {
     log.error({ conta: this.id.slice(0, 8) }, 'mensagem não entregue ao CRM após 4 tentativas');
   }
 
+  async enviarTexto(telefone, texto) {
+    if (this.status !== 'conectado' || !this.sock) throw Object.assign(new Error('O WhatsApp não está conectado.'), { status: 409 });
+    const digitos = String(telefone).replace(/\D/g, '');
+    if (digitos.length < 10 || digitos.length > 15) throw Object.assign(new Error('Telefone inválido.'), { status: 400 });
+    // Descobre o endereço certo no WhatsApp (no Brasil, alguns números não têm o 9 extra).
+    let jid = `${digitos}@s.whatsapp.net`;
+    try {
+      const [achado] = (await this.sock.onWhatsApp(digitos)) || [];
+      if (achado && achado.exists === false) throw Object.assign(new Error('Este número não tem WhatsApp.'), { status: 404 });
+      if (achado?.jid) jid = achado.jid;
+    } catch (e) {
+      if (e?.status) throw e;
+    }
+    const enviada = await this.sock.sendMessage(jid, { text: String(texto).slice(0, 4096) });
+    return enviada?.key?.id || null;
+  }
+
   async encerrar({ sair }) {
     this.encerrando = true;
     clearTimeout(this.timer);
@@ -375,9 +392,23 @@ const servidor = createServer(async (req, res) => {
     if (url.pathname === '/saude') return responder(res, 200, { ok: true, sessoes: sessoes.size });
     if (!chaveConfere(req)) return responder(res, 401, { ok: false, erro: 'Chave inválida.' });
 
-    const m = url.pathname.match(/^\/sessoes\/([^/]+)$/);
+    const m = url.pathname.match(/^\/sessoes\/([^/]+)(\/mensagens)?$/);
     if (!m || !ID_VALIDO.test(m[1])) return responder(res, 404, { ok: false, erro: 'Não encontrado.' });
     const id = m[1].toLowerCase();
+
+    if (m[2]) {
+      if (req.method !== 'POST') return responder(res, 405, { ok: false, erro: 'Método não permitido.' });
+      const corpo = await lerJson(req);
+      const s = sessoes.get(id);
+      if (!s) return responder(res, 409, { ok: false, erro: 'O WhatsApp não está conectado.' });
+      if (typeof corpo.texto !== 'string' || !corpo.texto.trim()) return responder(res, 400, { ok: false, erro: 'Escreva a mensagem.' });
+      try {
+        const idMensagem = await s.enviarTexto(corpo.telefone, corpo.texto);
+        return responder(res, 200, { ok: true, id: idMensagem });
+      } catch (e) {
+        return responder(res, e?.status || 502, { ok: false, erro: e?.status ? e.message : 'O WhatsApp não aceitou o envio.' });
+      }
+    }
 
     if (req.method === 'GET') {
       const s = sessoes.get(id);

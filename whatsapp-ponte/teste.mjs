@@ -33,5 +33,17 @@ assert.equal(enviados[0].corpo.conversation, 'Quero orçamento');
 assert.equal(enviados[0].corpo.pushName, 'Ana');
 assert.equal(enviados[0].corpo.message_id, 'A1');
 assert.equal(enviados[0].corpo.fromMe, false);
+
+// Envio: usa o endereço que o WhatsApp devolve (sem o 9 extra, quando for o caso).
+const envios = [];
+s.status = 'conectado';
+s.sock.onWhatsApp = async (n) => [{ exists: true, jid: n === '5582991662298' ? '558291662298@s.whatsapp.net' : `${n}@s.whatsapp.net` }];
+s.sock.sendMessage = async (jid, conteudo) => { envios.push({ jid, conteudo }); return { key: { id: 'MSG1' } }; };
+assert.equal(await s.enviarTexto('+55 (82) 99166-2298', 'Olá'), 'MSG1');
+assert.deepEqual(envios[0], { jid: '558291662298@s.whatsapp.net', conteudo: { text: 'Olá' } });
+s.sock.onWhatsApp = async () => [{ exists: false }];
+await assert.rejects(() => s.enviarTexto('5582900000000', 'x'), /não tem WhatsApp/);
+s.status = 'qr';
+await assert.rejects(() => s.enviarTexto('5582900000000', 'x'), /não está conectado/);
 console.log('ok: todos os testes passaram');
 process.exit(0);

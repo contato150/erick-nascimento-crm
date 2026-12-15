@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { conexaoDoUsuario, GRAPH_VERSION, marcarErroConexao } from '@/lib/whatsapp-conexao';
+import { chamarPonte, estadoDaPonte, PonteIndisponivel, ponteConfigurada } from '@/lib/whatsapp-ponte';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Envia uma mensagem de texto pela API oficial do WhatsApp (Cloud API da Meta)
 // usando o WhatsApp da conta logada, e guarda a mensagem em conversas_whatsapp.
@@ -18,10 +20,23 @@ async function usuarioLogado() {
   return user;
 }
 
+// WhatsApp por QR Code conectado nesta conta? Então o envio passa por ele.
+async function qrConectado(admin: SupabaseClient, userId: string) {
+  if (!ponteConfigurada()) return false;
+  try {
+    const dados = await chamarPonte(admin, `/sessoes/${userId}`);
+    return estadoDaPonte(dados.estado).status === 'conectado';
+  } catch {
+    return false;
+  }
+}
+
 export async function GET() {
   const user = await usuarioLogado();
   if (!user) return json({ ok: false, error: 'Sessão expirada.' }, 401);
-  const conexao = await conexaoDoUsuario(createAdminClient(), user.id);
+  const admin = createAdminClient();
+  if (await qrConectado(admin, user.id)) return json({ ok: true, configurado: true, via: 'qr' });
+  const conexao = await conexaoDoUsuario(admin, user.id);
   return json({ ok: true, configurado: Boolean(conexao?.token), numero: conexao?.numeroExibicao || null });
 }
 
@@ -40,7 +55,8 @@ export async function POST(request: NextRequest) {
   const admin = createAdminClient();
   const conexao = await conexaoDoUsuario(admin, user.id);
   const config = conexao?.token ? { token: conexao.token, phoneNumberId: conexao.phoneNumberId } : null;
-  if (!config) {
+  const viaQr = await qrConectado(admin, user.id);
+  if (!config && !viaQr) {
     return json({
       ok: false,
       configurado: false,
@@ -77,34 +93,47 @@ export async function POST(request: NextRequest) {
 
   let providerId: string | null = null;
   let erro: string | null = null;
-  try {
-    const resposta = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${config.phoneNumberId}/messages`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: telefone,
-        type: 'text',
-        text: { preview_url: false, body: mensagem },
-      }),
-    });
-    const dados = (await resposta.json().catch(() => ({}))) as {
-      messages?: Array<{ id?: string }>;
-      error?: { code?: number; message?: string };
-    };
-    if (resposta.ok) {
-      providerId = dados.messages?.[0]?.id || null;
-    } else {
-      erro = mensagemDeErroMeta(dados.error?.code, dados.error?.message || '');
-      // Token recusado: a conexão salva fica marcada para a pessoa reconectar.
-      if (dados.error?.code === 190 && conexao && conexao.origem !== 'ambiente') {
-        await marcarErroConexao(admin, user.id, erro);
-      }
+  if (viaQr) {
+    try {
+      const dados = await chamarPonte(admin, `/sessoes/${user.id}/mensagens`, {
+        method: 'POST',
+        body: { telefone, texto: mensagem },
+      });
+      providerId = typeof dados.id === 'string' ? dados.id : null;
+    } catch (falha) {
+      erro = falha instanceof PonteIndisponivel ? falha.message : 'Não foi possível enviar pelo WhatsApp agora. Tente de novo.';
+      if (!(falha instanceof PonteIndisponivel)) console.error('Falha ao enviar pelo WhatsApp por QR Code.', falha);
     }
-  } catch (falha) {
-    console.error('Falha de rede ao enviar mensagem do WhatsApp.', falha);
-    erro = 'Não foi possível falar com o WhatsApp agora. Tente de novo.';
+  } else if (config) {
+    try {
+      const resposta = await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${config.phoneNumberId}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: telefone,
+          type: 'text',
+          text: { preview_url: false, body: mensagem },
+        }),
+      });
+      const dados = (await resposta.json().catch(() => ({}))) as {
+        messages?: Array<{ id?: string }>;
+        error?: { code?: number; message?: string };
+      };
+      if (resposta.ok) {
+        providerId = dados.messages?.[0]?.id || null;
+      } else {
+        erro = mensagemDeErroMeta(dados.error?.code, dados.error?.message || '');
+        // Token recusado: a conexão salva fica marcada para a pessoa reconectar.
+        if (dados.error?.code === 190 && conexao && conexao.origem !== 'ambiente') {
+          await marcarErroConexao(admin, user.id, erro);
+        }
+      }
+    } catch (falha) {
+      console.error('Falha de rede ao enviar mensagem do WhatsApp.', falha);
+      erro = 'Não foi possível falar com o WhatsApp agora. Tente de novo.';
+    }
   }
 
   const { data: registro, error: erroRegistro } = await admin
@@ -119,7 +148,7 @@ export async function POST(request: NextRequest) {
       status_envio: erro ? 'falhou' : 'enviada',
       erro_envio: erro,
       lida_em: new Date().toISOString(),
-      payload: { provider: 'whatsapp-cloud', enviado_pelo_crm: true },
+      payload: { provider: viaQr ? 'whatsapp-qr' : 'whatsapp-cloud', enviado_pelo_crm: true },
     })
     .select('*')
     .single();

@@ -57,5 +57,10 @@ cat > "$PLIST" <<PLIST
 PLIST
 
 launchctl bootout "gui/$(id -u)/$ROTULO" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+# O macOS leva um instante para soltar o serviço antigo.
+for tentativa in 1 2 3 4 5; do
+  launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null && break
+  sleep 2
+done
+launchctl list | grep -q "$ROTULO" || { echo "Não foi possível ligar a ponte."; exit 1; }
 echo "Ponte ligada. Registro em: $DESTINO/ponte.log"
