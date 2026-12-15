@@ -28,6 +28,7 @@ import { JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPr
 import { useModalBehavior } from '@/components/useModalBehavior';
 import AcessoSuporte from '@/components/integracoes/AcessoSuporte';
 import MinhaAssinatura from '@/components/integracoes/MinhaAssinatura';
+import ReceberAsaas from '@/components/integracoes/ReceberAsaas';
 import WhatsAppQrCode from '@/components/integracoes/WhatsAppQrCode';
 import type {
   ConfiguracoesIntegracoesInput,
@@ -367,6 +368,7 @@ export default function IntegracoesView({
       </section>
 
       <WhatsAppQrCode />
+      <ReceberAsaas />
 
       <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

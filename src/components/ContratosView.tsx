@@ -1,6 +1,7 @@
 'use client';
 
 import LogAuditoriaAssinatura from '@/components/contratos-digitais/LogAuditoriaAssinatura';
+import CobrarParcelaAsaas from '@/components/contratos-digitais/CobrarParcelaAsaas';
 import type { ClienteAcervo } from '@/components/ClientesView';
 import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra, type CamposExtraCliente } from '@/lib/dados-cliente-extra';
@@ -1744,9 +1745,10 @@ function CronogramaRecebimentos({ contratoId, financeiro, moeda, salvando, onDar
         {recebimentos.map((item) => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <span className="min-w-0 truncate text-texto">{item.descricao}<span className="block text-xs text-texto-suave">{item.status === 'pago' ? 'recebido' : 'recebe em'} {formatarDataLocal(item.status === 'pago' && item.data_pagamento ? item.data_pagamento : item.data_vencimento)}</span></span>
-            <span className="flex shrink-0 items-center gap-2">
+            <span className="flex flex-wrap items-center justify-end gap-2">
               {item.status !== 'pago' && <input type="date" aria-label={`Nova data de recebimento de ${item.descricao}`} defaultValue={chaveDataLocal(item.data_vencimento)} onChange={(event) => { const v = event.target.value; if (!v) return; void atualizarVencimentoLancamento(item.id, v).then(() => onDadosAtualizados?.()).catch((erro) => onNotificar(erro instanceof Error ? erro.message : 'Não foi possível alterar a data.', true)); }} className="h-9 rounded-lg border border-linha bg-superficie px-2 text-xs text-texto" />}
               <span className={`font-semibold tabular-nums ${item.status === 'pago' ? 'text-sucesso' : 'text-aviso'}`}>{formatarMoeda(item.valor, moeda)}</span>
+              {item.status !== 'pago' && <CobrarParcelaAsaas parcela={item} onNotificar={onNotificar} onCriada={onDadosAtualizados} />}
               {item.status === 'pago'
                 ? <span className="rounded-full bg-superficie px-2 py-1 text-xs font-semibold text-sucesso border-sucesso/50 border">Recebido</span>
                 : onDarBaixa && <button type="button" disabled={salvando} onClick={() => { void onDarBaixa(item); }} className="min-h-9 rounded-lg bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:opacity-50">Marcar recebido</button>}

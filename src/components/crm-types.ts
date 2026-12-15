@@ -69,4 +69,7 @@ export interface LancamentoFinanceiroCRM {
   status: string;
   contrato_id?: string | null;
   contratos?: { titulo_projeto?: string | null } | null;
+  asaas_cobranca_id?: string | null;
+  asaas_link?: string | null;
+  asaas_status?: string | null;
 }
