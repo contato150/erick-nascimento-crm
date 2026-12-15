@@ -264,6 +264,42 @@ export async function moverParaFollowUpVencido(item: OrcamentoFunil): Promise<Or
   return (data as OrcamentoFunil | null) || movido;
 }
 
+/**
+ * Marca um contato como "não é cliente" (teste, amigo, curioso): ele vai para a aba Bloqueados
+ * e sai de todos os números (funil, vendas, avisos). Dá para desbloquear quando quiser.
+ */
+export async function marcarComoNaoCliente(telefone: string, nome: string): Promise<void> {
+  const digitos = (telefone || '').replace(/\D/g, '');
+  if (!digitos) throw new Error('Contato sem telefone.');
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { data: normalizado } = await supabase.rpc('normalizar_telefone', { p: digitos });
+  const chave = typeof normalizado === 'string' && normalizado ? normalizado : digitos.slice(-11);
+  const { data: existentes, error: erroBusca } = await supabase
+    .from('orcamentos_leads')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('telefone_normalizado', chave);
+  if (erroBusca) throw new Error(`Não foi possível marcar: ${erroBusca.message}`);
+  if (existentes && existentes.length) {
+    await atualizarOrcamentosEmMassa(existentes.map((l) => String(l.id)), { bloqueado: true });
+    return;
+  }
+  const { error } = await supabase.from('orcamentos_leads').insert({
+    user_id: user.id,
+    cliente_nome: nome.trim() || 'Contato WhatsApp',
+    cliente_telefone: digitos,
+    tipo_trabalho: 'Não informado',
+    pacote_interesse: '',
+    origem: 'WhatsApp',
+    valor_estimado: 0,
+    status: 'perdido',
+    motivo_perda: 'Não é cliente',
+    bloqueado: true,
+  });
+  if (error) throw new Error(`Não foi possível marcar: ${error.message}`);
+}
+
 export interface ClienteBusca { id: string; nome: string; whatsapp: string; email: string }
 
 /** Procura clientes já cadastrados por nome ou WhatsApp (para criar orçamento de cliente existente). */

@@ -84,7 +84,7 @@ import { PageTransition } from '@/components/ui/MotionPrimitives';
 import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from '@/components/ui/NavegacaoCRM';
 import BarraTopoCRM, { type AvisoSino } from '@/components/ui/BarraTopoCRM';
 import { useAviso } from '@/components/ui/Toast';
-import { etapaDoStatus, followUpVencido } from '@/lib/funil-orcamentos';
+import { etapaDoStatus, followUpVencido, marcarComoNaoCliente } from '@/lib/funil-orcamentos';
 import { digitosTelefone } from '@/lib/caixa-whatsapp';
 import { ProjetosGestaoView } from '@/components/ProjetosGestaoView';
 import ConteudoView from '@/components/conteudo/ConteudoView';
@@ -551,6 +551,12 @@ export default function CRMPage() {
     await atualizarConversasWhatsapp(ids, atualizacao);
     await recarregar();
   }, [recarregar]);
+
+  const handleNaoCliente = useCallback(async (telefone: string, nome: string) => {
+    await marcarComoNaoCliente(telefone, nome);
+    await recarregar();
+    notificar('Pronto: esse contato saiu dos números e está em Orçamentos > Bloqueados.');
+  }, [recarregar, notificar]);
 
   async function handleDarBaixa(item: LancamentoFinanceiroCRM) {
     const original = financeiro.find((lancamento) => lancamento.id === item.id);
@@ -1549,6 +1555,7 @@ export default function CRMPage() {
             onAtualizarOrcamentoLead={handleAtualizarOrcamentoLead}
             onExcluirOrcamentoLead={handleExcluirOrcamentoLead}
             onAtualizarConversasWhatsapp={handleAtualizarConversasWhatsapp}
+            onNaoCliente={handleNaoCliente}
             onRecarregar={recarregar}
           />
         )}

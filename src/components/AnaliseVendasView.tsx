@@ -436,6 +436,7 @@ export default function AnaliseVendasView({
   onAtualizarOrcamentoLead,
   onExcluirOrcamentoLead,
   onAtualizarConversasWhatsapp,
+  onNaoCliente,
   onRecarregar,
 }: {
   orcamentosLeads: OrcamentoLeadCRM[];
@@ -451,6 +452,7 @@ export default function AnaliseVendasView({
     ids: string[],
     atualizacao: AtualizacaoConversaWhatsappInput,
   ) => Promise<void>;
+  onNaoCliente?: (telefone: string, nome: string) => Promise<void>;
   onRecarregar: () => Promise<void>;
 }) {
   const hojeSnapshot = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
@@ -861,6 +863,7 @@ export default function AnaliseVendasView({
         webhookToken={configuracoes.whatsapp_webhook_token || ''}
         whatsappConectado={configuracoes.whatsapp_conectado === true}
         onAtualizarConversasWhatsapp={onAtualizarConversasWhatsapp}
+        onNaoCliente={onNaoCliente}
         onRecarregar={onRecarregar}
       />
 
@@ -1220,6 +1223,7 @@ function RaioXAtendimento({
   webhookToken,
   whatsappConectado,
   onAtualizarConversasWhatsapp,
+  onNaoCliente,
   onRecarregar,
 }: {
   leads: OrcamentoLeadCRM[];
@@ -1234,6 +1238,7 @@ function RaioXAtendimento({
     ids: string[],
     atualizacao: AtualizacaoConversaWhatsappInput,
   ) => Promise<void>;
+  onNaoCliente?: (telefone: string, nome: string) => Promise<void>;
   onRecarregar: () => Promise<void>;
 }) {
   const simboloMoeda = codigoMoeda === 'USD' ? 'US$' : codigoMoeda === 'EUR' ? '€' : 'R$';
@@ -2162,6 +2167,23 @@ function RaioXAtendimento({
                               className="h-9 rounded-lg border border-linha px-3 text-xs font-semibold text-texto disabled:opacity-50"
                             >
                               Follow-up
+                            </button>
+                          )}
+                          {onNaoCliente && (
+                            <button
+                              type="button"
+                              disabled={Boolean(acaoConversa)}
+                              title="Teste, amigo ou curioso: sai de todos os números e vai para Orçamentos > Bloqueados"
+                              onClick={async () => {
+                                setAcaoConversa(conversa.telefone);
+                                setErroSincronizacao('');
+                                try { await onNaoCliente(conversa.telefone, conversa.nome); }
+                                catch (error) { setErroSincronizacao(error instanceof Error ? error.message : 'Não foi possível marcar.'); }
+                                finally { setAcaoConversa(null); }
+                              }}
+                              className="h-9 rounded-lg border border-linha px-3 text-xs font-semibold text-texto-suave hover:text-alerta disabled:opacity-50"
+                            >
+                              Não é cliente
                             </button>
                           )}
                         </div>
