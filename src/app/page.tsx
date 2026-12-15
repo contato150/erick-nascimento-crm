@@ -302,6 +302,12 @@ export default function CRMPage() {
     () => new Set(orcamentosLeads.filter((l) => l.bloqueado).map((l) => digitosTelefone(l.cliente_telefone || '')).filter(Boolean)),
     [orcamentosLeads],
   );
+  // Relatórios (Vendas) sem os contatos pessoais bloqueados.
+  const leadsAtivos = useMemo(() => orcamentosLeads.filter((l) => !l.bloqueado), [orcamentosLeads]);
+  const conversasAtivas = useMemo(
+    () => conversasWhatsapp.filter((c) => !telefonesBloqueados.has(digitosTelefone(c.cliente_telefone || ''))),
+    [conversasWhatsapp, telefonesBloqueados],
+  );
   const naoLidasWhatsapp = useMemo(
     () => telefonesNaoLidos.filter((t) => !telefonesBloqueados.has(t)).length,
     [telefonesNaoLidos, telefonesBloqueados],
@@ -1533,8 +1539,8 @@ export default function CRMPage() {
         )}
         {aba === 'vendas' && (
           <AnaliseVendasView
-            orcamentosLeads={orcamentosLeads}
-            conversasWhatsapp={conversasWhatsapp}
+            orcamentosLeads={leadsAtivos}
+            conversasWhatsapp={conversasAtivas}
             contratos={contratos}
             agendamentos={agendamentos}
             lancamentos={financeiro}
