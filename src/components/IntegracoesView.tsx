@@ -28,7 +28,6 @@ import { JanelaNoTopo, StaggerCard, StaggerGrid } from '@/components/ui/MotionPr
 import { useModalBehavior } from '@/components/useModalBehavior';
 import AcessoSuporte from '@/components/integracoes/AcessoSuporte';
 import MinhaAssinatura from '@/components/integracoes/MinhaAssinatura';
-import NumeroWhatsApp from '@/components/integracoes/NumeroWhatsApp';
 import WhatsAppQrCode from '@/components/integracoes/WhatsAppQrCode';
 import type {
   ConfiguracoesIntegracoesInput,
@@ -59,13 +58,6 @@ interface IntegracoesViewProps {
 }
 
 const INPUT_CLASS = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
-
-function gerarTokenLocal() {
-  if (!globalThis.crypto?.getRandomValues) throw new Error('Este navegador não oferece geração segura de tokens.');
-  const bytes = new Uint8Array(32);
-  globalThis.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
 
 function formatarDataHora(valor?: string | null) {
   if (!valor) return 'Ainda não recebeu envios';
@@ -102,7 +94,6 @@ export default function IntegracoesView({
   onCriarWebhook,
   onAlternarWebhook,
   onExcluirWebhook,
-  onAtualizarConfig,
   onRotacionarTokenAssistente,
   onTestarGoogle,
   onDesconectarGoogle,
@@ -175,61 +166,6 @@ export default function IntegracoesView({
       }
     } catch (error) {
       setErroFormulario(error instanceof Error ? error.message : 'Não foi possível criar o webhook.');
-    } finally {
-      setBusy('');
-    }
-  };
-
-  const alternarWhatsapp = async (atualizar: ConfiguracoesIntegracoesInput) => {
-    setBusy('whatsapp');
-    try {
-      const ok = await onAtualizarConfig(atualizar);
-      if (!ok) {
-        setFeedback({ texto: 'Não foi possível salvar as configurações do WhatsApp.', erro: true });
-        return false;
-      }
-      return true;
-    } finally {
-      setBusy('');
-    }
-  };
-
-  const conectarWhatsapp = async () => {
-    let token = whatsappTokenValido ? whatsappToken : '';
-    if (!token) {
-      try {
-        token = gerarTokenLocal();
-      } catch (error) {
-        setFeedback({ texto: error instanceof Error ? error.message : 'Não foi possível gerar um token.', erro: true });
-        return;
-      }
-    }
-    if (await alternarWhatsapp({ whatsapp_conectado: true, whatsapp_webhook_token: token })) {
-      setModal('whatsapp');
-    }
-  };
-
-  const verificarWhatsapp = async () => {
-    if (!whatsappTokenValido) {
-      setFeedback({ texto: 'Conecte o WhatsApp para gerar o endereço de webhook.', erro: true });
-      return;
-    }
-    setBusy('verificando-whatsapp');
-    try {
-      const response = await fetch(`/api/webhooks/whatsapp?token=${encodeURIComponent(whatsappToken)}`, {
-        cache: 'no-store',
-      });
-      const data = await response.json() as { ok?: boolean; conectado?: boolean; error?: string };
-      if (!response.ok || !data.ok) {
-        setFeedback({ texto: data.error || 'Não foi possível verificar o webhook do WhatsApp.', erro: true });
-      } else {
-        setFeedback({
-          texto: data.conectado ? 'Webhook do WhatsApp ativo e validado.' : 'Webhook encontrado, mas está desconectado.',
-          erro: !data.conectado,
-        });
-      }
-    } catch {
-      setFeedback({ texto: 'Não foi possível acessar o endpoint do WhatsApp.', erro: true });
     } finally {
       setBusy('');
     }
@@ -431,28 +367,6 @@ export default function IntegracoesView({
       </section>
 
       <WhatsAppQrCode />
-
-      <NumeroWhatsApp
-        opcoesAvancadas={(
-          <>
-            <button type="button" onClick={() => setModal('whatsapp')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
-              <Copy className="h-4 w-4" /> Endereço para outro provedor
-            </button>
-            <button type="button" disabled={busy === 'verificando-whatsapp'} onClick={() => void verificarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
-              {busy === 'verificando-whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Verificar recebimento
-            </button>
-            {whatsappConectado ? (
-              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void alternarWhatsapp({ whatsapp_conectado: false })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-alerta/25 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave disabled:opacity-60">
-                {busy === 'whatsapp' ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />} Pausar recebimento
-              </button>
-            ) : (
-              <button type="button" disabled={busy === 'whatsapp'} onClick={() => void conectarWhatsapp()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-60">
-                <Plug className="h-4 w-4" /> Ativar recebimento
-              </button>
-            )}
-          </>
-        )}
-      />
 
       <section className="rounded-3xl border border-linha obs-card p-4 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

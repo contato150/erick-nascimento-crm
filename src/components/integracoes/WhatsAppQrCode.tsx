@@ -116,7 +116,7 @@ export default function WhatsAppQrCode() {
         <span className="rounded-xl border border-linha bg-superficie-suave p-2.5 text-sucesso"><QrCode className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-texto">WhatsApp por QR Code</h2>
+            <h2 className="text-lg font-bold text-texto">WhatsApp</h2>
             {conectado && <span className="rounded-full bg-sucesso/15 px-2 py-0.5 text-xs font-bold text-sucesso">Conectado</span>}
             {status === 'reconectando' && <span className="rounded-full bg-aviso/15 px-2 py-0.5 text-xs font-bold text-aviso">Reconectando</span>}
           </div>
