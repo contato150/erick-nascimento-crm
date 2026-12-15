@@ -231,6 +231,39 @@ export async function desbloquearOrcamentos(ids: string[]): Promise<void> {
   if (error) throw new Error(`Não foi possível desbloquear: ${error.message}`);
 }
 
+/** Salva valor e tipo de trabalho de um orçamento. */
+export async function atualizarValorETipo(
+  id: string,
+  campos: { valor_estimado?: number; tipo_trabalho?: string },
+): Promise<OrcamentoFunil> {
+  const supabase = createClient();
+  const user = await usuarioAtual(supabase);
+  const { data, error } = await supabase
+    .from('orcamentos_leads')
+    .update({ ...campos, updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('user_id', user.id)
+    .select('*')
+    .maybeSingle();
+  if (error) throw new Error(`Não foi possível salvar: ${error.message}`);
+  if (!data) throw new Error('Orçamento não encontrado.');
+  return data as OrcamentoFunil;
+}
+
+/** Proposta com follow-up vencido vai para a coluna Follow up, mantendo a data do lembrete. */
+export async function moverParaFollowUpVencido(item: OrcamentoFunil): Promise<OrcamentoFunil> {
+  const movido = await moverOrcamentoFunil(item.id, 'follow_up');
+  if (!item.proximo_followup_em) return movido;
+  const supabase = createClient();
+  const { data } = await supabase
+    .from('orcamentos_leads')
+    .update({ proximo_followup_em: item.proximo_followup_em })
+    .eq('id', item.id)
+    .select('*')
+    .maybeSingle();
+  return (data as OrcamentoFunil | null) || movido;
+}
+
 export interface ClienteBusca { id: string; nome: string; whatsapp: string; email: string }
 
 /** Procura clientes já cadastrados por nome ou WhatsApp (para criar orçamento de cliente existente). */

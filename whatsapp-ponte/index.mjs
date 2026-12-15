@@ -257,6 +257,8 @@ class Sessao {
       log.warn({ conta: this.id.slice(0, 8) }, 'mensagem sem telefone visível, ignorada');
       return;
     }
+    // Mensagem do próprio número (anotações, "mensagem para mim") não vira lead.
+    if (this.numero && String(telefone).replace(/\D/g, '') === String(this.numero).replace(/\D/g, '')) return;
     if (!this.webhook) return;
     const ts = Number(m.messageTimestamp || 0);
     const corpo = {

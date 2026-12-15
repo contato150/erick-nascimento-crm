@@ -40,7 +40,7 @@ import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { AnimatedNumber, ObsidianModal } from '@/components/ui/MotionPrimitives';
 import { CURVA, DURACAO, MOLA } from '@/components/ui/movimento';
 import CaixaWhatsApp from '@/components/orcamentos/CaixaWhatsApp';
-import { envioPeloCrmConfigurado, type PedidoConversa } from '@/lib/caixa-whatsapp';
+import { digitosTelefone, envioPeloCrmConfigurado, type PedidoConversa } from '@/lib/caixa-whatsapp';
 import FollowUpsHoje from '@/components/orcamentos/FollowUpsHoje';
 import { formatarMoeda, formatarDataLocal } from '@/lib/crm-format';
 import {
@@ -49,6 +49,8 @@ import {
   ORIGENS_FUNIL,
   atualizarOrcamentosEmMassa,
   desbloquearOrcamentos,
+  atualizarValorETipo,
+  moverParaFollowUpVencido,
   buscarClientesExistentes,
   criarOrcamentoFunil,
   excluirOrcamentosFunil,
@@ -90,6 +92,7 @@ type Props = {
 
 /** Situação do contrato ligado a cada orçamento (por id do orçamento). */
 const SituacoesContext = createContext<Map<string, SituacaoContrato>>(new Map());
+const AguardandoContext = createContext<Map<string, string>>(new Map());
 const CadastrosContext = createContext<{ mapa: Map<string, CadastroClienteCRM>; copiar: (item: OrcamentoFunil) => void }>({ mapa: new Map(), copiar: () => {} });
 
 function mensagemCadastro(item: OrcamentoFunil, link: string) {
@@ -143,6 +146,10 @@ export default function FunilOrcamentos({
   const [salvando, setSalvando] = useState(false);
   const [visao, setVisao] = useState<'funil' | 'lista' | 'whatsapp' | 'bloqueados'>('funil');
   const [naoLidas, setNaoLidas] = useState(0);
+  const [aguardando, setAguardando] = useState<Map<string, string>>(() => new Map());
+  const [propostaPendente, setPropostaPendente] = useState<OrcamentoFunil | null>(null);
+  const [valorProposta, setValorProposta] = useState('');
+  const [tipoProposta, setTipoProposta] = useState('');
   const [pedidoConversa, setPedidoConversa] = useState<PedidoConversa | null>(null);
   const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
   const [equipeNomes, setEquipeNomes] = useState<string[]>([]);
@@ -281,6 +288,24 @@ export default function FunilOrcamentos({
 
   const followUpsVencidos = useMemo(() => ativos.filter((item) => followUpVencido(item, agora)), [ativos, agora]);
 
+  // Proposta com follow-up vencido vai sozinha para a coluna Follow up.
+  const autoMovidos = useRef(new Set<string>());
+  useEffect(() => {
+    if (carregando) return;
+    const vencidos = ativos.filter((item) => etapaDoStatus(item.status) === 'proposta_enviada' && followUpVencido(item, agora) && !autoMovidos.current.has(item.id));
+    if (!vencidos.length) return;
+    vencidos.forEach((item) => autoMovidos.current.add(item.id));
+    void Promise.allSettled(vencidos.map((item) => moverParaFollowUpVencido(item))).then((resultados) => {
+      const salvos = new Map<string, OrcamentoFunil>();
+      resultados.forEach((r, i) => { if (r.status === 'fulfilled') salvos.set(vencidos[i].id, r.value); });
+      if (!salvos.size) return;
+      setOrcamentos((lista) => lista.map((o) => {
+        const novo = salvos.get(o.id);
+        return novo ? { ...o, ...novo, valor_estimado: Number(novo.valor_estimado) || 0 } : o;
+      }));
+    });
+  }, [ativos, agora, carregando]);
+
   const atualizarItem = useCallback((salvo: OrcamentoFunil) => {
     setOrcamentos((lista) => lista.map((o) => (o.id === salvo.id ? { ...o, ...salvo } : o)));
     setAgora(Date.now());
@@ -321,8 +346,50 @@ export default function FunilOrcamentos({
       setPerdaPendente(item);
       return;
     }
+    // Proposta sem valor ou tipo: pergunta antes, para o funil mostrar quanto está em jogo.
+    const semTipo = !item.tipo_trabalho || item.tipo_trabalho === 'Não informado';
+    if (etapa === 'proposta_enviada' && etapaDoStatus(item.status) !== etapa && (!(Number(item.valor_estimado) > 0) || semTipo)) {
+      setValorProposta(Number(item.valor_estimado) > 0 ? String(item.valor_estimado) : '');
+      setTipoProposta(semTipo ? '' : item.tipo_trabalho || '');
+      setPropostaPendente(item);
+      return;
+    }
     void mover(item, etapa);
   }, [mover]);
+
+  const confirmarProposta = async (salvarDados: boolean) => {
+    if (!propostaPendente) return;
+    let item = propostaPendente;
+    setPropostaPendente(null);
+    if (salvarDados) {
+      const valor = Number(valorProposta.replace(/\./g, '').replace(',', '.'));
+      const campos: { valor_estimado?: number; tipo_trabalho?: string } = {};
+      if (valor > 0) campos.valor_estimado = valor;
+      if (tipoProposta.trim()) campos.tipo_trabalho = tipoProposta.trim();
+      if (Object.keys(campos).length) {
+        try {
+          const salvo = await atualizarValorETipo(item.id, campos);
+          item = { ...item, ...salvo, valor_estimado: Number(salvo.valor_estimado) || 0 };
+          setOrcamentos((lista) => lista.map((o) => (o.id === item.id ? item : o)));
+        } catch (erro) {
+          onNotificar(erro instanceof Error ? erro.message : 'Não foi possível salvar o valor.', true);
+        }
+      }
+    }
+    await mover(item, 'proposta_enviada');
+  };
+
+  const bloquearUm = async (item: OrcamentoFunil) => {
+    try {
+      await atualizarOrcamentosEmMassa([item.id], { bloqueado: true });
+      setOrcamentos((lista) => lista.map((o) => (o.id === item.id ? { ...o, bloqueado: true, updated_at: new Date().toISOString() } : o)));
+      setDetalhe(null);
+      onDadosAlterados?.();
+      onNotificar(`${item.cliente_nome || 'Contato'} bloqueado. Está na aba Bloqueados.`);
+    } catch (erro) {
+      onNotificar(erro instanceof Error ? erro.message : 'Não foi possível bloquear.', true);
+    }
+  };
 
   const aoComecarArrastar = (evento: DragStartEvent) => setArrastandoId(String(evento.active.id));
 
@@ -610,11 +677,13 @@ export default function FunilOrcamentos({
           onNotificar={onNotificar}
           onRecarregarOrcamentos={recarregarSilencioso}
           onNaoLidas={setNaoLidas}
+          onAguardando={setAguardando}
           pedidoConversa={pedidoConversa}
         />
       </div>
 
       <SituacoesContext.Provider value={situacoes}>
+      <AguardandoContext.Provider value={aguardando}>
       <CadastrosContext.Provider value={{ mapa: cadastros, copiar: copiarCadastro }}>
       {visao === 'bloqueados' && (
         <ListaBloqueados itens={bloqueados} ocupado={trabalhandoEmMassa} onDesbloquear={(ids) => void desbloquear(ids)} />
@@ -657,6 +726,7 @@ export default function FunilOrcamentos({
         </DragOverlay>
       </DndContext>}
       </CadastrosContext.Provider>
+      </AguardandoContext.Provider>
       </SituacoesContext.Provider>
 
       {/* Barra de ações em massa */}
@@ -737,6 +807,34 @@ export default function FunilOrcamentos({
         </div>
       </ObsidianModal>
 
+      {/* Valor e tipo ao enviar a proposta */}
+      <ObsidianModal
+        open={Boolean(propostaPendente)}
+        onClose={() => setPropostaPendente(null)}
+        title="Qual o valor da proposta?"
+        description={propostaPendente ? `Orçamento de ${propostaPendente.cliente_nome}. Assim o funil mostra quanto está em jogo.` : undefined}
+        footer={(
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => void confirmarProposta(false)} className={CLASS_BOTAO_SECUNDARIO}>Pular</button>
+            <button type="button" onClick={() => void confirmarProposta(true)} className={CLASS_BOTAO_PRIMARIO}>
+              <Send className="h-4 w-4" /> Salvar e mover
+            </button>
+          </div>
+        )}
+      >
+        <div className="grid gap-3">
+          <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Valor (R$)
+            <input inputMode="decimal" value={valorProposta} onChange={(e) => setValorProposta(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="Ex.: 2500" className={CLASS_INPUT} autoFocus />
+          </label>
+          <label className="grid gap-1 text-xs font-bold uppercase tracking-[0.02em] text-texto-suave">Tipo de trabalho
+            <input list="tipos-proposta" value={tipoProposta} onChange={(e) => setTipoProposta(e.target.value)} placeholder="Ex.: Casamento" className={CLASS_INPUT} />
+            <datalist id="tipos-proposta">
+              {tiposTrabalho.map((t) => <option key={t.nome} value={t.nome} />)}
+            </datalist>
+          </label>
+        </div>
+      </ObsidianModal>
+
       {/* Motivo de perda */}
       <ObsidianModal
         open={Boolean(perdaPendente)}
@@ -778,6 +876,7 @@ export default function FunilOrcamentos({
               pedirMovimento(atual, etapa);
             }}
             onExcluir={() => void excluir(detalhe)}
+            onBloquear={() => void bloquearUm(detalhe)}
             onConversar={detalhe.cliente_telefone ? () => {
               setPedidoConversa({ id: Date.now(), telefone: detalhe.cliente_telefone || '', nome: detalhe.cliente_nome || '', leadId: detalhe.id });
               setDetalhe(null);
@@ -949,6 +1048,11 @@ function Coluna({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const estilo = TONS[tom] || TONS.zinc;
+  // Não fechados cresce sem parar: mostra os mais recentes e o resto com um clique.
+  const LIMITE_RECOLHIDO = 3;
+  const [expandida, setExpandida] = useState(false);
+  const recolhivel = id === 'perdido' && itens.length > LIMITE_RECOLHIDO;
+  const visiveis = recolhivel && !expandida ? itens.slice(0, LIMITE_RECOLHIDO) : itens;
   const soma = itens.reduce((total, item) => total + (Number(item.valor_estimado) || 0), 0);
   const idsColuna = itens.map((item) => item.id);
   const qtdSelecionada = idsColuna.filter((itemId) => selecionados.has(itemId)).length;
@@ -980,10 +1084,15 @@ function Coluna({
           <p className={`m-auto rounded-xl border border-dashed px-4 py-6 text-center text-xs transition-colors ${isOver ? 'border-sucesso/50 text-sucesso' : 'border-linha text-texto-suave'}`}>Arraste um orçamento para cá</p>
         )}
         <AnimatePresence initial={false}>
-          {itens.map((item, indice) => (
+          {visiveis.map((item, indice) => (
             <CartaoArrastavel key={item.id} item={item} etapa={id} agora={agora} indice={indice} onAbrir={onAbrir} onMover={onMover} selecionado={selecionados.has(item.id)} onSelecionar={onSelecionar} />
           ))}
         </AnimatePresence>
+        {recolhivel && (
+          <button type="button" onClick={() => setExpandida((v) => !v)} className="obs-press min-h-11 rounded-xl border border-dashed border-linha px-3 text-xs font-semibold text-texto-suave transition hover:border-linha-forte hover:text-texto">
+            {expandida ? 'Mostrar menos' : `Ver mais ${itens.length - LIMITE_RECOLHIDO}`}
+          </button>
+        )}
       </motion.div>
     </section>
   );
@@ -1053,6 +1162,9 @@ function Cartao({
   );
   const parar = (e: { stopPropagation: () => void }) => e.stopPropagation();
   const dataCriacao = item.data_evento || item.created_at;
+  const esperandoDesde = useContext(AguardandoContext).get(digitosTelefone(item.cliente_telefone));
+  const esperandoMin = esperandoDesde ? Math.max(0, Math.floor((agora - Date.parse(esperandoDesde)) / 60000)) : null;
+  const esperandoTexto = esperandoMin === null ? '' : esperandoMin < 60 ? `${esperandoMin} min` : esperandoMin < 1440 ? `${Math.floor(esperandoMin / 60)} h` : `${Math.floor(esperandoMin / 1440)} ${Math.floor(esperandoMin / 1440) === 1 ? 'dia' : 'dias'}`;
 
   return (
     <article
@@ -1076,6 +1188,11 @@ function Cartao({
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+        {aberto && esperandoMin !== null && (
+          <span title="O cliente mandou mensagem e ainda não teve resposta" className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${esperandoMin >= 15 ? 'bg-superficie text-alerta border border-alerta/40' : 'bg-superficie text-aviso border border-aviso/40'}`}>
+            <MessageCircle className="h-3 w-3" /> Esperando resposta há {esperandoTexto}
+          </span>
+        )}
         {aberto && parado > 0 && (
           <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${parado >= 3 ? 'bg-superficie text-aviso border border-aviso/40' : 'bg-superficie-suave text-texto-suave'}`}>
             <Clock className="h-3 w-3" /> {parado} {parado === 1 ? 'dia' : 'dias'} parado
@@ -1282,11 +1399,12 @@ function BarraAcoesEmMassa({
 }
 
 function DetalheOrcamento({
-  item, onMover, onExcluir, onCriarContrato, onConversar, situacao, onVerContrato, contratoId, cadastro, onGerarCadastro,
+  item, onMover, onExcluir, onBloquear, onCriarContrato, onConversar, situacao, onVerContrato, contratoId, cadastro, onGerarCadastro,
 }: {
   item: OrcamentoFunil;
   onMover: (etapa: EtapaFunilId) => void;
   onExcluir: () => void;
+  onBloquear?: () => void;
   onConversar?: () => void;
   onCriarContrato?: () => void;
   situacao?: SituacaoContrato;
@@ -1453,7 +1571,12 @@ function DetalheOrcamento({
             <FileSignature className="h-4 w-4" /> Criar contrato
           </button>
         )}
-        <button type="button" onClick={onExcluir} className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-texto-suave transition hover:text-alerta">
+        {onBloquear && !item.bloqueado && (
+          <button type="button" onClick={onBloquear} title="Contato pessoal: as mensagens não viram orçamento nem aviso" className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-texto-suave transition hover:text-alerta">
+            <ShieldOff className="h-4 w-4" /> Bloquear contato
+          </button>
+        )}
+        <button type="button" onClick={onExcluir} className={`${onBloquear && !item.bloqueado ? '' : 'ml-auto '}inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm text-texto-suave transition hover:text-alerta`}>
           <Trash2 className="h-4 w-4" /> Excluir
         </button>
       </div>

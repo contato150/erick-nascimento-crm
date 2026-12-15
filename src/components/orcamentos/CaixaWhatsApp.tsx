@@ -35,6 +35,7 @@ type Props = {
   onNotificar: (mensagem: string, erro?: boolean) => void;
   onRecarregarOrcamentos: () => void;
   onNaoLidas?: (total: number) => void;
+  onAguardando?: (mapa: Map<string, string>) => void;
   /** Abre (ou começa) a conversa com este cliente, vindo do card do funil. */
   pedidoConversa?: PedidoConversa | null;
 };
@@ -57,7 +58,7 @@ function rotuloEtapa(id: EtapaFunilId) {
   return ETAPAS_FUNIL.find((e) => e.id === id)?.label || id;
 }
 
-export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onRecarregarOrcamentos, onNaoLidas, pedidoConversa }: Props) {
+export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onRecarregarOrcamentos, onNaoLidas, onAguardando, pedidoConversa }: Props) {
   const conta = useConta();
   const [mensagens, setMensagens] = useState<MensagemWhatsApp[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -128,6 +129,13 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
 
   const totalNaoLidas = useMemo(() => conversas.reduce((t, c) => t + c.naoLidas, 0), [conversas]);
   useEffect(() => { onNaoLidas?.(totalNaoLidas); }, [totalNaoLidas, onNaoLidas]);
+  // Para o funil: desde quando cada cliente espera resposta (por telefone).
+  useEffect(() => {
+    if (!onAguardando) return;
+    const mapa = new Map<string, string>();
+    for (const c of conversas) if (c.aguardandoDesde) mapa.set(c.chave, c.aguardandoDesde);
+    onAguardando(mapa);
+  }, [conversas, onAguardando]);
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
