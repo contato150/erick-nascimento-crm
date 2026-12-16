@@ -33,8 +33,20 @@ export function mascararCnpj(valor: string) {
     .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
 }
 
+// Números vindos do WhatsApp chegam com o código do país (55) na frente e,
+// às vezes, sem o 9 do celular (ex.: 558299969729). Tiramos o 55 e
+// devolvemos o 9 para o número ficar no formato brasileiro (DDD) 9xxxx-xxxx.
+export function normalizarTelefoneBr(valor: string) {
+  let digitos = somenteDigitos(valor);
+  if ((digitos.length === 12 || digitos.length === 13) && digitos.startsWith('55')) {
+    digitos = digitos.slice(2);
+    if (digitos.length === 10 && /[6-9]/.test(digitos[2])) digitos = `${digitos.slice(0, 2)}9${digitos.slice(2)}`;
+  }
+  return digitos;
+}
+
 export function mascararTelefone(valor: string) {
-  const digitos = somenteDigitos(valor).slice(0, 11);
+  const digitos = normalizarTelefoneBr(valor).slice(0, 11);
   if (digitos.length <= 2) return digitos ? `(${digitos}` : '';
   if (digitos.length <= 6) return `(${digitos.slice(0, 2)}) ${digitos.slice(2)}`;
   if (digitos.length <= 10) return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;

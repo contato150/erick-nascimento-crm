@@ -17,6 +17,7 @@ import {
   juntarDocumentos,
   mascararCnpj,
   mascararCpf,
+  mascararTelefone,
   rotuloDocumentos,
   separarDocumentos,
   type TipoDocumento,
@@ -166,7 +167,7 @@ function FecharContratoComToken() {
       cpf: stringOuVazio(resposta.cliente?.cpf),
       rg: stringOuVazio(resposta.cliente?.rg),
       email: stringOuVazio(resposta.cliente?.email),
-      whatsapp: stringOuVazio(resposta.cliente?.whatsapp),
+      whatsapp: mascararTelefone(stringOuVazio(resposta.cliente?.whatsapp)),
       instagram: stringOuVazio(resposta.cliente?.instagram),
       cep: stringOuVazio(resposta.cliente?.cep),
       rua: stringOuVazio(resposta.cliente?.rua || resposta.cliente?.endereco),
@@ -446,9 +447,9 @@ function FecharContratoComToken() {
 
         {etapa === 1 && (
           <section className="space-y-5 rounded-3xl border border-linha bg-superficie p-5 shadow-cartao sm:p-8 print:hidden">
-            <div className="rounded-2xl bg-preto p-5 text-texto">
+            <div className="rounded-2xl bg-preto p-5 text-off-white">
               <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Resumo do serviço</p>
-              <h2 className="mt-2 text-lg font-bold">{contrato.titulo_projeto}</h2>
+              <h2 className="mt-2 text-lg font-bold text-off-white">{contrato.titulo_projeto}</h2>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                 <Summary escuro label="Produtora" value={produtora?.nome_produtora || '—'} />
                 <Summary escuro label="Trabalho" value={contrato.tipo_trabalho || '—'} />
@@ -508,7 +509,7 @@ function FecharContratoComToken() {
                 <input type="email" autoComplete="email" value={cliente.email} onChange={(event) => atualizarCliente('email', event.target.value)} className={inputClass} placeholder="voce@email.com" />
               </Field>
               <Field label="WhatsApp *" erro={erroZap}>
-                <input type="tel" autoComplete="tel" value={cliente.whatsapp} onChange={(event) => atualizarCliente('whatsapp', event.target.value)} className={inputClass} placeholder="(00) 00000-0000" />
+                <input type="tel" autoComplete="tel" value={cliente.whatsapp} onChange={(event) => atualizarCliente('whatsapp', mascararTelefone(event.target.value))} className={inputClass} placeholder="(00) 00000-0000" />
               </Field>
               <Field label="Instagram">
                 <input value={cliente.instagram} onChange={(event) => atualizarCliente('instagram', event.target.value)} className={inputClass} placeholder="@seuusuario" />
@@ -662,7 +663,7 @@ function CenteredState({ children }: { children: React.ReactNode }) {
 }
 
 function Summary({ label, value, escuro = false }: { label: string; value: string; escuro?: boolean }) {
-  return <p className="min-w-0"><span className={escuro ? 'text-texto-suave' : 'text-texto-suave'}>{label}: </span><span className={`font-medium ${escuro ? 'text-texto' : 'text-texto'}`}>{value}</span></p>;
+  return <p className="min-w-0"><span className={escuro ? 'text-off-white/60' : 'text-texto-suave'}>{label}: </span><span className={`font-medium ${escuro ? 'text-off-white' : 'text-texto'}`}>{value}</span></p>;
 }
 
 function Field({ label, className = '', erro = '', children }: { label: string; className?: string; erro?: string; children: React.ReactNode }) {
