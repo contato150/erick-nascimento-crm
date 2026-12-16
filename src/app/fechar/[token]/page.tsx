@@ -417,6 +417,12 @@ function FecharContratoComToken() {
   const { contrato, produtora } = dadosPublicos;
   const assinaturaFinal = contrato.assinatura_base64 || assinatura;
   const steps = ['Seus Dados', 'Contrato & Assinatura', 'Concluído'];
+  const faltamAssinatura = [
+    contrato.incluir_termo_imagem === true && !aceiteImagem ? 'aceitar o termo de uso de imagem' : '',
+    !aceiteContrato ? 'marcar que concorda com o contrato' : '',
+    !aceiteLgpd ? 'marcar o aviso da LGPD' : '',
+    !assinatura ? 'assinar no campo acima' : '',
+  ].filter(Boolean);
 
   return (
     <main data-theme="claro" className="public-paper min-h-dvh bg-fundo px-4 py-6 text-texto sm:py-10 print:bg-superficie print:p-0">
@@ -447,10 +453,10 @@ function FecharContratoComToken() {
 
         {etapa === 1 && (
           <section className="space-y-5 rounded-3xl border border-linha bg-superficie p-5 shadow-cartao sm:p-8 print:hidden">
-            <div className="rounded-2xl bg-preto p-5 text-off-white">
-              <p className="text-xs font-semibold uppercase tracking-[0.02em] text-sucesso">Resumo do serviço</p>
-              <h2 className="mt-2 text-lg font-bold text-off-white">{contrato.titulo_projeto}</h2>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+            <div className="rounded-2xl bg-verde-profundo p-5 text-off-white sm:p-6">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-bege">Resumo do serviço</p>
+              {contrato.titulo_projeto && <h2 className="mt-2 text-lg font-bold uppercase tracking-[-0.02em] text-off-white">{contrato.titulo_projeto}</h2>}
+              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-off-white/15 pt-4 text-sm sm:grid-cols-3">
                 <Summary escuro label="Produtora" value={produtora?.nome_produtora || '—'} />
                 <Summary escuro label="Trabalho" value={contrato.tipo_trabalho || '—'} />
                 <Summary escuro label="Data" value={contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '—'} />
@@ -479,7 +485,7 @@ function FecharContratoComToken() {
                         className={`min-h-12 rounded-xl border px-2 py-2 text-center text-sm transition ${ativo ? 'border-primaria bg-primaria font-bold text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto-suave hover:border-linha-forte'}`}
                       >
                         <span className="block">{opcao.rotulo}</span>
-                        <span className="block text-xs font-normal text-texto-suave">{opcao.dica}</span>
+                        <span className={`block text-xs font-normal ${ativo ? 'text-bege' : 'text-texto-suave'}`}>{opcao.dica}</span>
                       </button>
                     );
                   })}
@@ -543,7 +549,7 @@ function FecharContratoComToken() {
                   valores={extraCliente}
                   onChange={(campo, valor) => setExtraCliente((atual) => ({ ...atual, [campo]: valor }))}
                   classeCampo={inputClass}
-                  classeRotulo="text-sm font-medium text-texto"
+                  classeRotulo="text-xs font-semibold text-texto-suave"
                   mostrarEmergencia={false}
                   obrigatorios={[]}
                 />
@@ -558,7 +564,7 @@ function FecharContratoComToken() {
             {!dadosProntos && cliente.nome.trim() && erroDocumento && (somenteDigitos(docCpf).length > 0 || somenteDigitos(docCnpj).length > 0) && (
               <p className="text-sm text-texto-suave">{erroDocumento}</p>
             )}
-            <button type="button" disabled={salvandoDadosCliente} onClick={tentarContinuar} className={`min-h-12 w-full rounded-xl px-4 text-sm font-bold text-texto disabled:opacity-50 ${!dadosProntos && tentou ? 'bg-alerta hover:bg-alerta/90' : 'bg-primaria hover:bg-primaria/90'}`}>
+            <button type="button" disabled={salvandoDadosCliente} onClick={tentarContinuar} className={`min-h-12 w-full rounded-xl px-4 text-sm font-bold disabled:opacity-50 ${!dadosProntos && tentou ? 'bg-alerta text-sobre-status hover:bg-alerta/90' : 'bg-primaria text-texto-sobre-primaria hover:bg-primaria/90'}`}>
               {salvandoDadosCliente ? 'Salvando seus dados...' : !dadosProntos && tentou ? `Faltam ${faltamItens} ${faltamItens === 1 ? 'item' : 'itens'} · toque para ver` : 'Continuar para o Contrato →'}
             </button>
           </section>
@@ -576,14 +582,14 @@ function FecharContratoComToken() {
             {contrato.incluir_termo_imagem && (
               <div className="rounded-2xl border border-aviso/40 bg-superficie p-4">
                 <h3 className="font-semibold text-aviso">Termo de Autorização de Uso de Imagem</h3>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-aviso">{contrato.texto_termo_imagem}</p>
-                <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-aviso">
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-texto">{contrato.texto_termo_imagem}</p>
+                <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm font-medium text-texto">
                   <input type="checkbox" checked={aceiteImagem} onChange={(event) => setAceiteImagem(event.target.checked)} className="mt-1 h-4 w-4 accent-primaria" />
                   <span>Li e aceito separadamente o Termo de Autorização de Uso de Imagem.</span>
                 </label>
               </div>
             )}
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-fundo p-4 text-sm text-texto">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-superficie p-4 text-sm leading-relaxed text-texto">
               <input type="checkbox" checked={aceiteContrato} onChange={(event) => setAceiteContrato(event.target.checked)} className="mt-1 h-4 w-4 accent-primaria" />
               <span>Li e concordo com todas as cláusulas do contrato acima.</span>
             </label>
@@ -602,6 +608,9 @@ function FecharContratoComToken() {
               <canvas ref={canvasRef} aria-label="Campo de assinatura digital" onPointerDown={iniciarAssinatura} onPointerMove={desenharAssinatura} onPointerUp={terminarAssinatura} onPointerCancel={terminarAssinatura} className="h-40 w-full rounded-xl border border-dashed border-linha bg-superficie [touch-action:none]" />
             </div>
             {erro && <p role="alert" className="rounded-xl border border-alerta/40 bg-superficie p-3 text-sm text-alerta">{erro}</p>}
+            {faltamAssinatura.length > 0 && !salvando && (
+              <p className="text-sm text-texto-suave print:hidden"><span className="font-semibold text-alerta">Para assinar, falta:</span> {faltamAssinatura.join(', ')}.</p>
+            )}
             <div className="flex flex-col-reverse gap-3 sm:flex-row">
               <button type="button" onClick={() => setEtapa(1)} className="min-h-12 flex-1 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave print:hidden">Voltar aos dados</button>
               <button type="button" disabled={!aceiteContrato || !aceiteLgpd || (contrato.incluir_termo_imagem === true && !aceiteImagem) || !assinatura || salvando} onClick={() => void concluirAssinatura()} className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90 disabled:cursor-not-allowed disabled:opacity-50 print:hidden">
@@ -614,8 +623,8 @@ function FecharContratoComToken() {
 
         {etapa === 3 && (
           <section className="contract-print-target rounded-3xl border border-sucesso bg-superficie p-6 text-center shadow-cartao sm:p-10 print:border-0 print:p-0 print:shadow-none">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-superficie-suave text-texto-suave print:hidden"><CheckCircle2 className="h-8 w-8" /></div>
-            <h2 className="mt-4 text-2xl font-bold text-sucesso print:text-texto">Contrato Assinado com Sucesso!</h2>
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primaria text-texto-sobre-primaria print:hidden"><CheckCircle2 className="h-8 w-8" /></div>
+            <h2 className="mt-4 text-2xl font-bold uppercase tracking-[-0.02em] text-primaria print:text-texto">Contrato Assinado com Sucesso!</h2>
             <p className="mt-2 text-sm text-texto-suave">{contrato.titulo_projeto} · {formatarMoeda(contrato.valor_total)}</p>
             <div className="mt-6 rounded-xl border border-linha p-5 text-left">
               <h3 className="text-sm font-semibold">Resumo dos dados</h3>
@@ -663,7 +672,10 @@ function CenteredState({ children }: { children: React.ReactNode }) {
 }
 
 function Summary({ label, value, escuro = false }: { label: string; value: string; escuro?: boolean }) {
-  return <p className="min-w-0"><span className={escuro ? 'text-off-white/60' : 'text-texto-suave'}>{label}: </span><span className={`font-medium ${escuro ? 'text-off-white' : 'text-texto'}`}>{value}</span></p>;
+  if (escuro) {
+    return <p className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-[0.06em] text-bege">{label}</span><span className="mt-0.5 block break-words font-semibold text-off-white">{value}</span></p>;
+  }
+  return <p className="min-w-0"><span className="text-texto-suave">{label}: </span><span className="font-medium text-texto">{value}</span></p>;
 }
 
 function Field({ label, className = '', erro = '', children }: { label: string; className?: string; erro?: string; children: React.ReactNode }) {
