@@ -441,7 +441,7 @@ function FecharContratoComToken() {
               return (
                 <div key={label} aria-current={atual ? 'step' : undefined} className="relative flex flex-col items-center gap-2 text-xs">
                   {index > 0 && <span className={`absolute right-1/2 top-4 h-px w-full ${completo || atual ? 'bg-primaria' : 'bg-linha'}`} />}
-                  <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${atual || completo ? 'border-sucesso bg-primaria text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto-suave'}`}>
+                  <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border text-xs font-bold ${atual || completo ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'border-linha bg-superficie text-texto-suave'}`}>
                     {completo ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
                   </span>
                   <span className={atual || completo ? 'font-semibold text-texto' : 'text-texto-suave'}>{label}</span>
@@ -580,8 +580,8 @@ function FecharContratoComToken() {
               <pre className="whitespace-pre-wrap font-sans">{textoContrato}</pre>
             </article>
             {contrato.incluir_termo_imagem && (
-              <div className="rounded-2xl border border-aviso/40 bg-superficie p-4">
-                <h3 className="font-semibold text-aviso">Termo de Autorização de Uso de Imagem</h3>
+              <div className="rounded-2xl border border-destaque bg-superficie-suave p-4">
+                <h3 className="font-semibold text-texto-destaque">Termo de Autorização de Uso de Imagem</h3>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-texto">{contrato.texto_termo_imagem}</p>
                 <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm font-medium text-texto">
                   <input type="checkbox" checked={aceiteImagem} onChange={(event) => setAceiteImagem(event.target.checked)} className="mt-1 h-4 w-4 accent-primaria" />
@@ -622,7 +622,7 @@ function FecharContratoComToken() {
         )}
 
         {etapa === 3 && (
-          <section className="contract-print-target rounded-3xl border border-sucesso bg-superficie p-6 text-center shadow-cartao sm:p-10 print:border-0 print:p-0 print:shadow-none">
+          <section className="contract-print-target rounded-3xl border border-linha bg-superficie p-6 text-center shadow-cartao sm:p-10 print:border-0 print:p-0 print:shadow-none">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primaria text-texto-sobre-primaria print:hidden"><CheckCircle2 className="h-8 w-8" /></div>
             <h2 className="mt-4 text-2xl font-bold uppercase tracking-[-0.02em] text-primaria print:text-texto">Contrato Assinado com Sucesso!</h2>
             <p className="mt-2 text-sm text-texto-suave">{contrato.titulo_projeto} · {formatarMoeda(contrato.valor_total)}</p>
@@ -651,7 +651,11 @@ function FecharContratoComToken() {
             {produtora?.nome_produtora && (
               <div className="mt-6 border-t border-linha pt-4 text-left">
                 <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Contratada</p>
-                <p className="mt-2 font-[cursive] text-3xl italic text-texto">{produtora.nome_produtora}</p>
+                {/erick nascimento/i.test(produtora.nome_produtora) ? (
+                  <Image src="/marca/assinatura-escura.png" alt={produtora.nome_produtora} width={1307} height={318} className="mt-2 h-12 w-auto object-contain object-left" />
+                ) : (
+                  <p className="mt-2 text-2xl font-bold text-texto">{produtora.nome_produtora}</p>
+                )}
                 <div className="mt-1 h-px w-64 max-w-full bg-linha" />
                 <p className="mt-1 text-xs text-texto-suave">{produtora.nome_produtora}{produtora.documento_produtora ? ` · ${produtora.documento_produtora}` : ''}</p>
               </div>
