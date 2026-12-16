@@ -106,8 +106,8 @@ export function ArquivosDoPost({ itemId }: { itemId: string }) {
             <li key={arquivo.id} className="min-w-0">
               <button type="button" onClick={() => setAberto(indice)} className="obs-focus relative block aspect-[4/5] w-full overflow-hidden rounded-lg border border-linha" aria-label={`Ver ${arquivo.nome || `slide ${indice + 1}`}`}>
                 <MidiaArquivo arquivo={arquivo} className="h-full w-full" />
-                <span className="absolute left-1 top-1 rounded-full bg-preto/60 px-1.5 text-xs font-bold text-texto">{indice + 1}</span>
-                {ehVideo(arquivo) && <span className="absolute right-1 top-1 rounded-full bg-preto/60 p-1 text-texto"><Play className="h-3 w-3" aria-hidden="true" /></span>}
+                <span className="absolute left-1 top-1 rounded-full bg-preto/60 px-1.5 text-xs font-bold text-off-white">{indice + 1}</span>
+                {ehVideo(arquivo) && <span className="absolute right-1 top-1 rounded-full bg-preto/60 p-1 text-off-white"><Play className="h-3 w-3" aria-hidden="true" /></span>}
               </button>
               {confirmar === arquivo.id ? (
                 <div className="mt-1 flex gap-1">
@@ -144,7 +144,7 @@ export function FilaArquivos({ fila, onFila }: { fila: File[]; onFila: (lista: F
                   ? <video src={url} muted playsInline preload="metadata" className="h-full w-full bg-preto object-cover" />
                   // eslint-disable-next-line @next/next/no-img-element
                   : <img src={url} alt={arquivo.name} className="h-full w-full object-cover" />}
-                <span className="absolute left-1 top-1 rounded-full bg-preto/60 px-1.5 text-xs font-bold text-texto">{indice + 1}</span>
+                <span className="absolute left-1 top-1 rounded-full bg-preto/60 px-1.5 text-xs font-bold text-off-white">{indice + 1}</span>
               </span>
               <ControlesOrdem indice={indice} total={fila.length} nome={arquivo.name} onMover={(para) => onFila(mover(fila, indice, para))} onRemover={() => onFila(fila.filter((_, i) => i !== indice))} />
             </li>
@@ -178,8 +178,8 @@ export function Visualizador({ arquivos, indice, onTrocar, onFechar }: { arquivo
         </div>
         <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-6" onClick={(e) => e.stopPropagation()}>
           {atual && <MidiaArquivo key={atual.id} arquivo={atual} controles className="max-h-full max-w-full rounded-lg !object-contain" />}
-          {indice > 0 && <button type="button" onClick={() => onTrocar(indice - 1)} aria-label="Anterior" className="obs-focus absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-texto"><ArrowLeft className="h-5 w-5" /></button>}
-          {indice < arquivos.length - 1 && <button type="button" onClick={() => onTrocar(indice + 1)} aria-label="Próximo" className="obs-focus absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-texto"><ArrowRight className="h-5 w-5" /></button>}
+          {indice > 0 && <button type="button" onClick={() => onTrocar(indice - 1)} aria-label="Anterior" className="obs-focus absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-off-white"><ArrowLeft className="h-5 w-5" /></button>}
+          {indice < arquivos.length - 1 && <button type="button" onClick={() => onTrocar(indice + 1)} aria-label="Próximo" className="obs-focus absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-off-white"><ArrowRight className="h-5 w-5" /></button>}
         </div>
       </div>
     </JanelaNoTopo>

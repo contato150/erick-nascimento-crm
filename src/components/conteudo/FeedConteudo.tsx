@@ -147,8 +147,8 @@ function QuadroFeed({ item }: { item: ItemConteudo }) {
           </span>
         )}
         <span className="absolute right-1 top-1 flex gap-1">
-          {lista.length > 1 && <span className="rounded bg-preto/60 px-1 text-xs font-bold text-texto">1/{lista.length}</span>}
-          {(item.formato === 'reels' || (capa && ehVideo(capa))) && <span className="rounded bg-preto/60 p-0.5 text-texto"><IconeFormato formato="reels" className="h-2.5 w-2.5" /></span>}
+          {lista.length > 1 && <span className="rounded bg-preto/60 px-1 text-xs font-bold text-off-white">1/{lista.length}</span>}
+          {(item.formato === 'reels' || (capa && ehVideo(capa))) && <span className="rounded bg-preto/60 p-0.5 text-off-white"><IconeFormato formato="reels" className="h-2.5 w-2.5" /></span>}
         </span>
         <span className="absolute bottom-1 left-1 rounded-full bg-preto/60"><SeloEtapa etapa={item.etapa} pequeno /></span>
       </button>

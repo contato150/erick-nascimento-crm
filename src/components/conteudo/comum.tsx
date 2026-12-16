@@ -97,10 +97,10 @@ export function Miniatura({ item, className = 'h-14 w-14 rounded-lg', mostrarQua
         </span>
       )}
       {primeiro && ehVideo(primeiro) && (
-        <span className="absolute left-1 top-1 rounded-full bg-preto/60 p-0.5 text-texto"><Play className="h-2.5 w-2.5" aria-hidden="true" /></span>
+        <span className="absolute left-1 top-1 rounded-full bg-preto/60 p-0.5 text-off-white"><Play className="h-2.5 w-2.5" aria-hidden="true" /></span>
       )}
       {mostrarQuantidade && lista.length > 1 && (
-        <span className="absolute right-1 top-1 rounded-full bg-preto/60 px-1.5 text-xs font-bold text-texto">{lista.length}</span>
+        <span className="absolute right-1 top-1 rounded-full bg-preto/60 px-1.5 text-xs font-bold text-off-white">{lista.length}</span>
       )}
     </span>
   );

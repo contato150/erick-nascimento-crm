@@ -283,9 +283,9 @@ function CartaoPost({ item, numero, total, token, nome, comentarios, onAtualizar
           </div>
           {item.arquivos.length > 1 && (
             <>
-              <span className="absolute right-3 top-3 rounded-full bg-preto/60 px-2 py-0.5 text-xs font-bold text-texto">{slide + 1}/{item.arquivos.length}</span>
-              {slide > 0 && <button type="button" onClick={() => irPara(slide - 1)} aria-label="Slide anterior" className="obs-focus absolute left-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-texto sm:flex"><ChevronLeft className="h-5 w-5" /></button>}
-              {slide < item.arquivos.length - 1 && <button type="button" onClick={() => irPara(slide + 1)} aria-label="Próximo slide" className="obs-focus absolute right-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-texto sm:flex"><ChevronRight className="h-5 w-5" /></button>}
+              <span className="absolute right-3 top-3 rounded-full bg-preto/60 px-2 py-0.5 text-xs font-bold text-off-white">{slide + 1}/{item.arquivos.length}</span>
+              {slide > 0 && <button type="button" onClick={() => irPara(slide - 1)} aria-label="Slide anterior" className="obs-focus absolute left-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-off-white sm:flex"><ChevronLeft className="h-5 w-5" /></button>}
+              {slide < item.arquivos.length - 1 && <button type="button" onClick={() => irPara(slide + 1)} aria-label="Próximo slide" className="obs-focus absolute right-2 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-preto/60 text-off-white sm:flex"><ChevronRight className="h-5 w-5" /></button>}
               <div className="flex justify-center gap-1.5 py-2.5">
                 {item.arquivos.map((a, i) => (
                   <button key={a.id} type="button" onClick={() => irPara(i)} aria-label={`Ir para o slide ${i + 1}`} aria-current={i === slide} className="flex h-6 w-6 items-center justify-center">
