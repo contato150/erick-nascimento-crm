@@ -8,6 +8,7 @@ import {
   chamarAsaas,
   conexaoAsaasDoUsuario,
   hashToken,
+  liberarCobrancasAbertas,
   type AmbienteAsaas,
 } from '@/lib/asaas-recebimentos';
 
@@ -76,6 +77,10 @@ export async function POST(request: NextRequest) {
     if (anterior?.webhookId) {
       await chamarAsaas(anterior.chave, anterior.ambiente, `/webhooks/${encodeURIComponent(anterior.webhookId)}`, { method: 'DELETE' }).catch(() => null);
     }
+    // Trocou de teste para real (ou o contrário): as cobranças abertas do outro ambiente não valem mais.
+    if (anterior && anterior.ambiente !== ambiente) {
+      await liberarCobrancasAbertas(admin, anterior);
+    }
     const tokenAviso = gerarTokenWebhook();
     const webhook = await chamarAsaas<{ id?: string }>(chave, ambiente, '/webhooks', {
       method: 'POST',
@@ -117,6 +122,7 @@ export async function DELETE() {
   if (conexao?.webhookId) {
     await chamarAsaas(conexao.chave, conexao.ambiente, `/webhooks/${encodeURIComponent(conexao.webhookId)}`, { method: 'DELETE' }).catch(() => null);
   }
+  if (conexao) await liberarCobrancasAbertas(admin, conexao);
   await admin.from('asaas_conexoes').delete().eq('user_id', user.id);
   return json({ ok: true });
 }

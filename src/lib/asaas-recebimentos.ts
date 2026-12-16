@@ -107,3 +107,28 @@ export function celularParaAsaas(valor: unknown) {
   if (digitos.length >= 12 && digitos.startsWith('55')) digitos = digitos.slice(2);
   return digitos.length === 10 || digitos.length === 11 ? digitos : '';
 }
+
+/**
+ * Cancela no Asaas as cobranças ainda não pagas da conta antiga e solta as parcelas
+ * para gerar cobrança nova. Usado ao desconectar ou ao trocar de teste para real (ou o contrário),
+ * para nenhuma parcela ficar presa a um link de outra conta.
+ */
+export async function liberarCobrancasAbertas(admin: SupabaseClient, conexaoAntiga: ConexaoAsaas) {
+  const { data } = await admin
+    .from('lancamentos_financeiros')
+    .select('id, asaas_cobranca_id')
+    .eq('user_id', conexaoAntiga.userId)
+    .neq('status', 'pago')
+    .not('asaas_cobranca_id', 'is', null)
+    .limit(300);
+  for (const linha of data || []) {
+    await chamarAsaas(conexaoAntiga.chave, conexaoAntiga.ambiente, `/payments/${encodeURIComponent(String(linha.asaas_cobranca_id))}`, { method: 'DELETE' }).catch(() => null);
+  }
+  if (data?.length) {
+    await admin
+      .from('lancamentos_financeiros')
+      .update({ asaas_cobranca_id: null, asaas_link: null, asaas_status: null })
+      .in('id', data.map((linha) => linha.id))
+      .eq('user_id', conexaoAntiga.userId);
+  }
+}
