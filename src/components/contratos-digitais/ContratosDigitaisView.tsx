@@ -10,7 +10,7 @@ import type { ContratoCRM } from '@/components/crm-types';
 import ModelosContratoEditor from '@/components/contratos-digitais/ModelosContratoEditor';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { formatarMoeda } from '@/lib/crm-format';
-import { linkAssinaturaContrato, linkWhatsAppContrato } from '@/lib/envio-contrato';
+import { linkAssinaturaContrato, linkWhatsAppContrato, whatsappInternacional } from '@/lib/envio-contrato';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import type { ContratoTemplate } from '@/lib/contract-templates';
 
@@ -49,8 +49,7 @@ export default function ContratosDigitaisView({
   onEditarContrato,
   onCancelarContrato,
   onNovoContrato,
-  lembreteAuto,
-  onAlterarLembreteAuto,
+  onAlterarLembrete,
   onLinkEnviado,
 }: {
   contratos: ContratoCRM[];
@@ -62,11 +61,10 @@ export default function ContratosDigitaisView({
   onEditarContrato: (id: string) => void;
   onCancelarContrato: (contrato: ContratoCRM) => Promise<boolean>;
   onNovoContrato: () => void;
-  lembreteAuto: boolean;
-  onAlterarLembreteAuto: (ligado: boolean) => Promise<void>;
+  onAlterarLembrete: (id: string, ativo: boolean) => Promise<void>;
   onLinkEnviado: (id: string) => void;
 }) {
-  const [salvandoLembrete, setSalvandoLembrete] = useState(false);
+  const [salvandoLembrete, setSalvandoLembrete] = useState('');
   const [filtro, setFiltro] = useState<FiltroStatus>('todos');
   const [busca, setBusca] = useState('');
   const [editorAberto, setEditorAberto] = useState(false);
@@ -147,17 +145,22 @@ export default function ContratosDigitaisView({
 
   const rubrica = nomeProdutora.trim() || 'Sua empresa';
 
-  async function alternarLembrete() {
-    setSalvandoLembrete(true);
+  async function alternarLembrete(contrato: ContratoCRM) {
+    const ativar = !contrato.lembrete_ativo;
+    if (ativar && !whatsappInternacional(contrato.clientes?.whatsapp)) {
+      onNotificar('Este cliente está sem WhatsApp válido. Corrija o número em Clientes para ligar o lembrete.', true);
+      return;
+    }
+    setSalvandoLembrete(contrato.id);
     try {
-      await onAlterarLembreteAuto(!lembreteAuto);
-      onNotificar(!lembreteAuto
-        ? 'Lembrete automático ligado. Ele sai de manhã, entre 9h e 10h, pelo WhatsApp do QR Code.'
-        : 'Lembrete automático desligado.');
+      await onAlterarLembrete(contrato.id, ativar);
+      onNotificar(ativar
+        ? `Lembrete ligado para ${String(contrato.clientes?.nome || 'o cliente').split(/\s+/)[0]}. Se não assinar, ele recebe até 2 lembretes de manhã pelo WhatsApp do QR Code.`
+        : 'Lembrete desligado para este contrato.');
     } catch (erro) {
       onNotificar(erro instanceof Error ? erro.message : 'Não foi possível salvar.', true);
     } finally {
-      setSalvandoLembrete(false);
+      setSalvandoLembrete('');
     }
   }
 
@@ -204,17 +207,12 @@ export default function ContratosDigitaisView({
         </button>
       </div>
 
-      <section className="rounded-2xl border border-linha bg-superficie p-4">
-        <div className="flex items-start gap-4">
-          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${lembreteAuto ? 'bg-primaria text-texto-sobre-primaria' : 'bg-superficie-suave text-texto-suave'}`}><BellRing className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-texto">Lembrete automático de assinatura</p>
-            <p className="mt-0.5 text-xs text-texto-suave">Se o cliente não assinar, o CRM lembra ele pelo WhatsApp do QR Code: 2 dias depois do envio e mais uma vez 3 dias depois. No máximo 2 lembretes, sempre de manhã, entre 9h e 10h. Só vale para contratos que você enviou pelo botão Enviar ou Copiar link.</p>
-            <p className="mt-1 text-xs text-texto-suave">O computador que mantém o WhatsApp conectado precisa estar ligado nesse horário. Se não estiver, tenta no dia seguinte.</p>
-          </div>
-          <button type="button" role="switch" aria-checked={lembreteAuto} aria-label="Lembrete automático de assinatura" disabled={salvandoLembrete} onClick={() => void alternarLembrete()} className={`relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${lembreteAuto ? 'bg-primaria' : 'bg-linha-forte'}`}>
-            <span className={`inline-block h-5 w-5 rounded-full bg-off-white shadow transition ${lembreteAuto ? 'translate-x-6' : 'translate-x-1'}`} />
-          </button>
+      <section className="flex items-start gap-4 rounded-2xl border border-linha bg-superficie p-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-superficie-suave text-texto-suave"><BellRing className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold text-texto">Lembrete automático de assinatura</p>
+          <p className="mt-0.5 text-xs text-texto-suave">Toque em <strong className="text-texto">Lembrete</strong> no contrato que merece. Se o cliente não assinar, o CRM manda até 2 lembretes pelo WhatsApp do QR Code: o 1º na manhã seguinte (ou 2 dias depois, se você acabou de enviar o link) e o 2º três dias depois. Sempre entre 9h e 10h.</p>
+          <p className="mt-1 text-xs text-texto-suave">O computador que mantém o WhatsApp conectado precisa estar ligado nesse horário. Se não estiver, tenta no dia seguinte.</p>
         </div>
       </section>
 
@@ -264,7 +262,8 @@ export default function ContratosDigitaisView({
                   <span className="text-xs text-texto-suave">{contrato.numero_contrato || 'Sem número'} · {status === 'assinados' ? `assinado em ${dataCurta(contrato.assinado_em)}` : dataCurta(contrato.created_at)}</span>
                   {status === 'esperando' && <SituacaoEnvio contrato={contrato} />}
                 </div>
-                <div className="ml-auto flex items-center gap-2">
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                  {status === 'esperando' && (contrato.lembrete_assinatura_qtd || 0) < 2 && <button type="button" role="switch" aria-checked={Boolean(contrato.lembrete_ativo)} disabled={salvandoLembrete === contrato.id} onClick={() => void alternarLembrete(contrato)} title={contrato.lembrete_ativo ? 'Lembrete ligado: toque para desligar' : 'Ligar lembrete automático'} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold transition disabled:opacity-60 ${contrato.lembrete_ativo ? 'border-primaria bg-destaque/30 text-texto' : 'border-linha text-texto-suave hover:bg-superficie-suave'}`}><BellRing className="h-3.5 w-3.5" /> {contrato.lembrete_ativo ? 'Lembrete ligado' : 'Lembrete'}</button>}
                   {status === 'esperando' && <button type="button" onClick={() => enviarPorWhatsapp(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90"><Send className="h-3.5 w-3.5" /> Enviar</button>}
                   <button type="button" onClick={() => onVerContrato(contrato.id)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><Eye className="h-3.5 w-3.5" /> Ver</button>
                   {status !== 'cancelados' && <MenuContrato

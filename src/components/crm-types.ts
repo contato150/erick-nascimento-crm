@@ -29,6 +29,8 @@ export interface ContratoCRM {
   link_enviado_em?: string | null;
   lembrete_assinatura_qtd?: number | null;
   lembrete_assinatura_em?: string | null;
+  lembrete_ativo?: boolean | null;
+  lembrete_ativado_em?: string | null;
   /** Orçamento do funil que originou o contrato. */
   orcamento_id?: string | null;
   cliente_id?: string | null;

@@ -4,10 +4,10 @@ import { chamarPonte, estadoDaPonte, PonteIndisponivel, ponteConfigurada } from 
 import { mensagemLembreteAssinatura, whatsappInternacional } from '@/lib/envio-contrato';
 
 // Roda uma vez por dia às 9h de Maceió (vercel.json).
-// Para quem ligou "Lembrete automático" em Contratos Digitais, manda pelo WhatsApp do QR Code
-// no máximo 2 lembretes por contrato: 2 dias depois do envio do link e 3 dias depois do 1º lembrete.
-// Só entra contrato cujo link foi mandado pelo CRM (link_enviado_em), aguardando assinatura
-// e com o evento ainda por vir. Se o WhatsApp da conta não estiver conectado, pula e tenta amanhã.
+// Só para os contratos em que o dono ligou o sininho "Lembrete" (lembrete_ativo), aguardando
+// assinatura e com o evento ainda por vir. No máximo 2 lembretes pelo WhatsApp do QR Code:
+// o 1º na manhã seguinte à escolha (ou 2 dias depois do envio do link, se ele foi mandado agora),
+// o 2º 3 dias depois do 1º. Se o WhatsApp da conta não estiver conectado, pula e tenta amanhã.
 
 export const maxDuration = 60;
 
@@ -21,6 +21,7 @@ type Contrato = {
   token_assinatura: string | null;
   data_evento: string | null;
   link_enviado_em: string | null;
+  lembrete_ativado_em: string | null;
   lembrete_assinatura_qtd: number | null;
   lembrete_assinatura_em: string | null;
   cliente_id: string | null;
@@ -29,13 +30,22 @@ type Contrato = {
 
 const esperar = (ms: number) => new Promise((resolver) => setTimeout(resolver, ms));
 
+const hora = 60 * 60 * 1000;
+const tempo = (valor: string | null) => (valor ? new Date(valor).getTime() : NaN);
+
 function devido(contrato: Contrato, agora: number) {
   const qtd = contrato.lembrete_assinatura_qtd || 0;
-  if (qtd >= 2 || !contrato.link_enviado_em) return false;
-  const base = qtd === 0 ? contrato.link_enviado_em : contrato.lembrete_assinatura_em;
-  const espera = qtd === 0 ? 2 * DIA : 3 * DIA;
-  const desde = base ? new Date(base).getTime() : NaN;
-  return Number.isFinite(desde) && agora - desde >= espera - 60 * 60 * 1000;
+  if (qtd >= 2) return false;
+  if (qtd === 1) {
+    const ultimo = tempo(contrato.lembrete_assinatura_em);
+    return Number.isFinite(ultimo) && agora >= ultimo + 3 * DIA - hora;
+  }
+  const ativado = tempo(contrato.lembrete_ativado_em);
+  if (!Number.isFinite(ativado)) return false;
+  let quando = ativado + 12 * hora; // na manhã seguinte à escolha
+  const enviado = tempo(contrato.link_enviado_em);
+  if (Number.isFinite(enviado)) quando = Math.max(quando, enviado + 2 * DIA - hora);
+  return agora >= quando;
 }
 
 export async function GET(request: NextRequest) {
@@ -47,11 +57,14 @@ export async function GET(request: NextRequest) {
 
   const site = (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin).replace(/\/+$/, '');
   const admin = createAdminClient();
-  const { data: contas, error: erroContas } = await admin
-    .from('configuracoes_usuario')
+  const { data: marcados, error: erroContas } = await admin
+    .from('contratos')
     .select('user_id')
-    .eq('lembrete_assinatura_auto', true);
+    .eq('lembrete_ativo', true)
+    .in('status', ['aguardando_assinatura', 'pendente'])
+    .limit(1000);
   if (erroContas) return Response.json({ ok: false, erro: 'colunas do lembrete ainda não existem' }, { status: 500 });
+  const contas = [...new Set((marcados || []).map((linha) => String(linha.user_id)))].map((user_id) => ({ user_id }));
 
   const agora = Date.now();
   const hoje = new Date(agora - 3 * 60 * 60 * 1000).toISOString().slice(0, 10); // data de hoje em Maceió
@@ -61,12 +74,12 @@ export async function GET(request: NextRequest) {
     const userId = String(conta.user_id);
     const { data: lista } = await admin
       .from('contratos')
-      .select('id, user_id, numero_contrato, token_assinatura, data_evento, link_enviado_em, lembrete_assinatura_qtd, lembrete_assinatura_em, cliente_id, clientes(nome, whatsapp)')
+      .select('id, user_id, numero_contrato, token_assinatura, data_evento, link_enviado_em, lembrete_ativado_em, lembrete_assinatura_qtd, lembrete_assinatura_em, cliente_id, clientes(nome, whatsapp)')
       .eq('user_id', userId)
       .in('status', ['aguardando_assinatura', 'pendente'])
-      .not('link_enviado_em', 'is', null)
+      .eq('lembrete_ativo', true)
       .lt('lembrete_assinatura_qtd', 2)
-      .order('link_enviado_em', { ascending: true })
+      .order('lembrete_ativado_em', { ascending: true })
       .limit(50);
     const pendentes = ((lista || []) as unknown as Contrato[])
       .filter((c) => c.token_assinatura && (!c.data_evento || c.data_evento >= hoje) && devido(c, agora))

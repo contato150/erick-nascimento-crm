@@ -1258,17 +1258,21 @@ export async function marcarLinkContratoEnviado(contratoId: string) {
   if (error) console.warn('[contrato] não deu para marcar o envio do link', error.message);
 }
 
-export async function salvarLembreteAssinaturaAuto(ligado: boolean) {
+// Liga ou desliga o lembrete automático de assinatura de um contrato.
+export async function definirLembreteContrato(contratoId: string, ativo: boolean) {
   const supabase = createClient();
   const user = await getAuthenticatedUser(supabase);
-  const { error } = await supabase.from('configuracoes_usuario').upsert(
-    { user_id: user.id, lembrete_assinatura_auto: ligado, updated_at: new Date().toISOString() },
-    { onConflict: 'user_id' },
-  );
-  if (error && /lembrete_assinatura_auto/.test(error.message)) {
-    throw new Error('Falta rodar o SQL do lembrete automático no Supabase (arquivo colar-no-supabase-lembrete-assinatura.sql).');
+  const agora = new Date().toISOString();
+  const { error } = await supabase
+    .from('contratos')
+    .update({ lembrete_ativo: ativo, lembrete_ativado_em: ativo ? agora : null })
+    .eq('id', contratoId)
+    .eq('user_id', user.id);
+  if (error && /lembrete_ativ/.test(error.message)) {
+    throw new Error('Falta rodar o SQL do lembrete no Supabase (arquivo colar-no-supabase-lembrete-assinatura.sql).');
   }
-  assertNoSupabaseError(error, 'Não foi possível salvar o lembrete automático');
+  assertNoSupabaseError(error, 'Não foi possível salvar o lembrete');
+  return agora;
 }
 
 export async function atualizarConfiguracoesProdutora(dados: Partial<ConfiguracoesProdutora>) {

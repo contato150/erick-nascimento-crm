@@ -52,7 +52,7 @@ import {
   type NovoWebhookFormularioInput,
   type ConfiguracoesIntegracoesInput,
   marcarLinkContratoEnviado,
-  salvarLembreteAssinaturaAuto,
+  definirLembreteContrato,
 } from '@/lib/crm-service';
 import {
   AgendaCalendar,
@@ -1464,10 +1464,9 @@ export default function CRMPage() {
             onEditarContrato={editarDocumentoContrato}
             onCancelarContrato={handleCancelarContrato}
             onNovoContrato={() => abrirContratoDoOrcamento()}
-            lembreteAuto={Boolean((config as { lembrete_assinatura_auto?: boolean }).lembrete_assinatura_auto)}
-            onAlterarLembreteAuto={async (ligado) => {
-              await salvarLembreteAssinaturaAuto(ligado);
-              setConfig((atual) => ({ ...atual, lembrete_assinatura_auto: ligado } as typeof atual));
+            onAlterarLembrete={async (id, ativo) => {
+              const quando = await definirLembreteContrato(id, ativo);
+              setContratos((atuais) => atuais.map((item) => item.id === id ? { ...item, lembrete_ativo: ativo, lembrete_ativado_em: ativo ? quando : null } : item));
             }}
             onLinkEnviado={(id) => {
               const agora = new Date().toISOString();
