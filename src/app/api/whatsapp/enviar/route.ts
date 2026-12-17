@@ -40,6 +40,15 @@ export async function GET() {
   return json({ ok: true, configurado: Boolean(conexao?.token), numero: conexao?.numeroExibicao || null });
 }
 
+// Mesmo formato da função normalizar_telefone do banco.
+function telefoneNormalizado(telefone: string) {
+  let d = (telefone || '').replace(/\D/g, '');
+  if (d.startsWith('55') && (d.length === 12 || d.length === 13)) d = d.slice(2);
+  if (d.length === 10 && /[6-9]/.test(d[2])) d = `${d.slice(0, 2)}9${d.slice(2)}`;
+  if (d.length > 11) d = d.slice(-11);
+  return d;
+}
+
 function mensagemDeErroMeta(codigo: number | undefined, mensagem: string) {
   if (codigo === 131047 || /24 hours|re-engagement/i.test(mensagem)) {
     return 'Passaram mais de 24 horas desde a última mensagem do cliente. Pelo WhatsApp oficial, agora só é possível enviar um modelo aprovado pela Meta. Use "Abrir no WhatsApp" para responder pelo celular.';
@@ -75,7 +84,7 @@ export async function POST(request: NextRequest) {
   // Número salvo sem o código do país (ex.: "82 99144-1871"): assume Brasil.
   if (telefone.length === 10 || telefone.length === 11) telefone = `55${telefone}`;
   const mensagem = typeof body.mensagem === 'string' ? body.mensagem.trim() : '';
-  const leadId = typeof body.lead_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.lead_id) ? body.lead_id : null;
+  let leadId = typeof body.lead_id === 'string' && /^[0-9a-f-]{36}$/i.test(body.lead_id) ? body.lead_id : null;
   if (telefone.length < 10 || telefone.length > 15) return json({ ok: false, error: 'Telefone inválido.' }, 400);
   if (!mensagem) return json({ ok: false, error: 'Escreva a mensagem.' }, 400);
   if (mensagem.length > 4096) return json({ ok: false, error: 'A mensagem passou de 4096 caracteres.' }, 400);
@@ -89,6 +98,16 @@ export async function POST(request: NextRequest) {
       .eq('user_id', user.id)
       .maybeSingle();
     if (!lead) return json({ ok: false, error: 'Orçamento não encontrado.' }, 404);
+  } else {
+    // Conversa aberta sem orçamento: liga a mensagem ao orçamento do mesmo telefone, se houver.
+    const { data: doTelefone } = await admin
+      .from('orcamentos_leads')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('telefone_normalizado', telefoneNormalizado(telefone))
+      .order('updated_at', { ascending: false })
+      .limit(1);
+    leadId = typeof doTelefone?.[0]?.id === 'string' ? doTelefone[0].id : null;
   }
 
   let providerId: string | null = null;
@@ -155,5 +174,15 @@ export async function POST(request: NextRequest) {
   if (erroRegistro) console.error('Mensagem enviada, mas não foi registrada no CRM.', erroRegistro.message);
 
   if (erro) return json({ ok: false, error: erro, mensagem: registro ?? null }, 502);
+  // Respondeu: as mensagens do cliente nesta conversa deixam de contar como não lidas.
+  if (leadId) {
+    await admin
+      .from('conversas_whatsapp')
+      .update({ lida_em: new Date().toISOString() })
+      .eq('user_id', user.id)
+      .eq('lead_id', leadId)
+      .eq('direcao', 'entrada')
+      .is('lida_em', null);
+  }
   return json({ ok: true, mensagem: registro ?? null });
 }

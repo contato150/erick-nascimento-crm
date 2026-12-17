@@ -121,7 +121,7 @@ export default function WhatsAppQrCode() {
             {status === 'reconectando' && <span className="rounded-full bg-aviso/15 px-2 py-0.5 text-xs font-bold text-aviso">Reconectando</span>}
           </div>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-texto-suave">
-            Conecte como no WhatsApp Web. Cada cliente novo que escrever vira lead em Orçamentos, e você recebe uma notificação. Você continua respondendo pelo celular.
+            Conecte como no WhatsApp Web. Cada cliente novo que escrever vira lead em Orçamentos, e você recebe uma notificação. Pode responder pelo CRM ou pelo celular: as respostas do celular também aparecem na conversa do CRM.
           </p>
         </div>
       </div>
@@ -136,7 +136,7 @@ export default function WhatsAppQrCode() {
       {!online && (
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-aviso/30 p-3 text-sm text-aviso">
           <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>O servidor que mantém a conexão do WhatsApp está desligado agora. Enquanto isso, as mensagens novas não viram lead (elas continuam no seu celular).</span>
+          <span>O servidor que mantém a conexão do WhatsApp está desligado agora (o computador pode estar desligado ou dormindo). As mensagens continuam no seu celular e as dos últimos 3 dias entram no CRM quando ele voltar.</span>
         </div>
       )}
 

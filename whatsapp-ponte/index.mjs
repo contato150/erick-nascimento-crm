@@ -58,6 +58,11 @@ const log = pino({ level: process.env.LOG_LEVEL || 'info' });
 const logBaileys = pino({ level: 'silent' });
 const ID_VALIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Mensagens que chegaram com a ponte desligada só são repassadas se forem destes últimos dias. */
+const ATRASO_MAXIMO_S = 3 * 24 * 60 * 60;
+/** Fila de mensagens que o CRM não recebeu (internet fora, por exemplo). */
+const FILA_MAXIMA = 500;
+
 /** @type {Map<string, Sessao>} */
 const sessoes = new Map();
 
@@ -118,6 +123,8 @@ class Sessao {
     this.tentativas = 0;
     this.encerrando = false;
     this.timer = null;
+    this.fila = []; // mensagens ainda não entregues ao CRM
+    this.enviadasPeloCrm = new Set(); // ids das mensagens que o próprio CRM mandou (já estão registradas lá)
     this.atualizadoEm = new Date().toISOString();
   }
 
@@ -219,8 +226,12 @@ class Sessao {
     });
 
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
-      if (type !== 'notify') return;
+      // 'notify' = mensagem nova agora. 'append' = chegou enquanto a ponte estava desligada
+      // (Mac dormindo, sem internet) ou foi enviada pelo próprio CRM: repassa as recentes.
+      if (type !== 'notify' && type !== 'append') return;
+      const limite = Math.floor(Date.now() / 1000) - ATRASO_MAXIMO_S;
       for (const m of messages) {
+        if (type === 'append' && Number(m.messageTimestamp || 0) < limite) continue;
         try {
           await this.repassar(m);
         } catch (e) {
@@ -247,7 +258,9 @@ class Sessao {
 
   async repassar(m) {
     const key = m.key || {};
-    if (key.fromMe) return; // só o que o cliente manda
+    const deMim = Boolean(key.fromMe);
+    // O que o próprio CRM enviou já está registrado lá.
+    if (deMim && key.id && this.enviadasPeloCrm.has(key.id)) return;
     const jid = key.remoteJid || '';
     if (!jid || jid.endsWith('@g.us') || jid.endsWith('@broadcast') || jid.endsWith('@newsletter')) return;
     const texto = textoDaMensagem(m.message);
@@ -261,34 +274,96 @@ class Sessao {
     if (this.numero && String(telefone).replace(/\D/g, '') === String(this.numero).replace(/\D/g, '')) return;
     if (!this.webhook) return;
     const ts = Number(m.messageTimestamp || 0);
+    // Respostas que você manda pelo celular também vão para o CRM (fromMe), para a conversa
+    // ficar completa e o card parar de mostrar "esperando resposta". O CRM só guarda essas
+    // respostas quando o contato já é um orçamento (conversa pessoal não vira card).
     const corpo = {
       provider: 'whatsapp-qr',
       remoteJid: telefone.replace(/:\d+@/, '@'),
-      pushName: m.pushName || '',
-      fromMe: false,
+      pushName: deMim ? '' : m.pushName || '', // em mensagem sua, o nome seria o seu
+      fromMe: deMim,
       conversation: texto.slice(0, 10_000),
       messageTimestamp: ts > 0 ? ts : Math.floor(Date.now() / 1000),
       message_id: key.id || '',
     };
-    for (let tentativa = 1; tentativa <= 4; tentativa++) {
-      try {
-        const r = await fetch(this.webhook, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(corpo),
-          signal: AbortSignal.timeout(15_000),
-        });
-        if (r.ok) return;
-        if (r.status >= 400 && r.status < 500) {
-          log.warn({ conta: this.id.slice(0, 8), status: r.status }, 'CRM recusou a mensagem');
-          return;
-        }
-      } catch {
-        // rede: tenta de novo
-      }
+    for (let tentativa = 1; tentativa <= 3; tentativa++) {
+      const resultado = await this.entregar(corpo);
+      if (resultado !== 'falhou') return;
       await new Promise((ok) => setTimeout(ok, 2_000 * tentativa));
     }
-    log.error({ conta: this.id.slice(0, 8) }, 'mensagem não entregue ao CRM após 4 tentativas');
+    // Não perde a mensagem: guarda e tenta de novo a cada minuto.
+    await this.enfileirar(corpo);
+  }
+
+  /** @returns {Promise<'ok' | 'recusado' | 'falhou'>} */
+  async entregar(corpo) {
+    if (!this.webhook) return 'falhou';
+    try {
+      const r = await fetch(this.webhook, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corpo),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (r.ok) return 'ok';
+      // 408/429 são temporários; os outros 4xx não adianta repetir.
+      if (r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) {
+        log.warn({ conta: this.id.slice(0, 8), status: r.status }, 'CRM recusou a mensagem');
+        return 'recusado';
+      }
+    } catch {
+      // rede
+    }
+    return 'falhou';
+  }
+
+  async enfileirar(corpo) {
+    this.fila.push(corpo);
+    if (this.fila.length > FILA_MAXIMA) this.fila.splice(0, this.fila.length - FILA_MAXIMA);
+    log.warn({ conta: this.id.slice(0, 8), naFila: this.fila.length }, 'CRM fora do ar: mensagem guardada para reenviar');
+    await this.salvarFila();
+  }
+
+  async salvarFila() {
+    try {
+      await mkdir(pastaDaSessao(this.id), { recursive: true });
+      await writeFile(path.join(pastaDaSessao(this.id), 'fila.json'), JSON.stringify(this.fila), { mode: 0o600 });
+    } catch (e) {
+      log.error({ conta: this.id.slice(0, 8), err: e?.message }, 'não foi possível salvar a fila');
+    }
+  }
+
+  async carregarFila() {
+    try {
+      const lista = JSON.parse(await readFile(path.join(pastaDaSessao(this.id), 'fila.json'), 'utf8'));
+      if (Array.isArray(lista)) this.fila = lista.slice(-FILA_MAXIMA);
+    } catch {
+      this.fila = [];
+    }
+  }
+
+  /** Reenvia, em ordem, o que ficou guardado. Para no primeiro erro de rede. */
+  async processarFila() {
+    if (!this.fila.length || this.processandoFila) return;
+    this.processandoFila = true;
+    const limite = Math.floor(Date.now() / 1000) - ATRASO_MAXIMO_S;
+    const tamanhoAntes = this.fila.length;
+    try {
+      while (this.fila.length) {
+        const corpo = this.fila[0];
+        if (Number(corpo.messageTimestamp || 0) >= limite) {
+          const resultado = await this.entregar(corpo);
+          if (resultado === 'falhou') break;
+        }
+        this.fila.shift();
+      }
+    } finally {
+      this.processandoFila = false;
+      if (this.fila.length !== tamanhoAntes) {
+        log.info({ conta: this.id.slice(0, 8), entregues: tamanhoAntes - this.fila.length, naFila: this.fila.length }, 'fila reenviada');
+        await this.salvarFila();
+      }
+    }
   }
 
   async enviarTexto(telefone, texto) {
@@ -305,7 +380,12 @@ class Sessao {
       if (e?.status) throw e;
     }
     const enviada = await this.sock.sendMessage(jid, { text: String(texto).slice(0, 4096) });
-    return enviada?.key?.id || null;
+    const id = enviada?.key?.id || null;
+    if (id) {
+      this.enviadasPeloCrm.add(id);
+      if (this.enviadasPeloCrm.size > 500) this.enviadasPeloCrm.delete(this.enviadasPeloCrm.values().next().value);
+    }
+    return id;
   }
 
   async encerrar({ sair }) {
@@ -321,7 +401,10 @@ class Sessao {
         // já fechado
       }
     }
-    if (sair) await rm(pastaDaSessao(this.id), { recursive: true, force: true });
+    if (sair) {
+      this.fila = [];
+      await rm(pastaDaSessao(this.id), { recursive: true, force: true });
+    }
     this.mudar(sair ? 'parado' : this.status, { qr: null, ...(sair ? { numero: null, nome: null, erro: null } : {}) });
   }
 }
@@ -346,6 +429,7 @@ async function restaurar() {
       if (!existsSync(path.join(base, id, 'auth', 'creds.json'))) continue;
       const s = await obterSessao(id);
       s.webhook = meta.webhook || null;
+      await s.carregarFila();
       await s.iniciar();
     } catch (e) {
       log.warn({ conta: id.slice(0, 8), err: e?.message }, 'não foi possível restaurar');
@@ -492,6 +576,9 @@ servidor.listen(PORTA, PUBLIC_URL ? '0.0.0.0' : '127.0.0.1', async () => {
   if (PUBLIC_URL) await avisarCrm();
   else abrirTunel();
   setInterval(avisarCrm, 5 * 60_000);
+  setInterval(() => {
+    for (const s of sessoes.values()) void s.processarFila().catch(() => {});
+  }, 60_000);
 });
 
 for (const sinal of ['SIGINT', 'SIGTERM']) {

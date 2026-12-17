@@ -333,6 +333,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                         <span className={`mt-1 flex items-center justify-end gap-1 text-xs ${saida ? 'text-sucesso/80' : 'text-texto-suave'}`}>
                           {formatarHoraLocal(m.created_at)}
                           {saida && m.status_envio === 'falhou' && <span className="font-semibold text-alerta">não enviada</span>}
+                          {saida && m.payload?.origem === 'app-celular' && <span>pelo celular</span>}
                           {saida && m.status_envio !== 'falhou' && <CheckCheck className="h-3 w-3" />}
                         </span>
                       </div>

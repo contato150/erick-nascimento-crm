@@ -13,6 +13,8 @@ export interface MensagemWhatsApp {
   status_envio?: string | null;
   erro_envio?: string | null;
   lida_em?: string | null;
+  /** origem 'app-celular' = resposta mandada pelo celular, fora do CRM. */
+  payload?: { provider?: string; origem?: string } | null;
 }
 
 export interface ConversaWhatsApp {
@@ -73,9 +75,16 @@ export function agruparConversas(mensagens: MensagemWhatsApp[]): ConversaWhatsAp
     const nome = [...lista].reverse().find((m) => m.cliente_nome?.trim())?.cliente_nome?.trim() || '';
     const leadId = [...lista].reverse().find((m) => m.lead_id)?.lead_id || null;
     let aguardandoDesde: string | null = null;
+    let naoLidas = 0;
     for (const m of lista) {
-      if (direcaoDe(m) === 'entrada') aguardandoDesde ??= m.created_at;
-      else aguardandoDesde = null;
+      if (direcaoDe(m) === 'entrada') {
+        aguardandoDesde ??= m.created_at;
+        if (!m.lida_em) naoLidas += 1;
+      } else if (m.status_envio !== 'falhou') {
+        // Já respondeu (pelo CRM ou pelo celular): o que veio antes conta como lido.
+        aguardandoDesde = null;
+        naoLidas = 0;
+      }
     }
     conversas.push({
       chave,
@@ -84,7 +93,7 @@ export function agruparConversas(mensagens: MensagemWhatsApp[]): ConversaWhatsAp
       leadId,
       mensagens: lista,
       ultima,
-      naoLidas: lista.filter((m) => direcaoDe(m) === 'entrada' && !m.lida_em).length,
+      naoLidas,
       aguardandoDesde,
     });
   }

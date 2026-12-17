@@ -225,7 +225,9 @@ function genericMessages(fields: Array<{ key: string; value: string }>): Incomin
   const fromMe = campoBooleano(fields, ['fromMe', 'from_me', 'isFromMe', 'sentByMe', 'enviado por mim']) ||
     ['saida', 'outgoing', 'outbound', 'sent', 'you', 'me'].includes(direcaoInformada);
   const timestamp = getPayloadField(fields, ['messageTimestamp', 'message_timestamp', 'timestamp', 'date']);
-  const payload: Record<string, string | boolean> = { provider: 'generic-whatsapp-webhook' };
+  const viaQr = getPayloadField(fields, ['provider']) === 'whatsapp-qr';
+  const payload: Record<string, string | boolean> = { provider: viaQr ? 'whatsapp-qr' : 'generic-whatsapp-webhook' };
+  if (viaQr && fromMe) payload.origem = 'app-celular';
   if (campoBooleano(fields, ['raio_x_test'])) payload.raio_x_test = true;
   const eventRaw = getPayloadField(fields, ['data do evento', 'data_evento', 'event date', 'date']);
   const eventDate = eventRaw ? parseWebhookDate(eventRaw) : null;
@@ -306,6 +308,46 @@ async function telefonesBloqueados(supabase: ReturnType<typeof createAdminClient
     return new Set<string>();
   }
   return new Set((data || []).map((r) => String(r.telefone_normalizado || '')).filter(Boolean));
+}
+
+// Resposta que a pessoa mandou pelo celular (WhatsApp por QR Code) só entra no CRM
+// quando o contato já é um orçamento: conversa pessoal não vira card.
+async function contatoJaEhOrcamento(
+  supabase: ReturnType<typeof createAdminClient>,
+  userId: string,
+  telefone: string,
+) {
+  const normalizado = telefoneNormalizado(telefone);
+  if (!normalizado) return false;
+  const { data, error } = await supabase
+    .from('orcamentos_leads')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('telefone_normalizado', normalizado)
+    .limit(1);
+  if (error) {
+    console.warn('[whatsapp-webhook] não foi possível conferir o orçamento do contato', error.message);
+    return false;
+  }
+  return Boolean(data?.length);
+}
+
+// Quem respondeu pelo celular já leu as mensagens do cliente: elas deixam de contar como não lidas.
+async function marcarEntradasComoLidas(
+  supabase: ReturnType<typeof createAdminClient>,
+  userId: string,
+  leadId: string,
+  ate: string,
+) {
+  const { error } = await supabase
+    .from('conversas_whatsapp')
+    .update({ lida_em: new Date().toISOString() })
+    .eq('user_id', userId)
+    .eq('lead_id', leadId)
+    .eq('direcao', 'entrada')
+    .is('lida_em', null)
+    .lte('created_at', ate);
+  if (error) console.warn('[whatsapp-webhook] não foi possível marcar as mensagens como lidas', error.message);
 }
 
 // Descobre de qual conta é o número que recebeu a mensagem.
@@ -418,6 +460,7 @@ export async function POST(request: NextRequest) {
     const results: Array<{ duplicate: boolean; leadId: string | null }> = [];
     let semDestino = 0;
     let bloqueadas = 0;
+    let pessoais = 0;
     const bloqueadosPorConta = new Map<string, Set<string>>();
     const avisarUsuarios = new Set<string>();
     for (const message of incoming) {
@@ -435,6 +478,11 @@ export async function POST(request: NextRequest) {
       }
       if (bloqueados.has(telefoneNormalizado(mensagem.cliente_telefone))) {
         bloqueadas += 1;
+        continue;
+      }
+      const respostaPeloCelular = mensagem.autor === 'voce' && mensagem.payload.provider !== 'whatsapp-cloud';
+      if (respostaPeloCelular && !(await contatoJaEhOrcamento(supabase, destino.userId, mensagem.cliente_telefone))) {
+        pessoais += 1;
         continue;
       }
       const { data, error } = await supabase.rpc('capturar_mensagem_whatsapp', {
@@ -455,6 +503,9 @@ export async function POST(request: NextRequest) {
         return errorJson('Não foi possível confirmar o processamento da mensagem.', 500);
       }
       if (data.duplicate !== true && mensagem.autor === 'cliente') avisarUsuarios.add(destino.userId);
+      if (data.duplicate !== true && mensagem.autor === 'voce' && typeof data.leadId === 'string') {
+        await marcarEntradasComoLidas(supabase, destino.userId, data.leadId, mensagem.timestamp);
+      }
       results.push({
         duplicate: data.duplicate === true,
         leadId: typeof data.leadId === 'string' ? data.leadId : null,
@@ -463,6 +514,7 @@ export async function POST(request: NextRequest) {
     // Aviso push (celular/computador) mesmo com o CRM fechado
     await Promise.allSettled([...avisarUsuarios].map((id) => enviarPushAoUsuario(supabase, id)));
     if (semDestino) console.warn('[whatsapp-webhook] mensagens sem conta conectada', { quantidade: semDestino });
+    if (pessoais) console.info('[whatsapp-webhook] respostas a contatos pessoais ignoradas', { quantidade: pessoais });
     if (bloqueadas) console.info('[whatsapp-webhook] mensagens de contatos bloqueados ignoradas', { quantidade: bloqueadas });
     console.info('[whatsapp-webhook] lote processado', {
       recebidas: incoming.length,
