@@ -5,10 +5,10 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { CheckCircle2, FileSignature, LoaderCircle, PenLine } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { renderizarTextoContrato } from '@/lib/contract-templates';
+import { dataAtualBrasil, juntarEnderecoCliente, montarTextoContratoPublico, type DadosClienteFechamento } from '@/lib/texto-contrato-publico';
 import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import LogAuditoriaAssinatura from '@/components/contratos-digitais/LogAuditoriaAssinatura';
-import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra } from '@/lib/dados-cliente-extra';
+import { extraDeCliente, extraParaRegistro, extraVazio } from '@/lib/dados-cliente-extra';
 import { formatarDataHoraLocal, formatarDataLocal, formatarMoeda } from '@/lib/crm-format';
 import {
   OPCOES_TIPO_DOCUMENTO,
@@ -23,21 +23,7 @@ import {
   type TipoDocumento,
 } from '@/lib/documento-cliente';
 
-interface DadosCliente {
-  nome: string;
-  cpf: string;
-  rg: string;
-  email: string;
-  whatsapp: string;
-  instagram: string;
-  cep: string;
-  rua: string;
-  bairro: string;
-  cidade: string;
-  estado: string;
-  numero_endereco: string;
-  complemento: string;
-}
+type DadosCliente = DadosClienteFechamento;
 
 interface ContratoPublico {
   id: string;
@@ -58,6 +44,7 @@ interface ContratoPublico {
   texto_contrato_gerado?: string | null;
   incluir_termo_imagem?: boolean;
   texto_termo_imagem?: string | null;
+  termo_imagem_aceito?: boolean | null;
   assinatura_base64?: string | null;
   assinado_em?: string | null;
   assinado_ip?: string | null;
@@ -93,15 +80,10 @@ function mascararCep(valor: string) {
   return somenteDigitos(valor).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
 }
 
-function juntarEndereco(dados: DadosCliente) {
-  return [
-    [dados.rua, dados.numero_endereco].filter(Boolean).join(', '),
-    dados.complemento,
-    dados.bairro,
-    [dados.cidade, dados.estado].filter(Boolean).join(' - '),
-    dados.cep ? `CEP ${dados.cep}` : '',
-  ].filter(Boolean).join(', ');
-}
+const juntarEndereco = juntarEnderecoCliente;
+
+/** Traço mínimo (em pixels) para valer como assinatura: evita que um toque sem querer vire "assinatura". */
+const TRACO_MINIMO_ASSINATURA = 80;
 
 export default function FecharContratoPage() {
   return (
@@ -116,6 +98,10 @@ function FecharContratoComToken() {
   const supabase = useMemo(() => createClient(), []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const desenhando = useRef(false);
+  const ultimoPonto = useRef<{ x: number; y: number } | null>(null);
+  const tamanhoTraco = useRef(0);
+  const assinaturaAtual = useRef('');
+  const larguraCanvas = useRef(0);
   const [dadosPublicos, setDadosPublicos] = useState<DadosPublicos | null>(null);
   const [cliente, setCliente] = useState<DadosCliente>(clienteInicial);
   const [extraCliente, setExtraCliente] = useState(extraVazio());
@@ -125,6 +111,7 @@ function FecharContratoComToken() {
   const [aceiteImagem, setAceiteImagem] = useState(false);
   const [aceiteLgpd, setAceiteLgpd] = useState(false);
   const [assinatura, setAssinatura] = useState('');
+  const [tracoCurto, setTracoCurto] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [salvandoDadosCliente, setSalvandoDadosCliente] = useState(false);
@@ -226,8 +213,13 @@ function FecharContratoComToken() {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || etapa !== 2) return;
+    larguraCanvas.current = 0;
     const ajustarCanvas = () => {
       const bounds = canvas.getBoundingClientRect();
+      // No celular a barra de endereço some ao rolar e dispara "resize" sem mudar a largura:
+      // nesse caso não mexe no campo, para não apagar a assinatura.
+      if (Math.round(bounds.width) === larguraCanvas.current) return;
+      larguraCanvas.current = Math.round(bounds.width);
       const ratio = Math.max(window.devicePixelRatio || 1, 1);
       canvas.width = bounds.width * ratio;
       canvas.height = bounds.height * ratio;
@@ -238,6 +230,12 @@ function FecharContratoComToken() {
         context.lineCap = 'round';
         context.lineJoin = 'round';
         context.strokeStyle = '#1A1A1A';
+        // Se já havia assinatura (ex.: girou o celular), desenha de novo para o que aparece ser o que será enviado.
+        if (assinaturaAtual.current) {
+          const imagem = new window.Image();
+          imagem.onload = () => context.drawImage(imagem, 0, 0, bounds.width, bounds.height);
+          imagem.src = assinaturaAtual.current;
+        }
       }
     };
     ajustarCanvas();
@@ -268,40 +266,13 @@ function FecharContratoComToken() {
 
   const textoContrato = useMemo(() => {
     if (!dadosPublicos) return '';
-    const { contrato, produtora } = dadosPublicos;
-    const dataEvento = contrato.data_evento ? formatarDataLocal(contrato.data_evento) : '';
-    const enderecoCompleto = juntarEndereco(cliente);
-    return renderizarTextoContrato(contrato.texto_contrato_gerado || contrato.conteudo_final || '', {
-      numero_contrato: contrato.numero_contrato || '',
-      nome_cliente: cliente.nome,
-      cpf_cliente: documentosCliente,
-      rg_cliente: cliente.rg,
-      ...variaveisContratoExtra(extraCliente),
-      email_cliente: cliente.email,
-      telefone_cliente: cliente.whatsapp,
-      endereco_cliente: enderecoCompleto,
-      instagram_cliente: cliente.instagram,
-      cep_cliente: cliente.cep,
-      cidade_cliente: cliente.cidade,
-      estado_cliente: cliente.estado,
-      tipo_trabalho: contrato.tipo_trabalho || '',
-      data_evento: dataEvento,
-      horario_evento: contrato.horario_evento || '',
-      local_evento: contrato.local_evento || '',
-      valor_total: formatarMoeda(contrato.valor_total),
-      valor_sinal: formatarMoeda(contrato.valor_sinal),
-      saldo_restante: formatarMoeda(Math.max(0, contrato.valor_total - contrato.valor_sinal)),
-      quantidade_parcelas: contrato.quantidade_parcelas || 1,
-      valor_parcela: formatarMoeda(
-        Math.max(0, contrato.valor_total - contrato.valor_sinal) / Math.max(1, contrato.quantidade_parcelas || 1),
-      ),
-      vencimento_sinal: contrato.vencimento_sinal ? formatarDataLocal(contrato.vencimento_sinal) : '',
-      forma_pagamento: contrato.forma_pagamento || 'Conforme acordado entre as partes',
-      nome_produtora: produtora?.nome_produtora || '',
-      documento_produtora: produtora?.documento_produtora || '',
-      endereco_produtora: produtora?.endereco_produtora || '',
-      cidade_foro: produtora?.cidade_foro || '',
-      data_atual: new Date().toLocaleDateString('pt-BR'),
+    return montarTextoContratoPublico({
+      contrato: dadosPublicos.contrato,
+      produtora: dadosPublicos.produtora,
+      cliente,
+      documentos: documentosCliente,
+      extra: extraCliente,
+      dataAtual: dataAtualBrasil(),
     });
   }, [cliente, dadosPublicos, documentosCliente, extraCliente]);
 
@@ -342,6 +313,7 @@ function FecharContratoComToken() {
     const { x, y } = coordenadas(event);
     context.beginPath();
     context.moveTo(x, y);
+    ultimoPonto.current = { x, y };
     desenhando.current = true;
   }
 
@@ -351,6 +323,8 @@ function FecharContratoComToken() {
     const context = event.currentTarget.getContext('2d');
     if (!context) return;
     const { x, y } = coordenadas(event);
+    if (ultimoPonto.current) tamanhoTraco.current += Math.hypot(x - ultimoPonto.current.x, y - ultimoPonto.current.y);
+    ultimoPonto.current = { x, y };
     context.lineTo(x, y);
     context.stroke();
   }
@@ -359,14 +333,24 @@ function FecharContratoComToken() {
     if (!desenhando.current) return;
     desenhando.current = false;
     event.currentTarget.releasePointerCapture(event.pointerId);
+    ultimoPonto.current = null;
     const canvas = canvasRef.current;
-    if (canvas) setAssinatura(canvas.toDataURL('image/png'));
+    if (!canvas) return;
+    const imagem = canvas.toDataURL('image/png');
+    assinaturaAtual.current = imagem;
+    // Um toque ou risquinho não vale como assinatura.
+    const valida = tamanhoTraco.current >= TRACO_MINIMO_ASSINATURA;
+    setTracoCurto(!valida);
+    setAssinatura(valida ? imagem : '');
   }
 
   function limparAssinatura() {
     const canvas = canvasRef.current;
     const context = canvas?.getContext('2d');
     if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+    tamanhoTraco.current = 0;
+    assinaturaAtual.current = '';
+    setTracoCurto(false);
     setAssinatura('');
   }
 
@@ -382,19 +366,34 @@ function FecharContratoComToken() {
         body: JSON.stringify({
           token,
           cliente_dados: { ...cliente, cpf: documentosCliente, endereco: juntarEndereco(cliente) },
+          // Os dados complementares vão junto para o servidor montar e conferir o mesmo texto.
+          dados_extra: extraCliente,
           texto_final: textoContrato,
           assinatura_base64: assinatura,
           aceitou_termo_imagem: aceiteImagem,
           aceitou_lgpd: aceiteLgpd,
         }),
       });
-      const retorno = await resposta.json().catch(() => null) as { ok?: boolean; error?: string } | null;
+      const retorno = await resposta.json().catch(() => null) as { ok?: boolean; error?: string; codigo?: string } | null;
+      if (resposta.status === 409 && retorno?.codigo === 'contrato_mudou') {
+        // A produtora mudou o contrato depois que a página abriu: recarrega para o cliente ler a versão nova.
+        await carregar();
+        setAceiteContrato(false);
+        limparAssinatura();
+        setErro('A produtora atualizou este contrato enquanto você lia. Já carregamos a versão nova: leia de novo, marque o aceite e assine outra vez.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       if (!resposta.ok || !retorno?.ok) throw new Error(retorno?.error || 'O servidor não confirmou a assinatura.');
       await carregar();
       setEtapa(3);
     } catch (falha) {
       const mensagem = falha instanceof Error ? falha.message : '';
-      setErro(/já foi assinado/i.test(mensagem) ? 'Este contrato já foi assinado. Atualize a página para ver o documento.' : 'Não foi possível concluir a assinatura agora. Confira a conexão e tente novamente.');
+      setErro(/já foi assinado/i.test(mensagem)
+        ? 'Este contrato já foi assinado. Atualize a página para ver o documento.'
+        : /cancelado|não está disponível/i.test(mensagem)
+          ? 'Este contrato não está mais disponível para assinatura. Fale com a produtora.'
+          : 'Não foi possível concluir a assinatura agora. Confira a conexão e tente novamente.');
     } finally {
       setSalvando(false);
     }
@@ -421,7 +420,7 @@ function FecharContratoComToken() {
     contrato.incluir_termo_imagem === true && !aceiteImagem ? 'aceitar o termo de uso de imagem' : '',
     !aceiteContrato ? 'marcar que concorda com o contrato' : '',
     !aceiteLgpd ? 'marcar o aviso da LGPD' : '',
-    !assinatura ? 'assinar no campo acima' : '',
+    !assinatura ? (tracoCurto ? 'fazer sua assinatura completa no campo acima (o traço ficou muito curto)' : 'assinar no campo acima') : '',
   ].filter(Boolean);
 
   return (
@@ -638,6 +637,13 @@ function FecharContratoComToken() {
             <article className="mt-6 text-left">
               <pre className="whitespace-pre-wrap font-sans text-sm leading-7 text-texto">{contrato.conteudo_final || textoContrato}</pre>
             </article>
+            {contrato.incluir_termo_imagem && contrato.texto_termo_imagem && (
+              <div className="mt-6 border-t border-linha pt-4 text-left">
+                <h3 className="text-sm font-semibold">Termo de Autorização de Uso de Imagem</h3>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-texto">{contrato.texto_termo_imagem}</p>
+                <p className="mt-2 text-xs text-texto-suave">{contrato.termo_imagem_aceito ? 'Aceito separadamente pelo contratante no momento da assinatura.' : 'Termo não aceito.'}</p>
+              </div>
+            )}
             {assinaturaFinal && (
               <div className="mt-6 border-t border-linha pt-4 text-left">
                 <p className="text-xs font-semibold uppercase tracking-[0.02em] text-texto-suave">Assinatura registrada</p>

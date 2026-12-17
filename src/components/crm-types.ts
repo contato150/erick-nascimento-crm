@@ -17,6 +17,7 @@ export interface ContratoCRM {
   forma_pagamento?: string | null;
   template_id?: string | null;
   incluir_termo_imagem?: boolean;
+  termo_imagem_aceito?: boolean | null;
   texto_termo_imagem?: string | null;
   assinatura_base64?: string | null;
   created_at?: string | null;
