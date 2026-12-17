@@ -1250,6 +1250,27 @@ export async function excluirTemplateContrato(templateId: string) {
   assertFound(data, 'Template não encontrado para este usuário.');
 }
 
+// Marca que o link de assinatura foi mandado agora. A contagem dos lembretes automáticos parte daqui.
+// Silencioso: se o SQL do lembrete ainda não rodou, não atrapalha o envio.
+export async function marcarLinkContratoEnviado(contratoId: string) {
+  const supabase = createClient();
+  const { error } = await supabase.from('contratos').update({ link_enviado_em: new Date().toISOString() }).eq('id', contratoId);
+  if (error) console.warn('[contrato] não deu para marcar o envio do link', error.message);
+}
+
+export async function salvarLembreteAssinaturaAuto(ligado: boolean) {
+  const supabase = createClient();
+  const user = await getAuthenticatedUser(supabase);
+  const { error } = await supabase.from('configuracoes_usuario').upsert(
+    { user_id: user.id, lembrete_assinatura_auto: ligado, updated_at: new Date().toISOString() },
+    { onConflict: 'user_id' },
+  );
+  if (error && /lembrete_assinatura_auto/.test(error.message)) {
+    throw new Error('Falta rodar o SQL do lembrete automático no Supabase (arquivo colar-no-supabase-lembrete-assinatura.sql).');
+  }
+  assertNoSupabaseError(error, 'Não foi possível salvar o lembrete automático');
+}
+
 export async function atualizarConfiguracoesProdutora(dados: Partial<ConfiguracoesProdutora>) {
   const supabase = createClient();
   const user = await getAuthenticatedUser(supabase);

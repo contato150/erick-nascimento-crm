@@ -25,6 +25,10 @@ export interface ContratoCRM {
   assinado_em?: string | null;
   assinado_ip?: string | null;
   assinado_user_agent?: string | null;
+  /** Quando o link foi mandado ao cliente pelo CRM (WhatsApp ou copiado). */
+  link_enviado_em?: string | null;
+  lembrete_assinatura_qtd?: number | null;
+  lembrete_assinatura_em?: string | null;
   /** Orçamento do funil que originou o contrato. */
   orcamento_id?: string | null;
   cliente_id?: string | null;

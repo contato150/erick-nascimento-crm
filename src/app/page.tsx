@@ -51,6 +51,8 @@ import {
   type WebhookFormularioCRM,
   type NovoWebhookFormularioInput,
   type ConfiguracoesIntegracoesInput,
+  marcarLinkContratoEnviado,
+  salvarLembreteAssinaturaAuto,
 } from '@/lib/crm-service';
 import {
   AgendaCalendar,
@@ -500,7 +502,7 @@ export default function CRMPage() {
     };
   }, [notificar, recarregar, supabase]);
 
-  async function handleCriarContrato(input: NovoContratoInput): Promise<boolean | { token: string }> {
+  async function handleCriarContrato(input: NovoContratoInput): Promise<boolean | { token: string; id: string }> {
     setSalvando(true);
     try {
       const resultado = await criarContratoIntegrado(input);
@@ -535,7 +537,7 @@ export default function CRMPage() {
       // Guarda quem criou o contrato (se o SQL do "Criado por" ainda não rodou, só ignora).
       void createClient().from('contratos').update({ criado_por: config.nome_responsavel?.trim() || 'Titular' }).eq('id', resultado.contrato.id).then(() => undefined, () => undefined);
       const tokenNovo = (resultado.contrato as { token_assinatura?: string }).token_assinatura;
-      return tokenNovo ? { token: tokenNovo } : true;
+      return tokenNovo ? { token: tokenNovo, id: resultado.contrato.id } : true;
     } catch (err) {
       notificar(err instanceof Error ? err.message : 'Erro ao criar contrato.', true);
       return false;
@@ -1462,6 +1464,16 @@ export default function CRMPage() {
             onEditarContrato={editarDocumentoContrato}
             onCancelarContrato={handleCancelarContrato}
             onNovoContrato={() => abrirContratoDoOrcamento()}
+            lembreteAuto={Boolean((config as { lembrete_assinatura_auto?: boolean }).lembrete_assinatura_auto)}
+            onAlterarLembreteAuto={async (ligado) => {
+              await salvarLembreteAssinaturaAuto(ligado);
+              setConfig((atual) => ({ ...atual, lembrete_assinatura_auto: ligado } as typeof atual));
+            }}
+            onLinkEnviado={(id) => {
+              const agora = new Date().toISOString();
+              setContratos((atuais) => atuais.map((item) => item.id === id ? { ...item, link_enviado_em: agora } : item));
+              void marcarLinkContratoEnviado(id);
+            }}
           />
         )}
         {aba === 'clientes' && (

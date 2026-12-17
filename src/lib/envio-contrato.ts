@@ -33,3 +33,21 @@ export function linkWhatsAppContrato(
   if (!numero || !link) return '';
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensagemEnvioContrato(nomeCliente, link, numeroContrato))}`;
 }
+
+// Lembretes automáticos (no máximo 2). Saudação varia para não ficar igual em todo cliente.
+export function mensagemLembreteAssinatura(
+  vez: number,
+  nomeCliente: string | null | undefined,
+  link: string,
+  numeroContrato?: string | null,
+) {
+  const primeiroNome = String(nomeCliente || '').trim().split(/\s+/)[0] || '';
+  const saudacoes = ['Oi', 'Olá', 'Oi, tudo bem'];
+  const saudacao = saudacoes[Math.floor(Math.random() * saudacoes.length)];
+  const abertura = `${saudacao}${primeiroNome ? `, ${primeiroNome}` : ''}${saudacao.endsWith('bem') ? '?' : '!'}`;
+  const numero = numeroContrato ? ` (${numeroContrato})` : '';
+  if (vez <= 1) {
+    return `${abertura} Passando para lembrar do contrato${numero} que te enviei. Quando puder, é só abrir o link, conferir e assinar pelo celular: ${link}`;
+  }
+  return `${abertura} Último lembrete do contrato${numero}: para garantir a sua data, ele precisa estar assinado. É rapidinho pelo link: ${link}\n\nSe tiver alguma dúvida, me chama aqui.`;
+}

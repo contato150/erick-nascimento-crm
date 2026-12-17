@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Ban, CheckCircle2, ClipboardCopy, Clock3, ExternalLink, Eye, FilePen, FileSignature, FileText,
-  MoreVertical, PenLine, Plus, Search, Send, TrendingUp,
+  BellRing, MoreVertical, PenLine, Plus, Search, Send, TrendingUp,
 } from 'lucide-react';
 import type { ContratoCRM } from '@/components/crm-types';
 import ModelosContratoEditor from '@/components/contratos-digitais/ModelosContratoEditor';
@@ -49,6 +49,9 @@ export default function ContratosDigitaisView({
   onEditarContrato,
   onCancelarContrato,
   onNovoContrato,
+  lembreteAuto,
+  onAlterarLembreteAuto,
+  onLinkEnviado,
 }: {
   contratos: ContratoCRM[];
   templates: ContratoTemplate[];
@@ -59,7 +62,11 @@ export default function ContratosDigitaisView({
   onEditarContrato: (id: string) => void;
   onCancelarContrato: (contrato: ContratoCRM) => Promise<boolean>;
   onNovoContrato: () => void;
+  lembreteAuto: boolean;
+  onAlterarLembreteAuto: (ligado: boolean) => Promise<void>;
+  onLinkEnviado: (id: string) => void;
 }) {
+  const [salvandoLembrete, setSalvandoLembrete] = useState(false);
   const [filtro, setFiltro] = useState<FiltroStatus>('todos');
   const [busca, setBusca] = useState('');
   const [editorAberto, setEditorAberto] = useState(false);
@@ -113,6 +120,7 @@ export default function ContratosDigitaisView({
     if (!link) { onNotificar('Este contrato ainda não tem link de assinatura.', true); return; }
     try {
       await navigator.clipboard.writeText(link);
+      if (statusDoContrato(contrato) === 'esperando') onLinkEnviado(contrato.id);
       onNotificar('Link copiado. É só colar na conversa com o cliente.');
     } catch {
       onNotificar('Não foi possível copiar. Abra o link e copie pelo navegador.', true);
@@ -124,6 +132,7 @@ export default function ContratosDigitaisView({
     const url = linkWhatsAppContrato(contrato.clientes?.whatsapp, contrato.clientes?.nome, contrato.token_assinatura, contrato.numero_contrato);
     if (!url) { onNotificar('O WhatsApp do cliente está vazio ou incompleto. Use "Copiar link" e envie por outro canal, ou corrija o número em Clientes.', true); return; }
     window.open(url, '_blank', 'noopener,noreferrer');
+    onLinkEnviado(contrato.id);
   }
 
   async function confirmarCancelamento() {
@@ -137,6 +146,20 @@ export default function ContratosDigitaisView({
   }
 
   const rubrica = nomeProdutora.trim() || 'Sua empresa';
+
+  async function alternarLembrete() {
+    setSalvandoLembrete(true);
+    try {
+      await onAlterarLembreteAuto(!lembreteAuto);
+      onNotificar(!lembreteAuto
+        ? 'Lembrete automático ligado. Ele sai de manhã, entre 9h e 10h, pelo WhatsApp do QR Code.'
+        : 'Lembrete automático desligado.');
+    } catch (erro) {
+      onNotificar(erro instanceof Error ? erro.message : 'Não foi possível salvar.', true);
+    } finally {
+      setSalvandoLembrete(false);
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-5">
@@ -180,6 +203,20 @@ export default function ContratosDigitaisView({
           <span className="min-w-0 flex-1"><span className="block font-semibold text-texto">Sua assinatura</span><span className="mt-0.5 block text-xs text-texto-suave">Rubrica automática no final de todo contrato</span></span>
         </button>
       </div>
+
+      <section className="rounded-2xl border border-linha bg-superficie p-4">
+        <div className="flex items-start gap-4">
+          <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${lembreteAuto ? 'bg-primaria text-texto-sobre-primaria' : 'bg-superficie-suave text-texto-suave'}`}><BellRing className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-texto">Lembrete automático de assinatura</p>
+            <p className="mt-0.5 text-xs text-texto-suave">Se o cliente não assinar, o CRM lembra ele pelo WhatsApp do QR Code: 2 dias depois do envio e mais uma vez 3 dias depois. No máximo 2 lembretes, sempre de manhã, entre 9h e 10h. Só vale para contratos que você enviou pelo botão Enviar ou Copiar link.</p>
+            <p className="mt-1 text-xs text-texto-suave">O computador que mantém o WhatsApp conectado precisa estar ligado nesse horário. Se não estiver, tenta no dia seguinte.</p>
+          </div>
+          <button type="button" role="switch" aria-checked={lembreteAuto} aria-label="Lembrete automático de assinatura" disabled={salvandoLembrete} onClick={() => void alternarLembrete()} className={`relative mt-1 inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${lembreteAuto ? 'bg-primaria' : 'bg-linha-forte'}`}>
+            <span className={`inline-block h-5 w-5 rounded-full bg-off-white shadow transition ${lembreteAuto ? 'translate-x-6' : 'translate-x-1'}`} />
+          </button>
+        </div>
+      </section>
 
       {assinaturaAberta && (
         <section className="obs-card rounded-2xl border p-5">
@@ -225,6 +262,7 @@ export default function ContratosDigitaisView({
                 <div className="flex flex-[1_1_150px] flex-col items-start gap-1">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${SELOS[status].classe}`}>{SELOS[status].rotulo}</span>
                   <span className="text-xs text-texto-suave">{contrato.numero_contrato || 'Sem número'} · {status === 'assinados' ? `assinado em ${dataCurta(contrato.assinado_em)}` : dataCurta(contrato.created_at)}</span>
+                  {status === 'esperando' && <SituacaoEnvio contrato={contrato} />}
                 </div>
                 <div className="ml-auto flex items-center gap-2">
                   {status === 'esperando' && <button type="button" onClick={() => enviarPorWhatsapp(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90"><Send className="h-3.5 w-3.5" /> Enviar</button>}
@@ -310,4 +348,12 @@ function FecharComEsc({ aoFechar }: { aoFechar: () => void }) {
     return () => window.removeEventListener('keydown', aoTeclar);
   }, [aoFechar]);
   return null;
+}
+
+function SituacaoEnvio({ contrato }: { contrato: ContratoCRM }) {
+  const qtd = contrato.lembrete_assinatura_qtd || 0;
+  if (qtd >= 2) return <span className="text-xs font-semibold text-alerta">2 lembretes enviados, sem assinatura. Vale ligar para o cliente.</span>;
+  if (qtd === 1) return <span className="text-xs text-aviso">1 lembrete enviado em {dataCurta(contrato.lembrete_assinatura_em)}</span>;
+  if (contrato.link_enviado_em) return <span className="text-xs text-texto-suave">Link enviado em {dataCurta(contrato.link_enviado_em)}</span>;
+  return <span className="text-xs font-semibold text-aviso">Envio ainda não registrado no CRM</span>;
 }

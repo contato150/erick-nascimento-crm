@@ -1,5 +1,12 @@
 {
   "crons": [
-    { "path": "/api/cron/lembrete-apagar", "schedule": "0 12 * * *" }
+    {
+      "path": "/api/cron/lembrete-apagar",
+      "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/lembrete-assinatura",
+      "schedule": "0 12 * * *"
+    }
   ]
 }

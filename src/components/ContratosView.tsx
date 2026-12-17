@@ -34,6 +34,7 @@ import {
   type TipoTrabalhoConfigurado,
   type AtualizacaoContratoPendenteInput,
   type NovoContratoInput,
+  marcarLinkContratoEnviado,
 } from '@/lib/crm-service';
 import {
   fixarTestemunhaNoTexto,
@@ -92,7 +93,7 @@ interface ContratosViewProps {
   onDarBaixa?: (lancamento: LancamentoFinanceiroCRM) => Promise<void>;
   onNovoContrato: () => void;
   onFecharNovo: () => void;
-  onCriarContrato: (input: NovoContratoInput) => Promise<boolean | { token: string }>;
+  onCriarContrato: (input: NovoContratoInput) => Promise<boolean | { token: string; id: string }>;
   onExcluirContrato: (contrato: ContratoCRM) => Promise<boolean>;
   onNotificar: (mensagem: string, erro?: boolean) => void;
   /** Dados vindos de um orçamento do funil para pré-preencher o novo contrato. */
@@ -288,7 +289,7 @@ export default function ContratosView({
   const [imprimirContrato, setImprimirContrato] = useState<ContratoCRM | null>(null);
   const [copiado, setCopiado] = useState('');
   // Depois de criar com "Enviar": o envio sai de um toque do usuário (o iPhone bloqueia janelas abertas sozinhas).
-  const [envioPronto, setEnvioPronto] = useState<{ nome: string; token: string; whatsapp: string; numero: string } | null>(null);
+  const [envioPronto, setEnvioPronto] = useState<{ id: string; nome: string; token: string; whatsapp: string; numero: string } | null>(null);
   const fecharEnvioPronto = useCallback(() => setEnvioPronto(null), []);
   const [form, setForm] = useState<FormContrato>(formVazio);
   const [textoManualAtivo, setTextoManualAtivo] = useState(false);
@@ -859,6 +860,7 @@ export default function ContratosView({
       fecharNovo();
       if (enviarAgora && typeof sucesso === 'object') {
         setEnvioPronto({
+          id: sucesso.id,
           nome: dadosContrato.clienteNome,
           token: sucesso.token,
           whatsapp: dadosContrato.clienteWhatsapp,
@@ -875,6 +877,7 @@ export default function ContratosView({
     }
     try {
       await navigator.clipboard.writeText(linkFechamento(token));
+      if (aguardandoAssinatura(contratos.find((item) => item.id === id)?.status || '')) void marcarLinkContratoEnviado(id);
       setCopiado(id);
       onNotificar('Link de cadastro + assinatura copiado!');
       window.setTimeout(() => setCopiado(''), 2200);
@@ -1140,7 +1143,7 @@ export default function ContratosView({
                 <button type="button" onClick={() => void copiarLink(contrato.token_assinatura, contrato.id)} disabled={!contrato.token_assinatura} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave disabled:opacity-50">
                   {copiado === contrato.id ? <Check className="h-3.5 w-3.5 text-sucesso" /> : <Clipboard className="h-3.5 w-3.5" />}{copiado === contrato.id ? 'Link copiado!' : <span>Copiar link<span className="hidden sm:inline"> de fechamento</span></span>}
                 </button>
-                <a href={whatsapp || undefined} target="_blank" rel="noreferrer" aria-disabled={!whatsapp} onClick={(event) => { if (!whatsapp) event.preventDefault(); }} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${whatsapp ? 'border-sucesso/60 text-sucesso hover:bg-superficie-suave' : 'cursor-not-allowed border-linha text-texto-suave'}`}><MessageCircle className="h-3.5 w-3.5" /><span><span className="hidden sm:inline">Enviar no </span>WhatsApp</span></a>
+                <a href={whatsapp || undefined} target="_blank" rel="noreferrer" aria-disabled={!whatsapp} onClick={(event) => { if (!whatsapp) { event.preventDefault(); return; } if (aguardandoAssinatura(contrato.status)) void marcarLinkContratoEnviado(contrato.id); }} className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-xs font-semibold ${whatsapp ? 'border-sucesso/60 text-sucesso hover:bg-superficie-suave' : 'cursor-not-allowed border-linha text-texto-suave'}`}><MessageCircle className="h-3.5 w-3.5" /><span><span className="hidden sm:inline">Enviar no </span>WhatsApp</span></a>
                 {/* Depois de assinado, o termo de imagem aceito pelo cliente não pode mais ser trocado. */}
                 {!assinado && <button type="button" onClick={() => { setTermoRapido(contrato.texto_termo_imagem || configuracoesProdutora.termo_imagem_padrao); setSalvarTermoPadrao(false); setTermoContrato(contrato); }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><PenLine className="h-3.5 w-3.5" />Termo de Imagem</button>}
                 <button type="button" onClick={() => setImprimirContrato(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><FileText className="h-3.5 w-3.5" /><span className="sm:hidden">Ver PDF</span><span className="hidden sm:inline">Visualizar / Imprimir PDF</span></button>
@@ -1620,11 +1623,12 @@ export default function ContratosView({
               </div>
               <div className="mt-5 grid gap-2">
                 {zapPronto
-                  ? <a href={zapPronto} target="_blank" rel="noreferrer" onClick={() => window.setTimeout(fecharEnvioPronto, 300)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90"><MessageCircle className="h-4 w-4" /> Enviar no WhatsApp</a>
+                  ? <a href={zapPronto} target="_blank" rel="noreferrer" onClick={() => { void marcarLinkContratoEnviado(envioPronto.id); window.setTimeout(fecharEnvioPronto, 300); }} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90"><MessageCircle className="h-4 w-4" /> Enviar no WhatsApp</a>
                   : <p className="rounded-xl border border-aviso/40 bg-fundo p-3 text-xs text-texto">O WhatsApp do cliente está vazio ou incompleto. Copie o link e mande por outro canal.</p>}
                 <button type="button" onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(linkFechamento(envioPronto.token));
+                    void marcarLinkContratoEnviado(envioPronto.id);
                     onNotificar('Link copiado. É só colar na conversa com o cliente.');
                     fecharEnvioPronto();
                   } catch {
@@ -1745,7 +1749,7 @@ function TabelaContratos({ contratos, financeiro, ocultas, salvando, moeda = "BR
                     {aguardandoAssinatura(contrato.status) && <button type="button" onClick={() => onEditar(contrato)} className="min-h-9 rounded-lg border border-linha bg-superficie px-3 text-xs font-semibold text-texto hover:border-linha-forte hover:bg-superficie-suave">Editar</button>}
                     <button type="button" onClick={() => onDespesa(contrato)} className="min-h-9 rounded-lg border border-alerta/30 px-3 text-xs font-semibold text-alerta hover:bg-superficie-suave">+ Despesa</button>
                     <button type="button" onClick={() => onDetalhes(contrato)} className="min-h-9 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave">Detalhes</button>
-                    {zap && <a href={zap} target="_blank" rel="noreferrer" aria-label={`Enviar contrato no WhatsApp para ${contrato.clientes?.nome || 'cliente'}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-sucesso/60 text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-4 w-4" /></a>}
+                    {zap && <a href={zap} target="_blank" rel="noreferrer" onClick={() => { if (aguardandoAssinatura(contrato.status)) void marcarLinkContratoEnviado(contrato.id); }} aria-label={`Enviar contrato no WhatsApp para ${contrato.clientes?.nome || 'cliente'}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-sucesso/60 text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-4 w-4" /></a>}
                     <button type="button" disabled={salvando} onClick={() => onExcluir(contrato)} aria-label={`Excluir contrato ${contrato.titulo_projeto}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-alerta/20 text-alerta hover:bg-superficie-suave disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </td>
