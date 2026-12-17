@@ -7,6 +7,7 @@ import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra, type CamposExtraCliente } from '@/lib/dados-cliente-extra';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { dataDoFim, descreverDuracao, terminaNoDiaSeguinte } from '@/lib/horario-evento';
+import { linkAssinaturaContrato, linkWhatsAppContrato } from '@/lib/envio-contrato';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
@@ -286,6 +287,9 @@ export default function ContratosView({
   const [termoContrato, setTermoContrato] = useState<ContratoCRM | null>(null);
   const [imprimirContrato, setImprimirContrato] = useState<ContratoCRM | null>(null);
   const [copiado, setCopiado] = useState('');
+  // Depois de criar com "Enviar": o envio sai de um toque do usuário (o iPhone bloqueia janelas abertas sozinhas).
+  const [envioPronto, setEnvioPronto] = useState<{ nome: string; token: string; whatsapp: string; numero: string } | null>(null);
+  const fecharEnvioPronto = useCallback(() => setEnvioPronto(null), []);
   const [form, setForm] = useState<FormContrato>(formVazio);
   const [textoManualAtivo, setTextoManualAtivo] = useState(false);
   const [textoManual, setTextoManual] = useState('');
@@ -447,6 +451,7 @@ export default function ContratosView({
   useModalBehavior(Boolean(termoContrato), fecharTermo);
   useModalBehavior(Boolean(imprimirContrato), fecharImprimir);
   useModalBehavior(Boolean(cancelando), fecharCancelamento);
+  useModalBehavior(Boolean(envioPronto), fecharEnvioPronto);
 
   const contagens = useMemo(() => ({
     todos: contratos.length,
@@ -693,7 +698,7 @@ export default function ContratosView({
   }
 
   function linkFechamento(token: string) {
-    return token ? `${window.location.origin}/fechar/${token}` : '';
+    return linkAssinaturaContrato(token);
   }
 
   function dataValida(valor: string) {
@@ -853,17 +858,12 @@ export default function ContratosView({
     if (sucesso) {
       fecharNovo();
       if (enviarAgora && typeof sucesso === 'object') {
-        const telefone = dadosContrato.clienteWhatsapp.replace(/\D/g, '');
-        const link = linkFechamento(sucesso.token);
-        const mensagem = `Olá${dadosContrato.clienteNome ? `, ${dadosContrato.clienteNome}` : ''}! Segue o link seguro para confirmar seus dados, ler o contrato e assinar digitalmente: ${link}`;
-        if (telefone) {
-          const aberta = window.open(`https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`, '_blank', 'noopener');
-          if (!aberta) {
-            try { await navigator.clipboard.writeText(link); onNotificar('O navegador bloqueou a janela do WhatsApp. O link do contrato foi copiado: cole na conversa com o cliente.'); } catch { onNotificar('O navegador bloqueou a janela do WhatsApp. Use "Enviar no WhatsApp" na lista de contratos.', true); }
-          }
-        } else {
-          onNotificar('Sem WhatsApp do cliente. Use "Copiar link" na lista de contratos.', true);
-        }
+        setEnvioPronto({
+          nome: dadosContrato.clienteNome,
+          token: sucesso.token,
+          whatsapp: dadosContrato.clienteWhatsapp,
+          numero: dadosContrato.numeroContrato || '',
+        });
       }
     }
   }
@@ -884,11 +884,9 @@ export default function ContratosView({
   }
 
   function linkWhatsApp(contrato: ContratoCRM) {
-    const telefone = contrato.clientes?.whatsapp?.replace(/\D/g, '');
-    if (!telefone || !contrato.token_assinatura) return '';
-    const link = linkFechamento(contrato.token_assinatura);
-    const mensagem = `Olá${contrato.clientes?.nome ? `, ${contrato.clientes.nome}` : ''}! Segue o link seguro para confirmar seus dados, ler o contrato e assinar digitalmente: ${link}`;
-    return `https://wa.me/${telefone}?text=${encodeURIComponent(mensagem)}`;
+    // Contrato cancelado não tem mais o que assinar: não oferece o envio.
+    if (contrato.status === 'cancelado') return '';
+    return linkWhatsAppContrato(contrato.clientes?.whatsapp, contrato.clientes?.nome, contrato.token_assinatura, contrato.numero_contrato);
   }
 
   async function salvarDadosProdutora(event: FormEvent<HTMLFormElement>) {
@@ -1607,6 +1605,39 @@ export default function ContratosView({
           </form>
         </ModalShell>
       )}
+
+      {envioPronto && (() => {
+        const zapPronto = linkWhatsAppContrato(envioPronto.whatsapp, envioPronto.nome, envioPronto.token, envioPronto.numero);
+        return (
+          <JanelaNoTopo><div className="fixed inset-0 z-[80] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharEnvioPronto(); }}>
+            <section role="dialog" aria-modal="true" aria-labelledby="envio-pronto-titulo" className="max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border border-linha bg-superficie p-5 shadow-cartao sm:max-w-md sm:rounded-3xl">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-superficie-suave text-sucesso"><CheckCircle2 className="h-5 w-5" /></span>
+                <div>
+                  <h2 id="envio-pronto-titulo" className="text-lg font-bold text-texto">Contrato criado!</h2>
+                  <p className="mt-1 text-sm text-texto">Agora é só mandar o link para {envioPronto.nome.split(/\s+/)[0] || 'o cliente'} assinar.</p>
+                </div>
+              </div>
+              <div className="mt-5 grid gap-2">
+                {zapPronto
+                  ? <a href={zapPronto} target="_blank" rel="noreferrer" onClick={() => window.setTimeout(fecharEnvioPronto, 300)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-bold text-texto-sobre-primaria hover:bg-primaria/90"><MessageCircle className="h-4 w-4" /> Enviar no WhatsApp</a>
+                  : <p className="rounded-xl border border-aviso/40 bg-fundo p-3 text-xs text-texto">O WhatsApp do cliente está vazio ou incompleto. Copie o link e mande por outro canal.</p>}
+                <button type="button" onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(linkFechamento(envioPronto.token));
+                    onNotificar('Link copiado. É só colar na conversa com o cliente.');
+                    fecharEnvioPronto();
+                  } catch {
+                    onNotificar('Não foi possível copiar. Use "Copiar link" na lista de contratos.', true);
+                  }
+                }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-linha px-4 text-sm font-semibold text-texto hover:bg-superficie-suave"><Clipboard className="h-4 w-4" /> Copiar link</button>
+                <button type="button" onClick={fecharEnvioPronto} className="min-h-11 rounded-xl px-4 text-sm font-semibold text-texto-suave hover:text-texto">Enviar depois</button>
+              </div>
+              <p className="mt-3 text-xs text-texto-suave">O contrato fica em Contratos Digitais como &quot;Aguardando&quot;. Você pode reenviar de lá quando quiser.</p>
+            </section>
+          </div></JanelaNoTopo>
+        );
+      })()}
 
       {cancelando && (
         <JanelaNoTopo><div className="fixed inset-0 z-[80] flex items-end justify-center bg-preto/60 p-0 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) fecharCancelamento(); }}>
