@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Ban, CheckCircle2, ClipboardCopy, Clock3, ExternalLink, Eye, FilePen, FileSignature, FileText,
@@ -10,6 +10,8 @@ import type { ContratoCRM } from '@/components/crm-types';
 import ModelosContratoEditor from '@/components/contratos-digitais/ModelosContratoEditor';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { formatarMoeda } from '@/lib/crm-format';
+import { linkAssinaturaContrato, linkWhatsAppContrato } from '@/lib/envio-contrato';
+import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import type { ContratoTemplate } from '@/lib/contract-templates';
 
 type FiltroStatus = 'todos' | 'esperando' | 'assinados' | 'cancelados';
@@ -92,13 +94,18 @@ export default function ContratosDigitaisView({
     const termo = busca.trim().toLowerCase();
     return contratos
       .filter((item) => filtro === 'todos' || statusDoContrato(item) === filtro)
-      .filter((item) => !termo || [item.clientes?.nome, item.clientes?.email, item.titulo_projeto, item.tipo_trabalho, item.numero_contrato]
-        .some((campo) => String(campo || '').toLowerCase().includes(termo)))
+      .filter((item) => {
+        if (!termo) return true;
+        const digitosBusca = numeroDigitos(termo);
+        if (digitosBusca.length >= 4 && numeroDigitos(item.clientes?.whatsapp).includes(digitosBusca)) return true;
+        return [item.clientes?.nome, item.clientes?.email, item.titulo_projeto, item.tipo_trabalho, item.numero_contrato]
+          .some((campo) => String(campo || '').toLowerCase().includes(termo));
+      })
       .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   }, [contratos, filtro, busca]);
 
   function linkDoContrato(contrato: ContratoCRM) {
-    return contrato.token_assinatura ? `${window.location.origin}/fechar/${contrato.token_assinatura}` : '';
+    return linkAssinaturaContrato(contrato.token_assinatura);
   }
 
   async function copiarLink(contrato: ContratoCRM) {
@@ -113,14 +120,10 @@ export default function ContratosDigitaisView({
   }
 
   function enviarPorWhatsapp(contrato: ContratoCRM) {
-    const link = linkDoContrato(contrato);
-    const telefone = numeroDigitos(contrato.clientes?.whatsapp);
-    if (!link) { onNotificar('Este contrato ainda não tem link de assinatura.', true); return; }
-    if (telefone.length < 10) { onNotificar('O cliente não tem WhatsApp cadastrado. Copie o link e envie por outro canal.', true); return; }
-    const primeiroNome = String(contrato.clientes?.nome || '').trim().split(/\s+/)[0] || '';
-    const texto = `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! Segue o link para você conferir e assinar o contrato ${contrato.numero_contrato || ''}: ${link}`.replace(/\s+/g, ' ');
-    const numero = telefone.startsWith('55') ? telefone : `55${telefone}`;
-    window.open(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+    if (!linkDoContrato(contrato)) { onNotificar('Este contrato ainda não tem link de assinatura.', true); return; }
+    const url = linkWhatsAppContrato(contrato.clientes?.whatsapp, contrato.clientes?.nome, contrato.token_assinatura, contrato.numero_contrato);
+    if (!url) { onNotificar('O WhatsApp do cliente está vazio ou incompleto. Use "Copiar link" e envie por outro canal, ou corrija o número em Clientes.', true); return; }
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
   async function confirmarCancelamento() {
@@ -150,7 +153,7 @@ export default function ContratosDigitaisView({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { rotulo: 'Em circulação', valor: String(resumo.emCirculacao), nota: 'aguardando ou já enviados', icone: Send, cor: 'text-texto-suave' },
+          { rotulo: 'Contratos ativos', valor: String(resumo.emCirculacao), nota: 'todos, menos os cancelados', icone: Send, cor: 'text-texto-suave' },
           { rotulo: 'Esperando assinatura', valor: String(resumo.esperando), nota: 'estão com o cliente', icone: Clock3, cor: 'text-aviso' },
           { rotulo: 'Assinados no mês', valor: String(resumo.assinadosNoMes), nota: 'fechados e confirmados', icone: CheckCircle2, cor: 'text-sucesso' },
           { rotulo: 'Taxa de assinatura', valor: `${resumo.taxa}%`, nota: 'voltaram assinados', icone: TrendingUp, cor: 'text-texto-destaque' },
@@ -181,7 +184,7 @@ export default function ContratosDigitaisView({
       {assinaturaAberta && (
         <section className="obs-card rounded-2xl border p-5">
           <p className="text-sm font-semibold text-texto">Como a CONTRATADA assina</p>
-          <p className="mt-1 text-xs text-texto-suave">O nome da sua empresa aparece como rubrica no fim do contrato, na tela do cliente e no PDF. Para mudar o nome, ajuste &quot;Nome da produtora&quot; em Contratos Fechados, Meus Templates.</p>
+          <p className="mt-1 text-xs text-texto-suave">O nome da sua empresa aparece como rubrica no fim do contrato, na tela do cliente e no PDF. Para mudar o nome, ajuste &quot;Nome da empresa&quot; em Configurações (ou em Contratos Fechados, Meus Templates).</p>
           <div className="mt-4 flex justify-center rounded-xl bg-superficie p-6">
             <div className="text-center">
               <p className="font-[cursive] text-3xl italic text-texto">{rubrica}</p>
@@ -226,14 +229,14 @@ export default function ContratosDigitaisView({
                 <div className="ml-auto flex items-center gap-2">
                   {status === 'esperando' && <button type="button" onClick={() => enviarPorWhatsapp(contrato)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primaria px-3 text-xs font-bold text-texto-sobre-primaria hover:bg-primaria/90"><Send className="h-3.5 w-3.5" /> Enviar</button>}
                   <button type="button" onClick={() => onVerContrato(contrato.id)} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-linha px-3 text-xs font-semibold text-texto hover:bg-superficie-suave"><Eye className="h-3.5 w-3.5" /> Ver</button>
-                  <MenuContrato
+                  {status !== 'cancelados' && <MenuContrato
                     status={status}
                     aoCopiar={() => void copiarLink(contrato)}
                     aoEnviar={() => enviarPorWhatsapp(contrato)}
                     aoAbrirLink={() => { const link = linkDoContrato(contrato); if (link) window.open(link, '_blank', 'noopener,noreferrer'); }}
                     aoEditar={() => onEditarContrato(contrato.id)}
                     aoCancelar={() => setCancelando(contrato)}
-                  />
+                  />}
                 </div>
               </li>
             );
@@ -247,7 +250,9 @@ export default function ContratosDigitaisView({
       </section>
 
       {cancelando && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-preto/60 p-4" role="dialog" aria-modal="true" aria-labelledby="cancelar-titulo">
+        <JanelaNoTopo>
+        <FecharComEsc aoFechar={() => { if (!processando) setCancelando(null); }} />
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-preto/60 p-4" role="dialog" aria-modal="true" aria-labelledby="cancelar-titulo" onClick={(evento) => { if (evento.target === evento.currentTarget && !processando) setCancelando(null); }}>
           <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-linha bg-superficie p-5 shadow-cartao">
             <h2 id="cancelar-titulo" className="text-lg font-bold text-texto">Cancelar este contrato?</h2>
             <p className="mt-2 text-sm text-texto">{cancelando.clientes?.nome || 'Cliente'} · {cancelando.numero_contrato}. A agenda é liberada e as parcelas pendentes são canceladas. O que já foi recebido continua registrado.</p>
@@ -257,6 +262,7 @@ export default function ContratosDigitaisView({
             </div>
           </div>
         </div>
+        </JanelaNoTopo>
       )}
 
       {editorAberto && (
@@ -287,12 +293,21 @@ function MenuContrato({
       {aberto && (
         <div role="menu" className="absolute right-0 top-11 z-30 w-56 rounded-xl border border-linha bg-superficie p-1.5 shadow-cartao">
           {status === 'esperando' && <button type="button" role="menuitem" onClick={executar(aoEditar)} className={item}><FilePen className="h-4 w-4 text-sucesso" /> Editar documento</button>}
-          <button type="button" role="menuitem" onClick={executar(aoCopiar)} className={item}><ClipboardCopy className="h-4 w-4 text-texto-suave" /> Copiar link</button>
+          {status !== 'cancelados' && <button type="button" role="menuitem" onClick={executar(aoCopiar)} className={item}><ClipboardCopy className="h-4 w-4 text-texto-suave" /> Copiar link</button>}
           {status === 'esperando' && <button type="button" role="menuitem" onClick={executar(aoEnviar)} className={item}><Send className="h-4 w-4 text-texto-suave" /> Reenviar pelo WhatsApp</button>}
-          <button type="button" role="menuitem" onClick={executar(aoAbrirLink)} className={item}><ExternalLink className="h-4 w-4 text-texto-suave" /> {status === 'assinados' ? 'Abrir e baixar PDF' : 'Abrir como o cliente vê'}</button>
+          {status !== 'cancelados' && <button type="button" role="menuitem" onClick={executar(aoAbrirLink)} className={item}><ExternalLink className="h-4 w-4 text-texto-suave" /> {status === 'assinados' ? 'Abrir e baixar PDF' : 'Abrir como o cliente vê'}</button>}
           {status !== 'cancelados' && <button type="button" role="menuitem" onClick={executar(aoCancelar)} className={`${item} text-alerta`}><Ban className="h-4 w-4" /> Cancelar contrato</button>}
         </div>
       )}
     </div>
   );
+}
+
+function FecharComEsc({ aoFechar }: { aoFechar: () => void }) {
+  useEffect(() => {
+    const aoTeclar = (evento: KeyboardEvent) => { if (evento.key === 'Escape') aoFechar(); };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, [aoFechar]);
+  return null;
 }
