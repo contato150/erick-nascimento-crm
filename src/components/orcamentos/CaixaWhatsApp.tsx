@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Ban, CheckCheck, Clock, ExternalLink, MessageCircle, Search, Send, UserX, Zap } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
@@ -38,6 +38,8 @@ type Props = {
   onAguardando?: (mapa: Map<string, string>) => void;
   /** Abre (ou começa) a conversa com este cliente, vindo do card do funil. */
   pedidoConversa?: PedidoConversa | null;
+  /** true quando a aba WhatsApp está à mostra: a caixa se ajusta à tela e rola até ela. */
+  ativa?: boolean;
 };
 
 type Filtro = 'todas' | 'nao_lidas' | 'aguardando';
@@ -67,7 +69,7 @@ function rotuloEtapa(id: EtapaFunilId) {
   return ETAPAS_FUNIL.find((e) => e.id === id)?.label || id;
 }
 
-export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onRecarregarOrcamentos, onNaoLidas, onAguardando, pedidoConversa }: Props) {
+export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onRecarregarOrcamentos, onNaoLidas, onAguardando, pedidoConversa, ativa = true }: Props) {
   const conta = useConta();
   const [mensagens, setMensagens] = useState<MensagemWhatsApp[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -196,7 +198,10 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
         setMensagens((lista) => lista.map((m) => (ids.includes(m.id) ? { ...m, lida_em: quando } : m)));
       });
     }
-    fimRef.current?.scrollIntoView({ block: 'end' });
+    // Rola só a área das mensagens até o fim (scrollIntoView também arrastava a página inteira).
+    const fim = fimRef.current;
+    const area = fim?.parentElement;
+    if (area) area.scrollTop = area.scrollHeight;
   }, [conversa]);
 
   const enviar = async () => {
@@ -225,11 +230,42 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
 
   const listaVisivelNoCelular = !conversa;
 
+  // A caixa ocupa exatamente a altura livre da tela (sem o topo fixo e o menu de baixo do celular),
+  // para o campo de escrever e a conversa ficarem sempre à vista, sem rolar a página.
+  const caixaRef = useRef<HTMLDivElement>(null);
+  const [altura, setAltura] = useState<number | null>(null);
+  const [topoFixo, setTopoFixo] = useState(0);
+  useLayoutEffect(() => {
+    if (!ativa) return;
+    const medir = () => {
+      const topo = document.querySelector<HTMLElement>('header.sticky')?.getBoundingClientRect().height || 0;
+      const nav = document.querySelector<HTMLElement>('nav[aria-label="Navegação principal"]')?.getBoundingClientRect().height || 0;
+      const margem = 12;
+      setTopoFixo(topo);
+      setAltura(Math.max(440, Math.round(window.innerHeight - topo - nav - margem * 2)));
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, [ativa]);
+
+  // Ao abrir a aba (e ao entrar/sair de uma conversa no celular), a página rola até a caixa.
+  useEffect(() => {
+    if (!ativa || altura == null) return;
+    const el = caixaRef.current;
+    if (!el) return;
+    const id = requestAnimationFrame(() => {
+      const alvo = el.getBoundingClientRect().top + window.scrollY - topoFixo - 12;
+      if (Math.abs(window.scrollY - alvo) > 4) window.scrollTo({ top: Math.max(0, alvo), behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [ativa, altura, topoFixo, selecionada]);
+
   return (
-    <div className="obs-card overflow-hidden rounded-3xl border lg:grid lg:h-[calc(100dvh-260px)] lg:min-h-[520px] lg:grid-cols-[300px_minmax(0,1fr)_280px]">
+    <div ref={caixaRef} style={altura ? { height: altura } : undefined} className="obs-card flex flex-col overflow-hidden rounded-3xl border lg:grid lg:grid-cols-[300px_minmax(0,1fr)_280px]">
       {/* Lista de conversas */}
-      <aside className={`${listaVisivelNoCelular ? 'flex' : 'hidden'} min-h-[60dvh] flex-col border-linha lg:flex lg:min-h-0 lg:border-r`}>
-        <div className="space-y-2 border-b border-linha p-3">
+      <aside className={`${listaVisivelNoCelular ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col border-linha lg:flex lg:border-r`}>
+        <div className="shrink-0 space-y-2 border-b border-linha p-3">
           <label className="relative block">
             <span className="sr-only">Buscar conversa</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-texto-suave" />
@@ -248,7 +284,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
             ))}
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {carregando && [0, 1, 2].map((n) => <div key={n} className="crm-skeleton-block m-3 h-14 rounded-xl" />)}
           {erro && <p className="p-4 text-sm text-alerta">{erro}</p>}
           {!carregando && !erro && visiveis.length === 0 && (
@@ -299,7 +335,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
       </aside>
 
       {/* Conversa */}
-      <section className={`${conversa ? 'flex' : 'hidden'} min-h-[70dvh] flex-col lg:flex lg:min-h-0`}>
+      <section className={`${conversa ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col lg:flex`}>
         {!conversa ? (
           <div className="m-auto max-w-xs p-8 text-center text-sm text-texto-suave">
             <MessageCircle className="mx-auto mb-3 h-8 w-8 text-texto" />
@@ -307,7 +343,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
           </div>
         ) : (
           <>
-            <header className="flex items-center gap-3 border-b border-linha px-3 py-3">
+            <header className="flex shrink-0 items-center gap-3 border-b border-linha px-3 py-2.5">
               <button type="button" onClick={() => setSelecionada(null)} className="flex h-9 w-9 items-center justify-center rounded-xl text-texto-suave hover:bg-superficie-suave lg:hidden" aria-label="Voltar para as conversas">
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -324,7 +360,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
 
             {orcamento && <PainelOrcamento orcamento={orcamento} onMover={onMover} compacto />}
 
-            <motion.div key={conversa.chave} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="flex-1 space-y-2 overflow-y-auto bg-superficie-suave px-3 py-4">
+            <motion.div key={conversa.chave} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-superficie-suave px-3 py-4">
               {conversa.mensagens.length === 0 && (
                 <p className="mx-auto max-w-sm rounded-xl border border-linha bg-fundo px-3 py-2 text-center text-xs text-texto-suave">
                   Ainda não há mensagens com este cliente. Pelo WhatsApp oficial, mensagem escrita só é entregue se o cliente tiver falado com você nas últimas 24 horas.
@@ -361,7 +397,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
               <div ref={fimRef} />
             </motion.div>
 
-            <footer className="space-y-2 border-t border-linha p-3">
+            <footer className="shrink-0 space-y-2 border-t border-linha p-3">
               <div className="sem-barra -mx-3 flex gap-1.5 overflow-x-auto px-3 pr-8"
                 // Roda do mouse (para cima/baixo) também anda a faixa para o lado.
                 onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
@@ -411,7 +447,7 @@ function PainelOrcamento({ orcamento, onMover, compacto }: { orcamento: Orcament
 
   if (compacto) {
     return (
-      <div className="flex items-center gap-2 overflow-x-auto border-b border-linha px-3 py-2 lg:hidden">
+      <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-linha px-3 py-2 lg:hidden">
         <select value={etapa} onChange={(e) => onMover(orcamento, e.target.value as EtapaFunilId)}
           className="min-h-9 rounded-lg border border-linha bg-fundo px-2 text-xs text-texto" aria-label="Etapa do orçamento">
           {ETAPAS_FUNIL.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}

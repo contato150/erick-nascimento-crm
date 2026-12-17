@@ -679,6 +679,7 @@ export default function FunilOrcamentos({
           onNaoLidas={setNaoLidas}
           onAguardando={setAguardando}
           pedidoConversa={pedidoConversa}
+          ativa={visao === 'whatsapp'}
         />
       </div>
 
