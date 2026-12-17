@@ -580,12 +580,12 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
     return clientes.find((c) => c.id !== cliente?.id && somenteDigitos(c.whatsapp).endsWith(d)) || null;
   }, [whatsapp, clientes, cliente]);
 
-  const documentoPreenchido = tipo === 'cnpj' ? somenteDigitos(cnpj).length > 0 : somenteDigitos(cpf).length > 0;
+  // Só o nome é obrigatório. Os outros dados podem ficar para depois;
+  // se a pessoa começou a digitar um campo, ele precisa estar completo.
+  const zapDigitos = somenteDigitos(whatsapp);
   const faltando = !nome.trim() ? 'Escreva o nome do cliente'
-    : !documentoPreenchido ? (tipo === 'cnpj' ? 'Escreva o CNPJ' : 'Escreva o CPF')
-    : somenteDigitos(whatsapp).length < 10 ? 'Escreva o WhatsApp com DDD'
-    : cepDigitos.length !== 8 ? 'Escreva o CEP'
-    : !numero.trim() ? 'Escreva o número do endereço'
+    : zapDigitos.length > 0 && zapDigitos.length < 10 ? 'Complete o WhatsApp com DDD'
+    : cepDigitos.length > 0 && cepDigitos.length !== 8 ? 'Complete o CEP'
     : '';
 
   async function salvar(e: FormEvent) {
@@ -603,7 +603,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
       const cepFormatado = cepDigitos ? mascararCep(cep) : '';
       const registro = {
         nome: nome.trim(),
-        whatsapp: zap.startsWith('55') ? zap : `55${zap}`,
+        whatsapp: zap ? (zap.startsWith('55') ? zap : `55${zap}`) : null,
         email: email.trim() || null,
         cpf: juntarDocumentos(tipo, cpf, cnpj) || null,
         rg: rg.trim() || null,
@@ -666,18 +666,18 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           {(tipo === 'cpf' || tipo === 'ambos') && (
-            <label className={`grid gap-1.5 ${ROTULO}`}><span>CPF <span className="text-alerta">*</span></span>
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>CPF</span>
               <input value={cpf} onChange={(e) => setCpf(mascararCpf(e.target.value))} inputMode="numeric" placeholder="000.000.000-00" className={CAMPO} />
             </label>
           )}
           {(tipo === 'cnpj' || tipo === 'ambos') && (
-            <label className={`grid gap-1.5 ${ROTULO}`}><span>CNPJ <span className="text-alerta">*</span></span>
+            <label className={`grid gap-1.5 ${ROTULO}`}><span>CNPJ</span>
               <input value={cnpj} onChange={(e) => setCnpj(mascararCnpj(e.target.value))} inputMode="numeric" placeholder="00.000.000/0000-00" className={CAMPO} />
             </label>
           )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className={`grid gap-1.5 ${ROTULO}`}><span>WhatsApp <span className="text-alerta">*</span></span>
+          <label className={`grid gap-1.5 ${ROTULO}`}><span>WhatsApp</span>
             <input value={whatsapp} onChange={(e) => setWhatsapp(mascararTelefone(e.target.value))} inputMode="tel" placeholder="(82) 90000-0000" className={CAMPO} />
           </label>
           <label className={`grid gap-1.5 ${ROTULO}`}>E-mail
@@ -710,7 +710,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           </select>
         </label>
         <h3 className="mt-1 border-t border-linha pt-4 text-sm font-extrabold uppercase tracking-[0.02em] text-texto">Endereço</h3>
-        <label className={`grid gap-1.5 ${ROTULO}`}><span>CEP <span className="text-alerta">*</span></span>
+        <label className={`grid gap-1.5 ${ROTULO}`}><span>CEP</span>
           <input value={cep} onChange={(e) => setCep(mascararCep(e.target.value))} inputMode="numeric" placeholder="00000-000" className={CAMPO} />
           {avisoCep && <span className="text-xs font-normal normal-case tracking-normal text-aviso">{avisoCep}</span>}
         </label>
@@ -718,7 +718,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           <label className={`grid gap-1.5 ${ROTULO}`}>Logradouro
             <input value={rua} onChange={(e) => setRua(e.target.value)} placeholder="Rua, avenida..." className={CAMPO} />
           </label>
-          <label className={`grid gap-1.5 ${ROTULO}`}><span>Nº <span className="text-alerta">*</span></span>
+          <label className={`grid gap-1.5 ${ROTULO}`}><span>Nº</span>
             <input value={numero} onChange={(e) => setNumero(e.target.value)} className={CAMPO} />
           </label>
         </div>
@@ -740,7 +740,7 @@ function FormularioCliente({ cliente, origens, clientes, onFechar, onSalvo, onEr
           <input type="checkbox" checked={lgpd} onChange={(e) => setLgpd(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primaria" />
           <span>O cliente autorizou o uso dos dados para este atendimento (LGPD). A data fica registrada.</span>
         </label>
-        <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório</p>
+        <p className="text-xs text-texto-suave"><span className="text-alerta">*</span> obrigatório. O resto você pode completar depois.</p>
         {erro && <p role="alert" className="rounded-lg bg-superficie p-3 text-sm text-alerta border-alerta/40 border">{erro}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onFechar} className={BOTAO_2}>Cancelar</button>
