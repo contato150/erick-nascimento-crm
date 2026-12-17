@@ -44,6 +44,15 @@ type Filtro = 'todas' | 'nao_lidas' | 'aguardando';
 
 const LIMITE_ALERTA_MIN = 60;
 
+/** Etapas em que "esperando resposta" ainda importa (fechados e perdidos não). */
+const ETAPAS_EM_ABERTO = new Set(['novo', 'em_atendimento', 'proposta_enviada', 'follow_up']);
+
+/** Primeira letra do nome, ignorando emojis e símbolos (ex.: "🌸Aninha" vira "A"). */
+function inicialDoNome(nome: string): string {
+  const letra = nome.match(/[\p{L}\p{N}]/u)?.[0];
+  return letra ? letra.toUpperCase() : '#';
+}
+
 function tempoRelativo(iso: string, agora: number) {
   const min = Math.max(0, Math.floor((agora - Date.parse(iso)) / 60_000));
   if (min < 1) return 'agora';
@@ -127,27 +136,34 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
     );
   }, [orcamentos]);
 
+  // "Esperando" só conta para quem ainda está em negociação.
+  const esperandoEmAberto = useCallback((c: ConversaWhatsApp) => {
+    if (!c.aguardandoDesde) return false;
+    const o = orcamentoDa(c);
+    return !o || ETAPAS_EM_ABERTO.has(etapaDoStatus(o.status));
+  }, [orcamentoDa]);
+
   const totalNaoLidas = useMemo(() => conversas.reduce((t, c) => t + c.naoLidas, 0), [conversas]);
   useEffect(() => { onNaoLidas?.(totalNaoLidas); }, [totalNaoLidas, onNaoLidas]);
   // Para o funil: desde quando cada cliente espera resposta (por telefone).
   useEffect(() => {
     if (!onAguardando) return;
     const mapa = new Map<string, string>();
-    for (const c of conversas) if (c.aguardandoDesde) mapa.set(c.chave, c.aguardandoDesde);
+    for (const c of conversas) if (c.aguardandoDesde && esperandoEmAberto(c)) mapa.set(c.chave, c.aguardandoDesde);
     onAguardando(mapa);
-  }, [conversas, onAguardando]);
+  }, [conversas, onAguardando, esperandoEmAberto]);
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLowerCase();
     const digitos = termo.replace(/\D/g, '');
     return conversas.filter((c) => {
       if (filtro === 'nao_lidas' && c.naoLidas === 0) return false;
-      if (filtro === 'aguardando' && !c.aguardandoDesde) return false;
+      if (filtro === 'aguardando' && !esperandoEmAberto(c)) return false;
       if (!termo) return true;
       const nome = (orcamentoDa(c)?.cliente_nome || c.nome).toLowerCase();
       return nome.includes(termo) || (digitos.length >= 3 && c.chave.includes(digitos));
     });
-  }, [conversas, filtro, busca, orcamentoDa]);
+  }, [conversas, filtro, busca, orcamentoDa, esperandoEmAberto]);
 
   // Conversa nova (ainda sem mensagens) aberta a partir de um orçamento.
   const conversaNova = useMemo<ConversaWhatsApp | null>(() => {
@@ -226,7 +242,7 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
               ['aguardando', 'Sem resposta'],
             ] as const).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={filtro === id} onClick={() => setFiltro(id)}
-                className={`min-h-8 flex-1 rounded-lg px-2 text-xs font-semibold transition ${filtro === id ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}>
+                className={`min-h-8 flex-1 whitespace-nowrap rounded-lg px-1.5 text-xs font-semibold transition ${filtro === id ? 'border-primaria bg-primaria text-texto-sobre-primaria' : 'text-texto-suave hover:bg-superficie-suave hover:text-texto'}`}>
                 {label}
               </button>
             ))}
@@ -246,13 +262,14 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
           {visiveis.map((c) => {
             const o = orcamentoDa(c);
             const etapa = o ? etapaDoStatus(o.status) : null;
+            const esperando = esperandoEmAberto(c);
             const esperandoMin = c.aguardandoDesde ? (agora - Date.parse(c.aguardandoDesde)) / 60_000 : 0;
             const ativa = c.chave === selecionada;
             return (
               <button key={c.chave} type="button" onClick={() => setSelecionada(c.chave)}
-                className={`flex w-full items-start gap-3 border-b border-linha px-3 py-3 text-left transition ${ativa ? 'border-primaria bg-superficie-suave text-texto' : 'hover:bg-superficie-suave'}`}>
+                className={`flex w-full items-start gap-3 border-b border-linha px-3 py-2.5 text-left transition ${ativa ? 'border-primaria bg-superficie-suave text-texto' : 'hover:bg-superficie-suave'}`}>
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-sm font-bold text-sucesso">
-                  {(o?.cliente_nome || c.nome || '#').trim().charAt(0).toUpperCase()}
+                  {inicialDoNome(o?.cliente_nome || c.nome || '')}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
@@ -266,11 +283,11 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
                     </span>
                     <AnimatePresence>{c.naoLidas > 0 && <motion.span key="nl" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} className="shrink-0 rounded-full bg-primaria px-1.5 text-xs font-bold text-texto-sobre-primaria">{c.naoLidas}</motion.span>}</AnimatePresence>
                   </span>
-                  <span className="mt-1 flex flex-wrap gap-1 text-xs">
-                    {etapa && <span className="rounded bg-superficie-suave px-1.5 py-0.5 text-texto">{rotuloEtapa(etapa)}</span>}
-                    {c.aguardandoDesde && (
-                      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 ${esperandoMin >= LIMITE_ALERTA_MIN ? 'bg-superficie font-semibold text-alerta border-alerta/40 border' : 'bg-superficie text-aviso border border-aviso/40'}`}>
-                        <Clock className="h-2.5 w-2.5" /> esperando {tempoRelativo(c.aguardandoDesde, agora)}
+                  <span className="mt-1 flex min-w-0 items-center gap-1 text-xs">
+                    {etapa && <span className="min-w-0 truncate rounded bg-superficie-suave px-1.5 py-0.5 text-texto">{rotuloEtapa(etapa)}</span>}
+                    {esperando && (
+                      <span title="Tempo que o cliente espera sua resposta" className={`inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded border px-1.5 py-0.5 ${esperandoMin >= LIMITE_ALERTA_MIN ? 'border-alerta/40 font-semibold text-alerta' : 'border-aviso/40 text-aviso'}`}>
+                        <Clock className="h-2.5 w-2.5" /> esperando {tempoRelativo(c.aguardandoDesde!, agora)}
                       </span>
                     )}
                   </span>
@@ -345,7 +362,9 @@ export default function CaixaWhatsApp({ orcamentos, onMover, onNotificar, onReca
             </motion.div>
 
             <footer className="space-y-2 border-t border-linha p-3">
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <div className="sem-barra -mx-3 flex gap-1.5 overflow-x-auto px-3 pr-8"
+                // Roda do mouse (para cima/baixo) também anda a faixa para o lado.
+                onWheel={(e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}>
                 {RESPOSTAS_PRONTAS.map((r) => (
                   <button key={r.titulo} type="button" onClick={() => setTexto(preencherResposta(r.texto, nomeExibido, conta.nomeResponsavel))}
                     className="inline-flex shrink-0 items-center gap-1 rounded-full border border-linha px-2.5 py-1 text-xs font-semibold text-texto hover:border-sucesso/40 hover:text-sucesso">

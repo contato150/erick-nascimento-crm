@@ -603,3 +603,13 @@ html {
 .botao     { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: -0.02em; }
 .legenda   { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; letter-spacing: -0.02em; }
 .rotulo    { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; }
+
+/* Faixa que rola de lado sem mostrar barra (ex.: respostas prontas), com o fim esmaecido. */
+.sem-barra {
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+
+.sem-barra::-webkit-scrollbar {
+  display: none;
+}
