@@ -1,14 +1,17 @@
 'use client';
 
+import Image from 'next/image';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { KeyRound, Loader2, MailCheck, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Eye, EyeOff, KeyRound, Loader2, MailCheck, RefreshCw } from 'lucide-react';
 
 type Fase = 'carregando' | 'pronto' | 'expirado';
 
+// Mesmo padrão visual da tela de login (marca do CRM, tema claro).
 const INPUT =
-  'w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none';
+  'min-h-12 w-full rounded-xl border border-linha-forte bg-fundo px-3.5 py-2.5 text-base text-texto placeholder:text-texto-suave obs-focus focus:border-primaria sm:text-sm';
+const ROTULO = 'mb-1.5 block text-xs font-medium text-texto';
 
 export default function DefinirSenhaPage() {
   const router = useRouter();
@@ -20,6 +23,8 @@ export default function DefinirSenhaPage() {
   const [confirmar, setConfirmar] = useState('');
   const [codigo, setCodigo] = useState('');
   const [precisaCodigo, setPrecisaCodigo] = useState(false);
+  const [verSenha, setVerSenha] = useState(false);
+  const [primeiroAcesso, setPrimeiroAcesso] = useState(false);
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
 
@@ -37,6 +42,8 @@ export default function DefinirSenhaPage() {
         const tokenHash = url.searchParams.get('token_hash');
         const type = url.searchParams.get('type');
         const code = url.searchParams.get('code');
+        const ehConvite =
+          type === 'invite' || type === 'signup' || /type=(invite|signup)/.test(window.location.hash);
 
         if (tokenHash) {
           const otpType =
@@ -78,6 +85,7 @@ export default function DefinirSenhaPage() {
           return;
         }
 
+        setPrimeiroAcesso(ehConvite);
         setEmail(user.email || '');
         setEmailReenvio(user.email || '');
         setFase('pronto');
@@ -191,70 +199,82 @@ export default function DefinirSenhaPage() {
     }
   }
 
+  const titulo = primeiroAcesso ? 'Criar sua senha' : 'Definir nova senha';
+  const subtitulo = primeiroAcesso
+    ? 'Bem-vindo! Crie a senha que você vai usar para entrar no CRM.'
+    : 'Escolha uma senha nova para voltar a entrar no CRM.';
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-7 shadow-2xl space-y-5">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-            Erick Nascimento — CRM
+    <div data-theme="claro" className="min-h-screen bg-fundo flex items-center justify-center p-4">
+      <div className="obs-entrar w-full max-w-sm bg-superficie border border-linha rounded-2xl p-8 shadow-cartao">
+        <div className="flex flex-col items-center mb-7 text-center">
+          <Image src="/marca/assinatura-escura.png" alt="Erick Nascimento" width={1307} height={318} priority className="mb-5 h-10 w-auto object-contain" />
+          <h1 className="text-xl font-bold text-texto">{fase === 'expirado' ? 'Link vencido' : titulo}</h1>
+          <p className="text-xs text-texto-suave mt-1">
+            {fase === 'expirado' ? 'Peça um link novo abaixo, leva menos de um minuto.' : subtitulo}
           </p>
-          <h1 className="text-xl font-bold text-white mt-1">Definir nova senha</h1>
         </div>
 
         {fase === 'carregando' && (
-          <div className="py-8 flex flex-col items-center justify-center gap-3 text-sm text-slate-300">
-            <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
-            <span>Validando seu link de recuperação...</span>
+          <div className="py-8 flex flex-col items-center justify-center gap-3 text-sm text-texto-suave" role="status">
+            <Loader2 className="h-6 w-6 animate-spin text-primaria" />
+            <span>Conferindo seu link...</span>
           </div>
         )}
 
         {fase === 'expirado' && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200 space-y-1">
-              <p className="font-semibold">Este link já foi utilizado ou expirou.</p>
-              <p className="text-xs text-amber-300/90">
-                Solicite um link novo abaixo e abra-o logo em seguida em uma única tentativa.
-              </p>
+            <div className="flex items-start gap-2.5 rounded-xl border border-linha bg-superficie-suave p-4 text-sm text-texto">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-aviso mt-0.5" />
+              <div>
+                <p className="font-semibold">Este link já foi usado ou venceu.</p>
+                <p className="text-xs text-texto-suave mt-0.5">
+                  Digite seu e-mail, toque em enviar e abra o link novo assim que ele chegar.
+                </p>
+              </div>
             </div>
 
             {enviadoNovoLink ? (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200 flex items-start gap-2.5">
-                <MailCheck className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div role="status" className="flex items-start gap-2.5 rounded-xl border border-linha bg-superficie-suave p-4 text-sm text-texto">
+                <MailCheck className="h-5 w-5 shrink-0 text-sucesso mt-0.5" />
                 <div>
-                  <p className="font-semibold">Novo link enviado!</p>
-                  <p className="text-xs text-emerald-300/90 mt-0.5">
-                    Verifique sua caixa de entrada e a pasta de spam para abrir o link mais recente.
+                  <p className="font-semibold text-sucesso">Link novo enviado!</p>
+                  <p className="text-xs text-texto-suave mt-0.5">
+                    Olhe sua caixa de entrada e também a pasta de spam. Use sempre o link mais recente.
                   </p>
                 </div>
               </div>
             ) : (
               <form onSubmit={reenviarLink} className="space-y-3">
                 <div>
-                  <label htmlFor="email-reenvio" className="mb-1.5 block text-xs font-medium text-slate-300">
+                  <label htmlFor="email-reenvio" className={ROTULO}>
                     Seu e-mail de acesso
                   </label>
                   <input
                     id="email-reenvio"
                     type="email"
                     required
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     value={emailReenvio}
                     onChange={(e) => setEmailReenvio(e.target.value)}
-                    placeholder="seu@email.com"
+                    placeholder="seuemail@exemplo.com"
                     className={INPUT}
                   />
                 </div>
                 {erroReenvio && (
-                  <p role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2.5 text-xs text-rose-300">
+                  <p role="alert" className="obs-shake rounded-lg border border-alerta/40 bg-superficie p-3 text-sm text-alerta">
                     {erroReenvio}
                   </p>
                 )}
                 <button
                   type="submit"
                   disabled={reenviando}
-                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 transition"
+                  className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-50"
                 >
                   <RefreshCw className={`h-4 w-4 ${reenviando ? 'animate-spin' : ''}`} />
-                  {reenviando ? 'Enviando novo link...' : 'Enviar novo link de recuperação'}
+                  {reenviando ? 'Enviando link novo...' : 'Enviar link novo'}
                 </button>
               </form>
             )}
@@ -262,9 +282,9 @@ export default function DefinirSenhaPage() {
             <button
               type="button"
               onClick={() => router.replace('/login')}
-              className="w-full py-2 text-xs font-medium text-slate-400 hover:text-white transition"
+              className="min-h-11 w-full rounded-xl text-sm font-medium text-texto-suave hover:text-texto"
             >
-              Ir para o login
+              Voltar para o login
             </button>
           </div>
         )}
@@ -272,46 +292,64 @@ export default function DefinirSenhaPage() {
         {fase === 'pronto' && (
           <form onSubmit={salvar} className="space-y-4">
             {email && (
-              <p className="text-xs text-slate-400">
-                Conta: <span className="font-medium text-slate-200">{email}</span>
+              <p className="rounded-lg bg-superficie-suave px-3 py-2 text-xs text-texto-suave">
+                Conta: <span className="font-semibold text-texto break-all">{email}</span>
               </p>
             )}
 
             <div>
-              <label htmlFor="nova-senha" className="mb-1.5 block text-xs font-medium text-slate-300">
-                Nova senha (mínimo 8 caracteres)
+              <label htmlFor="nova-senha" className={ROTULO}>
+                {primeiroAcesso ? 'Sua senha' : 'Nova senha'} <span className="text-texto-suave">(mínimo 8 caracteres)</span>
               </label>
-              <input
-                id="nova-senha"
-                type="password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={senha}
-                onChange={(e) => setSenha(e.target.value)}
-                className={INPUT}
-              />
+              <div className="relative">
+                <input
+                  id="nova-senha"
+                  type={verSenha ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={senha}
+                  onChange={(e) => setSenha(e.target.value)}
+                  placeholder="••••••••"
+                  className={`${INPUT} pr-12`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setVerSenha((v) => !v)}
+                  aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'}
+                  className="obs-focus absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-texto-suave hover:text-texto"
+                >
+                  {verSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+              {senha.length > 0 && senha.length < 8 && (
+                <p className="mt-1 text-xs text-texto-suave">Faltam {8 - senha.length} caracteres.</p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="confirmar-senha" className="mb-1.5 block text-xs font-medium text-slate-300">
+              <label htmlFor="confirmar-senha" className={ROTULO}>
                 Repita a senha
               </label>
               <input
                 id="confirmar-senha"
-                type="password"
+                type={verSenha ? 'text' : 'password'}
                 required
                 minLength={8}
                 autoComplete="new-password"
                 value={confirmar}
                 onChange={(e) => setConfirmar(e.target.value)}
+                placeholder="••••••••"
                 className={INPUT}
               />
+              {confirmar.length >= senha.length && confirmar.length > 0 && confirmar !== senha && (
+                <p className="mt-1 text-xs text-alerta">As duas senhas ainda não estão iguais.</p>
+              )}
             </div>
 
             {precisaCodigo && (
               <div>
-                <label htmlFor="codigo-mfa" className="mb-1.5 block text-xs font-medium text-slate-300">
+                <label htmlFor="codigo-mfa" className={ROTULO}>
                   Código do app autenticador
                 </label>
                 <input
@@ -322,13 +360,13 @@ export default function DefinirSenhaPage() {
                   value={codigo}
                   onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
                   placeholder="6 números"
-                  className={INPUT}
+                  className={`${INPUT} tracking-[0.3em]`}
                 />
               </div>
             )}
 
             {erro && (
-              <p key={erro} role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-300">
+              <p key={erro} role="alert" className="obs-shake rounded-lg border border-alerta/40 bg-superficie p-3 text-sm text-alerta">
                 {erro}
               </p>
             )}
@@ -336,10 +374,10 @@ export default function DefinirSenhaPage() {
             <button
               type="submit"
               disabled={salvando}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-wait disabled:opacity-50 transition"
+              className="obs-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primaria px-4 text-sm font-semibold text-texto-sobre-primaria transition-colors hover:bg-primaria/90 disabled:cursor-wait disabled:opacity-50"
             >
               {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-              {salvando ? 'Salvando...' : 'Salvar senha e entrar'}
+              {salvando ? 'Salvando...' : primeiroAcesso ? 'Criar senha e entrar' : 'Salvar senha e entrar'}
             </button>
           </form>
         )}
