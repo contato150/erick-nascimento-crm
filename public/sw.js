@@ -1,4 +1,5 @@
-// Service worker do CRM: mostra o aviso de mensagem nova do WhatsApp mesmo com o CRM fechado.
+// Service worker do CRM: mostra o aviso de mensagem nova do WhatsApp e os lembretes da agenda
+// mesmo com o CRM fechado.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
@@ -20,9 +21,11 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const destino = String(event.notification.tag || '').startsWith('agenda') ? '/?aba=agenda' : '/';
   event.waitUntil((async () => {
     const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // Com o CRM já aberto, só traz para a frente (sem recarregar e perder o que estava sendo feito).
     for (const aba of abas) { if ('focus' in aba) return aba.focus(); }
-    return self.clients.openWindow('/');
+    return self.clients.openWindow(destino);
   })());
 });

@@ -12,6 +12,7 @@ import {
 import { AnimatePresence, motion, useInView } from 'framer-motion';
 import {
   AlertTriangle,
+  BellRing,
   Briefcase,
   Calendar,
   Check,
@@ -42,6 +43,7 @@ import { marcarCaptacaoComoGravada } from '@/lib/conteudo';
 import { useCaptacoesAgenda } from '@/lib/useCaptacoesAgenda';
 import { whatsappInternacional } from '@/lib/envio-contrato';
 import { useConfirmar } from '@/components/ui/Confirmar';
+import LembretesAgenda from '@/components/LembretesAgenda';
 import AgendaWorkspace, {
   buildAgendaWorkspaceItems,
   COR_CAPTACAO,
@@ -122,6 +124,8 @@ interface AgendaCalendarProps {
   totalEventosGoogle?: number;
   carregandoDados?: boolean;
   onSincronizar?: () => boolean | void | Promise<boolean | void>;
+  /** Telefone do perfil, sugerido como número que recebe os lembretes. */
+  telefoneLembretes?: string | null;
   onEventoCriado?: (
     evento: EventoGoogle | null,
     agendamento: AgendamentoCRM | null,
@@ -363,8 +367,10 @@ export function AgendaCalendar({
   modoExibicaoContrato = 'titulo_agendamento',
   moeda = 'BRL',
   onAbrirCaptacao,
+  telefoneLembretes = null,
 }: AgendaCalendarProps) {
   const confirmar = useConfirmar();
+  const [lembretesAbertos, setLembretesAbertos] = useState(false);
   const captacoesAgenda = useCaptacoesAgenda();
   const { captacoes: listaCaptacoes, perfis: perfisCaptacoes, carregadas: captacoesCarregadas, trocarCaptacaoLocal } = captacoesAgenda;
   const [captacaoDetalheId, setCaptacaoDetalheId] = useState<string | null>(null);
@@ -1316,6 +1322,16 @@ export function AgendaCalendar({
             {sincronizando ? <RefreshCw className="h-4 w-4 animate-spin" /> : sincronizacaoConcluida ? <Check className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" />}
             <span className="hidden md:inline">{sincronizando ? 'Sincronizando...' : sincronizacaoConcluida ? 'Sincronizado' : 'Sincronizar'}</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setLembretesAbertos(true)}
+            title="Lembretes no celular (WhatsApp)"
+            aria-label="Lembretes no celular"
+            className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-linha bg-superficie-suave px-3 text-sm font-semibold transition hover:bg-linha/50 active:scale-95"
+          >
+            <BellRing className="h-4 w-4" />
+            <span className="hidden md:inline">Lembretes</span>
+          </button>
           <a href="/api/google/auth" title="Conectar ou reconectar Google Agenda" aria-label="Conectar ou reconectar Google Agenda" className="hidden h-11 w-11 items-center justify-center rounded-xl border border-linha bg-superficie-suave transition hover:bg-linha/50 sm:flex">
             <Settings className="h-4 w-4" />
           </a>
@@ -1419,6 +1435,8 @@ export function AgendaCalendar({
           </motion.button>
         )}
       </AnimatePresence>
+
+      <LembretesAgenda open={lembretesAbertos} onClose={() => setLembretesAbertos(false)} telefoneSugerido={telefoneLembretes} />
 
       <ObsidianSheet open={Boolean(diaModal)} onClose={fecharDia} zClassName="z-50" className="max-w-2xl sm:max-w-lg" labelledBy="agenda-day-title">
         {diaModal && (

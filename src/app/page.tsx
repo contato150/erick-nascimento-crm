@@ -1475,6 +1475,7 @@ export default function CRMPage() {
             onVerContrato={verContrato}
             modoExibicaoContrato={config.modo_exibicao_contrato}
             moeda={config.moeda}
+            telefoneLembretes={config.telefone_contato}
             onAbrirCaptacao={(captacaoId) => {
               try {
                 window.sessionStorage.setItem(CHAVE_ABRIR_CAPTACAO, captacaoId);
