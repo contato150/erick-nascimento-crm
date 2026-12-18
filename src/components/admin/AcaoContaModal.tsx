@@ -188,9 +188,17 @@ export default function AcaoContaModal({ acao, conta, onFechar, onFeito }: {
             <input value={codigo} onChange={(evento) => setCodigo(evento.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" className={`${INPUT} font-mono tracking-[0.3em]`} />
           </label>
 
-          {!pronto && !erro && (
-            <p className="mt-3 text-xs text-aviso">Para liberar o botão: escreva o motivo (pelo menos 5 letras){PEDE_EMAIL.includes(acao) ? ', digite o e-mail da conta' : ''} e o código de 6 números.</p>
-          )}
+          {!pronto && !erro && (() => {
+            // Diz exatamente o que falta, em vez de uma lista genérica.
+            const faltas: string[] = [];
+            if (motivo.trim().length < 5) faltas.push('escreva o motivo (pelo menos 5 letras)');
+            if (PEDE_EMAIL.includes(acao)) {
+              if (!confirmacao.trim()) faltas.push('digite o e-mail da conta');
+              else if (confirmacao.trim().toLowerCase() !== conta.email.toLowerCase()) faltas.push(`o e-mail digitado não é igual ao da conta (${conta.email}): confira letra por letra`);
+            }
+            if (codigo.length !== 6) faltas.push('digite o código de 6 números do autenticador');
+            return <p className="mt-3 text-xs text-aviso">Para liberar o botão: {faltas.join('; ')}.</p>;
+          })()}
           {erro && <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-superficie p-3 text-sm text-alerta border-alerta/40 border"><CircleAlert className="mt-0.5 h-4 w-4 shrink-0" /> {erro}</p>}
 
           <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
