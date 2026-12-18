@@ -7,7 +7,7 @@ import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { extraDeCliente, extraParaRegistro, extraVazio, variaveisContratoExtra, type CamposExtraCliente } from '@/lib/dados-cliente-extra';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { dataDoFim, descreverDuracao, terminaNoDiaSeguinte } from '@/lib/horario-evento';
-import { linkAssinaturaContrato, linkWhatsAppContrato } from '@/lib/envio-contrato';
+import { linkAssinaturaContrato, linkWhatsAppContrato, whatsappInternacional } from '@/lib/envio-contrato';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   CalendarDays, Check, Clipboard, Copy, FileSignature, FileText, MapPin, MessageCircle,
@@ -1538,7 +1538,7 @@ export default function ContratosView({
               <ContactLink
                 label="WhatsApp"
                 value={detalheExibido.clientes?.whatsapp}
-                href={detalheExibido.clientes?.whatsapp ? `https://wa.me/${detalheExibido.clientes.whatsapp.replace(/\D/g, '')}` : undefined}
+                href={detalheExibido.clientes?.whatsapp ? `https://wa.me/${whatsappInternacional(detalheExibido.clientes.whatsapp) || detalheExibido.clientes.whatsapp.replace(/\D/g, '')}` : undefined}
               />
               <ContactLink
                 label="E-mail"

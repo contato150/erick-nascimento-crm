@@ -1,5 +1,6 @@
 'use client';
 
+import { cancelarCobrancasAsaas } from '@/lib/crm-service';
 import { createClient } from '@/lib/supabase/client';
 import { digitosTelefone } from '@/lib/caixa-whatsapp';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
@@ -106,6 +107,8 @@ export async function cancelarContrato(contratoId: string, googleEventIds: strin
     .eq('id', contratoId)
     .eq('user_id', user.id);
   if (error) throw new Error(`Não foi possível cancelar o contrato: ${error.message}`);
+  // Contrato cancelado não pode continuar com link de pagamento aberto no Asaas.
+  await cancelarCobrancasAsaas({ contratoId });
 
   // Tira o evento do Google Agenda, se houver (não impede o cancelamento).
   let falhaGoogle = false;

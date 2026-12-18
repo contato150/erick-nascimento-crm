@@ -1169,6 +1169,15 @@ export async function atualizarContratoPendente(
     throw new Error('Informe a data e os horários do trabalho.');
   }
 
+  // A edição apaga e recria parcelas. Guarda as cobranças abertas no Asaas para
+  // cancelar as que sumirem (senão o cliente ficaria com um link de valor antigo).
+  const { data: cobrancasAntes } = await supabase
+    .from('lancamentos_financeiros')
+    .select('id, asaas_cobranca_id')
+    .eq('contrato_id', contratoId)
+    .neq('status', 'pago')
+    .not('asaas_cobranca_id', 'is', null);
+
   const { data, error } = await supabase.rpc('atualizar_contrato_pendente', {
     p_contrato_id: contratoId,
     p_dados: {
@@ -1191,6 +1200,15 @@ export async function atualizarContratoPendente(
   });
   assertNoSupabaseError(error, 'Não foi possível atualizar o contrato pendente');
   if (data !== true) throw new Error('O contrato não está mais aguardando assinatura e não pode ser editado.');
+  if (cobrancasAntes?.length) {
+    const { data: restantes } = await supabase
+      .from('lancamentos_financeiros')
+      .select('id')
+      .in('id', cobrancasAntes.map((linha) => linha.id));
+    const ficaram = new Set((restantes || []).map((linha) => String(linha.id)));
+    const sumiram = cobrancasAntes.filter((linha) => !ficaram.has(String(linha.id))).map((linha) => String(linha.asaas_cobranca_id));
+    if (sumiram.length) await cancelarCobrancasAsaas({ cobrancaIds: sumiram });
+  }
   // O banco grava o fim no mesmo dia; se o trabalho passa da meia-noite, corrige para o dia seguinte.
   if (terminaNoDiaSeguinte(dados.horaInicio, dados.horaFim)) {
     const { error: erroFim } = await supabase
@@ -1637,6 +1655,23 @@ export async function atualizarLancamentoFinanceiro(
   return data;
 }
 
+/**
+ * Cancela no Asaas as cobranças em aberto antes de apagar parcelas ou um contrato.
+ * Não trava a exclusão: se o Asaas não responder, a pessoa ainda consegue apagar.
+ */
+export async function cancelarCobrancasAsaas(alvo: { lancamentoIds?: string[]; contratoId?: string; cobrancaIds?: string[] }) {
+  if (typeof window === 'undefined') return;
+  try {
+    await fetch('/api/asaas/cancelar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lancamento_ids: alvo.lancamentoIds, contrato_id: alvo.contratoId, cobranca_ids: alvo.cobrancaIds }),
+    });
+  } catch {
+    // Sem internet ou Asaas fora do ar: segue com a exclusão.
+  }
+}
+
 export async function excluirLancamentoFinanceiro(id: string) {
   const supabase = createClient();
   const user = await getAuthenticatedUser(supabase);
@@ -1648,6 +1683,7 @@ export async function excluirLancamentoFinanceiro(id: string) {
     .maybeSingle();
   assertNoSupabaseError(leituraErro, 'Não foi possível localizar o lançamento');
   assertFound(lancamento, 'Lançamento não encontrado para este usuário.');
+  if (lancamento.status !== 'pago') await cancelarCobrancasAsaas({ lancamentoIds: [id] });
 
   let agendamentosRestaurados: string[] = [];
   if (lancamento.eh_sinal && lancamento.status === 'pago' && lancamento.contrato_id) {
@@ -1723,6 +1759,7 @@ export async function excluirContratoIntegrado(contratoId: string) {
     .maybeSingle();
   assertNoSupabaseError(leituraErro, 'Não foi possível localizar o contrato');
   assertFound(contrato, 'Contrato não encontrado para este usuário.');
+  await cancelarCobrancasAsaas({ contratoId });
 
   const [lancamentos, agendamentos] = await Promise.all([
     supabase

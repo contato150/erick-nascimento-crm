@@ -40,6 +40,7 @@ import { situacaoContrato } from '@/lib/comunicacao-abas';
 import { dataDoFim } from '@/lib/horario-evento';
 import { marcarCaptacaoComoGravada } from '@/lib/conteudo';
 import { useCaptacoesAgenda } from '@/lib/useCaptacoesAgenda';
+import { whatsappInternacional } from '@/lib/envio-contrato';
 import AgendaWorkspace, {
   buildAgendaWorkspaceItems,
   COR_CAPTACAO,
@@ -1158,6 +1159,10 @@ export function AgendaCalendar({
   ]);
 
   const excluirEvento = useCallback(async (item: ItemAgenda) => {
+    const aviso = item.googleId
+      ? `Excluir "${item.titulo}"? Ele também sai do seu Google Agenda e não dá para desfazer.`
+      : `Excluir "${item.titulo}"? Não dá para desfazer.`;
+    if (!window.confirm(aviso)) return;
     setExcluindo(true);
     setEventosOcultosOptimistas((atuais) => new Set(atuais).add(item.id));
     try {
@@ -1900,7 +1905,7 @@ export function AgendaCalendar({
                 )}
                 {eventoDetalhe.link && <a href={eventoDetalhe.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha px-3 py-2 text-sm font-medium text-texto hover:bg-superficie-suave"><ExternalLink className="h-4 w-4" />Google Calendar</a>}
                 {eventoDetalhe.local && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(eventoDetalhe.local)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha px-3 py-2 text-sm font-medium text-texto hover:bg-superficie-suave"><MapPin className="h-4 w-4" />Google Maps</a>}
-                <a href={`https://wa.me/${eventoDetalhe.clienteWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Lembrete: ${eventoDetalhe.titulo} — ${dataFormatada(eventoDetalhe.dataChave)}, ${eventoDetalhe.horario}${eventoDetalhe.local ? `, ${eventoDetalhe.local}` : ''}.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-medium text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-4 w-4" />WhatsApp</a>
+                <a href={`https://wa.me/${whatsappInternacional(eventoDetalhe.clienteWhatsapp) || eventoDetalhe.clienteWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Lembrete: ${eventoDetalhe.titulo} — ${dataFormatada(eventoDetalhe.dataChave)}, ${eventoDetalhe.horario}${eventoDetalhe.local ? `, ${eventoDetalhe.local}` : ''}.`)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-linha bg-superficie px-3 py-2 text-sm font-medium text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-4 w-4" />WhatsApp</a>
               </div>
               <button type="button" onClick={() => void excluirEvento(eventoDetalhe)} disabled={excluindo} className="inline-flex items-center gap-2 rounded-xl bg-alerta px-3 py-2 text-sm font-semibold text-sobre-status hover:bg-alerta/90 disabled:opacity-60">
                 {excluindo ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}{excluindo ? 'Excluindo...' : 'Excluir'}

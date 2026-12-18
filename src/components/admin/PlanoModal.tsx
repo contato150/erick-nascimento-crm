@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { CircleAlert, Loader2, X } from 'lucide-react';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import { NOMES_PLANOS, type Conta, type Plano } from '@/components/admin/tipos';
+import { lerValorDigitado } from '@/lib/crm-format';
 
 // Janela para definir o plano, o valor e o vencimento de uma conta.
 
@@ -32,7 +33,7 @@ export default function PlanoModal({ conta, onFechar, onFeito, onPrecisaCodigo }
   const [erro, setErro] = useState('');
 
   const pago = plano === 'basico' || plano === 'pro' || plano === 'personalizado';
-  const valorNumero = valor.trim() ? Number(valor.replace(/\./g, '').replace(',', '.')) : null;
+  const valorNumero = valor.trim() ? lerValorDigitado(valor) : null;
   const valorOk = valorNumero === null || (Number.isFinite(valorNumero) && valorNumero >= 0);
   const pronto = motivo.trim().length >= 5 && valorOk;
 

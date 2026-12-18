@@ -202,7 +202,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
           {notas.filter((n) => n.status === 'cancelada').map((n) => (
             <div key={n.id} className="flex items-center justify-between gap-2 py-1.5 text-sm text-texto">
               <span>Nota {n.numero || '—'} · {formatarMoeda(n.valor)}</span>
-              <button type="button" aria-label="Remover registro" onClick={async () => { try { await excluirNotaFiscal(n.id); setNotas((a) => a.filter((i) => i.id !== n.id)); } catch (e) { onNotificar(e instanceof Error ? e.message : 'Erro ao remover.', true); } }} className="text-texto-suave hover:text-alerta"><Trash2 className="h-4 w-4" /></button>
+              <button type="button" aria-label="Remover registro" onClick={async () => { if (!window.confirm('Remover este registro de nota fiscal do CRM? A nota emitida na prefeitura não é cancelada, só some daqui.')) return; try { await excluirNotaFiscal(n.id); setNotas((a) => a.filter((i) => i.id !== n.id)); } catch (e) { onNotificar(e instanceof Error ? e.message : 'Erro ao remover.', true); } }} className="text-texto-suave hover:text-alerta"><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}
         </section>

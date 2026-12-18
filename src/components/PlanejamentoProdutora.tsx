@@ -717,6 +717,8 @@ export default function PlanejamentoProdutora({
   }
 
   async function excluirCustoFixo(id: string) {
+    const custo = custosFixos.find((item) => item.id === id);
+    if (!window.confirm(`Remover o custo fixo${custo?.nome ? ` "${custo.nome}"` : ''}? Ele deixa de entrar na divisão do caixa.`)) return;
     const listaAtualizada = custosFixos.filter((item) => item.id !== id);
     setSalvandoCustoFixo(true);
     try {

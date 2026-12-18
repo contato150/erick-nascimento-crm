@@ -8,6 +8,25 @@ export function formatarMoeda(valor: number | string | null | undefined, moeda: 
   }).format(Number.isFinite(numero) ? numero : 0);
 }
 
+/**
+ * Lê um valor em reais digitado do jeito que a pessoa quiser:
+ * "1500", "1.500", "1.500,50", "1500,50", "R$ 1.500" ou "1500.50".
+ * Ponto seguido de exatamente 3 dígitos é separador de milhar ("1.500" = mil e quinhentos).
+ * Devolve NaN quando não dá para entender.
+ */
+export function lerValorDigitado(valor: string | number | null | undefined): number {
+  if (typeof valor === 'number') return valor;
+  let texto = String(valor ?? '').replace(/[R$\s]/g, '').trim();
+  if (!texto) return NaN;
+  if (texto.includes(',')) {
+    texto = texto.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(texto)) {
+    texto = texto.replace(/\./g, '');
+  }
+  if (!/^-?\d+(\.\d+)?$/.test(texto)) return NaN;
+  return Number(texto);
+}
+
 function dataValida(valor: string | Date) {
   if (valor instanceof Date) return Number.isNaN(valor.getTime()) ? null : valor;
   const data = /^\d{4}-\d{2}-\d{2}$/.test(valor)

@@ -35,22 +35,6 @@ export const telefoneSchema = z
     message: 'Telefone deve conter entre 10 e 15 dígitos.',
   });
 
-export const sendMetaSchema = z
-  .object({
-    telefone: telefoneSchema,
-    mensagem: z.string().trim().min(1, 'Mensagem obrigatória.').max(4096, 'Mensagem excede 4096 caracteres.'),
-  })
-  .strict();
-
-export const callbackMetaSchema = z
-  .object({
-    wabaId: z.string().trim().min(1).max(120),
-    phoneNumberId: z.string().trim().min(1).max(120),
-    displayPhone: z.string().trim().max(40).optional().nullable(),
-    accessToken: z.string().trim().max(2000).optional().nullable(),
-  })
-  .strict();
-
 export const assinarContratoSchema = z
   .object({
     token: z.string().trim().min(8).max(256),

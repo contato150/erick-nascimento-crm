@@ -90,9 +90,32 @@ export async function POST(request: NextRequest) {
   const whatsapp = somenteDigitos(cliente?.whatsapp);
 
   try {
-    // Já existe cobrança ativa: devolve a mesma.
+    // Já existe cobrança ativa: devolve a mesma, mas antes confere se o valor ou a data
+    // da parcela mudaram depois que ela foi criada (senão o cliente pagaria o valor antigo).
     if (parcela.asaas_cobranca_id && parcela.asaas_status !== 'DELETED' && parcela.asaas_link) {
-      return json({ ok: true, link: parcela.asaas_link, pix: await pixDaCobranca(conexao, String(parcela.asaas_cobranca_id)), whatsapp, cliente: cliente?.nome || '' });
+      const cobrancaId = String(parcela.asaas_cobranca_id);
+      const atual = await chamarAsaas<{ status?: string; value?: number; dueDate?: string; deleted?: boolean }>(
+        conexao.chave, conexao.ambiente, `/payments/${encodeURIComponent(cobrancaId)}`,
+      ).catch(() => null);
+      const aberta = atual && !atual.deleted && (atual.status === 'PENDING' || atual.status === 'OVERDUE');
+      if (aberta) {
+        const valorNovo = Number(parcela.valor);
+        const hoje = hojeBrasil();
+        const vencimentoParcela = String(parcela.data_vencimento).slice(0, 10);
+        const vencimentoNovo = vencimentoParcela < hoje ? hoje : vencimentoParcela;
+        const mudouValor = Math.abs(Number(atual.value) - valorNovo) >= 0.01;
+        const mudouData = vencimentoParcela >= hoje && atual.dueDate !== vencimentoNovo;
+        if (mudouValor || mudouData) {
+          await chamarAsaas(conexao.chave, conexao.ambiente, `/payments/${encodeURIComponent(cobrancaId)}`, {
+            method: 'POST',
+            body: { value: valorNovo, dueDate: vencimentoNovo },
+          });
+        }
+      }
+      if (!atual || aberta || !atual.deleted) {
+        return json({ ok: true, link: parcela.asaas_link, pix: await pixDaCobranca(conexao, cobrancaId), whatsapp, cliente: cliente?.nome || '' });
+      }
+      // A cobrança foi apagada direto no Asaas: segue para criar uma nova.
     }
 
     if (!cliente) return json({ ok: false, error: 'Essa parcela não está ligada a um cliente.' }, 400);

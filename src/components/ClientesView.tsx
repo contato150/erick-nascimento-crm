@@ -8,6 +8,7 @@ import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { createClient } from '@/lib/supabase/client';
 import { formatarMoeda } from '@/lib/crm-format';
 import type { ContratoCRM } from '@/components/crm-types';
+import { whatsappInternacional } from '@/lib/envio-contrato';
 import {
   OPCOES_TIPO_DOCUMENTO, erroDocumentos, juntarDocumentos, mascararCep, mascararCnpj, mascararCpf,
   mascararTelefone, separarDocumentos, somenteDigitos, type TipoDocumento,
@@ -257,7 +258,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     const linhas = [['Nome', 'WhatsApp', 'E-mail', 'CPF/CNPJ', 'Origem', 'Cidade', 'UF', 'Contratos', 'Valor total', 'Status']];
     for (const c of base) {
       const r = resumo.get(c.id);
-      linhas.push([c.nome, c.whatsapp || '', c.email || '', c.cpf || '', c.origem || '', c.cidade || '', c.estado || '', String(r?.qtd || 0), String(r?.total || 0), statusDe(c)]);
+      linhas.push([c.nome, c.whatsapp || '', c.email || '', c.cpf || '', c.origem || '', c.cidade || '', c.estado || '', String(r?.qtd || 0), (r?.total || 0).toFixed(2).replace('.', ','), statusDe(c)]);
     }
     const csv = linhas.map((l) => l.map((v) => { const t = String(v); return `"${(/^[=+\-@\t\r]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"`; }).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -403,7 +404,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                 <div className="mt-3 flex items-center justify-between gap-2 border-t border-linha pt-3">
                   <p className="text-xs text-texto-suave">{r?.qtd || 0} {(r?.qtd || 0) === 1 ? 'contrato' : 'contratos'} · <span className="font-bold text-texto">{formatarMoeda(r?.total || 0)}</span></p>
                   <div className="flex items-center gap-1.5">
-                    {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-linha text-sucesso"><MessageCircle className="h-5 w-5" /></a>}
+                    {zap && <a href={`https://wa.me/${whatsappInternacional(zap) || zap}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-linha text-sucesso"><MessageCircle className="h-5 w-5" /></a>}
                     <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-11 w-11 items-center justify-center rounded-lg border border-linha text-texto-suave"><Pencil className="h-4 w-4" /></button>
                   </div>
                 </div>
@@ -452,7 +453,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                       {mostrar('status') && <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold border ${st === 'ativo' ? 'border-sucesso/50 bg-superficie text-sucesso' : st === 'lead' ? 'border-aviso/50 bg-superficie text-aviso' : 'border-linha bg-superficie text-texto-suave'}`}>{st === 'ativo' ? 'Ativo' : st === 'lead' ? 'Lead' : 'Inativo'}</span></td>}
                       <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
-                          {zap && <a href={`https://wa.me/${zap.startsWith('55') ? zap : `55${zap}`}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-5 w-5" /></a>}
+                          {zap && <a href={`https://wa.me/${whatsappInternacional(zap) || zap}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp de ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-full text-sucesso hover:bg-superficie-suave"><MessageCircle className="h-5 w-5" /></a>}
                           {parDuplicado.has(c.id) && <button type="button" title="Unir este cadastro com o outro do mesmo nome" onClick={() => { const outro = parDuplicado.get(c.id)!; const antigo = (Date.parse(c.created_at || '') || 0) <= (Date.parse(outro.created_at || '') || 0); setMesclando(antigo ? { manter: c, remover: outro } : { manter: outro, remover: c }); }} aria-label={`Unir ${c.nome} com o cadastro repetido`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-aviso text-sobre-status hover:bg-aviso/90"><GitMerge className="h-4 w-4" /></button>}
                           <button type="button" onClick={() => setEditando(c)} aria-label={`Editar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-linha text-texto-suave transition-colors hover:border-linha-forte hover:text-texto"><Pencil className="h-4 w-4" /></button>
                           <button type="button" onClick={() => setExcluindo(c)} aria-label={`Apagar ${c.nome}`} className="flex h-9 w-9 items-center justify-center rounded-lg border border-linha text-alerta transition-colors hover:border-alerta hover:bg-alerta hover:text-sobre-status"><Trash2 className="h-4 w-4" /></button>

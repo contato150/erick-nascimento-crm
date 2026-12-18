@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
+import { lerValorDigitado } from '@/lib/crm-format';
 
 export interface ServicoRecorrente {
   id: string;
@@ -284,7 +285,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
     if (!titulo.trim()) faltas.push('Título do projeto/entrega');
     if (!tipo.trim()) faltas.push('Tipo de trabalho');
     if (jaRecebido && !servicoRecorrenteId) {
-      const v = Number(String(valorEstimado).replace(',', '.'));
+      const v = lerValorDigitado(valorEstimado);
       if (!(v > 0)) faltas.push('Valor recebido');
       if (!dataRecebido) faltas.push('Data em que recebeu');
     }
@@ -324,9 +325,10 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
 
       if (error) throw error;
 
-      const valorNum = Number(String(valorEstimado).replace(',', '.'));
+      const valorNum = lerValorDigitado(valorEstimado);
+      let avisoFinanceiro = '';
       if (!servicoRecorrenteId && !Number.isNaN(valorNum) && valorNum > 0) {
-        await supabase.from('lancamentos_financeiros').insert({
+        const { error: erroFinanceiro } = await supabase.from('lancamentos_financeiros').insert({
           user_id: uid,
           tipo: 'receita',
           descricao: `Projeto: ${titulo.trim()} — ${clienteNome.trim()}`,
@@ -336,6 +338,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
           ...(jaRecebido ? { data_pagamento: dataRecebido } : {}),
           categoria: 'Projetos / Audiovisual',
         });
+        if (erroFinanceiro) avisoFinanceiro = ' Atenção: o valor não entrou no Financeiro. Lance o valor por lá.';
       }
 
       if (criada) {
@@ -353,7 +356,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       setLinkMaterial('');
       setLegenda('');
       setModalAberto(false);
-      setFeedback('Projeto / entrega cadastrado com sucesso.');
+      setFeedback(`Projeto / entrega cadastrado com sucesso.${avisoFinanceiro}`);
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : 'Erro ao salvar.');
     } finally {
@@ -392,7 +395,7 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
     try {
       const valorTxt = String(mValor).trim();
       const valorMensal =
-        Number(valorTxt.includes(',') ? valorTxt.replace(/\./g, '').replace(',', '.') : valorTxt) || 0;
+        lerValorDigitado(valorTxt) || 0;
       const diaVenc = Math.min(31, Math.max(1, Number(mDiaVenc) || 10));
       const campos = {
         cliente_nome: mCliente.trim(),
@@ -554,10 +557,15 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
       )
     );
 
-    await supabase
+    const { error } = await supabase
       .from('entregas')
       .update({ etapa_kanban: novaEtapa, status: novoStatus, updated_at: new Date().toISOString() })
       .eq('id', entrega.id);
+    if (error) {
+      // Não salvou: volta o card para onde estava e avisa, em vez de fingir que mudou.
+      setEntregas((prev) => prev.map((item) => (item.id === entrega.id ? entrega : item)));
+      setFeedback('Não foi possível mudar a etapa. Confira sua internet e tente de novo.');
+    }
   }
 
   async function gerarLinkAprovacao(entrega: EntregaItem) {
@@ -1623,7 +1631,7 @@ function CustosFreelancer({ uid, entregas, hojeStr }: { uid: string; entregas: E
   }, [carregar]);
 
   const projetos = useMemo(() => Array.from(new Set(entregas.map((e) => e.titulo))).slice(0, 80), [entregas]);
-  const valorNum = Number(String(valor).replace(',', '.'));
+  const valorNum = lerValorDigitado(valor);
   const faltas: string[] = [];
   if (!nome.trim()) faltas.push('Nome do freelancer');
   if (!(valorNum > 0)) faltas.push('Valor');

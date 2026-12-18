@@ -5,6 +5,7 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import { createClient } from '@/lib/supabase/client';
 import { TERMOS_SECOES, TERMOS_VERSAO } from '@/lib/termos-de-uso';
+import { lerValorDigitado } from '@/lib/crm-format';
 
 // Primeiro acesso de uma conta nova: nome do estúdio, de quem usa, cidade e meta.
 // Aparece uma vez só. Depois tudo isso pode ser mudado nas configurações.
@@ -35,7 +36,7 @@ export default function PrimeiroAcesso({ nomeEstudio, nomeResponsavel, cidade, m
     if (!estudio.trim()) { setErro('Escreva o nome do seu estúdio ou produtora.'); return; }
     if (!responsavel.trim()) { setErro('Escreva o seu nome.'); return; }
     if (!aceitou) { setErro('Marque que você leu e aceita os Termos de Uso para continuar.'); return; }
-    const metaNumero = Number(meta.replace(/\./g, '').replace(',', '.'));
+    const metaNumero = lerValorDigitado(meta);
     setSalvando(true);
     try {
       const supabase = createClient();

@@ -42,7 +42,7 @@ import { CURVA, DURACAO, MOLA } from '@/components/ui/movimento';
 import CaixaWhatsApp from '@/components/orcamentos/CaixaWhatsApp';
 import { digitosTelefone, envioPeloCrmConfigurado, type PedidoConversa } from '@/lib/caixa-whatsapp';
 import FollowUpsHoje from '@/components/orcamentos/FollowUpsHoje';
-import { dataLocalHoje, formatarMoeda, formatarDataLocal } from '@/lib/crm-format';
+import { dataLocalHoje, formatarMoeda, formatarDataLocal, lerValorDigitado } from '@/lib/crm-format';
 import {
   ETAPAS_FUNIL,
   MOTIVOS_PERDA_FUNIL,
@@ -362,7 +362,7 @@ export default function FunilOrcamentos({
     let item = propostaPendente;
     setPropostaPendente(null);
     if (salvarDados) {
-      const valor = Number(valorProposta.replace(/\./g, '').replace(',', '.'));
+      const valor = lerValorDigitado(valorProposta);
       const campos: { valor_estimado?: number; tipo_trabalho?: string } = {};
       if (valor > 0) campos.valor_estimado = valor;
       if (tipoProposta.trim()) campos.tipo_trabalho = tipoProposta.trim();
@@ -1648,7 +1648,7 @@ function NovoOrcamentoModal({
   const enviar = async (evento: FormEvent) => {
     evento.preventDefault();
     if (faltaAlgo) return;
-    const numero = Number(valor.replace(/\./g, '').replace(',', '.')) || 0;
+    const numero = lerValorDigitado(valor) || 0;
     await onSalvar({
       cliente_nome: nome, cliente_telefone: telefone, tipo_trabalho: tipo, origem, valor_estimado: numero,
       data_evento: data || undefined, observacoes: obs, produto: produto.trim() || undefined, criado_em: retroativo ? dataRetro : undefined,
