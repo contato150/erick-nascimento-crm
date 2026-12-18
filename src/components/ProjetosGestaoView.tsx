@@ -23,6 +23,8 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
 import { lerValorDigitado } from '@/lib/crm-format';
+import { linkWhatsAppComTexto, whatsappDoCliente } from '@/lib/envio-contrato';
+import type { ContratoCRM } from '@/components/crm-types';
 
 export interface ServicoRecorrente {
   id: string;
@@ -58,6 +60,9 @@ export interface EntregaItem {
 
 interface Props {
   userId?: string;
+  /** Para abrir o WhatsApp já na conversa do cliente. */
+  contratos?: ContratoCRM[];
+  clientes?: { nome: string; whatsapp?: string | null }[];
 }
 
 const ETAPAS_POR_MODALIDADE: Record<string, string[]> = {
@@ -94,7 +99,7 @@ function detectarModalidade(tipo: string): 'audiovisual' | 'social_media' | 'pad
   return 'padrao';
 }
 
-export function ProjetosGestaoView({ userId: propUserId }: Props) {
+export function ProjetosGestaoView({ userId: propUserId, contratos = [], clientes = [] }: Props) {
   const [supabase] = useState(() => createClient());
   const [uid, setUid] = useState(propUserId || '');
   const [visao, setVisao] = useState<'projetos' | 'mensais' | 'calendario' | 'custos'>('mensais');
@@ -601,10 +606,11 @@ export function ProjetosGestaoView({ userId: propUserId }: Props) {
     const url = `${window.location.origin}/aprovar/${token}`;
     const primeiroNome = entrega.cliente_nome.trim().split(' ')[0] || '';
     const mensagem = `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! O material "${entrega.titulo}" está pronto para a sua aprovação. É só abrir o link, conferir e aprovar ou pedir ajuste: ${url}`;
-    const enderecoWhatsApp = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+    const numeroCliente = whatsappDoCliente({ contratoId: entrega.contrato_id, nome: entrega.cliente_nome }, contratos, clientes);
+    const enderecoWhatsApp = linkWhatsAppComTexto(numeroCliente, mensagem);
     if (janelaWhatsApp) {
       janelaWhatsApp.location.href = enderecoWhatsApp;
-      setFeedback('WhatsApp aberto com a mensagem pronta. Escolha o contato e envie.');
+      setFeedback(numeroCliente ? 'WhatsApp aberto na conversa do cliente com a mensagem pronta. É só enviar.' : 'WhatsApp aberto com a mensagem pronta. Escolha o contato e envie.');
     } else {
       setFeedback(`Seu navegador bloqueou a janela. Copie e envie este link ao cliente: ${url}`);
     }

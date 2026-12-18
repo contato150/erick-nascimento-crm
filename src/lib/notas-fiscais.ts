@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { guardarNaLixeira, lerParaLixeira } from '@/lib/lixeira';
 
 export interface NotaFiscalCRM {
   id: string;
@@ -56,7 +57,9 @@ export async function cancelarNotaFiscal(id: string): Promise<NotaFiscalCRM> {
 }
 
 export async function excluirNotaFiscal(id: string): Promise<void> {
+  const copia = await lerParaLixeira('notas_fiscais', 'id', [id]);
   const { error } = await createClient().from('notas_fiscais').delete().eq('id', id);
+  if (!error) await guardarNaLixeira('nota_fiscal', String(copia[0]?.numero ? `Nota ${copia[0].numero}` : 'Registro de nota fiscal'), [{ tabela: 'notas_fiscais', linhas: copia }]);
   if (error) throw new Error(`Não foi possível remover a nota: ${error.message}`);
 }
 

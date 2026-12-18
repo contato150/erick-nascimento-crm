@@ -61,6 +61,8 @@ import {
   type EventoGoogle,
 } from '@/components/AgendaCalendar';
 import DashboardInicio from '@/components/DashboardInicio';
+import GuiaPrimeirosPassos from '@/components/GuiaPrimeirosPassos';
+import TarefasCRM from '@/components/TarefasCRM';
 import ContratosView from '@/components/ContratosView';
 import FinanceiroView from '@/components/FinanceiroView';
 import AnaliseVendasView from '@/components/AnaliseVendasView';
@@ -74,7 +76,7 @@ import { ContaContext, dadosDaConta } from '@/components/ContaContext';
 import { cancelarContrato, criarTrabalhosEdicaoPendentes, type RascunhoContrato } from '@/lib/comunicacao-abas';
 import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import type { ContratoTemplate } from '@/lib/contract-templates';
-import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard, Receipt, FolderKanban, Megaphone } from 'lucide-react';
+import { LayoutDashboard, Calendar, DollarSign, FileText, AlertCircle, LogOut, BarChart3, Plug, Inbox, Calculator, ShieldCheck, Settings2, ContactRound, FileSignature, Clapperboard, Receipt, FolderKanban, Megaphone, Search } from 'lucide-react';
 import PrecificacaoCaixaView from '@/components/PrecificacaoCaixaView';
 import ContratosDigitaisView from '@/components/contratos-digitais/ContratosDigitaisView';
 import ProducaoView from '@/components/ProducaoView';
@@ -85,7 +87,9 @@ import { dataLocalHoje } from '@/lib/crm-format';
 import { PageTransition } from '@/components/ui/MotionPrimitives';
 import { BarraCelular, CabecalhoCelular, MenuLateral, type ItemNavegacao } from '@/components/ui/NavegacaoCRM';
 import BarraTopoCRM, { type AvisoSino } from '@/components/ui/BarraTopoCRM';
+import BuscaRapida, { BotaoBusca, montarItensBusca, type ResultadoBusca } from '@/components/ui/BuscaRapida';
 import { useAviso } from '@/components/ui/Toast';
+import { EVENTO_LIXEIRA, EVENTO_RECUPERADO, recuperarDaLixeira } from '@/lib/lixeira';
 import { etapaDoStatus, followUpVencido, marcarComoNaoCliente } from '@/lib/funil-orcamentos';
 import { digitosTelefone } from '@/lib/caixa-whatsapp';
 import { ProjetosGestaoView } from '@/components/ProjetosGestaoView';
@@ -98,8 +102,9 @@ type Aba = (typeof ABAS_VALIDAS)[number];
 const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'inicio', label: 'Dashboard', dica: 'Resumo do seu mês e o que fazer agora', icon: LayoutDashboard, grupo: 'inicio' },
   { id: 'orcamentos', label: 'Orçamentos', dica: 'Pedidos de clientes e conversas do WhatsApp', icon: Inbox, grupo: 'vendas' },
-  { id: 'contratos', label: 'Contratos Fechados', curto: 'Contratos', dica: 'Vendas já fechadas e pagamentos de cada uma', icon: FileText, grupo: 'vendas' },
-  { id: 'projetos', label: 'Projetos', dica: 'Entregas, clientes mensais e aprovação do cliente', icon: FolderKanban, grupo: 'vendas' },
+  { id: 'contratos', label: 'Contratos', dica: 'Vendas já fechadas e pagamentos de cada uma', icon: FileText, grupo: 'vendas' },
+  { id: 'producao', label: 'Produção', dica: 'Edição de cada trabalho fechado, até entregar ao cliente', icon: Clapperboard, grupo: 'vendas' },
+  { id: 'projetos', label: 'Projetos mensais', curto: 'Mensais', dica: 'Clientes mensais, entregas avulsas e aprovação do cliente', icon: FolderKanban, grupo: 'vendas' },
   { id: 'agenda', label: 'Agenda', dica: 'Seus trabalhos e compromissos por data', icon: Calendar, grupo: 'vendas' },
   { id: 'clientes', label: 'Clientes', dica: 'Todos os seus clientes e dados de contato', icon: ContactRound, grupo: 'vendas' },
   { id: 'vendas', label: 'Vendas', dica: 'Números e resultado das suas vendas', icon: BarChart3, grupo: 'vendas' },
@@ -107,7 +112,6 @@ const ITENS_NAVEGACAO: ItemNavegacao<Aba>[] = [
   { id: 'financeiro', label: 'Financeiro', dica: 'Entradas, gastos e quanto sobra', icon: DollarSign, grupo: 'financeiro' },
   { id: 'precificacao', label: 'Precificação & Caixa', curto: 'Caixa', dica: 'Quanto cobrar e como dividir o dinheiro', icon: Calculator, grupo: 'financeiro' },
   { id: 'notas-fiscais', label: 'Notas Fiscais', curto: 'Notas', dica: 'Emitir e enviar a nota de cada serviço', icon: Receipt, grupo: 'financeiro' },
-  { id: 'producao', label: 'Produção', dica: 'Acompanhe cada trabalho até entregar ao cliente', icon: Clapperboard, grupo: 'sistema' },
   { id: 'contratos-digitais', label: 'Contratos Digitais', curto: 'Digitais', dica: 'Modelos de contrato e envio para assinar', icon: FileSignature, grupo: 'sistema' },
   { id: 'integracoes', label: 'Integrações', dica: 'Conectar WhatsApp, Google e outros', icon: Plug, grupo: 'sistema' },
   { id: 'configuracoes', label: 'Configurações', dica: 'Seus dados, senha e preferências', icon: Settings2, grupo: 'sistema' },
@@ -449,6 +453,39 @@ export default function CRMPage() {
     setWebhooksFormularios(webhooks);
     setLoading(false);
   }, [router, supabase]);
+
+  // Tudo que vai para a Lixeira mostra um aviso com "Desfazer" (8 segundos).
+  useEffect(() => {
+    const aoExcluir = (evento: Event) => {
+      const { id, titulo } = (evento as CustomEvent<{ id: string; titulo: string }>).detail || {};
+      if (!id) return;
+      avisar({
+        tipo: 'info',
+        texto: `"${titulo}" foi para a Lixeira.`,
+        duracaoMs: 8000,
+        acao: {
+          rotulo: 'Desfazer',
+          onClick: () => {
+            void recuperarDaLixeira(id)
+              .then(() => {
+                avisar({ tipo: 'sucesso', texto: `"${titulo}" voltou para o lugar.` });
+              })
+              .catch((erro) => avisar({ tipo: 'erro', texto: erro instanceof Error ? erro.message : 'Não foi possível recuperar.', duracaoMs: 7000 }));
+          },
+        },
+      });
+    };
+    const aoRecuperar = () => {
+      void recarregar();
+      setVersaoDados((v) => v + 1);
+    };
+    window.addEventListener(EVENTO_LIXEIRA, aoExcluir);
+    window.addEventListener(EVENTO_RECUPERADO, aoRecuperar);
+    return () => {
+      window.removeEventListener(EVENTO_LIXEIRA, aoExcluir);
+      window.removeEventListener(EVENTO_RECUPERADO, aoRecuperar);
+    };
+  }, [avisar, recarregar]);
 
   useEffect(() => {
     // Link de convite ou de senha nova que caiu na página inicial: segue para criar a senha.
@@ -1230,6 +1267,28 @@ export default function CRMPage() {
     selecionarAba('orcamentos');
   }, [selecionarAba]);
 
+  // Busca rápida (lupa no topo ou Ctrl+K).
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  const [clienteEmFoco, setClienteEmFoco] = useState<{ id: string; n: number } | null>(null);
+  const abrirBusca = useCallback(() => setBuscaAberta(true), []);
+  const verCliente = useCallback((id: string) => {
+    setClienteEmFoco({ id, n: Date.now() });
+    selecionarAba('clientes');
+  }, [selecionarAba]);
+  const fecharBusca = useCallback(() => setBuscaAberta(false), []);
+  const itensBusca = useMemo(() => montarItensBusca({
+    clientes,
+    contratos,
+    orcamentos: orcamentosLeads,
+    telas: ITENS_NAVEGACAO.filter((item) => item.id !== 'admin' || ehAdmin).map((item) => ({ id: item.id, label: item.label, dica: item.dica || '' })),
+  }), [clientes, contratos, orcamentosLeads, ehAdmin]);
+  const escolherNaBusca = useCallback((item: ResultadoBusca) => {
+    if (item.tipo === 'cliente') verCliente(item.alvo);
+    else if (item.tipo === 'contrato') verContrato(item.alvo);
+    else if (item.tipo === 'orcamento') verOrcamento(item.alvo);
+    else if (isAbaValida(item.alvo)) selecionarAba(item.alvo);
+  }, [selecionarAba, verCliente, verContrato, verOrcamento]);
+
   async function handleCancelarContrato(contrato: ContratoCRM): Promise<boolean> {
     setSalvando(true);
     try {
@@ -1324,6 +1383,7 @@ export default function CRMPage() {
           titulo={aba === 'inicio' ? 'Painel' : aba === 'equipe' ? 'Equipe' : ITENS_NAVEGACAO.find((item) => item.id === aba)?.label || ''}
           acoes={<>
             {/* Em tela estreita, Administração e Integrações ficam no "Mais", para o nome da tela caber no topo. */}
+            <BotaoBusca onAbrir={abrirBusca} />
             <BarraTopoCRM<Aba> nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
             {ehAdmin && (
               <button type="button" onClick={() => selecionarAba('admin')} className="hidden h-11 w-11 items-center justify-center rounded-xl text-texto-destaque transition-colors hover:bg-superficie-suave sm:flex" aria-label="Abrir Administração">
@@ -1336,7 +1396,13 @@ export default function CRMPage() {
             </button>
           </>}
         />
-        <BarraTopoCRM<Aba> className="hidden lg:flex" nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
+        <BuscaRapida aberta={buscaAberta} onAbrir={abrirBusca} onFechar={fecharBusca} itens={itensBusca} onEscolher={escolherNaBusca} />
+        <div className="hidden items-center justify-end gap-2 sm:gap-4 lg:flex">
+          <button type="button" onClick={abrirBusca} className="flex min-h-11 w-64 items-center gap-2 rounded-xl border border-linha bg-superficie px-3 text-sm text-texto-suave transition-colors hover:border-linha-forte hover:text-texto" aria-label="Buscar no CRM">
+            <Search className="h-4 w-4" /><span className="flex-1 text-left">Buscar...</span><kbd className="rounded border border-linha px-1.5 text-[11px]">Ctrl K</kbd>
+          </button>
+          <BarraTopoCRM<Aba> nomeEstudio={conta.nomeEstudio} avatarUrl={config.avatar_url} recebidoAno={recebidoAno} avisos={avisosSino} onIr={selecionarAba} onSair={handleSair} />
+        </div>
         <AvisoGeralFaixa />
         {config.status_conta === 'somente_leitura' && (
           <div role="status" className="flex items-start gap-3 rounded-2xl border border-aviso/30 bg-superficie p-4 text-sm text-aviso">
@@ -1347,6 +1413,22 @@ export default function CRMPage() {
 
 
         <PageTransition id={aba} className="min-w-0 overflow-x-clip">
+        {aba === 'inicio' && !loading && (
+          <div className="mb-5 space-y-4">
+            <GuiaPrimeirosPassos<Aba>
+              onIr={selecionarAba}
+              passos={[
+                { id: 'perfil', titulo: 'Completar Meu perfil', explica: 'Seu nome, telefone e cidade entram nos contratos.', feito: Boolean(config.nome_completo?.trim() && config.telefone_contato?.trim()), aba: 'configuracoes' },
+                { id: 'whatsapp', titulo: 'Conectar o WhatsApp', explica: 'Mensagens de clientes viram orçamentos sozinhas.', feito: config.whatsapp_conectado === true, aba: 'integracoes' },
+                { id: 'google', titulo: 'Conectar o Google Agenda', explica: 'Seus trabalhos aparecem na agenda do celular.', feito: googleConectado, aba: 'agenda' },
+                { id: 'cliente', titulo: 'Cadastrar o primeiro cliente', explica: 'Ou importe uma planilha com todos de uma vez.', feito: clientes.length > 0, aba: 'clientes' },
+                { id: 'modelo', titulo: 'Criar seu modelo de contrato', explica: 'Escreva uma vez e use em todos os contratos.', feito: templatesContrato.length > 0, aba: 'contratos-digitais' },
+                { id: 'contrato', titulo: 'Fechar o primeiro contrato', explica: 'O cliente assina pelo celular e as parcelas entram no Financeiro.', feito: contratos.length > 0, aba: 'contratos' },
+              ]}
+            />
+            <TarefasCRM onNotificar={notificar} />
+          </div>
+        )}
         {aba === 'inicio' && (
           <DashboardInicio
             agendamentos={agendamentos}
@@ -1451,6 +1533,8 @@ export default function CRMPage() {
             onTrabalhosChange={setTrabalhosEdicao}
             nomeUsuario={config.nome_responsavel?.trim() || ''}
             onNotificar={notificar}
+            contratos={contratos}
+            clientes={clientes}
           />
         )}
         {aba === 'contratos-digitais' && (
@@ -1480,13 +1564,16 @@ export default function CRMPage() {
             clientes={clientes}
             contratos={contratos}
             origens={config.origens_orcamento}
+            lancamentos={financeiro}
+            orcamentos={orcamentosLeads}
+            clienteEmFoco={clienteEmFoco}
             onNotificar={notificar}
             onRecarregar={recarregar}
           />
         )}
         
         {aba === 'projetos' && (
-          <ProjetosGestaoView />
+          <ProjetosGestaoView contratos={contratos} clientes={clientes} />
         )}
 
         {aba === 'conteudo' && (

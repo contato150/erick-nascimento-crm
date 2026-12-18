@@ -11,12 +11,17 @@ import {
   type ComentarioProducaoCRM, type EquipeMembroCRM, type EtapaTrabalhoEdicao, type HistoricoProducaoCRM, type TrabalhoEdicaoCRM,
 } from '@/lib/crm-service';
 import { ETAPAS_PRODUCAO, checklistAoEntrar, iniciais, lerChecklist, rotuloEtapa, situacaoPrazo, somarDias, prazoPadraoDias, type ItemChecklist } from '@/lib/producao';
+import { linkWhatsAppComTexto, whatsappDoCliente } from '@/lib/envio-contrato';
+import type { ContratoCRM } from '@/components/crm-types';
 
 interface Props {
   trabalhos: TrabalhoEdicaoCRM[];
   onTrabalhosChange: (atualizar: (atuais: TrabalhoEdicaoCRM[]) => TrabalhoEdicaoCRM[]) => void;
   nomeUsuario: string;
   onNotificar: (mensagem: string, erro?: boolean) => void;
+  /** Para achar o WhatsApp do cliente e abrir a conversa certa. */
+  contratos?: ContratoCRM[];
+  clientes?: { nome: string; whatsapp?: string | null }[];
 }
 
 const campo = 'min-h-11 w-full rounded-xl border border-linha bg-superficie px-3 text-sm text-texto outline-none focus:border-primaria/60';
@@ -32,7 +37,7 @@ function dataCurta(valor?: string | null) {
   return a && m && d ? `${d}/${m}` : '';
 }
 
-export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario, onNotificar }: Props) {
+export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario, onNotificar, contratos = [], clientes = [] }: Props) {
   const hoje = dataLocalHoje();
   const [equipe, setEquipe] = useState<EquipeMembroCRM[]>([]);
   const [busca, setBusca] = useState('');
@@ -187,7 +192,7 @@ export default function ProducaoView({ trabalhos, onTrabalhosChange, nomeUsuario
 
       {novo && <NovoTrabalho equipe={equipe} hoje={hoje} onFechar={() => setNovo(false)} onCriado={(t) => { onTrabalhosChange((a) => [t, ...a]); setNovo(false); onNotificar('Trabalho criado em Backup.'); }} onErro={(m) => onNotificar(m, true)} />}
       {detalhe && <DetalheTrabalho key={detalhe.id} t={detalhe} equipe={equipe} hoje={hoje} nomeUsuario={nomeUsuario} onFechar={() => setDetalheId(null)} onSalvo={substituir} onMover={(e) => void mover(detalhe, e)} onExcluir={async () => { try { await excluirTrabalhoEdicao(detalhe.id); onTrabalhosChange((a) => a.filter((i) => i.id !== detalhe.id)); setDetalheId(null); onNotificar('Trabalho removido.'); } catch (e) { onNotificar(e instanceof Error ? e.message : 'Não foi possível remover.', true); } }} onNotificar={onNotificar} />}
-      {entregando && <Entrega t={entregando} onFechar={() => setEntregando(null)} onConfirmar={(link) => { const t = entregando; setEntregando(null); void mover(t, 'entregue', { link_material: link }, true); }} />}
+      {entregando && <Entrega t={entregando} whatsapp={whatsappDoCliente({ contratoId: entregando.contrato_id, nome: entregando.cliente_nome }, contratos, clientes)} onFechar={() => setEntregando(null)} onConfirmar={(link) => { const t = entregando; setEntregando(null); void mover(t, 'entregue', { link_material: link }, true); }} />}
     </div>
   );
 }
@@ -281,7 +286,7 @@ function NovoTrabalho({ equipe, hoje, onFechar, onCriado, onErro }: { equipe: Eq
   );
 }
 
-function Entrega({ t, onFechar, onConfirmar }: { t: TrabalhoEdicaoCRM; onFechar: () => void; onConfirmar: (link: string) => void }) {
+function Entrega({ t, whatsapp, onFechar, onConfirmar }: { t: TrabalhoEdicaoCRM; whatsapp: string; onFechar: () => void; onConfirmar: (link: string) => void }) {
   const [link, setLink] = useState(t.link_material || '');
   const mensagem = `Olá${t.cliente_nome ? `, ${t.cliente_nome.split(' ')[0]}` : ''}! Seu material (${t.nome}) está pronto. Acesse aqui: ${link.trim()}`;
   const falta = !link.trim() ? 'Cole o link da galeria' : '';
@@ -291,8 +296,9 @@ function Entrega({ t, onFechar, onConfirmar }: { t: TrabalhoEdicaoCRM; onFechar:
         <label className="block text-sm text-texto">Link da galeria ou pasta <span className="text-texto-suave">(opcional)</span><input value={link} onChange={(e) => setLink(e.target.value)} className={`${campo} mt-1`} placeholder="https://..." /></label>
         <p className="text-xs text-texto-suave">Já entregou por outro meio (por exemplo, a galeria é do cliente)? Pode marcar como entregue sem link.</p>
         {link.trim() && <p className="rounded-xl bg-superficie-suave p-3 text-xs text-texto">{mensagem}</p>}
+        {link.trim() && <p className="text-xs text-texto-suave">{whatsapp ? `Vai abrir a conversa com ${t.cliente_nome || 'o cliente'} já com a mensagem.` : 'Não achei o WhatsApp deste cliente: o WhatsApp vai pedir para você escolher o contato.'}</p>}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <a href={link.trim() ? `https://wa.me/?text=${encodeURIComponent(mensagem)}` : undefined} target="_blank" rel="noreferrer" aria-disabled={Boolean(falta)} className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-sucesso/50 text-sm font-semibold text-sucesso ${falta ? 'pointer-events-none opacity-40' : ''}`}><MessageCircle className="h-4 w-4" /> Abrir no WhatsApp</a>
+          <a href={link.trim() ? linkWhatsAppComTexto(whatsapp, mensagem) : undefined} target="_blank" rel="noreferrer" aria-disabled={Boolean(falta)} className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-sucesso/50 text-sm font-semibold text-sucesso ${falta ? 'pointer-events-none opacity-40' : ''}`}><MessageCircle className="h-4 w-4" /> Abrir no WhatsApp</a>
           <button type="button" onClick={() => onConfirmar(link.trim())} className="min-h-12 flex-1 rounded-xl bg-primaria text-sm font-bold text-texto-sobre-primaria">{falta ? 'Marcar como entregue (sem link)' : 'Marcar como entregue'}</button>
         </div>
       </div>
@@ -401,7 +407,7 @@ function DetalheTrabalho({ t, equipe, hoje, nomeUsuario, onFechar, onSalvo, onMo
 
         <div className="border-t border-linha pt-3">
           {confirmaExcluir ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm text-alerta"><AlertTriangle className="h-4 w-4" /> Remover este trabalho para sempre?
+            <div className="flex flex-wrap items-center gap-2 text-sm text-alerta"><AlertTriangle className="h-4 w-4" /> Remover este trabalho? Ele fica 30 dias na Lixeira.
               <button type="button" onClick={onExcluir} className="min-h-10 rounded-lg bg-alerta px-3 font-bold text-sobre-status">Sim, remover</button>
               <button type="button" onClick={() => setConfirmaExcluir(false)} className="min-h-10 rounded-lg border border-linha px-3 text-texto">Cancelar</button></div>
           ) : (

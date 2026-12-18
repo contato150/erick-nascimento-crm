@@ -7,8 +7,11 @@ import CamposExtraClienteForm from '@/components/CamposExtraClienteForm';
 import { useFecharAoClicarFora } from '@/components/ui/useFecharAoClicarFora';
 import { createClient } from '@/lib/supabase/client';
 import { formatarMoeda } from '@/lib/crm-format';
-import type { ContratoCRM } from '@/components/crm-types';
+import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-types';
 import { whatsappInternacional } from '@/lib/envio-contrato';
+import { guardarNaLixeira, lerParaLixeira } from '@/lib/lixeira';
+import FichaCliente from '@/components/FichaCliente';
+import type { OrcamentoLeadCRM } from '@/lib/crm-service';
 import {
   OPCOES_TIPO_DOCUMENTO, erroDocumentos, juntarDocumentos, mascararCep, mascararCnpj, mascararCpf,
   mascararTelefone, separarDocumentos, somenteDigitos, type TipoDocumento,
@@ -57,6 +60,11 @@ type Props = {
   origens: string[];
   onNotificar: (mensagem: string, erro?: boolean) => void;
   onRecarregar: () => Promise<void> | void;
+  /** Para a ficha do cliente (linha do tempo). */
+  lancamentos?: LancamentoFinanceiroCRM[];
+  orcamentos?: OrcamentoLeadCRM[];
+  /** Busca rápida: abre a ficha deste cliente. */
+  clienteEmFoco?: { id: string; n: number } | null;
 };
 
 const INPUT = 'min-h-11 w-full rounded-xl border border-linha bg-fundo px-3 text-base text-texto outline-none placeholder:text-texto-suave focus:border-primaria sm:text-sm';
@@ -80,7 +88,14 @@ function enderecoTexto(f: { rua: string; numero: string; complemento: string; ba
   return [linha1, linha2, linha3, f.cep ? `CEP ${f.cep}` : ''].filter(Boolean).join(', ');
 }
 
-export default function ClientesView({ clientes, contratos, origens, onNotificar, onRecarregar }: Props) {
+export default function ClientesView({ clientes, contratos, origens, onNotificar, onRecarregar, lancamentos = [], orcamentos = [], clienteEmFoco = null }: Props) {
+  const [ficha, setFicha] = useState<ClienteAcervo | null>(null);
+  const [focoAberto, setFocoAberto] = useState(0);
+  if (clienteEmFoco && clienteEmFoco.n !== focoAberto) {
+    // Ajuste de estado durante a renderização (padrão do React para reagir a uma prop nova).
+    setFocoAberto(clienteEmFoco.n);
+    setFicha(clientes.find((c) => c.id === clienteEmFoco.id) || null);
+  }
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [editando, setEditando] = useState<ClienteAcervo | 'novo' | null>(null);
@@ -191,7 +206,9 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
     if (!excluindo) return;
     setApagando(true);
     try {
+      const copia = await lerParaLixeira('clientes', 'id', [excluindo.id]);
       const { error } = await createClient().from('clientes').delete().eq('id', excluindo.id);
+      if (!error) await guardarNaLixeira('cliente', excluindo.nome, [{ tabela: 'clientes', linhas: copia }]);
       if (error) {
         onNotificar(/foreign|violates|restrict/i.test(error.message)
           ? 'Esse cliente tem contratos e não pode ser apagado.'
@@ -392,7 +409,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
             return (
               <li key={c.id} className="rounded-2xl border border-linha bg-superficie p-3">
                 <div className="flex items-start gap-3">
-                  <button type="button" onClick={() => setEditando(c)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                  <button type="button" onClick={() => setFicha(c)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-superficie-suave text-sm font-extrabold text-texto ring-1 ring-linha">{iniciais(c.nome)}</span>
                     <span className="min-w-0">
                       <span className="block break-words font-bold leading-tight text-texto">{c.nome}</span>
@@ -434,7 +451,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
                   const zap = somenteDigitos(c.whatsapp);
                   const st = statusDe(c);
                   return (
-                    <tr key={c.id} onClick={() => setEditando(c)} className="cursor-pointer border-t border-linha transition hover:bg-superficie-suave">
+                    <tr key={c.id} onClick={() => setFicha(c)} className="cursor-pointer border-t border-linha transition hover:bg-superficie-suave">
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Selecionar ${c.nome}`} checked={marcados.includes(c.id)} onChange={() => setMarcados((m) => (m.includes(c.id) ? m.filter((x) => x !== c.id) : [...m, c.id]))} className="h-4 w-4 accent-primaria" /></td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-3">
@@ -469,6 +486,18 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
         </>
       )}
 
+      {ficha && (
+        <FichaCliente
+          cliente={ficha}
+          contratos={contratos}
+          lancamentos={lancamentos}
+          orcamentos={orcamentos}
+          onFechar={() => setFicha(null)}
+          onEditar={() => { setEditando(ficha); setFicha(null); }}
+          onNotificar={onNotificar}
+        />
+      )}
+
       {editando && (
         <FormularioCliente
           cliente={editando === 'novo' ? null : editando}
@@ -497,7 +526,7 @@ export default function ClientesView({ clientes, contratos, origens, onNotificar
 
       <ObsidianModal open={Boolean(excluindo)} onClose={() => setExcluindo(null)} title="Apagar cliente" description="Confirmar ação">
         <div className="grid gap-4">
-          <p className="text-sm text-texto">Apagar <strong className="text-texto">{excluindo?.nome}</strong>? Isso não pode ser desfeito. Clientes com contratos não podem ser apagados.</p>
+          <p className="text-sm text-texto">Apagar <strong className="text-texto">{excluindo?.nome}</strong>? Ele vai para a Lixeira e dá para recuperar por 30 dias. Clientes com contratos não podem ser apagados.</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setExcluindo(null)} className={BOTAO_2}>Cancelar</button>
             <button type="button" onClick={() => void apagar()} disabled={apagando} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-alerta px-4 text-sm font-bold text-sobre-status hover:bg-alerta/90 disabled:opacity-50"><Trash2 className="h-4 w-4" /> {apagando ? 'Apagando...' : 'Apagar'}</button>

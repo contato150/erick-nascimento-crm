@@ -41,6 +41,7 @@ import { dataDoFim } from '@/lib/horario-evento';
 import { marcarCaptacaoComoGravada } from '@/lib/conteudo';
 import { useCaptacoesAgenda } from '@/lib/useCaptacoesAgenda';
 import { whatsappInternacional } from '@/lib/envio-contrato';
+import { useConfirmar } from '@/components/ui/Confirmar';
 import AgendaWorkspace, {
   buildAgendaWorkspaceItems,
   COR_CAPTACAO,
@@ -363,6 +364,7 @@ export function AgendaCalendar({
   moeda = 'BRL',
   onAbrirCaptacao,
 }: AgendaCalendarProps) {
+  const confirmar = useConfirmar();
   const captacoesAgenda = useCaptacoesAgenda();
   const { captacoes: listaCaptacoes, perfis: perfisCaptacoes, carregadas: captacoesCarregadas, trocarCaptacaoLocal } = captacoesAgenda;
   const [captacaoDetalheId, setCaptacaoDetalheId] = useState<string | null>(null);
@@ -1160,9 +1162,9 @@ export function AgendaCalendar({
 
   const excluirEvento = useCallback(async (item: ItemAgenda) => {
     const aviso = item.googleId
-      ? `Excluir "${item.titulo}"? Ele também sai do seu Google Agenda e não dá para desfazer.`
-      : `Excluir "${item.titulo}"? Não dá para desfazer.`;
-    if (!window.confirm(aviso)) return;
+      ? 'Ele também sai do seu Google Agenda e não dá para desfazer.'
+      : 'Não dá para desfazer.';
+    if (!(await confirmar({ titulo: `Excluir "${item.titulo}"?`, texto: aviso, botao: 'Excluir' }))) return;
     setExcluindo(true);
     setEventosOcultosOptimistas((atuais) => new Set(atuais).add(item.id));
     try {
@@ -1196,7 +1198,7 @@ export function AgendaCalendar({
     } finally {
       setExcluindo(false);
     }
-  }, [eventoDetalhe, onEventoExcluido]);
+  }, [confirmar, eventoDetalhe, onEventoExcluido]);
 
   const atualizarStatus = useCallback(async (item: ItemAgenda, status: StatusAgendamento) => {
     const agendamentoId = item.agendamentoId;

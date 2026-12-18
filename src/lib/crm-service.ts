@@ -3,6 +3,7 @@ import { dataLocalHoje, chaveDataLocal } from '@/lib/crm-format';
 import { dataDoFim, terminaNoDiaSeguinte } from '@/lib/horario-evento';
 import { checklistDaEtapa, prazoPadraoDias, somarDias } from '@/lib/producao';
 import { TEMPLATES_CONTRATO_PADRAO, type ContratoTemplate } from '@/lib/contract-templates';
+import { guardarNaLixeira, lerParaLixeira } from '@/lib/lixeira';
 
 interface SupabaseError {
   message: string;
@@ -899,6 +900,7 @@ export async function atualizarStatusOrcamentoLead(
 export async function excluirOrcamentoLead(id: string): Promise<void> {
   const supabase = createClient();
   const user = await getAuthenticatedUser(supabase);
+  const copia = await lerParaLixeira('orcamentos_leads', 'id', [id]);
   const { data, error } = await supabase
     .from('orcamentos_leads')
     .delete()
@@ -908,6 +910,7 @@ export async function excluirOrcamentoLead(id: string): Promise<void> {
     .maybeSingle();
   assertTabelaOrcamentosLeads(error, 'Não foi possível excluir o orçamento');
   assertFound(data, 'Orçamento não encontrado para este usuário.');
+  await guardarNaLixeira('orcamento', String(copia[0]?.cliente_nome || 'Orçamento'), [{ tabela: 'orcamentos_leads', linhas: copia }]);
 }
 
 export async function criarTrabalhoEdicao(input: NovoTrabalhoEdicaoInput): Promise<TrabalhoEdicaoCRM> {
@@ -965,6 +968,7 @@ export async function atualizarEtapaTrabalhoEdicao(
 export async function excluirTrabalhoEdicao(id: string): Promise<void> {
   const supabase = createClient();
   const user = await getAuthenticatedUser(supabase);
+  const copia = await lerParaLixeira('trabalhos_edicao', 'id', [id]);
   const { data, error } = await supabase
     .from('trabalhos_edicao')
     .delete()
@@ -974,6 +978,7 @@ export async function excluirTrabalhoEdicao(id: string): Promise<void> {
     .maybeSingle();
   assertNoSupabaseError(error, 'Não foi possível excluir o trabalho em edição');
   assertFound(data, 'Trabalho em edição não encontrado para este usuário.');
+  await guardarNaLixeira('trabalho', String(copia[0]?.nome || 'Trabalho'), [{ tabela: 'trabalhos_edicao', linhas: copia }]);
 }
 
 export async function criarContratoIntegrado(input: NovoContratoInput) {
@@ -1683,6 +1688,7 @@ export async function excluirLancamentoFinanceiro(id: string) {
     .maybeSingle();
   assertNoSupabaseError(leituraErro, 'Não foi possível localizar o lançamento');
   assertFound(lancamento, 'Lançamento não encontrado para este usuário.');
+  const copiaLancamento = await lerParaLixeira('lancamentos_financeiros', 'id', [id]);
   if (lancamento.status !== 'pago') await cancelarCobrancasAsaas({ lancamentoIds: [id] });
 
   let agendamentosRestaurados: string[] = [];
@@ -1746,6 +1752,7 @@ export async function excluirLancamentoFinanceiro(id: string) {
     }
     throw new Error(`Não foi possível excluir o lançamento: ${mensagemErro}`);
   }
+  await guardarNaLixeira('lancamento', String(copiaLancamento[0]?.descricao || 'Lançamento'), [{ tabela: 'lancamentos_financeiros', linhas: copiaLancamento }]);
 }
 
 export async function excluirContratoIntegrado(contratoId: string) {
@@ -1759,6 +1766,7 @@ export async function excluirContratoIntegrado(contratoId: string) {
     .maybeSingle();
   assertNoSupabaseError(leituraErro, 'Não foi possível localizar o contrato');
   assertFound(contrato, 'Contrato não encontrado para este usuário.');
+  const copiaContrato = await lerParaLixeira('contratos', 'id', [contratoId]);
   await cancelarCobrancasAsaas({ contratoId });
 
   const [lancamentos, agendamentos] = await Promise.all([
@@ -1837,6 +1845,12 @@ export async function excluirContratoIntegrado(contratoId: string) {
       : ' As dependências foram restauradas.';
     throw new Error(`Não foi possível excluir o contrato: ${mensagemErro}.${detalheRestauracao}`);
   }
+  const contratoApagado = copiaContrato[0];
+  await guardarNaLixeira('contrato', String(contratoApagado?.titulo_projeto || 'Contrato'), [
+    { tabela: 'contratos', linhas: copiaContrato },
+    { tabela: 'lancamentos_financeiros', linhas: lancamentosOriginais as Record<string, unknown>[] },
+    { tabela: 'agendamentos', linhas: agendamentosOriginais as Record<string, unknown>[] },
+  ]);
 }
 
 export async function criarDespesa(input: NovaDespesaInput) {

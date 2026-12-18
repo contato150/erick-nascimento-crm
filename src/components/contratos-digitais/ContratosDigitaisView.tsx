@@ -219,7 +219,7 @@ export default function ContratosDigitaisView({
       {assinaturaAberta && (
         <section className="obs-card rounded-2xl border p-5">
           <p className="text-sm font-semibold text-texto">Como a CONTRATADA assina</p>
-          <p className="mt-1 text-xs text-texto-suave">O nome da sua empresa aparece como rubrica no fim do contrato, na tela do cliente e no PDF. Para mudar o nome, ajuste &quot;Nome da empresa&quot; em Configurações (ou em Contratos Fechados, Meus Templates).</p>
+          <p className="mt-1 text-xs text-texto-suave">O nome da sua empresa aparece como rubrica no fim do contrato, na tela do cliente e no PDF. Para mudar o nome, ajuste &quot;Nome da empresa&quot; em Configurações (ou em Contratos, Meus Templates).</p>
           <div className="mt-4 flex justify-center rounded-xl bg-superficie p-6">
             <div className="text-center">
               <p className="font-[cursive] text-3xl italic text-texto">{rubrica}</p>

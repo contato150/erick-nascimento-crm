@@ -9,6 +9,7 @@ import { linkWhatsApp } from '@/lib/funil-orcamentos';
 import DadosFiscaisModal from '@/components/DadosFiscaisModal';
 import { LIMITE_MEI_ANUAL, linkDoEmissor, obterDadosFiscais, type DadosFiscais } from '@/lib/dados-fiscais';
 import type { ContratoCRM } from '@/components/crm-types';
+import { useConfirmar } from '@/components/ui/Confirmar';
 
 const campo = 'min-h-11 w-full rounded-xl border border-linha bg-superficie px-3 text-sm text-texto outline-none focus:border-primaria/60';
 
@@ -29,6 +30,7 @@ function cancelado(status: string) {
 }
 
 export default function NotasFiscaisView({ contratos, onNotificar }: { contratos: ContratoCRM[]; onNotificar: (mensagem: string, erro?: boolean) => void }) {
+  const confirmar = useConfirmar();
   const [notas, setNotas] = useState<NotaFiscalCRM[]>([]);
   const [carregado, setCarregado] = useState(false);
   const [filtro, setFiltro] = useState<Filtro>('sem');
@@ -202,7 +204,7 @@ export default function NotasFiscaisView({ contratos, onNotificar }: { contratos
           {notas.filter((n) => n.status === 'cancelada').map((n) => (
             <div key={n.id} className="flex items-center justify-between gap-2 py-1.5 text-sm text-texto">
               <span>Nota {n.numero || '—'} · {formatarMoeda(n.valor)}</span>
-              <button type="button" aria-label="Remover registro" onClick={async () => { if (!window.confirm('Remover este registro de nota fiscal do CRM? A nota emitida na prefeitura não é cancelada, só some daqui.')) return; try { await excluirNotaFiscal(n.id); setNotas((a) => a.filter((i) => i.id !== n.id)); } catch (e) { onNotificar(e instanceof Error ? e.message : 'Erro ao remover.', true); } }} className="text-texto-suave hover:text-alerta"><Trash2 className="h-4 w-4" /></button>
+              <button type="button" aria-label="Remover registro" onClick={async () => { if (!(await confirmar({ titulo: 'Remover este registro de nota?', texto: 'A nota emitida na prefeitura NÃO é cancelada. Só o registro some daqui do CRM.', botao: 'Remover' }))) return; try { await excluirNotaFiscal(n.id); setNotas((a) => a.filter((i) => i.id !== n.id)); } catch (e) { onNotificar(e instanceof Error ? e.message : 'Erro ao remover.', true); } }} className="text-texto-suave hover:text-alerta"><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}
         </section>

@@ -32,6 +32,7 @@ import {
 } from '@/lib/crm-service';
 import { chaveDataLocal, chaveMesLocal, dataLocalHoje, formatarMoeda, formatarMesLocal } from '@/lib/crm-format';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
+import { useConfirmar } from '@/components/ui/Confirmar';
 
 const DAS_MEI_SERVICOS_2026 = 86.05;
 const TETO_MEI_ANUAL = 81000;
@@ -153,6 +154,7 @@ export default function PlanejamentoProdutora({
   secao = 'tudo',
   simulacaoExterna = null,
 }: PlanejamentoProdutoraProps) {
+  const confirmar = useConfirmar();
   const hoje = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
   const mostrarMeta = secao !== 'divisao';
   const mostrarDivisao = secao !== 'meta';
@@ -718,7 +720,7 @@ export default function PlanejamentoProdutora({
 
   async function excluirCustoFixo(id: string) {
     const custo = custosFixos.find((item) => item.id === id);
-    if (!window.confirm(`Remover o custo fixo${custo?.nome ? ` "${custo.nome}"` : ''}? Ele deixa de entrar na divisão do caixa.`)) return;
+    if (!(await confirmar({ titulo: `Remover o custo fixo${custo?.nome ? ` "${custo.nome}"` : ''}?`, texto: 'Ele deixa de entrar na divisão do caixa. Se mudar de ideia, é só cadastrar de novo.', botao: 'Remover' }))) return;
     const listaAtualizada = custosFixos.filter((item) => item.id !== id);
     setSalvandoCustoFixo(true);
     try {

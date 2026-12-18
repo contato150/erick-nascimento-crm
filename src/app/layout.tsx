@@ -3,6 +3,7 @@ import { Google_Sans } from "next/font/google";
 import "./globals.css";
 import { ObsidianMotionProvider } from "@/components/ui/MotionPrimitives";
 import { ProvedorAvisos } from "@/components/ui/Toast";
+import { ProvedorConfirmar } from "@/components/ui/Confirmar";
 import RolagemHorizontalGlobal from "@/components/ui/RolagemHorizontalGlobal";
 
 const googleSans = Google_Sans({
@@ -55,7 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="obsidian flex min-h-screen flex-col overflow-x-clip">
         <RolagemHorizontalGlobal />
-        <ObsidianMotionProvider><ProvedorAvisos>{children}</ProvedorAvisos></ObsidianMotionProvider>
+        <ObsidianMotionProvider><ProvedorAvisos><ProvedorConfirmar>{children}</ProvedorConfirmar></ProvedorAvisos></ObsidianMotionProvider>
       </body>
     </html>
   );

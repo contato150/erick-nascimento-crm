@@ -72,6 +72,7 @@ import type { ContratoCRM, LancamentoFinanceiroCRM } from '@/components/crm-type
 import { rascunhoDoOrcamento, situacaoContrato, type RascunhoContrato, type SituacaoContrato } from '@/lib/comunicacao-abas';
 import type { TipoTrabalhoConfigurado } from '@/lib/crm-service';
 import { listarCadastrosCliente, obterOuCriarCadastroCliente, urlCadastroCliente, type CadastroClienteCRM } from '@/lib/cadastro-cliente';
+import { useConfirmar } from '@/components/ui/Confirmar';
 
 type Props = {
   onNotificar: (mensagem: string, erro?: boolean) => void;
@@ -128,6 +129,7 @@ export default function FunilOrcamentos({
   onNotificar, onAbrirNovoContrato, onDadosAlterados, contratos = [], financeiro = [], onVerContrato,
   orcamentoEmFoco = null, versaoDados = 0, origensOrcamento = [], tiposTrabalho = [],
 }: Props) {
+  const confirmar = useConfirmar();
   const [orcamentos, setOrcamentos] = useState<OrcamentoFunil[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erroCarga, setErroCarga] = useState<string | null>(null);
@@ -410,7 +412,7 @@ export default function FunilOrcamentos({
   };
 
   const excluir = async (item: OrcamentoFunil) => {
-    if (!window.confirm(`Excluir o orçamento de ${item.cliente_nome}? Isso não pode ser desfeito.`)) return;
+    if (!(await confirmar({ titulo: `Excluir o orçamento de ${item.cliente_nome}?`, texto: 'Ele vai para a Lixeira. Dá para recuperar por 30 dias em Configurações › Lixeira.', botao: 'Excluir' }))) return;
     try {
       await excluirOrcamentoFunil(item.id);
       setOrcamentos((lista) => lista.filter((o) => o.id !== item.id));
@@ -787,7 +789,7 @@ export default function FunilOrcamentos({
       >
         <div className="flex items-start gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-superficie text-alerta border-alerta/40 border"><Trash2 className="h-5 w-5" /></span>
-          <p className="pt-1 text-sm text-texto">Tem certeza que deseja excluir {selecionadosItens.length} orçamento(s)? Isso não pode ser desfeito. As conversas de WhatsApp continuam guardadas.</p>
+          <p className="pt-1 text-sm text-texto">Tem certeza que deseja excluir {selecionadosItens.length} orçamento(s)? Eles vão para a Lixeira e dá para recuperar por 30 dias. As conversas de WhatsApp continuam guardadas.</p>
         </div>
       </ObsidianModal>
 

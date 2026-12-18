@@ -51,3 +51,29 @@ export function mensagemLembreteAssinatura(
   }
   return `${abertura} Último lembrete do contrato${numero}: para garantir a sua data, ele precisa estar assinado. É rapidinho pelo link: ${link}\n\nSe tiver alguma dúvida, me chama aqui.`;
 }
+
+/**
+ * Acha o WhatsApp do cliente de um trabalho: primeiro pelo contrato ligado,
+ * depois pelo nome igual na lista de clientes. Devolve já com o 55 ou '' se não achar.
+ */
+export function whatsappDoCliente(
+  alvo: { contratoId?: string | null; nome?: string | null },
+  contratos: { id: string; clientes?: { whatsapp?: string | null } | null }[],
+  clientes: { nome: string; whatsapp?: string | null }[],
+) {
+  if (alvo.contratoId) {
+    const contrato = contratos.find((c) => c.id === alvo.contratoId);
+    const numero = whatsappInternacional(contrato?.clientes?.whatsapp);
+    if (numero) return numero;
+  }
+  const nome = String(alvo.nome || '').trim().toLowerCase();
+  if (!nome) return '';
+  const iguais = clientes.filter((c) => c.nome.trim().toLowerCase() === nome && c.whatsapp);
+  // Dois clientes com o mesmo nome: melhor não adivinhar.
+  return iguais.length === 1 ? whatsappInternacional(iguais[0].whatsapp) : '';
+}
+
+/** Link do WhatsApp com a mensagem pronta; sem número, abre para escolher o contato. */
+export function linkWhatsAppComTexto(numero: string, texto: string) {
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+}

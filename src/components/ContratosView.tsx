@@ -978,7 +978,7 @@ export default function ContratosView({
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.02em] text-sucesso"><FileSignature className="h-4 w-4" /> Seus trabalhos vendidos</p>
-            <h1 className="text-2xl font-bold text-texto sm:text-3xl">Contratos Fechados</h1>
+            <h1 className="text-2xl font-bold text-texto sm:text-3xl">Contratos</h1>
             <p className="mt-2 text-sm text-texto">Todos os seus trabalhos vendidos e confirmados</p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex">

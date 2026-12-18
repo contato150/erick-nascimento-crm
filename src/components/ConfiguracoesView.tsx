@@ -24,6 +24,7 @@ import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
 import SegurancaConta from '@/components/integracoes/SegurancaConta';
 import DadosFiscaisModal from '@/components/DadosFiscaisModal';
+import LixeiraView from '@/components/LixeiraView';
 import { obterDadosFiscais, type DadosFiscais } from '@/lib/dados-fiscais';
 import {
   CONFIGURACOES_USUARIO_PADRAO,
@@ -546,6 +547,7 @@ export default function ConfiguracoesView({
         {onDesconectarGoogle && (
           <SegurancaConta googleConectado={googleConectado} onDesconectarGoogle={onDesconectarGoogle} />
         )}
+        <LixeiraView onNotificar={onNotificar} />
         </div>
       ) : (
         <section className="rounded-3xl border border-linha bg-superficie p-5 sm:p-7">

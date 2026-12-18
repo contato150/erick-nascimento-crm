@@ -37,6 +37,7 @@ import type {
 import { chaveDataLocal, dataLocalHoje, parseLocalDate, type CodigoMoeda } from '@/lib/crm-format';
 import { normalizarTelefone } from '@/lib/whatsapp-telefone';
 import { JanelaNoTopo } from '@/components/ui/MotionPrimitives';
+import { useConfirmar } from '@/components/ui/Confirmar';
 
 type PeriodoVendas = 'mes_atual' | 'mes_anterior' | 'ano_atual';
 type FaixaVendas = { inicio: string; fim: string };
@@ -455,6 +456,7 @@ export default function AnaliseVendasView({
   onNaoCliente?: (telefone: string, nome: string) => Promise<void>;
   onRecarregar: () => Promise<void>;
 }) {
+  const confirmar = useConfirmar();
   const hojeSnapshot = useSyncExternalStore(subscribeNoop, dataLocalHoje, getServerToday);
   const hoje = hojeSnapshot || dataLocalHoje();
   const moedaAtiva = configuracoes.moeda || 'BRL';
@@ -702,7 +704,7 @@ export default function AnaliseVendasView({
   };
 
   const removerLead = async (lead: OrcamentoLeadCRM) => {
-    if (!window.confirm(`Excluir o orçamento de ${lead.cliente_nome}?`)) return;
+    if (!(await confirmar({ titulo: `Excluir o orçamento de ${lead.cliente_nome}?`, texto: 'Ele vai para a Lixeira. Dá para recuperar por 30 dias em Configurações › Lixeira.', botao: 'Excluir' }))) return;
     setLeadEmAcao(lead.id);
     try {
       await onExcluirOrcamentoLead(lead.id);

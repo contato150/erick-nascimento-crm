@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/client';
+import { guardarNaLixeira, lerParaLixeira } from '@/lib/lixeira';
 
 export const ETAPAS_FUNIL = [
   { id: 'novo', label: 'Novos Orçamentos', descricao: 'Chegou e ainda não foi respondido', tom: 'zinc' },
@@ -185,16 +186,20 @@ export async function moverOrcamentoFunil(
 export async function excluirOrcamentoFunil(id: string): Promise<void> {
   const supabase = createClient();
   const user = await usuarioAtual(supabase);
+  const copia = await lerParaLixeira('orcamentos_leads', 'id', [id]);
   const { error } = await supabase.from('orcamentos_leads').delete().eq('id', id).eq('user_id', user.id);
   if (error) throw new Error(`Não foi possível excluir o orçamento: ${error.message}`);
+  await guardarNaLixeira('orcamento', String(copia[0]?.cliente_nome || 'Orçamento'), [{ tabela: 'orcamentos_leads', linhas: copia }]);
 }
 
 export async function excluirOrcamentosFunil(ids: string[]): Promise<void> {
   if (!ids.length) return;
   const supabase = createClient();
   const user = await usuarioAtual(supabase);
+  const copia = await lerParaLixeira('orcamentos_leads', 'id', ids);
   const { error } = await supabase.from('orcamentos_leads').delete().in('id', ids).eq('user_id', user.id);
   if (error) throw new Error(`Não foi possível excluir os orçamentos: ${error.message}`);
+  await guardarNaLixeira('orcamento', ids.length === 1 ? String(copia[0]?.cliente_nome || 'Orçamento') : `${ids.length} orçamentos`, [{ tabela: 'orcamentos_leads', linhas: copia }]);
 }
 
 /** Troca origem, tipo de trabalho, responsável ou bloqueio de vários orçamentos de uma vez. */
